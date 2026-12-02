@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using TacticsGame.Core;
+using InputAction = UnityEngine.InputSystem.InputAction;
+using Mode = TacticsGame.Presentation.OrderMode;
 
 namespace TacticsGame.Presentation
 {
@@ -22,8 +24,18 @@ namespace TacticsGame.Presentation
     /// and stays dark while the Transcended ability is aimed.
     /// Replace with real UI later.
     /// </summary>
-    public class PlayerOrdersUI : PlayerInputProvider
+    public class PlayerOrdersUI : PlayerInputProvider, IBattleBound
     {
+        /// <summary>Wired by the composition root (BattleScene).</summary>
+        public void Bind(BattleServices s)
+        {
+            Context = s.Context;
+            Camera = s.Camera;
+            CameraRig = s.CameraRig;
+            Director = s.Director;
+            predictionView = s.Prediction;
+        }
+
         public BattleContext Context;
         public Camera Camera;
         public float WaitSeconds = 0.5f;
@@ -88,51 +100,34 @@ namespace TacticsGame.Presentation
         [Tooltip("The stripe down the right edge of a damaging ability's button: heavy impact.")]
         public Color HeavyImpactColor = new Color(1f, 0.3f, 0.25f, 1f);
 
-        // Mesmer: strike again or stop a Mesmerize counter. Grapple: holding someone with Subjugate (keep headbutting, throw,
-        // or move carrying them). PickDestination: the point an ability with a DestinationRange sends its target to, after the unit.
-        private enum Mode { ChooseAction, PickTarget, PickMove, PickDash, Mesmer, Grapple, PickDestination }
-        private Unit destinationFor;   // PickDestination: the unit picked first
-        private bool pickingSecond;    // PickDestination, for an ability used on two units (Supersede): the next click picks the other unit, not a point
-        private bool releasing;   // PickTarget for a charging ability's release: Space keeps charging, no going back
-        private bool redirecting;   // PickTarget for a channel's next target (Soulseeker: DecisionKind.Redirect); Stop or Esc ends it
+        /// <summary>The orders as state and rules (mode, plan, decisions waiting): this component reads the input and the
+        /// world into it and draws it.</summary>
+        public readonly OrderInputState State = new OrderInputState();
+        private OrderInputState S { get { return State; } }
 
-        /// <summary>One order in the plan being built, plus where it leaves the unit (for planning the next one).</summary>
-        private class PlannedOrder
-        {
-            public UnitCommand Command;
-            public string Label;
-            public Vector3 EndPosition;
-            public List<Vector3> Path;   // moves only
-        }
-
-        private readonly List<DecisionRequest> pending = new List<DecisionRequest>();
-        private readonly List<PlannedOrder> plan = new List<PlannedOrder>();
         private readonly List<Vector3> pathScratch = new List<Vector3>();
-        private BattleSimulation sim;
-        private System.Action onComplete;
-        private Mode mode;
-        private ActionDefinition selected;
-        private bool selectedTranscend;   // 'selected' is being aimed Transcended
+        private BattleSimulation sim { get { return S.Sim; } }
         // A held ability button/key that may become a Transcend: what, which key (None = the mouse), since when.
         private ActionDefinition holdDef;
-        private KeyCode holdKey;
+        private InputAction holdKey;   // the key an ability is held on (null: the mouse)
         private float holdStart, transcendFlashUntil;
         private bool holdFired;
-        private string message;
         private Rect panelRect;
         private WorldMarkers markers;
         private Unit hovered;
         private bool hoverOnGround;
         private Vector3 hoverPoint;
 
-        private bool Active { get { return onComplete != null && pending.Count > 0; } }
+        private bool Active { get { return S.Active; } }
         private Camera Cam { get { return Camera != null ? Camera : Camera.main; } }
-        private Unit Current { get { return Active ? sim.GetUnit(pending[0].UnitId) : null; } }
+        private Unit Current { get { return S.Current; } }
 
         private void Awake()
         {
+            S.WaypointHeld = () => GameInput.Orders.Queue.IsPressed();   // read from the device, so it holds for orders from Update too
+            S.Began += () => { holdDef = null; if (FocusOnReadyUnit) FocusCurrent(); };
+            S.Transcended += () => transcendFlashUntil = Time.unscaledTime + 0.3f;
             markers = new WorldMarkers(transform);
-            if (GetComponent<UnitPanel>() == null) gameObject.AddComponent<UnitPanel>();   // the ordering unit's health, strain and Etchings
         }
 
         /// <summary>The unit giving orders now (null when nobody is), and the battle (for UnitPanel).</summary>
@@ -141,50 +136,12 @@ namespace TacticsGame.Presentation
 
         public override void RequestDecisions(BattleSimulation sim, IReadOnlyList<DecisionRequest> requests, System.Action onComplete)
         {
-            this.sim = sim;
-            this.onComplete = onComplete;
-
-            pending.Clear();
-            // Dashes are reactions to an attack that just happened: answer those first.
-            pending.AddRange(requests.OrderBy(r => r.Kind == DecisionKind.DodgeDash ? 0 : 1));
-
-            BeginCurrent();
+            S.Request(sim, requests, onComplete);
         }
 
-        public override void CancelDecisions()
-        {
-            pending.Clear();
-            plan.Clear();
-            onComplete = null;
-        }
+        public override void CancelDecisions() { S.Cancel(); }
 
-        // ------------------------------------------------------------------ flow
-
-        private void BeginCurrent()
-        {
-            plan.Clear();
-            while (pending.Count > 0)
-            {
-                var u = sim.GetUnit(pending[0].UnitId);
-                if (u != null && u.IsAlive) break;
-                pending.RemoveAt(0);
-            }
-            if (pending.Count == 0) { Finish(); return; }
-
-            var current = sim.GetUnit(pending[0].UnitId);
-            releasing = pending[0].Kind == DecisionKind.Charge && current.ActiveAction != null;
-            redirecting = pending[0].Kind == DecisionKind.Redirect && current.Channel != null;
-            mode = pending[0].Kind == DecisionKind.DodgeDash ? Mode.PickDash : releasing || redirecting ? Mode.PickTarget : current.Grapple != null ? Mode.Grapple
-                 : current.MesmerStrikesLeft > 0 ? Mode.Mesmer : Mode.ChooseAction;
-            destinationFor = null; pickingSecond = false;
-            selected = releasing ? current.ActiveAction.Definition : redirecting ? current.Channel.Action.Definition : null;
-            selectedTranscend = false;
-            holdDef = null;
-            message = pending[0].Reason != null ? GameText.Format("orders.notice.order_failed", "Last order failed: {0}", pending[0].Reason) : null;
-            if (FocusOnReadyUnit) FocusCurrent();
-        }
-
-        private TacticsCamera Rig { get { if (CameraRig == null) CameraRig = FindFirstObjectByType<TacticsCamera>(); return CameraRig; } }
+        private TacticsCamera Rig { get { return CameraRig; } }
 
         private void FocusCurrent()
         {
@@ -192,141 +149,91 @@ namespace TacticsGame.Presentation
             if (u == null || Rig == null) return;
             // Redirecting Soulseeker's bullet: the camera follows the bullet (the unit it is in), not the shooter.
             // Locked: the player's camera controls wait until the unit is centred.
-            if (redirecting && u.Channel != null) { var b = sim.GetUnit(u.Channel.Action.TargetUnitId); Rig.FocusOn(b != null ? b.Position : u.Channel.Action.TargetPos, false, true); return; }
+            if (S.Redirecting && u.Channel != null) { var b = sim.GetUnit(u.Channel.Action.TargetUnitId); Rig.FocusOn(b != null ? b.Position : u.Channel.Action.TargetPos, false, true); return; }
             Rig.FocusOn(u.Position, false, true);   // centred on the unit, the view turned the way the player left it
         }
 
-        private void Next()
+        /// <summary>
+        /// Every frame the orders take the keys (GameInput.Orders, in this order): Back (Esc), Confirm (Enter, with a plan),
+        /// then the hotkeys. Not while a tutorial popup is up, the UI is hidden (Alt), or nobody is giving orders.
+        /// </summary>
+        private void UpdateKeys()
         {
-            if (pending.Count > 0) pending.RemoveAt(0);
-            BeginCurrent();
+            if (Suspended || UiDeclutter.On || !Active) return;
+            var unit = Current;
+            if (unit == null) return;
+            var keys = GameInput.Orders;
+            if (GameInput.Take(keys.Back)) { S.Back(); return; }
+            if (S.Mode == Mode.ChooseAction && S.Plan.Count > 0 && GameInput.Take(keys.Confirm)) { S.ConfirmPlan(); return; }
+            foreach (var key in Hotkeys())
+                if (GameInput.Take(key) && HandleHotkey(unit, key)) return;
         }
 
-        private void Finish()
+        /// <summary>The order hotkeys, in the order they are checked: re-center, move, undo, dash, then the ability slots.</summary>
+        private static IEnumerable<InputAction> Hotkeys()
         {
-            var cb = onComplete;
-            onComplete = null;
-            if (cb != null) cb();
+            var keys = GameInput.Orders;
+            yield return keys.Recenter; yield return keys.Move; yield return keys.Undo; yield return keys.Dash;
+            for (int i = 0; i < GameInput.AbilitySlots; i++) yield return GameInput.AbilitySlot(i);
         }
 
-        /// <summary>Number row 1-0 picks the matching ability button; F move, Backspace undo, Z re-center.</summary>
-        private bool HandleHotkey(Unit unit, KeyCode key)
+        /// <summary>Ability slot keys pick the matching ability button (1-0, -, =, [, ], \ by default); Move, Undo, Recenter.</summary>
+        private bool HandleHotkey(Unit unit, InputAction key)
         {
-            if (key == KeyCode.Z) { FocusCurrent(); return true; }
-            if (mode == Mode.PickDash) return false;
-            if (releasing)
+            var keys = GameInput.Orders;
+            if (key == keys.Recenter) { FocusCurrent(); return true; }
+            if (S.Mode == Mode.PickDash) return false;
+            if (S.Releasing)
             {
                 // A charge can only be released, kept going, or walked on with (F: slowed, charging on until the walk ends).
-                if (key == KeyCode.F && mode != Mode.PickMove && !unit.IsRooted && !unit.IsMakina) { mode = Mode.PickMove; message = null; return true; }
-                return AbilitySlot(key) >= 0 || key == KeyCode.F;
+                if (key == keys.Move && S.Mode != Mode.PickMove && !unit.IsRooted && !unit.IsMakina) { S.Mode = Mode.PickMove; S.Message = null; return true; }
+                return AbilitySlot(key) >= 0 || key == keys.Move;
             }
-            if (redirecting) return false;   // pick a target or stop (Esc)
-            if (mode == Mode.Mesmer)
+            if (S.Redirecting) return false;   // pick a target or stop (Esc)
+            if (S.Mode == Mode.Mesmer)
             {
-                if (key == KeyCode.Alpha1 || key == KeyCode.Keypad1) { MesmerStrike(unit); return true; }
-                if (key == KeyCode.Alpha2 || key == KeyCode.Keypad2) { MesmerStop(unit); return true; }
+                if (key == keys.Ability1) { S.MesmerStrike(unit); return true; }
+                if (key == keys.Ability2) { S.MesmerStop(unit); return true; }
                 return false;
             }
             if (unit.Grapple != null)
             {
                 // Holding someone: keep headbutting, throw, or move (carrying them). Nothing else.
                 bool awaiting = sim.Grapples.AwaitingThrow(unit);
-                if (mode == Mode.Grapple && !awaiting && (key == KeyCode.Alpha1 || key == KeyCode.Keypad1)) { GrappleHold(unit); return true; }
-                if (mode == Mode.Grapple && (key == KeyCode.Alpha2 || key == KeyCode.Keypad2)) { GrappleThrow(unit); return true; }
-                if (key == KeyCode.F && !awaiting) { mode = Mode.PickMove; selected = null; message = null; return true; }
+                if (S.Mode == Mode.Grapple && !awaiting && key == keys.Ability1) { S.GrappleHold(unit); return true; }
+                if (S.Mode == Mode.Grapple && key == keys.Ability2) { S.GrappleThrow(unit, ThrowAim()); return true; }
+                if (key == keys.Move && !awaiting) { S.Mode = Mode.PickMove; S.Selected = null; S.Message = null; return true; }
                 return false;
             }
 
             int slot = AbilitySlot(key);
-            var slots = Slots(unit);
-            if (slot >= 0 || key == KeyCode.G)
+            var slots = OrderInputState.Slots(unit);
+            if (slot >= 0 || key == keys.Dash)
             {
-                var def = key == KeyCode.G ? DashOf(unit) : slot < slots.Count ? slots[slot] : null;
+                var def = key == keys.Dash ? OrderInputState.DashOf(unit) : slot < slots.Count ? slots[slot] : null;
                 if (def == null) return slot >= 0;
                 if (holdDef == def && holdKey == key) return true;   // the key repeating while it is held
                 bool usable; string why;
-                ActionDetail(unit, def, out usable, out why);
-                if (!usable) { message = GameText.Format("orders.notice.cant_use", "{0}: can't use now ({1})", def.DisplayName, why); return true; }
-                if (CanTranscendNow(def)) { BeginHold(def, key); return true; }   // acts on release, or Transcends if held
-                PressAbility(unit, def);
+                S.ActionDetail(unit, def, out usable, out why);
+                if (!usable) { S.Message = GameText.Format("orders.notice.cant_use", "{0}: can't use now ({1})", def.DisplayName, why); return true; }
+                if (S.CanTranscendNow(def)) { BeginHold(def, key); return true; }   // acts on release, or Transcends if held
+                S.PressAbility(unit, def);
                 return true;
             }
-            switch (key)
+            if (key == keys.Move)
             {
-                case KeyCode.F:
-                    if (unit.IsMakina) { message = GameText.Get("orders.notice.makina_cant_move", "A Makina can't move."); return true; }
-                    if (plan.Count == 0 && unit.IsRooted) { message = GameText.Get("orders.notice.immobilized", "Can't move: immobilized"); return true; }
-                    mode = Mode.PickMove; selected = null; message = null;
-                    return true;
-                case KeyCode.Backspace:
-                    if (plan.Count == 0) return false;
-                    plan.RemoveAt(plan.Count - 1);
+                    if (unit.IsMakina) { S.Message = GameText.Get("orders.notice.makina_cant_move", "A Makina can't move."); return true; }
+                    if (S.Plan.Count == 0 && unit.IsRooted) { S.Message = GameText.Get("orders.notice.immobilized", "Can't move: immobilized"); return true; }
+                    S.Mode = Mode.PickMove; S.Selected = null; S.Message = null;
                     return true;
             }
+            if (key == keys.Undo) return S.Undo();
             return false;
         }
 
-        /// <summary>A quick press of an ability: a highlighted follow-up's own key repeats it on the same target; otherwise
-        /// pick a target as usual (switching abilities mid-targeting is fine).</summary>
-        private void PressAbility(Unit unit, ActionDefinition def)
-        {
-            if (def == Followup(unit) && (mode == Mode.ChooseAction || mode == Mode.PickTarget)) { CastFollowup(unit, def); return; }
-            mode = Mode.ChooseAction;
-            ChooseAction(unit, def);
-        }
-
-        /// <summary>The numbered ability buttons: every action but Dash, which has its own key (G).</summary>
-        /// <summary>The abilities on the number keys, in order: the basic attack always first (key 1), then the rest as the unit has them. Dash has its own key (G).</summary>
-        /// Chain follow-ups (another of its abilities' FollowUps: Fate Encumbers Its Prey, Witness To The End) have no slot of
-        /// their own: while one is open it takes its opener's slot (and key), and the slot is framed as a follow-up.
-        private static List<ActionDefinition> Slots(Unit unit)
-        {
-            // Always-on abilities (a Makina's passives) are no buttons: they show when the unit is hovered (BattleHUD).
-            var list = unit.Actions.Where(a => a.BehaviorId != "dash" && !a.InnatePassive && !IsChainStage(unit, a)).Select(a => OpenStage(unit, a, 0)).ToList();
-            int basic = list.FindIndex(a => a.Id == unit.BasicAttackId);
-            if (basic > 0) { var b = list[basic]; list.RemoveAt(basic); list.Insert(0, b); }
-            return list;
-        }
-        /// <summary>Is 'a' a stage another of the unit's abilities opens: its follow-up (ActionDefinition.FollowUps), or a linked
-        /// ability usable only that way (LinkedAbilities, RequiresLink)? It shows in its opener's slot, not one of its own.</summary>
-        private static bool IsChainStage(Unit unit, ActionDefinition a)
-        {
-            return unit.Actions.Exists(o => o != null && o != a && ((o.FollowUps != null && o.FollowUps.Contains(a))
-                                                                    || (a.RequiresLink && o.LinkedAbilities != null && o.LinkedAbilities.Contains(a))));
-        }
-
-        /// <summary>The stages 'a' opens: its follow-ups, and the linked abilities that are usable only through it.</summary>
-        private static IEnumerable<ActionDefinition> StagesOf(ActionDefinition a)
-        {
-            if (a.FollowUps != null) foreach (var f in a.FollowUps) if (f != null) yield return f;
-            if (a.LinkedAbilities != null) foreach (var f in a.LinkedAbilities) if (f != null && f != a && f.RequiresLink) yield return f;
-        }
-
-        /// <summary>What 'a's slot shows: the furthest stage of its follow-up chain that is open now, else 'a' itself.</summary>
-        private static ActionDefinition OpenStage(Unit unit, ActionDefinition a, int depth)
-        {
-            if (depth > 8) return a;
-            foreach (var f in StagesOf(a))
-            {
-                if (!unit.Actions.Contains(f)) continue;
-                var deeper = OpenStage(unit, f, depth + 1);
-                if (deeper != f) return deeper;   // a later stage is open
-                var req = f.RequiredStatuses();
-                if (req.Length > 0 && System.Array.Exists(req, unit.HasStatus)) return f;
-                if (f.RequiresLink && unit.LinkedOpen.Contains(f.Id)) return f;   // a linked stage, open now
-            }
-            return a;
-        }
-
-        private static ActionDefinition DashOf(Unit unit) { return unit.Actions.FirstOrDefault(a => a.BehaviorId == "dash"); }
-
         // ------------------------------------------------------------------ Transcend (hold to)
 
-        /// <summary>Can the unit giving orders Transcend 'def' (its own Transcend, or an Etching's), and for how much?</summary>
-        private bool CanTranscendNow(ActionDefinition def) { var u = Current; return u != null ? u.CanTranscend(def) : def.CanTranscend; }
-        private float TranscendStrainNow(ActionDefinition def) { var u = Current; return u != null ? u.TranscendStrainOf(def) : def.TranscendStrain; }
-
-        private void BeginHold(ActionDefinition def, KeyCode key)
+        private void BeginHold(ActionDefinition def, InputAction key)
         {
             holdDef = def;
             holdKey = key;
@@ -344,18 +251,18 @@ namespace TacticsGame.Presentation
         {
             if (holdDef == null) return;
             if (unit == null || !unit.Actions.Contains(holdDef)) { holdDef = null; return; }
-            bool down = holdKey != KeyCode.None ? Input.GetKey(holdKey) : Input.GetMouseButton(0);
+            bool down = holdKey != null ? holdKey.IsPressed() : GameInput.Orders.Select.IsPressed();
             if (!holdFired && HoldProgress >= 1f)
             {
                 holdFired = true;
-                Transcend(unit, holdDef);
+                S.Transcend(unit, holdDef);
             }
             else if (!down)
             {
                 var def = holdDef;
                 bool fired = holdFired;
                 holdDef = null;
-                if (!fired) PressAbility(unit, def);
+                if (!fired) S.PressAbility(unit, def);
             }
         }
 
@@ -378,22 +285,21 @@ namespace TacticsGame.Presentation
         {
             if (Predicting)
             {
-                if (!Input.GetMouseButton(1)) predictionView.End();
+                if (!GameInput.Orders.Context.IsPressed()) predictionView.End();
                 return;
             }
             if (cameraHeld && Rig != null) { Rig.InputEnabled = true; cameraHeld = false; }   // the prediction is over: the camera is the player's again
-            if (Suspended || unit == null || !Active || mode != Mode.PickTarget || selected == null) { rightHeldSince = -1f; return; }
-            if (Input.GetMouseButtonDown(1)) { rightHeldSince = Time.unscaledTime; rightHeldAt = Input.mousePosition; }
+            if (Suspended || unit == null || !Active || S.Mode != Mode.PickTarget || S.Selected == null) { rightHeldSince = -1f; return; }
+            if (GameInput.Orders.Context.WasPressedThisFrame()) { rightHeldSince = Time.unscaledTime; rightHeldAt = GameInput.PointerPosition; }
             if (rightHeldSince < 0f) return;
-            if (!Input.GetMouseButton(1) || (Input.mousePosition - rightHeldAt).magnitude > 6f) { rightHeldSince = -1f; return; }   // a click, or a camera drag
+            if (!GameInput.Orders.Context.IsPressed() || (GameInput.PointerPosition - rightHeldAt).magnitude > 6f) { rightHeldSince = -1f; return; }   // a click, or a camera drag
             if (Time.unscaledTime - rightHeldSince < PredictHoldSeconds) return;
             rightHeldSince = -1f;
             var order = PredictedOrder(unit);
-            if (order == null) { message = GameText.Get("orders.notice.predict_aim", "Aim at a target to see a prediction."); return; }
-            var p = sim.Predict(order, pending, PredictTailSeconds);
+            if (order == null) { S.Message = GameText.Get("orders.notice.predict_aim", "Aim at a target to see a prediction."); return; }
+            var p = sim.Predict(order, S.Pending, PredictTailSeconds);
             if (p == null) return;
-            if (predictionView == null) predictionView = GetComponent<PredictionView>() ?? gameObject.AddComponent<PredictionView>();
-            if (predictionView.Director == null) predictionView.Director = Dir;
+            if (predictionView == null) return;   // no PredictionView on the battle root
             predictionView.Begin(p);
             suppressBack = true;   // this right-click's release ends the prediction, not the aiming
             if (Rig != null && Rig.InputEnabled) { Rig.InputEnabled = false; cameraHeld = true; }
@@ -403,26 +309,26 @@ namespace TacticsGame.Presentation
         /// cursor; a charge's release), for a prediction. Null if the cursor isn't on anything it could be given at.</summary>
         private UnitCommand PredictedOrder(Unit unit)
         {
-            if (releasing)
-                return selected.Targeting == TargetType.Position ? UnitCommand.ReleaseCharge(unit.Id, null, hoverPoint)
+            if (S.Releasing)
+                return S.Selected.Targeting == TargetType.Position ? UnitCommand.ReleaseCharge(unit.Id, null, hoverPoint)
                      : hovered != null ? UnitCommand.ReleaseCharge(unit.Id, hovered.Id, hovered.Position) : null;
-            switch (selected.Targeting)
+            switch (S.Selected.Targeting)
             {
                 case TargetType.Self:
                 case TargetType.None:
-                    return UnitCommand.UseAction(unit.Id, selected, unit.Id).Transcended(selectedTranscend);
+                    return UnitCommand.UseAction(unit.Id, S.Selected, unit.Id).Transcended(S.SelectedTranscend);
                 case TargetType.Position:
                 {
                     if (!hoverOnGround && hovered == null) return null;
-                    var at = UnitCommand.UseActionAt(unit.Id, selected, hovered != null ? hovered.Position : hoverPoint).Transcended(selectedTranscend);
-                    if (ActionBehaviors.Get(selected.BehaviorId).Rotatable(selected)) at.Facing = PlaceYaw(PlannedPosition(unit), at.TargetPos);
+                    var at = UnitCommand.UseActionAt(unit.Id, S.Selected, hovered != null ? hovered.Position : hoverPoint).Transcended(S.SelectedTranscend);
+                    if (ActionBehaviors.Get(S.Selected.BehaviorId).Rotatable(S.Selected)) at.Facing = S.PlaceFacing(S.PlannedPosition(unit), at.TargetPos);
                     return at;
                 }
                 default:
                     if (hovered == null) return null;
                     string why;
-                    return (sim.CanUse(unit, selected, hovered, out why) ? UnitCommand.UseAction(unit.Id, selected, hovered.Id)
-                                                                         : UnitCommand.UseActionWhenInRange(unit.Id, selected, hovered.Id)).Transcended(selectedTranscend);
+                    return (sim.CanUse(unit, S.Selected, hovered, out why) ? UnitCommand.UseAction(unit.Id, S.Selected, hovered.Id)
+                                                                         : UnitCommand.UseActionWhenInRange(unit.Id, S.Selected, hovered.Id)).Transcended(S.SelectedTranscend);
             }
         }
 
@@ -431,7 +337,7 @@ namespace TacticsGame.Presentation
         private void OrderFocus(Unit unit, bool longFocus = false)
         {
             float seconds = longFocus ? LongFocusSeconds : WaitSeconds;
-            AddOrder(UnitCommand.Wait(unit.Id, seconds, longFocus), (unit.IsMakina ? GameText.Format("orders.plan.wait", "Wait {0:0.00}s", seconds) : GameText.Format("orders.plan.focus", "Focus {0:0.00}s", seconds)), PlannedPosition(unit));
+            S.AddOrder(UnitCommand.Wait(unit.Id, seconds, longFocus), (unit.IsMakina ? GameText.Format("orders.plan.wait", "Wait {0:0.00}s", seconds) : GameText.Format("orders.plan.focus", "Focus {0:0.00}s", seconds)), S.PlannedPosition(unit));
         }
 
         // Holding the Focus button with the mouse: real time it went down (-1: not held). Let go before TranscendHoldSeconds and
@@ -443,18 +349,9 @@ namespace TacticsGame.Presentation
         private void UpdateFocusHold(Unit unit)
         {
             if (focusHoldStart < 0f) return;
-            if (unit == null || !Active || mode != Mode.ChooseAction) { focusHoldStart = -1f; return; }
+            if (unit == null || !Active || S.Mode != Mode.ChooseAction) { focusHoldStart = -1f; return; }
             if (FocusHoldProgress >= 1f) { focusHoldStart = -1f; OrderFocus(unit, true); }
-            else if (!Input.GetMouseButton(0)) { focusHoldStart = -1f; OrderFocus(unit); }
-        }
-
-        private void Transcend(Unit unit, ActionDefinition def)
-        {
-            string why;
-            if (plan.Count == 0 && !sim.CanAfford(unit, def, out why, null, true)) { message = GameText.Format("orders.notice.cant_transcend", "Can't Transcend {0}: {1}", def.DisplayName, why); return; }
-            transcendFlashUntil = Time.unscaledTime + 0.3f;
-            mode = Mode.ChooseAction;
-            ChooseAction(unit, def, true);
+            else if (!GameInput.Orders.Select.IsPressed()) { focusHoldStart = -1f; OrderFocus(unit); }
         }
 
         /// <summary>
@@ -463,9 +360,9 @@ namespace TacticsGame.Presentation
         /// </summary>
         public bool TryGetTargetingPreview(out Unit unit, out ActionDefinition def, out Unit target, out float resolveAt)
         {
-            unit = Current; def = selected; target = hovered; resolveAt = 0f;
-            if (unit == null || def == null || (mode != Mode.PickTarget && mode != Mode.PickDestination) || plan.Count > 0) return false;
-            if (mode == Mode.PickDestination) target = destinationFor;
+            unit = Current; def = S.Selected; target = hovered; resolveAt = 0f;
+            if (unit == null || def == null || (S.Mode != Mode.PickTarget && S.Mode != Mode.PickDestination) || S.Plan.Count > 0) return false;
+            if (S.Mode == Mode.PickDestination) target = S.DestinationFor;
             resolveAt = sim.Now + def.Windup / Mathf.Max(0.01f, unit.EffectiveActionSpeed());
             return true;
         }
@@ -475,220 +372,30 @@ namespace TacticsGame.Presentation
         public bool TryGetMovePreview(out Unit unit, out float readyAt)
         {
             unit = Current; readyAt = 0f;
-            if (unit == null || mode != Mode.PickMove || plan.Count > 0 || moveSeconds < 0f) return false;
+            if (unit == null || S.Mode != Mode.PickMove || S.Plan.Count > 0 || moveSeconds < 0f) return false;
             readyAt = sim.Now + moveSeconds;
             return true;
         }
 
-        /// <summary>
-        /// The follow-up Space would re-cast: the unit's last ability, if it is flagged IsFollowup and could be ordered again
-        /// right now (affordable, and its last target still valid). Null otherwise. Its button is highlighted meanwhile.
-        /// </summary>
-        private ActionDefinition Followup(Unit unit)
+        /// <summary>0-based ability slot whose key 'key' is (GameInput.AbilitySlot); -1 if it isn't one.</summary>
+        private static int AbilitySlot(InputAction key)
         {
-            if (plan.Count > 0) return null;
-            bool usable; string why;
-            var recast = sim.RecastOrder(unit);   // Incessant: the ability just used, again on the same target
-            if (recast != null) { ActionDetail(unit, recast.Action, out usable, out why); if (usable) return recast.Action; }
-            var def = string.IsNullOrEmpty(unit.LastActionId) ? null : unit.Actions.FirstOrDefault(a => a.Id == unit.LastActionId && a.IsFollowup);
-            if (def != null) { ActionDetail(unit, def, out usable, out why); if (!usable) def = null; }
-            if (def == null)
-            {
-                // Nothing to re-cast: a follow-up that is open by itself (Baneful Domain, its zone up).
-                foreach (var a in unit.Actions)
-                {
-                    if (a == null || !FollowupOpen(unit, a)) continue;
-                    ActionDetail(unit, a, out usable, out why);
-                    if (usable) return a;
-                }
-                return null;
-            }
-            if (TargetsUnit(def) && !ActionBehaviors.Get(def.BehaviorId).FollowupRetargets(def))
-            {
-                var t = sim.GetUnit(unit.LastActionTargetId);
-                if (t == null || !t.IsAlive || !sim.IsTargetableBy(t, unit) || !sim.HasSightOf(unit, def, t)) return null;
-            }
-            // A chain's window has run out: the ability is fresh again (aimed anew), not a follow-up.
-            if (!ActionBehaviors.Get(def.BehaviorId).FollowupStillOpen(sim, unit, def, unit.LastActionTargetId)) return null;
-            return def;
-        }
-
-        /// <summary>Is this point-aimed ability's follow-up open right now (ActionBehavior.FollowupOpen): no aiming needed?</summary>
-        private bool FollowupOpen(Unit unit, ActionDefinition def)
-        {
-            return def != null && def.Targeting == TargetType.Position && ActionBehaviors.Get(def.BehaviorId).FollowupOpen(sim, unit, def);
-        }
-
-        /// <summary>Aimed at a unit (an enemy, an ally, or either), rather than a point or the user.</summary>
-        private static bool TargetsUnit(ActionDefinition def)
-        {
-            return def.Targeting == TargetType.Enemy || def.Targeting == TargetType.Ally || def.Targeting == TargetType.AnyUnit;
-        }
-
-        private void CastFollowup(Unit unit, ActionDefinition def)
-        {
-            mode = Mode.ChooseAction;
-            selected = null;
-            var recast = sim.RecastOrder(unit);
-            if (recast != null && recast.Action == def) { AddOrder(recast, GameText.Format("orders.plan.recast", "{0} (recast)", def.DisplayName), PlannedPosition(unit)); return; }   // Incessant: no aiming
-            if (FollowupOpen(unit, def) || ActionBehaviors.Get(def.BehaviorId).FollowupRetargets(def)) ChooseAction(unit, def);   // a fresh target each time (Scepter)
-            else if (TargetsUnit(def) && !ActionBehaviors.Get(def.BehaviorId).PicksDestination(sim, PlannedUnit(unit), def) && !ActionBehaviors.Get(def.BehaviorId).PicksSecondUnit(def))
-                TryAddAction(unit, def, sim.GetUnit(unit.LastActionTargetId));
-            else if (def.Targeting == TargetType.Position) AddOrder(UnitCommand.UseActionAt(unit.Id, def, unit.LastActionPos), GameText.Format("orders.plan.point", "{0} (point)", def.DisplayName), PlannedPosition(unit));
-            else ChooseAction(unit, def);
-        }
-
-        /// <summary>0-based ability slot for the number row (and keypad): 1..9, 0 for the tenth, then -, =, [, ] and \. -1 if none.</summary>
-        private static int AbilitySlot(KeyCode key)
-        {
-            if (key >= KeyCode.Alpha1 && key <= KeyCode.Alpha9) return key - KeyCode.Alpha1;
-            if (key == KeyCode.Alpha0) return 9;
-            if (key == KeyCode.Minus) return 10;
-            if (key == KeyCode.Equals) return 11;
-            if (key == KeyCode.LeftBracket) return 12;
-            if (key == KeyCode.RightBracket) return 13;
-            if (key == KeyCode.Backslash) return 14;
-            if (key >= KeyCode.Keypad1 && key <= KeyCode.Keypad9) return key - KeyCode.Keypad1;
-            if (key == KeyCode.Keypad0) return 9;
+            for (int i = 0; i < GameInput.AbilitySlots; i++) if (GameInput.AbilitySlot(i) == key) return i;
             return -1;
         }
 
-        private static string SlotKey(int slot) { return slot < 9 ? (slot + 1).ToString() : slot == 9 ? "0" : slot == 10 ? "-" : slot == 11 ? "=" : slot == 12 ? "[" : slot == 13 ? "]" : slot == 14 ? "\\" : null; }
+        /// <summary>The key label on slot 'slot''s button: what its action is bound to now (null past the last slot).</summary>
+        private static string SlotKey(int slot) { var a = GameInput.AbilitySlot(slot); return a != null ? GameInput.DisplayFirst(a) : null; }
 
         private static string FollowupKeyName(Unit unit, ActionDefinition def)
         {
             if (def.BehaviorId == "dash") return "G";
-            int slot = Slots(unit).IndexOf(def);
+            int slot = OrderInputState.Slots(unit).IndexOf(def);
             string key = slot >= 0 ? SlotKey(slot) : null;
             return key ?? def.DisplayName;
         }
 
-        private void Back()
-        {
-            if (redirecting) { StopRedirect(); return; }
-            if (releasing && mode == Mode.PickMove) { mode = Mode.PickTarget; message = null; return; }   // back to releasing it
-            if (releasing || mode == Mode.Mesmer || mode == Mode.Grapple) return;   // charges can't be cancelled; a counter or a hold has its own buttons
-            if (mode == Mode.PickMove && Current != null && Current.Grapple != null) { mode = Mode.Grapple; message = null; return; }
-            if (mode == Mode.PickDestination) { mode = Mode.PickTarget; destinationFor = null; pickingSecond = false; message = null; return; }
-            if (mode == Mode.PickTarget || mode == Mode.PickMove) { mode = Mode.ChooseAction; selected = null; selectedTranscend = false; message = null; }
-        }
-
-        /// <summary>
-        /// Adds an order to the plan. A move with Shift held is a waypoint: the plan waits for more (still picking a move). Anything
-        /// else sends the plan right away (the waypoints first).
-        /// </summary>
-        private void AddOrder(UnitCommand cmd, string label, Vector3 endPosition, List<Vector3> path = null)
-        {
-            if (cmd.Transcend) label = GameText.Format("orders.plan.transcended", "Transcended {0}", label);
-            plan.Add(new PlannedOrder { Command = cmd, Label = label, EndPosition = endPosition, Path = path });
-            selected = null;
-            selectedTranscend = false;
-            message = null;
-            // Either source: orders also come from Update (a released Transcend hold), where Event.current isn't this frame's.
-            bool shift = (Event.current != null && Event.current.shift) || Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
-            bool waypoint = shift && cmd.Type == CommandType.Move && (Current == null || Current.Grapple == null);   // holding someone: one order at a time
-            mode = waypoint ? Mode.PickMove : Mode.ChooseAction;
-            if (!waypoint) ConfirmPlan();
-        }
-
-        /// <summary>Send the plan: back-to-back moves go as one walk through their points (UnitCommand.MoveVia).</summary>
-        private void ConfirmPlan()
-        {
-            var points = new List<Vector3>();
-            for (int i = 0; i < plan.Count; i++)
-            {
-                var cmd = plan[i].Command;
-                if (cmd.Type == CommandType.Move && i + 1 < plan.Count && plan[i + 1].Command.Type == CommandType.Move) { points.Add(cmd.TargetPos); continue; }
-                if (cmd.Type == CommandType.Move && points.Count > 0) { sim.SubmitCommand(UnitCommand.MoveVia(cmd.UnitId, points, cmd.TargetPos)); points.Clear(); continue; }
-                sim.SubmitCommand(cmd);
-            }
-            Next();
-        }
-
         // ------------------------------------------------------------------ planning from the end of the plan
-
-        private Vector3 PlannedPosition(Unit unit) { return plan.Count > 0 ? plan[plan.Count - 1].EndPosition : unit.Position; }
-
-        /// <summary>The unit as it will stand once the current plan has played out (position only), for range/LOS checks.</summary>
-        private Unit PlannedUnit(Unit unit)
-        {
-            if (plan.Count == 0) return unit;
-            var u = unit.Snapshot();   // same Id, so visibility still ignores the real unit's own body
-            u.Position = PlannedPosition(unit);
-            u.Statuses = unit.Statuses;
-            u.CooldownReadyAt = unit.CooldownReadyAt;
-            return u;
-        }
-
-        /// <summary>CanUse for the aimed ability, Transcended if that is how it is being aimed.</summary>
-        private bool CanTarget(Unit planned, ActionDefinition def, Unit target, out string reason)
-        {
-            reason = null;
-            if (target == null || !target.IsAlive) { reason = "no target"; return false; }
-            if (def.Targeting == TargetType.Enemy && target.Team == planned.Team) { reason = "not an enemy"; return false; }
-            if (def.Targeting == TargetType.Ally && !BattleSimulation.AllyTargetable(planned, target)) { reason = "not an ally"; return false; }
-            // Cost/cooldown of a later queued order are only known when it starts; the sim re-checks then.
-            bool ok = sim.CanUse(planned, def, target, out reason, plan.Count == 0, def == selected && selectedTranscend);
-            // Ranged abilities only pick targets the unit can see (from where the plan leaves it), out-of-range ones too: no
-            // queueing a shot at a target behind a wall. Melee can still chase around it.
-            if (def.IsRanged && (ok || reason == "out of range") && !sim.HasSightOf(planned, def, target)) { reason = "no line of sight"; return false; }
-            return ok;
-        }
-
-        /// <summary>Order 'def' now (self/untargeted) or start aiming it; 'transcend' picks its Transcended version.</summary>
-        private void ChooseAction(Unit unit, ActionDefinition def, bool transcend = false)
-        {
-            message = null;
-            transcend &= CanTranscendNow(def);
-            var planned = PlannedUnit(unit);
-            if (def.IsCharge)
-            {
-                // Charges start at once; the target is picked when it is released.
-                AddOrder(UnitCommand.UseAction(unit.Id, def).Transcended(transcend), GameText.Format("orders.plan.charge", "{0} (charge)", def.DisplayName), planned.Position);
-                return;
-            }
-            if (FollowupOpen(unit, def))
-            {
-                // Its follow-up is open (Baneful Domain, its zone up): no aiming, it goes straight in.
-                AddOrder(UnitCommand.UseActionAt(unit.Id, def, ActionBehaviors.Get(def.BehaviorId).FollowupPoint(sim, unit, def, planned.Position)).Transcended(transcend), GameText.Format("orders.plan.followup", "{0} (follow-up)", def.DisplayName), planned.Position);
-                return;
-            }
-            switch (def.Targeting)
-            {
-                case TargetType.Self:
-                    selected = def; selectedTranscend = transcend;   // so CanTarget prices the Transcend in
-                    TryAddAction(unit, def, unit, transcend);
-                    if (mode == Mode.ChooseAction) { selected = null; selectedTranscend = false; }
-                    break;
-                case TargetType.None:
-                    AddOrder(UnitCommand.UseAction(unit.Id, def).Transcended(transcend), def.DisplayName, planned.Position);
-                    break;
-                default:
-                    selected = def;
-                    selectedTranscend = transcend;
-                    mode = Mode.PickTarget;
-                    placeYaw = float.NaN;   // a wall starts across the line to the cursor (hold R to turn it)
-                    if (ActionBehaviors.Get(def.BehaviorId).Rotatable(def)) message = GameText.Get("orders.notice.rotate", "Hold R to turn it.");
-                    break;
-            }
-        }
-
-        private void TryAddAction(Unit unit, ActionDefinition def, Unit target, bool transcend = false)
-        {
-            var planned = PlannedUnit(unit);
-            string reason;
-            string label = target.Id == unit.Id ? def.DisplayName : def.DisplayName + " > " + target.DisplayName;
-            if (!CanTarget(planned, def, target, out reason))
-            {
-                // Out of reach is fine. Melee: the unit chases the target and strikes once in range. Ranged: it is queued and fires
-                // when the target is in range, while the unit stays free to move or wait.
-                if (reason != "out of range") { message = CantMessage(reason); return; }
-                bool chase = !def.IsRanged;
-                AddOrder(UnitCommand.UseActionWhenInRange(unit.Id, def, target.Id).Transcended(transcend), (chase ? GameText.Format("orders.plan.chase", "{0} (chase)", label) : GameText.Format("orders.plan.queued", "{0} (queued)", label)), chase ? target.Position : planned.Position);
-                return;
-            }
-            AddOrder(UnitCommand.UseActionWhenInRange(unit.Id, def, target.Id).Transcended(transcend), label, planned.Position);
-        }
 
         // ------------------------------------------------------------------ world picking
 
@@ -696,14 +403,6 @@ namespace TacticsGame.Presentation
         {
             var view = hit.collider != null ? hit.collider.GetComponentInParent<UnitView>() : null;
             return view != null ? sim.GetUnit(view.UnitId) : null;
-        }
-
-        /// <summary>End a redirectable channel (Soulseeker) where it is.</summary>
-        private void StopRedirect()
-        {
-            if (Current == null) return;
-            sim.SubmitCommand(UnitCommand.Redirect(Current.Id, null));
-            Next();
         }
 
         /// <summary>Redirecting: where the bullet is, and which enemies it can go on to (green) or not (red).</summary>
@@ -727,13 +426,13 @@ namespace TacticsGame.Presentation
         /// <summary>While aiming an enemy-only (or ally-only) ability, units on the wrong side can't be picked.</summary>
         private bool Pickable(Unit unit, Unit other)
         {
-            if (mode == Mode.PickDestination && pickingSecond) return destinationFor == null || other.Id != destinationFor.Id;   // the second unit: anyone but the first
-            if (mode == Mode.PickDestination) return false;   // a destination is ground: see through everyone
-            if (mode != Mode.PickTarget || selected == null) return true;
-            if (redirecting) return other.Team != unit.Team;
-            if (selected.Targeting == TargetType.Enemy) return other.Team != unit.Team;
-            if (selected.Targeting == TargetType.Ally) return BattleSimulation.AllyTargetable(unit, other) && !(selected.CannotTargetSelf && other.Id == unit.Id);
-            if (selected.Targeting == TargetType.AnyUnit) return !(selected.CannotTargetSelf && other.Id == unit.Id);
+            if (S.Mode == Mode.PickDestination && S.PickingSecond) return S.DestinationFor == null || other.Id != S.DestinationFor.Id;   // the second unit: anyone but the first
+            if (S.Mode == Mode.PickDestination) return false;   // a destination is ground: see through everyone
+            if (S.Mode != Mode.PickTarget || S.Selected == null) return true;
+            if (S.Redirecting) return other.Team != unit.Team;
+            if (S.Selected.Targeting == TargetType.Enemy) return other.Team != unit.Team;
+            if (S.Selected.Targeting == TargetType.Ally) return BattleSimulation.AllyTargetable(unit, other) && !(S.Selected.CannotTargetSelf && other.Id == unit.Id);
+            if (S.Selected.Targeting == TargetType.AnyUnit) return !(S.Selected.CannotTargetSelf && other.Id == unit.Id);
             if (AimingPoint) return other.Team != unit.Team;   // aim through your own side at the enemy behind
             return true;
         }
@@ -741,7 +440,7 @@ namespace TacticsGame.Presentation
         /// <summary>Picking the point for a point-targeted ability (not Dash, which goes wherever the ground is).</summary>
         private bool AimingPoint
         {
-            get { return mode == Mode.PickTarget && selected != null && selected.Targeting == TargetType.Position && selected.BehaviorId != "dash"; }
+            get { return S.Mode == Mode.PickTarget && S.Selected != null && S.Selected.Targeting == TargetType.Position && S.Selected.BehaviorId != "dash"; }
         }
 
         /// <summary>How close (screen pixels at 1080p) the cursor must pass an enemy for a line to lock onto it.</summary>
@@ -755,7 +454,7 @@ namespace TacticsGame.Presentation
         private Vector3 AimPoint(Unit unit, Vector2 screenPos, RaycastHit hit, Unit picked)
         {
             if (picked != null && picked.Team != unit.Team) return picked.Position;
-            if (selected.Shape == AreaShape.Line)
+            if (S.Selected.Shape == AreaShape.Line)
             {
                 var snap = EnemyNearCursor(unit, screenPos);
                 if (snap != null) return snap.Position;
@@ -815,114 +514,15 @@ namespace TacticsGame.Presentation
 
         private static Vector2 GuiToScreen(Vector2 gui) { return UiScale.GuiToScreen(gui); }
 
+        /// <summary>A click at 'screenPos': what is under it (PickWorld), for the orders (OrderInputState.Click).</summary>
         private void HandleWorldClick(Unit unit, Vector2 screenPos)
         {
             RaycastHit hit;
-            Unit clickedUnit;
-            if (!PickWorld(unit, screenPos, out hit, out clickedUnit)) return;
-            Vector3 from = PlannedPosition(unit);
-
-            switch (mode)
-            {
-                case Mode.PickTarget:
-                    if (redirecting)
-                    {
-                        if (clickedUnit == null) return;
-                        string cant;
-                        if (!sim.CanRedirect(unit, clickedUnit, out cant)) { message = GameText.Format("orders.notice.cant", "Can't: {0}", cant); return; }
-                        sim.SubmitCommand(UnitCommand.Redirect(unit.Id, clickedUnit.Id));
-                        Next();
-                        return;
-                    }
-                    if (releasing)
-                    {
-                        if (selected.Targeting == TargetType.Position) sim.SubmitCommand(UnitCommand.ReleaseCharge(unit.Id, null, AimPoint(unit, screenPos, hit, clickedUnit)));
-                        else if (clickedUnit != null)
-                        {
-                            if (!sim.HasSightOf(unit, selected, clickedUnit)) { message = GameText.Get("orders.notice.no_sight", "Can't: no line of sight"); return; }
-                            sim.SubmitCommand(UnitCommand.ReleaseCharge(unit.Id, clickedUnit.Id, clickedUnit.Position));
-                        }
-                        else return;
-                        Next();
-                        return;
-                    }
-                    if (selected.Targeting == TargetType.Position)
-                    {
-                        bool dash = selected.BehaviorId == "dash";
-                        Vector3 point = dash ? Floor(hit) : AimPoint(unit, screenPos, hit, clickedUnit);
-                        if (selected.Shape != AreaShape.Line && selected.Shape != AreaShape.Cone && Vector3.Distance(from, point) > sim.ReachNow(unit, selected)) { message = GameText.Get("orders.notice.out_of_range", "Out of range."); return; }
-                        var at = UnitCommand.UseActionAt(unit.Id, selected, point).Transcended(selectedTranscend);
-                        if (ActionBehaviors.Get(selected.BehaviorId).Rotatable(selected)) at.Facing = PlaceYaw(from, point);   // Obstruction: as the preview showed it
-                        AddOrder(at, (dash ? selected.DisplayName : GameText.Format("orders.plan.point", "{0} (point)", selected.DisplayName)),
-                            dash ? sim.DashDestination(PlannedUnit(unit), point, selectedTranscend) : from);
-                    }
-                    else if (clickedUnit != null && ActionBehaviors.Get(selected.BehaviorId).PicksSecondUnit(selected)) { BeginDestination(unit, clickedUnit); pickingSecond = mode == Mode.PickDestination; }
-                    else if (clickedUnit != null && ActionBehaviors.Get(selected.BehaviorId).PicksDestination(sim, PlannedUnit(unit), selected)) { pickingSecond = false; BeginDestination(unit, clickedUnit); }
-                    else if (clickedUnit != null) TryAddAction(unit, selected, clickedUnit, selectedTranscend);
-                    break;
-
-                case Mode.PickDestination:
-                {
-                    var who = destinationFor;
-                    if (who == null || !who.IsAlive) { mode = Mode.PickTarget; destinationFor = null; pickingSecond = false; return; }
-                    if (pickingSecond)
-                    {
-                        // The other unit of the pair (Supersede).
-                        if (clickedUnit == null || clickedUnit.Id == who.Id) { message = GameText.Get("orders.notice.click_second", "Click the second unit."); return; }
-                        var two = UnitCommand.UseActionOnTwo(unit.Id, selected, who.Id, clickedUnit.Id).Transcended(selectedTranscend);
-                        string why;
-                        if (!ActionBehaviors.Get(selected.BehaviorId).CanStart(sim, PlannedUnit(unit), two, out why)) { message = GameText.Format("orders.notice.cant", "Can't: {0}", why); return; }
-                        destinationFor = null; pickingSecond = false;
-                        AddOrder(two, GameText.Format("orders.plan.pair", "{0} > {1} and {2}", selected.DisplayName, who.DisplayName, clickedUnit.DisplayName), from);
-                        break;
-                    }
-                    Vector3 point = DestinationPoint(hit);
-                    if (FlatDistance(who.Position, point) > selected.DestinationRange) { message = GameText.Format("orders.notice.too_far", "Too far: pick a point within {0:0}m of {1}.", selected.DestinationRange, who.DisplayName); return; }
-                    string label = GameText.Format("orders.plan.on", "{0} > {1}", selected.DisplayName, who.Id == unit.Id ? GameText.Get("orders.plan.self", "self") : who.DisplayName);
-                    destinationFor = null;
-                    AddOrder(UnitCommand.UseActionOn(unit.Id, selected, who.Id, point).Transcended(selectedTranscend), label, who.Id == unit.Id ? point : from);
-                    break;
-                }
-
-                case Mode.PickMove:
-                {
-                    if (clickedUnit != null) { message = GameText.Get("orders.notice.click_ground", "Click open ground."); return; }
-                    var path = new List<Vector3>();
-                    Vector3 to = Floor(hit);   // the exact point: under a floating platform, that ground; on it, its top
-                    if (!sim.PlanPath(unit, from, sim.FreeSpotNear(unit, to, from, true), path)) { message = GameText.Get("orders.notice.cant_get_there", "Can't get there."); return; }
-                    if (releasing) { sim.SubmitCommand(UnitCommand.MoveTo(unit.Id, to)); Next(); return; }   // walking on charging: one walk, sent now
-                    AddOrder(UnitCommand.MoveTo(unit.Id, to), GameText.Get("orders.plan.move", "Move"), path[path.Count - 1], path);
-                    break;
-                }
-
-                case Mode.PickDash:
-                    // A dodge is a dash out of the attack's way: it has to go somewhere (no dodging in place).
-                    if (clickedUnit != null && clickedUnit.Id == unit.Id) { message = GameText.Get("orders.notice.dodge_somewhere", "Pick a spot to dash to: a dodge has to get out of the way."); return; }
-                    sim.SubmitDodgeDashTo(unit.Id, Floor(hit));
-                    Next();
-                    break;
-
-                case Mode.Grapple:
-                    // Holding someone: a click throws them that way.
-                    if (unit.Grapple == null) return;
-                    sim.SubmitCommand(UnitCommand.ReleaseGrapple(unit.Id, clickedUnit != null ? clickedUnit.Position : hit.point));
-                    Next();
-                    break;
-            }
-        }
-
-        /// <summary>An ability that sends its target somewhere (DestinationRange): the unit is picked, now the point.</summary>
-        private void BeginDestination(Unit unit, Unit target)
-        {
-            string reason;
-            if (!CanTarget(PlannedUnit(unit), selected, target, out reason) && reason != "out of range")
-            {
-                message = CantMessage(reason);
-                return;
-            }
-            destinationFor = target;
-            mode = Mode.PickDestination;
-            message = null;
+            Unit clicked;
+            if (!PickWorld(unit, screenPos, out hit, out clicked)) return;
+            var pick = new WorldPick { Unit = clicked, Point = hit.point, Floor = Floor(hit), Destination = DestinationPoint(hit) };
+            pick.Aim = S.Mode == Mode.PickTarget && S.Selected != null ? AimPoint(unit, screenPos, hit, clicked) : pick.Floor;
+            S.Click(unit, pick);
         }
 
         /// <summary>The ground the cursor's hit is on, on the floor nearest the hit (TerrainMap.NearestFloor): the ground under a
@@ -933,17 +533,6 @@ namespace TacticsGame.Presentation
         private Vector3 DestinationPoint(RaycastHit hit)
         {
             return sim.WalkablePointNear(sim.Terrain.NearestFloor(hit.point - hit.normal * 0.05f));   // under a floating platform: that ground
-        }
-
-        private static float FlatDistance(Vector3 a, Vector3 b) { a.y = 0f; b.y = 0f; return Vector3.Distance(a, b); }
-
-        private void GrappleHold(Unit unit) { sim.SubmitCommand(UnitCommand.HoldGrapple(unit.Id)); Next(); }
-        /// <summary>Throw now: toward the point under the cursor if there is one, else the way the unit faces.</summary>
-        private void GrappleThrow(Unit unit)
-        {
-            Vector3? at = ThrowAim();
-            sim.SubmitCommand(at.HasValue ? UnitCommand.ReleaseGrapple(unit.Id, at.Value) : UnitCommand.ReleaseGrapple(unit.Id));
-            Next();
         }
 
         /// <summary>Where a throw would be aimed: the unit or ground under the cursor (null: none, throw the way it faces).</summary>
@@ -968,7 +557,7 @@ namespace TacticsGame.Presentation
         /// </summary>
         private float? ComboMargin(Unit planned, ActionDefinition def, Unit target)
         {
-            if (plan.Count > 0 || target == null || target.Phase != UnitPhase.Stunned || !IsOffensive(def)) return null;
+            if (S.Plan.Count > 0 || target == null || target.Phase != UnitPhase.Stunned || !IsOffensive(def)) return null;
             float landsAt = sim.Now + def.Windup / Mathf.Max(0.01f, planned.EffectiveActionSpeed());
             return target.PhaseEndsAt - landsAt;
         }
@@ -982,7 +571,7 @@ namespace TacticsGame.Presentation
         private string TargetPreview(Unit planned, ActionDefinition def, Unit target)
         {
             string reason;
-            if (!CanTarget(planned, def, target, out reason))
+            if (!S.CanTarget(planned, def, target, out reason))
                 return reason == "out of range"
                     ? (def.IsRanged
                         ? GameText.Format("orders.preview.queue", "{0}: out of range\nClick to queue it: fires once in range while you keep moving (up to {1:0}s)", target.DisplayName, sim.Rules.MaxRangeWait)
@@ -993,7 +582,7 @@ namespace TacticsGame.Presentation
             float exposure = (def.IsRanged && !def.PiercesTerrain) ? sim.Visibility.GetExposure(planned, target, false) : 1f;
             float height = sim.HeightAccuracyBonus(planned, target, def);
             float bonus = height;
-            bonus += ActionBehaviors.Get(def.BehaviorId).PreviewAccuracyBonus(def, def == selected && selectedTranscend);
+            bonus += ActionBehaviors.Get(def.BehaviorId).PreviewAccuracyBonus(def, def == S.Selected && S.SelectedTranscend);
             bonus += target.IncomingAccuracyBonus();
             float hitChance = Mathf.Clamp01(planned.ActionStat(def, ActionStat.Accuracy) * exposure + bonus);
             // Dodge at the moment it lands: none if the target is still stunned then (a combo).
@@ -1018,30 +607,30 @@ namespace TacticsGame.Presentation
         private bool holdBlocked;   // a hold was cut short by another unit coming up: ignore Space until it is released
         private float holdStartClock, holdRestoreSpeed;
 
-        private PlaybackDirector Dir { get { if (Director == null) Director = FindFirstObjectByType<PlaybackDirector>(); return Director; } }
+        private PlaybackDirector Dir { get { return Director; } }
 
         private void UpdateHoldWait()
         {
-            if (!Input.GetKey(KeyCode.Space)) { if (holding) EndHoldWait(); holdBlocked = false; return; }
+            if (!GameInput.Orders.Focus.IsPressed()) { if (holding) EndHoldWait(); holdBlocked = false; return; }
             // Another unit came up for orders mid-hold: stop, and wait for Space to be let go and pressed again.
             if (holding && Active && Current != null && !holdUnits.Contains(Current.Id))
             {
                 EndHoldWait();
                 holdBlocked = true;
-                message = GameText.Format("orders.notice.focus_stopped", "Stopped focusing: {0} is ready. Release and hold Space again to keep focusing.", Current.DisplayName);
+                S.Message = GameText.Format("orders.notice.focus_stopped", "Stopped focusing: {0} is ready. Release and hold Space again to keep focusing.", Current.DisplayName);
             }
             if (holdBlocked) return;
             // A charging unit keeps charging for as long as Space is held.
-            if (Active && releasing && Current != null)
+            if (Active && S.Releasing && Current != null)
             {
                 if (!holding) StartHoldWait();
                 holdUnits.Add(Current.Id);
                 sim.SubmitCommand(UnitCommand.ContinueCharge(Current.Id, HoldWaitStep));
-                Next();
+                S.Next();
                 return;
             }
-            bool canWait = Active && mode == Mode.ChooseAction && plan.Count == 0 && Current != null;
-            if (Input.GetKeyDown(KeyCode.Space) && canWait)
+            bool canWait = Active && S.Mode == Mode.ChooseAction && S.Plan.Count == 0 && Current != null;
+            if (canWait && GameInput.Take(GameInput.Orders.Focus))
             {
                 holdUnits.Add(Current.Id);
                 if (!holding) StartHoldWait();
@@ -1049,7 +638,7 @@ namespace TacticsGame.Presentation
             if (holding && canWait && holdUnits.Contains(Current.Id))
             {
                 sim.SubmitCommand(UnitCommand.Wait(Current.Id, HoldWaitStep));
-                Next();
+                S.Next();
             }
         }
 
@@ -1088,6 +677,8 @@ namespace TacticsGame.Presentation
             sightEnemies = -1;
             moveSeconds = -1f;
             var unit = Current;
+            UpdateKeys();
+            unit = Current;   // a key may have moved orders on to the next unit
             if (!Suspended) UpdateHold(unit);
             if (!Suspended) UpdateFocusHold(unit);
             UpdatePrediction(unit);
@@ -1109,12 +700,12 @@ namespace TacticsGame.Presentation
         /// <summary>Is the ability being aimed one that can be aimed freely (a single target, nothing else to pick)?</summary>
         private bool FreeAimable()
         {
-            if (mode != Mode.PickTarget || selected == null || redirecting || releasing || !BattleSimulation.CanFreeAim(selected) || Current == null) return false;
+            if (S.Mode != Mode.PickTarget || S.Selected == null || S.Redirecting || S.Releasing || !BattleSimulation.CanFreeAim(S.Selected) || Current == null) return false;
             // And one that would take the order now: affordable (its required status too) and fine with no target yet.
-            var u = PlannedUnit(Current);
+            var u = S.PlannedUnit(Current);
             string why;
-            if (plan.Count == 0 && !sim.CanAfford(u, selected, out why, null, selectedTranscend)) return false;
-            return ActionBehaviors.Get(selected.BehaviorId).CanStart(sim, u, UnitCommand.UseActionToward(u.Id, selected, u.Position + Vector3.forward), out why);
+            if (S.Plan.Count == 0 && !sim.CanAfford(u, S.Selected, out why, null, S.SelectedTranscend)) return false;
+            return ActionBehaviors.Get(S.Selected.BehaviorId).CanStart(sim, u, UnitCommand.UseActionToward(u.Id, S.Selected, u.Position + Vector3.forward), out why);
         }
 
         /// <summary>
@@ -1127,7 +718,7 @@ namespace TacticsGame.Presentation
             if (aimHoldStart < 0f) return;
             if (!FreeAimable() || !Active) { aimHoldStart = -1f; return; }
             float held = Time.unscaledTime - aimHoldStart;
-            if (!Input.GetMouseButton(0))
+            if (!GameInput.Orders.Select.IsPressed())
             {
                 aimHoldStart = -1f;
                 if (held < FreeAimSeconds) HandleWorldClick(unit, aimHoldScreen);
@@ -1135,11 +726,11 @@ namespace TacticsGame.Presentation
             }
             if (held < FreeAimSeconds) return;
             aimHoldStart = -1f;
-            Vector3 from = PlannedPosition(unit);
+            Vector3 from = S.PlannedPosition(unit);
             Vector3 d = hoverPoint - from; d.y = 0f;
-            if (d.sqrMagnitude < 0.04f) { message = GameText.Get("orders.notice.hold_away", "Hold toward a direction away from the unit."); return; }
-            Vector3 toward = from + d.normalized * Mathf.Max(1f, sim.ReachNow(unit, selected));
-            AddOrder(UnitCommand.UseActionToward(unit.Id, selected, toward).Transcended(selectedTranscend), GameText.Format("orders.plan.aimed", "{0} (aimed)", selected.DisplayName), from);
+            if (d.sqrMagnitude < 0.04f) { S.Message = GameText.Get("orders.notice.hold_away", "Hold toward a direction away from the unit."); return; }
+            Vector3 toward = from + d.normalized * Mathf.Max(1f, sim.ReachNow(unit, S.Selected));
+            S.AddOrder(UnitCommand.UseActionToward(unit.Id, S.Selected, toward).Transcended(S.SelectedTranscend), GameText.Format("orders.plan.aimed", "{0} (aimed)", S.Selected.DisplayName), from);
         }
 
         /// <summary>The free-aim cone toward the cursor, filling as the button is held; the unit it would take now is lit.</summary>
@@ -1148,7 +739,7 @@ namespace TacticsGame.Presentation
             Vector3 d = hoverPoint - from; d.y = 0f;
             if (d.sqrMagnitude < 1e-4f) return;
             d.Normalize();
-            float range = sim.ReachNow(unit, selected), k = Mathf.Clamp01((Time.unscaledTime - aimHoldStart) / Mathf.Max(0.05f, FreeAimSeconds));
+            float range = sim.ReachNow(unit, S.Selected), k = Mathf.Clamp01((Time.unscaledTime - aimHoldStart) / Mathf.Max(0.05f, FreeAimSeconds));
             float half = BattleSimulation.FreeAimCone * 0.5f;
             System.Func<float, float, Vector3> at = (deg, r) => from + Quaternion.Euler(0f, deg, 0f) * d * r;
             var edge = new List<Vector3> { from };
@@ -1159,14 +750,14 @@ namespace TacticsGame.Presentation
             var fill = new List<Vector3>();
             for (int i = 0; i <= 16; i++) fill.Add(at(-half + i * BattleSimulation.FreeAimCone / 16f, range * k));
             markers.Polyline(fill.ToArray(), FreeAimColor, 0.08f);
-            var t = sim.FreeAimTarget(PlannedUnit(unit), selected, from + d * range);
+            var t = sim.FreeAimTarget(S.PlannedUnit(unit), S.Selected, from + d * range);
             if (t != null) { markers.Circle(t.Position, t.BodyRadius + 0.3f, ValidTargetColor, 0.08f); Highlight(t, ValidTargetColor); }
         }
 
         /// <summary>The player is aiming an order (a target, a point, a move): anything but the ability list is up.</summary>
-        public bool Aiming { get { return Active && mode != Mode.ChooseAction; } }
+        public bool Aiming { get { return Active && S.Mode != Mode.ChooseAction; } }
 
-        private bool Transcending { get { return Active && (mode == Mode.PickTarget || mode == Mode.PickDestination) && selected != null && selectedTranscend; } }
+        private bool Transcending { get { return Active && (S.Mode == Mode.PickTarget || S.Mode == Mode.PickDestination) && S.Selected != null && S.SelectedTranscend; } }
 
         // The hovered move's walking time (-1 = none) and where along the route its label goes (refreshed every Update).
         private float moveSeconds = -1f;
@@ -1177,15 +768,15 @@ namespace TacticsGame.Presentation
             hovered = null;
             hoverOnGround = false;
             RaycastHit hit;
-            if (!PickWorld(Current, Input.mousePosition, out hit, out hovered)) return;
+            if (!PickWorld(Current, GameInput.PointerPosition, out hit, out hovered)) return;
             hoverOnGround = hovered == null;
             hoverPoint = Floor(hit);   // the floor under the cursor (the ground under a floating platform, or its top)
             if (AimingPoint)
             {
-                hoverPoint = AimPoint(Current, Input.mousePosition, hit, hovered);   // an enemy under the cursor is aimed at, not blocking the preview
+                hoverPoint = AimPoint(Current, GameInput.PointerPosition, hit, hovered);   // an enemy under the cursor is aimed at, not blocking the preview
                 hoverOnGround = true;
             }
-            if (mode == Mode.PickDestination) hoverPoint = DestinationPoint(hit);
+            if (S.Mode == Mode.PickDestination) hoverPoint = DestinationPoint(hit);
         }
 
         /// <summary>
@@ -1220,7 +811,7 @@ namespace TacticsGame.Presentation
         {
             var def = hoverReachDef;
             if (def == null || Time.frameCount - hoverReachFrame > 1 || !unit.Actions.Contains(def)) return;
-            float range = def.BehaviorId == "dash" ? sim.DashReach(PlannedUnit(unit)) : sim.ReachNow(unit, def);
+            float range = def.BehaviorId == "dash" ? sim.DashReach(S.PlannedUnit(unit)) : sim.ReachNow(unit, def);
             if (range > 0f && def.Shape != AreaShape.Line) RangeRing(from, range, null, false, RangeColor, 0.06f);
             float radius = unit.ActionStat(def, ActionStat.AreaRadius);
             if (radius > 0f && ActionBehaviors.Get(def.BehaviorId).AreaAroundUser(def)) markers.Circle(from, radius, AreaPreviewColor, 0.07f, 96);
@@ -1228,20 +819,20 @@ namespace TacticsGame.Presentation
 
         private void DrawMarkers(Unit unit)
         {
-            Vector3 from = PlannedPosition(unit);
+            Vector3 from = S.PlannedPosition(unit);
             markers.Circle(unit.Position, unit.BodyRadius + 0.35f, SelectionColor, 0.07f);
 
             // The plan so far: routes for queued moves and a ring where the unit will end up.
-            foreach (var p in plan) if (p.Path != null) markers.Polyline(sim.Terrain.Drape(p.Path), PlanColor);
-            if (plan.Count > 0) markers.Circle(from, unit.BodyRadius + 0.2f, PlanColor, 0.05f);
+            foreach (var p in S.Plan) if (p.Path != null) markers.Polyline(sim.Terrain.Drape(p.Path), PlanColor);
+            if (S.Plan.Count > 0) markers.Circle(from, unit.BodyRadius + 0.2f, PlanColor, 0.05f);
             // Enemies already picked as targets in the plan stay lit.
-            foreach (var p in plan)
+            foreach (var p in S.Plan)
             {
                 var t = p.Command.TargetUnitId != null && p.Command.TargetUnitId != unit.Id ? sim.GetUnit(p.Command.TargetUnitId) : null;
                 if (t != null && t.IsAlive) Highlight(t, PlanColor);
             }
 
-            switch (mode)
+            switch (S.Mode)
             {
                 case Mode.ChooseAction:
                     DrawHoveredReach(unit, from);   // only for an ability with no aiming, while its button is hovered: the rest show once picked
@@ -1250,46 +841,46 @@ namespace TacticsGame.Presentation
                 case Mode.PickTarget:
                 {
                     if (aimHoldStart >= 0f) { DrawFreeAimCone(unit, from); break; }   // holding to aim freely: the cone, filling
-                    Color aim = selectedTranscend ? TranscendColor : SelectionColor;
-                    if (selected.BehaviorId == "dash")
+                    Color aim = S.SelectedTranscend ? TranscendColor : SelectionColor;
+                    if (S.Selected.BehaviorId == "dash")
                     {
                         // Dash: its reach, and where it would land from where the unit will be.
-                        var dasher = PlannedUnit(unit);
+                        var dasher = S.PlannedUnit(unit);
                         Vector3? dashAt = hoverOnGround ? hoverPoint : (Vector3?)null;
-                        if (selectedTranscend) RangeRing(from, sim.DashReach(dasher), dashAt, true, RangeColor, 0.03f);   // the plain reach, for comparison
-                        RangeRing(from, sim.DashReach(dasher, selectedTranscend), dashAt, true, selectedTranscend ? TranscendColor : RangeColor, 0.05f);
+                        if (S.SelectedTranscend) RangeRing(from, sim.DashReach(dasher), dashAt, true, RangeColor, 0.03f);   // the plain reach, for comparison
+                        RangeRing(from, sim.DashReach(dasher, S.SelectedTranscend), dashAt, true, S.SelectedTranscend ? TranscendColor : RangeColor, 0.05f);
                         if (hoverOnGround)
                         {
-                            Vector3 to = sim.DashDestination(dasher, hoverPoint, selectedTranscend);
+                            Vector3 to = sim.DashDestination(dasher, hoverPoint, S.SelectedTranscend);
                             markers.Segment(from, to, aim, 0.08f);
                             markers.Circle(to, unit.BodyRadius, aim, 0.05f);
                         }
                         break;
                     }
-                    if (redirecting) { DrawRedirectMarkers(unit); break; }
+                    if (S.Redirecting) { DrawRedirectMarkers(unit); break; }
                     // Reach is measured in 3D, so the ring follows the height of whatever is being aimed at (see RangeRing).
-                    Vector3? aimedAt = selected.Targeting == TargetType.Position ? (hoverOnGround ? hoverPoint : (Vector3?)null) : hovered != null ? hovered.Position : hoverOnGround ? hoverPoint : (Vector3?)null;
-                    if (selected.Shape != AreaShape.Line) RangeRing(from, sim.ReachNow(unit, selected), aimedAt, false, selectedTranscend ? TranscendColor : RangeColor, 0.06f);
-                    if (selected.Targeting == TargetType.Position)
+                    Vector3? aimedAt = S.Selected.Targeting == TargetType.Position ? (hoverOnGround ? hoverPoint : (Vector3?)null) : hovered != null ? hovered.Position : hoverOnGround ? hoverPoint : (Vector3?)null;
+                    if (S.Selected.Shape != AreaShape.Line) RangeRing(from, sim.ReachNow(unit, S.Selected), aimedAt, false, S.SelectedTranscend ? TranscendColor : RangeColor, 0.06f);
+                    if (S.Selected.Targeting == TargetType.Position)
                     {
                         DrawGatherRing(unit, from);
                         if (hoverOnGround) DrawAreaPreview(unit, from);
                         break;
                     }
-                    var planned = PlannedUnit(unit);
+                    var planned = S.PlannedUnit(unit);
                     foreach (var other in sim.State.Units)
                     {
                         if (!other.IsAlive) continue;
-                        if (selected.Targeting == TargetType.Enemy && other.Team == unit.Team) continue;
-                        if (selected.Targeting == TargetType.Ally && !BattleSimulation.AllyTargetable(unit, other)) continue;
-                        if (selected.CannotTargetSelf && other.Id == unit.Id) continue;
+                        if (S.Selected.Targeting == TargetType.Enemy && other.Team == unit.Team) continue;
+                        if (S.Selected.Targeting == TargetType.Ally && !BattleSimulation.AllyTargetable(unit, other)) continue;
+                        if (S.Selected.CannotTargetSelf && other.Id == unit.Id) continue;
                         string reason;
-                        bool ok = CanTarget(planned, selected, other, out reason);
+                        bool ok = S.CanTarget(planned, S.Selected, other, out reason);
                         bool hold = !ok && reason == "out of range";
                         bool isHovered = hovered != null && hovered.Id == other.Id;
                         markers.Circle(other.Position, other.BodyRadius + 0.3f, ok ? ValidTargetColor : hold ? HoldColor : InvalidTargetColor, isHovered ? 0.12f : 0.05f);
                         if (isHovered && hold) markers.Segment(from, other.Position, HoldColor, 0.03f);
-                        float? combo = ok ? ComboMargin(planned, selected, other) : null;
+                        float? combo = ok ? ComboMargin(planned, S.Selected, other) : null;
                         if (combo.HasValue && combo.Value >= 0f) markers.Circle(other.Position, other.BodyRadius + 0.55f, ComboColor, 0.08f);
                         bool isCombo = combo.HasValue && combo.Value >= 0f;
                         // The unit under the cursor lights up in its verdict's colour (and pulses); combo targets stand out, even behind cover.
@@ -1303,13 +894,13 @@ namespace TacticsGame.Presentation
                 case Mode.PickDestination:
                 {
                     // Where the picked unit would be sent: the ring it can go within, and the spot under the cursor.
-                    var who = destinationFor;
+                    var who = S.DestinationFor;
                     if (who == null) break;
-                    Color aim = selectedTranscend ? TranscendColor : SelectionColor;
-                    if (pickingSecond)
+                    Color aim = S.SelectedTranscend ? TranscendColor : SelectionColor;
+                    if (S.PickingSecond)
                     {
                         // The first unit is picked: the ability's reach again, and a line to whoever is under the cursor.
-                        RangeRing(from, sim.ReachNow(unit, selected), hovered != null ? hovered.Position : (Vector3?)null, false, RangeColor, 0.06f);
+                        RangeRing(from, sim.ReachNow(unit, S.Selected), hovered != null ? hovered.Position : (Vector3?)null, false, RangeColor, 0.06f);
                         markers.Circle(who.Position, who.BodyRadius + 0.3f, ValidTargetColor, 0.1f);
                         Highlight(who, ValidTargetColor, true);
                         if (hovered != null && hovered.Id != who.Id)
@@ -1319,11 +910,11 @@ namespace TacticsGame.Presentation
                         }
                         break;
                     }
-                    RangeRing(who.Position, selected.DestinationRange, hoverOnGround ? hoverPoint : (Vector3?)null, true, RangeColor, 0.05f);
+                    RangeRing(who.Position, S.Selected.DestinationRange, hoverOnGround ? hoverPoint : (Vector3?)null, true, RangeColor, 0.05f);
                     markers.Circle(who.Position, who.BodyRadius + 0.3f, ValidTargetColor, 0.1f);
                     Highlight(who, ValidTargetColor, true);
                     if (!hoverOnGround) break;
-                    bool ok = FlatDistance(who.Position, hoverPoint) <= selected.DestinationRange;
+                    bool ok = OrderInputState.FlatDistance(who.Position, hoverPoint) <= S.Selected.DestinationRange;
                     markers.Segment(who.Position, hoverPoint, ok ? aim : InvalidTargetColor, 0.06f);
                     markers.Circle(hoverPoint, who.BodyRadius, ok ? aim : InvalidTargetColor, 0.06f);
                     break;
@@ -1366,7 +957,7 @@ namespace TacticsGame.Presentation
                         markers.Segment(unit.Position, to, SelectionColor, 0.08f);
                         markers.Circle(to, unit.BodyRadius, SelectionColor, 0.05f);
                     }
-                    var attacker = sim.GetUnit(pending[0].AttackerId);
+                    var attacker = sim.GetUnit(S.Pending[0].AttackerId);
                     if (attacker != null) markers.Circle(attacker.Position, attacker.BodyRadius + 0.3f, InvalidTargetColor, 0.08f);
                     break;
                 }
@@ -1439,7 +1030,7 @@ namespace TacticsGame.Presentation
         private Vector3 LinePoint(Vector3 from, Vector3 dir, float along)
         {
             Vector3 p = from + dir * along;
-            p.y = selected.IsRanged ? BattleSimulation.LineHeightAt(from, hoverPoint, along) : from.y;   // melee sweeps stay level
+            p.y = S.Selected.IsRanged ? BattleSimulation.LineHeightAt(from, hoverPoint, along) : from.y;   // melee sweeps stay level
             return p;
         }
 
@@ -1449,7 +1040,7 @@ namespace TacticsGame.Presentation
         private void DrawGatherRing(Unit unit, Vector3 from)
         {
             // Who it takes along (Stride In Unison): the ring around the user, and the allies inside it ringed.
-            float gather = ActionBehaviors.Get(selected.BehaviorId).GatherRadius(unit, selected);
+            float gather = ActionBehaviors.Get(S.Selected.BehaviorId).GatherRadius(unit, S.Selected);
             if (gather > 0f)
             {
                 markers.Circle(from, gather, GatherColor, 0.05f, 64);
@@ -1465,26 +1056,24 @@ namespace TacticsGame.Presentation
         // ------------------------------------------------------------------ turning what is placed (Obstruction's wall: hold R)
 
         private const float PlaceTurnSpeed = 120f;   // degrees a second while R is held
-        private float placeYaw = float.NaN;           // NaN: not turned yet (across the line from the unit to the cursor)
 
         /// <summary>Which way the placed shape runs, in degrees: as turned with R, else across the line from 'from' to 'at'.</summary>
-        private float PlaceYaw(Vector3 from, Vector3 at) { return float.IsNaN(placeYaw) ? WallBehavior.DefaultFacing(from, at) : placeYaw; }
 
         /// <summary>While a rotatable ability is being aimed, holding R turns it (unscaled time: it turns while the battle is paused).</summary>
         private void UpdatePlaceTurn(Unit unit)
         {
-            if (mode != Mode.PickTarget || selected == null || !ActionBehaviors.Get(selected.BehaviorId).Rotatable(selected) || !Input.GetKey(KeyCode.R)) return;
-            placeYaw = Mathf.Repeat(PlaceYaw(PlannedPosition(unit), hoverPoint) + PlaceTurnSpeed * Time.unscaledDeltaTime, 360f);
+            if (S.Mode != Mode.PickTarget || S.Selected == null || !ActionBehaviors.Get(S.Selected.BehaviorId).Rotatable(S.Selected) || !GameInput.Orders.RotateAim.IsPressed()) return;
+            S.PlaceYaw = Mathf.Repeat(S.PlaceFacing(S.PlannedPosition(unit), hoverPoint) + PlaceTurnSpeed * Time.unscaledDeltaTime, 360f);
         }
 
         /// <summary>Obstruction's wall where it would stand: its length across the point, turned as R left it.</summary>
         private void DrawWallPreview(Unit unit, Vector3 from)
         {
-            bool inRange = Vector3.Distance(from, hoverPoint) <= sim.ReachNow(unit, selected);
+            bool inRange = Vector3.Distance(from, hoverPoint) <= sim.ReachNow(unit, S.Selected);
             Color c = inRange ? SelectionColor : InvalidTargetColor;
-            var b = ActionBehaviors.Get(selected.BehaviorId);
-            float half = b.Param(selected, "length") / 2f, thick = Mathf.Max(0.2f, b.Param(selected, "thickness") / 2f);
-            Vector3 dir = WallBehavior.Direction(from, hoverPoint, PlaceYaw(from, hoverPoint));
+            var b = ActionBehaviors.Get(S.Selected.BehaviorId);
+            float half = b.Param(S.Selected, "length") / 2f, thick = Mathf.Max(0.2f, b.Param(S.Selected, "thickness") / 2f);
+            Vector3 dir = WallBehavior.Direction(from, hoverPoint, S.PlaceFacing(from, hoverPoint));
             Vector3 side = new Vector3(-dir.z, 0f, dir.x) * thick;
             Vector3 a = hoverPoint - dir * half, e = hoverPoint + dir * half;
             markers.Polyline(new[] { a + side, e + side, e - side, a - side, a + side }, c, 0.06f);
@@ -1494,38 +1083,38 @@ namespace TacticsGame.Presentation
 
         private void DrawAreaPreview(Unit unit, Vector3 from)
         {
-            if (ActionBehaviors.Get(selected.BehaviorId).Rotatable(selected)) { DrawWallPreview(unit, from); return; }
-            if (selected.Shape == AreaShape.Cone)
+            if (ActionBehaviors.Get(S.Selected.BehaviorId).Rotatable(S.Selected)) { DrawWallPreview(unit, from); return; }
+            if (S.Selected.Shape == AreaShape.Cone)
             {
                 // A cone from the unit toward the cursor (Repress): its reach is its radius, wherever the cursor is.
-                var edge = WorldMarkers.ConeOutline(from, hoverPoint - from, unit.ActionStat(selected, ActionStat.AreaRadius), selected.ConeAngle);
+                var edge = WorldMarkers.ConeOutline(from, hoverPoint - from, unit.ActionStat(S.Selected, ActionStat.AreaRadius), S.Selected.ConeAngle);
                 var loop = new Vector3[edge.Length + 1]; System.Array.Copy(edge, loop, edge.Length); loop[edge.Length] = edge[0];
                 markers.Polyline(loop, SelectionColor, 0.06f);
             }
-            else if (selected.Shape == AreaShape.Line)
+            else if (S.Selected.Shape == AreaShape.Line)
             {
                 Vector3 dir = hoverPoint - from; dir.y = 0f;
                 if (dir.sqrMagnitude < 1e-4f) return;
                 dir.Normalize();
-                Vector3 side = Vector3.Cross(Vector3.up, dir) * (selected.LineWidth / 2f);
+                Vector3 side = Vector3.Cross(Vector3.up, dir) * (S.Selected.LineWidth / 2f);
                 // A straight line from the caster through the aimed point (see BattleSimulation.LineHeightAt).
-                float aimDist = Mathf.Min(Vector3.Distance(Flat(from), Flat(hoverPoint)), sim.ReachNow(unit, selected));
-                Vector3 bend = LinePoint(from, dir, aimDist), end = LinePoint(from, dir, sim.ReachNow(unit, selected));
+                float aimDist = Mathf.Min(Vector3.Distance(Flat(from), Flat(hoverPoint)), sim.ReachNow(unit, S.Selected));
+                Vector3 bend = LinePoint(from, dir, aimDist), end = LinePoint(from, dir, sim.ReachNow(unit, S.Selected));
                 markers.Polyline(new[] { from + side, bend + side, end + side, end - side, bend - side, from - side, from + side }, SelectionColor, 0.05f);
                 markers.Circle(hoverPoint, 0.3f, SelectionColor, 0.05f, 24);
             }
             else
             {
-                bool inRange = Vector3.Distance(from, hoverPoint) <= sim.ReachNow(unit, selected);
-                float radius = selected.AreaRadius > 0f ? unit.ActionStat(selected, ActionStat.AreaRadius) : 0.5f;
+                bool inRange = Vector3.Distance(from, hoverPoint) <= sim.ReachNow(unit, S.Selected);
+                float radius = S.Selected.AreaRadius > 0f ? unit.ActionStat(S.Selected, ActionStat.AreaRadius) : 0.5f;
                 markers.Circle(hoverPoint, radius, inRange ? SelectionColor : InvalidTargetColor, 0.06f, 64);
-                if (!inRange || selected.Shape != AreaShape.Circle) return;
+                if (!inRange || S.Selected.Shape != AreaShape.Circle) return;
             }
-            var planned = PlannedUnit(unit);
-            foreach (var hit in sim.UnitsInArea(planned, selected, hoverPoint))
+            var planned = S.PlannedUnit(unit);
+            foreach (var hit in sim.UnitsInArea(planned, S.Selected, hoverPoint))
             {
                 markers.Circle(hit.Position, hit.BodyRadius + 0.3f, ValidTargetColor, 0.08f);
-                float? combo = ComboMargin(planned, selected, hit);
+                float? combo = ComboMargin(planned, S.Selected, hit);
                 if (combo.HasValue && combo.Value >= 0f) markers.Circle(hit.Position, hit.BodyRadius + 0.55f, ComboColor, 0.08f);
                 if (combo.HasValue && combo.Value >= 0f) Highlight(hit, ComboColor);
             }
@@ -1541,6 +1130,7 @@ namespace TacticsGame.Presentation
 
         private void OnGUI()
         {
+            if (UiModal.Open) return;   // a UI Toolkit screen (Controls...) is up over the battle
             var ev = Event.current;
             if (Predicting && ev.isMouse) { if (ev.type == UnityEngine.EventType.MouseUp && ev.button == 1) suppressBack = false; ev.Use(); return; }   // the prediction has the mouse
             if (Suspended && ev.type != UnityEngine.EventType.Repaint && ev.type != UnityEngine.EventType.Layout) return;
@@ -1562,16 +1152,13 @@ namespace TacticsGame.Presentation
 
             DrawTranscendOverlay(unit);   // first: everything else draws over the darkened screen
             DrawMarker(unit);
-            if (mode == Mode.PickTarget && selected != null) DrawComboLabels(unit);
-            if (mode == Mode.PickMove) DrawMoveLabel();
+            if (S.Mode == Mode.PickTarget && S.Selected != null) DrawComboLabels(unit);
+            if (S.Mode == Mode.PickMove) DrawMoveLabel();
 
-            if (e.type == UnityEngine.EventType.KeyDown && e.keyCode == KeyCode.Escape) { Back(); e.Use(); return; }
-            if (e.type == UnityEngine.EventType.KeyDown && (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter) &&
-                mode == Mode.ChooseAction && plan.Count > 0) { e.Use(); ConfirmPlan(); return; }
-            if (e.type == UnityEngine.EventType.KeyDown && e.keyCode != KeyCode.None && HandleHotkey(unit, e.keyCode)) { e.Use(); return; }
+            // Keys are read in Update (UpdateKeys), from GameInput.Orders.
 
             var stoppable = new List<Unit>();
-            if (mode == Mode.ChooseAction)
+            if (S.Mode == Mode.ChooseAction)
             {
                 foreach (var other in sim.State.Units)
                     if (other.Team == Team.Player && sim.CanStopOrder(other.Id)) stoppable.Add(other);
@@ -1580,10 +1167,10 @@ namespace TacticsGame.Presentation
             float width = PanelWidth;
             float height = 56f;
             LayoutTiles(unit);
-            if (mode == Mode.PickDash) height += 4f;   // header and hint only: the dash is picked in the world
-            else if (mode == Mode.ChooseAction) height += ButtonRows(unit) * (ButtonHeight + ButtonGap);
+            if (S.Mode == Mode.PickDash) height += 4f;   // header and hint only: the dash is picked in the world
+            else if (S.Mode == Mode.ChooseAction) height += ButtonRows(unit) * (ButtonHeight + ButtonGap);
             else height += 34f;
-            if (plan.Count > 0) height += 52f;
+            if (S.Plan.Count > 0) height += 52f;
             if (stoppable.Count > 0) height += 28f;
             panelRect = new Rect((UiScale.Width - width) / 2f, UiScale.Height - height - 4f, width, height);
             BottomReserved = height + 4f;
@@ -1594,14 +1181,14 @@ namespace TacticsGame.Presentation
             GUI.Label(new Rect(x, y, width - 20f, 20f), Header(unit), title);
             y += 20f;
             var hint = new GUIStyle(GUI.skin.label);
-            if (!string.IsNullOrEmpty(message)) hint.normal.textColor = new Color(1f, 0.75f, 0.4f);
-            GUI.Label(new Rect(x, y, width - 20f, 20f), !string.IsNullOrEmpty(message) ? message : Hint(), hint);
+            if (!string.IsNullOrEmpty(S.Message)) hint.normal.textColor = new Color(1f, 0.75f, 0.4f);
+            GUI.Label(new Rect(x, y, width - 20f, 20f), !string.IsNullOrEmpty(S.Message) ? S.Message : Hint(), hint);
             y += 24f;
 
             ClearTip();
             tipUnit = unit;   // the popup shows this unit's numbers (upgrades and statuses included)
             bool changed;
-            switch (mode)
+            switch (S.Mode)
             {
                 case Mode.ChooseAction: changed = DrawChooseAction(unit, x, ref y, stoppable); break;
                 case Mode.PickDash: changed = false; break;
@@ -1612,56 +1199,56 @@ namespace TacticsGame.Presentation
             if (changed || !Active) return;
 
             // While picking a target, keep the chosen ability's description up so its rules are in view.
-            if ((mode == Mode.PickTarget || mode == Mode.PickDestination) && selected != null)
+            if ((S.Mode == Mode.PickTarget || S.Mode == Mode.PickDestination) && S.Selected != null)
             {
-                tipTitle = selected.DisplayName; tipBody = selected.Description; tipStats = null; tipSections = ActionStats(selected, tipUnit); tipWarning = null;
+                tipTitle = S.Selected.DisplayName; tipBody = S.Selected.Description; tipStats = null; tipSections = ActionStats(S.Selected, tipUnit); tipWarning = null;
                 tipAnchor = new Rect(panelRect.x, panelRect.y, 0f, 0f);
             }
             DrawTip();   // last, so it draws over the panel
 
-            if (mode == Mode.PickTarget) DrawHoverPreview(unit, e.mousePosition);
-            if (mode == Mode.PickMove) DrawSightLabel(e.mousePosition);
+            if (S.Mode == Mode.PickTarget) DrawHoverPreview(unit, e.mousePosition);
+            if (S.Mode == Mode.PickMove) DrawSightLabel(e.mousePosition);
 
             if (e.type == UnityEngine.EventType.MouseDown && !panelRect.Contains(e.mousePosition) && !UnitPanel.ScreenRect.Contains(e.mousePosition))
             {
                 // A single-target ability: the click waits for the release (a click), or held FreeAimSeconds it is aimed freely.
                 if (e.button == 0 && FreeAimable()) { aimHoldStart = Time.unscaledTime; aimHoldScreen = GuiToScreen(e.mousePosition); }
-                else if (e.button == 0 && mode != Mode.ChooseAction) HandleWorldClick(unit, GuiToScreen(e.mousePosition));
+                else if (e.button == 0 && S.Mode != Mode.ChooseAction) HandleWorldClick(unit, GuiToScreen(e.mousePosition));
                 if (e.button == 0) e.Use();   // middle and right mouse belong to the camera (pan, rotate)
             }
             // Right-click backs out, but only a click: a right-drag rotates the camera.
             if (e.type == UnityEngine.EventType.MouseUp && e.button == 1 && suppressBack) { suppressBack = false; e.Use(); }   // the end of a prediction's hold
             else if (e.type == UnityEngine.EventType.MouseUp && e.button == 1 && !panelRect.Contains(e.mousePosition) &&
-                (Rig == null || !Rig.RightDragged)) { Back(); e.Use(); }
+                (Rig == null || !Rig.RightDragged)) { S.Back(); e.Use(); }
         }
 
         private string Header(Unit unit)
         {
-            switch (mode)
+            switch (S.Mode)
             {
                 case Mode.PickTarget:
-                    if (redirecting)
-                        return GameText.Format("orders.popup.redirect", "{0}: {1}, redirect the bullet ({2} left)", unit.DisplayName, selected.DisplayName, sim.RedirectsLeft(unit));
-                    if (releasing)
-                        return GameText.Format("orders.popup.charging", "{0}: charging {1}  {2:0.00}s ({3:0}%)", unit.DisplayName, selected.DisplayName,
+                    if (S.Redirecting)
+                        return GameText.Format("orders.popup.redirect", "{0}: {1}, redirect the bullet ({2} left)", unit.DisplayName, S.Selected.DisplayName, sim.RedirectsLeft(unit));
+                    if (S.Releasing)
+                        return GameText.Format("orders.popup.charging", "{0}: charging {1}  {2:0.00}s ({3:0}%)", unit.DisplayName, S.Selected.DisplayName,
                             unit.ActiveAction != null ? sim.Now - unit.ActiveAction.StartedAt : 0f, sim.ChargeLevel(unit) * 100f);
                 {
-                    string name = selectedTranscend ? GameText.Format("orders.header.transcended", "TRANSCENDED {0}", selected.DisplayName) : selected.DisplayName;
-                    float range = selected.BehaviorId == "dash" ? sim.DashReach(PlannedUnit(unit), selectedTranscend) : sim.ReachNow(unit, selected);
-                    return selected.Targeting == TargetType.Position
+                    string name = S.SelectedTranscend ? GameText.Format("orders.header.transcended", "TRANSCENDED {0}", S.Selected.DisplayName) : S.Selected.DisplayName;
+                    float range = S.Selected.BehaviorId == "dash" ? sim.DashReach(S.PlannedUnit(unit), S.SelectedTranscend) : sim.ReachNow(unit, S.Selected);
+                    return S.Selected.Targeting == TargetType.Position
                         ? GameText.Format("orders.header.pick_point", "{0}: click a point for {1} (range {2:0.#}m)", unit.DisplayName, name, range)
                         : GameText.Format("orders.header.pick_target", "{0}: click a target for {1} (range {2:0.#}m)", unit.DisplayName, name, range);
                 }
                 case Mode.PickMove:
-                    if (releasing) return GameText.Format("orders.header.move_charging", "{0}: click the ground to walk there charging ({1:0}% speed)", unit.DisplayName, sim.Rules.ChargeMoveSpeedMultiplier * 100f);
+                    if (S.Releasing) return GameText.Format("orders.header.move_charging", "{0}: click the ground to walk there charging ({1:0}% speed)", unit.DisplayName, sim.Rules.ChargeMoveSpeedMultiplier * 100f);
                     return unit.Grapple != null ? GameText.Format("orders.header.move_carrying", "{0}: click the ground to move there, carrying {1}", unit.DisplayName, HeldName(unit))
                                                 : GameText.Format("orders.header.move", "{0}: click the ground to move there (lit units: in sight from there)", unit.DisplayName);
                 case Mode.PickDestination:
-                    if (pickingSecond) return GameText.Format("orders.header.pick_second", "{0}: click the unit to swap {1} with ({2})", unit.DisplayName, destinationFor != null ? destinationFor.DisplayName : "it", selected.DisplayName);
-                    bool self = destinationFor != null && destinationFor.Id == unit.Id;
-                    string named = selectedTranscend ? GameText.Format("orders.header.transcended", "TRANSCENDED {0}", selected.DisplayName) : selected.DisplayName;
+                    if (S.PickingSecond) return GameText.Format("orders.header.pick_second", "{0}: click the unit to swap {1} with ({2})", unit.DisplayName, S.DestinationFor != null ? S.DestinationFor.DisplayName : "it", S.Selected.DisplayName);
+                    bool self = S.DestinationFor != null && S.DestinationFor.Id == unit.Id;
+                    string named = S.SelectedTranscend ? GameText.Format("orders.header.transcended", "TRANSCENDED {0}", S.Selected.DisplayName) : S.Selected.DisplayName;
                     return self ? GameText.Format("orders.header.pick_destination_self", "{0}: click where you go for {1}", unit.DisplayName, named)
-                                : GameText.Format("orders.header.pick_destination", "{0}: click where {1} goes for {2}", unit.DisplayName, destinationFor != null ? destinationFor.DisplayName : "it", named);
+                                : GameText.Format("orders.header.pick_destination", "{0}: click where {1} goes for {2}", unit.DisplayName, S.DestinationFor != null ? S.DestinationFor.DisplayName : "it", named);
                 case Mode.Grapple:
                 {
                     var g = unit.Grapple;
@@ -1674,7 +1261,7 @@ namespace TacticsGame.Presentation
                         sim.GetUnit(unit.MesmerTargetId) != null ? sim.GetUnit(unit.MesmerTargetId).DisplayName : "?", unit.MesmerStrikesLeft, unit.MesmerStrikesLeft == 1 ? "" : "s");
                 case Mode.PickDash:
                 {
-                    var attacker = sim.GetUnit(pending[0].AttackerId);
+                    var attacker = sim.GetUnit(S.Pending[0].AttackerId);
                     return GameText.Format("orders.popup.dodged", "{0} dodged {1}! Pick where to dash", unit.DisplayName, attacker != null ? attacker.DisplayName : GameText.Get("orders.popup.dodged_unknown", "an attack"));
                 }
                 default:
@@ -1685,23 +1272,23 @@ namespace TacticsGame.Presentation
 
         private string Hint()
         {
-            switch (mode)
+            switch (S.Mode)
             {
                 case Mode.PickDash: return GameText.Get("orders.hint.dodge_dash", "Click a point inside the ring to dash there: out of the attack's reach, or it lands anyway.");
                 case Mode.ChooseAction:
                 {
-                    if (plan.Count > 0) return GameText.Get("orders.hint.waypoints", "Shift-click more waypoints, click without Shift to finish, or Confirm / Enter to send it.");
-                    var followup = Current != null ? Followup(Current) : null;
-                    if (followup != null) return FollowupOpen(Current, followup) ? GameText.Format("orders.hint.followup_open", "Press {0}: {1} again, no aiming. Hold Space to focus.", FollowupKeyName(Current, followup), followup.DisplayName)
+                    if (S.Plan.Count > 0) return GameText.Get("orders.hint.waypoints", "Shift-click more waypoints, click without Shift to finish, or Confirm / Enter to send it.");
+                    var followup = Current != null ? S.Followup(Current) : null;
+                    if (followup != null) return S.FollowupOpen(Current, followup) ? GameText.Format("orders.hint.followup_open", "Press {0}: {1} again, no aiming. Hold Space to focus.", FollowupKeyName(Current, followup), followup.DisplayName)
                                                                   : GameText.Format("orders.hint.followup", "Press {0} again: {1} on the same target. Hold Space to focus.", FollowupKeyName(Current, followup), followup.DisplayName);
                     return GameText.Get("orders.hint.choose", "Keys 1-0, - = [ ] abilities, G dash; hold one to Transcend it. Shift-click moves for waypoints. Hold Space to focus (sheds strain).");
                 }
                 case Mode.Mesmer: return GameText.Get("orders.hint.mesmer", "Keep striking, or stop and give a normal order. Any other order ends the counter.");
                 case Mode.Grapple: return GameText.Get("orders.hint.grapple", "1 keep headbutting, click or 2 throw now (toward the cursor), F move while carrying them.");
-                case Mode.PickDestination: return pickingSecond ? GameText.Get("orders.hint.pick_second", "Click the second unit. Right-click or Esc to pick another first unit.") : GameText.Get("orders.hint.pick_destination", "Click a point inside the ring. Right-click or Esc to pick another unit.");
+                case Mode.PickDestination: return S.PickingSecond ? GameText.Get("orders.hint.pick_second", "Click the second unit. Right-click or Esc to pick another first unit.") : GameText.Get("orders.hint.pick_destination", "Click a point inside the ring. Right-click or Esc to pick another unit.");
                 default:
-                    return redirecting ? GameText.Get("orders.hint.redirect", "Click an enemy the bullet can see (green) to send it on. Esc or Stop ends it.")
-                         : releasing ? GameText.Get("orders.hint.charging", "Hold Space to keep charging (time runs slowly). Click to release it there. F walks on charging (slowed).")
+                    return S.Redirecting ? GameText.Get("orders.hint.redirect", "Click an enemy the bullet can see (green) to send it on. Esc or Stop ends it.")
+                         : S.Releasing ? GameText.Get("orders.hint.charging", "Hold Space to keep charging (time runs slowly). Click to release it there. F walks on charging (slowed).")
                                      : GameText.Get("orders.hint.pick", "Shift-click to lay waypoints. Right-click or Esc to go back.");
             }
         }
@@ -1732,10 +1319,10 @@ namespace TacticsGame.Presentation
         }
 
         /// <summary>The top row's tiles: its slots, then Move (not for a Makina), Dash, Focus / Wait.</summary>
-        private static int TopTileCount(Unit unit) { return Slots(unit).Count(a => InTopRow(unit, a)) + (DashOf(unit) != null ? 1 : 0) + (unit.IsMakina ? 0 : 1) + 1; }
+        private static int TopTileCount(Unit unit) { return OrderInputState.Slots(unit).Count(a => InTopRow(unit, a)) + (OrderInputState.DashOf(unit) != null ? 1 : 0) + (unit.IsMakina ? 0 : 1) + 1; }
 
         /// <summary>The class abilities' tiles (the rows under the top one).</summary>
-        private static int ClassTileCount(Unit unit) { return Slots(unit).Count(a => !InTopRow(unit, a)); }
+        private static int ClassTileCount(Unit unit) { return OrderInputState.Slots(unit).Count(a => !InTopRow(unit, a)); }
 
         /// <summary>The tile index the class abilities start at: the first of the row after the top row's.</summary>
         private int ClassRowStart(Unit unit) { return Mathf.CeilToInt(TopTileCount(unit) / (float)tilesPerRow) * tilesPerRow; }
@@ -1839,19 +1426,19 @@ namespace TacticsGame.Presentation
         private bool AbilityButton(Unit unit, ActionDefinition def, Rect rect, string key, ActionDefinition followup)
         {
             bool usable; string why;
-            string detail = ActionDetail(unit, def, out usable, out why);
+            string detail = S.ActionDetail(unit, def, out usable, out why);
             string name = ActionBehaviors.Get(def.BehaviorId).NameFor(unit, def);   // a staged follow-up goes by its stage's name (Scepter Of Tyranny)
             SetActionTip(rect, def, usable ? null : GameText.Format("orders.button.cant_use", "Can't use now: {0}", why));
             if (NoAiming(def) && UiScale.Hovering(rect)) { hoverReachDef = def; hoverReachFrame = Time.frameCount; }
             var e = Event.current;
-            if (usable && CanTranscendNow(def) && e.type == UnityEngine.EventType.MouseDown && e.button == 0 && rect.Contains(e.mousePosition))
+            if (usable && S.CanTranscendNow(def) && e.type == UnityEngine.EventType.MouseDown && e.button == 0 && rect.Contains(e.mousePosition))
             {
-                BeginHold(def, KeyCode.None);
+                BeginHold(def, null);
                 e.Use();
             }
             GUI.enabled = usable;
-            bool chainStage = IsChainStage(unit, def);   // an open follow-up in its opener's slot
-            bool openFollowup = usable && FollowupOpen(unit, def);   // open by itself (Baneful Domain), even with another follow-up up
+            bool chainStage = OrderInputState.IsChainStage(unit, def);   // an open follow-up in its opener's slot
+            bool openFollowup = usable && S.FollowupOpen(unit, def);   // open by itself (Baneful Domain), even with another follow-up up
             bool linkedNow = usable && sim.LinkedOpenFor(unit, def);   // a linked ability (cyan), stage of a chain or not
             if (!linkedNow && (def == followup || chainStage || openFollowup))
             {
@@ -1883,13 +1470,13 @@ namespace TacticsGame.Presentation
                 var c = def.Impact == ImpactType.Heavy ? HeavyImpactColor : LightImpactColor;
                 Fill(new Rect(rect.xMax - 4f, rect.y + 3f, 3f, rect.height - 6f), new Color(c.r, c.g, c.b, usable ? 0.9f : 0.35f));
             }
-            if (CanTranscendNow(def))
+            if (S.CanTranscendNow(def))
             {
                 Fill(new Rect(rect.x + 1f, rect.y + 3f, 3f, rect.height - 6f), new Color(TranscendColor.r, TranscendColor.g, TranscendColor.b, usable ? 0.9f : 0.35f));
                 if (def == holdDef && !holdFired) Fill(new Rect(rect.x + 2f, rect.yMax - 5f, (rect.width - 4f) * HoldProgress, 3f), TranscendColor);
                 return false;   // pressed through the hold
             }
-            if (clicked) { PressAbility(unit, def); return true; }   // like its key: an open follow-up repeats on the same target
+            if (clicked) { S.PressAbility(unit, def); return true; }   // like its key: an open follow-up repeats on the same target
             return false;
         }
 
@@ -1916,7 +1503,7 @@ namespace TacticsGame.Presentation
 
         private void DrawCooldownWipe(Unit unit, ActionDefinition def, Rect rect)
         {
-            if (Event.current.type != UnityEngine.EventType.Repaint || plan.Count > 0) return;   // a later order's cooldowns aren't known yet
+            if (Event.current.type != UnityEngine.EventType.Repaint || S.Plan.Count > 0) return;   // a later order's cooldowns aren't known yet
             float left = CooldownLeft(unit, def);
             if (left <= 0f) return;
             int step = Mathf.Clamp(Mathf.CeilToInt(left * WipeSteps), 1, WipeSteps);
@@ -1994,11 +1581,11 @@ namespace TacticsGame.Presentation
             GUI.color = old;
             if (flash > 0f) Fill(screen, new Color(TranscendColor.r, TranscendColor.g, TranscendColor.b, 0.35f * flash));
 
-            var def = Transcending ? selected : holdDef;
+            var def = Transcending ? S.Selected : holdDef;
             if (def == null) return;
             var style = new GUIStyle(GUI.skin.label) { fontSize = 22, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
             string text = Transcending
-                ? GameText.Format("orders.popup.transcended", "TRANSCENDED {0}   (+{1:0} strain)", def.DisplayName.ToUpperInvariant(), TranscendStrainNow(def))
+                ? GameText.Format("orders.popup.transcended", "TRANSCENDED {0}   (+{1:0} strain)", def.DisplayName.ToUpperInvariant(), S.TranscendStrainNow(def))
                 : GameText.Format("orders.popup.transcending", "Transcending {0}...", def != null ? def.DisplayName : "Focus");
             var r = new Rect(0f, 150f, UiScale.Width, 34f);
             style.normal.textColor = new Color(0f, 0f, 0f, 0.8f * Mathf.Max(k, 0.3f));
@@ -2025,22 +1612,6 @@ namespace TacticsGame.Presentation
             return new Rect(x + tileRowOffset + col * (tileWidth + ButtonGap), y + row * (ButtonHeight + ButtonGap), tileWidth, ButtonHeight);
         }
 
-        /// <summary>A tile's small line: its strain cost, or the time left on cooldown.</summary>
-        private string ActionDetail(Unit unit, ActionDefinition def, out bool usable, out string why)
-        {
-            usable = true; why = null;
-            var parts = new List<string>();
-            float strain = sim.StrainCostOf(unit, def, unit.LastActionTargetId);   // follow-up discounts are against the last target
-            if (Mathf.Abs(strain) > 0.5f) parts.Add(GameText.Format("orders.button.strain", "{0:+0;-0} {1}", strain, StrainWord(unit)));
-            string detail = string.Join(" · ", parts.ToArray());
-            if (plan.Count > 0) return detail;   // a later order's resources are only known when it starts
-            usable = sim.CanAfford(unit, def, out why);
-            float readyAt;
-            if (!usable && why == "cooldown" && unit.CooldownReadyAt.TryGetValue(def.Id, out readyAt))
-                detail = GameText.Format("orders.button.cooldown", "cooldown {0:0.00}s", readyAt - sim.Now);
-            return detail;
-        }
-
         // ------------------------------------------------------------------ ability popup
 
         /// <summary>The ability popup's sections (AbilityTipView: shared with the campaign screens).</summary>
@@ -2052,18 +1623,6 @@ namespace TacticsGame.Presentation
         private Unit tipUnit;
         private List<TipSection> tipSections;
         private Rect tipAnchor;
-
-        /// <summary>What 'u''s strain is called in a cost, lower case: "strain", or its own name for it (the Forsaken: "entropy").</summary>
-        private static string StrainWord(Unit u)
-        {
-            return u != null && !string.IsNullOrEmpty(u.StrainName) ? u.StrainName.ToLowerInvariant() : GameText.Get("orders.word.strain", "strain");
-        }
-
-        /// <summary>The notice for an order that can't be given: "Can't from there: ..." with a plan queued, else "Can't: ...".</summary>
-        private string CantMessage(string reason)
-        {
-            return plan.Count > 0 ? GameText.Format("orders.notice.cant_from_there", "Can't from there: {0}", reason) : GameText.Format("orders.notice.cant", "Can't: {0}", reason);
-        }
 
         private void SetTip(Rect button, string title, string body, string stats = null, string warning = null)
         {
@@ -2102,8 +1661,8 @@ namespace TacticsGame.Presentation
             // abilities on the rows below it. Each slot keeps its hotkey whichever row it is in.
             int index = 0, classIndex = ClassRowStart(unit);
             topTiles = TopTileCount(unit);   // the top row's tiles are centred on their own (TopRect)
-            var followup = Followup(unit);
-            var slots = Slots(unit);
+            var followup = S.Followup(unit);
+            var slots = OrderInputState.Slots(unit);
             for (int s = 0; s < slots.Count; s++)
             {
                 var def = slots[s];
@@ -2116,7 +1675,7 @@ namespace TacticsGame.Presentation
                 if (InTopRow(unit, def)) continue;
                 if (AbilityButton(unit, def, ButtonRect(classIndex++, x, y), SlotKey(s), followup)) return true;
             }
-            bool rooted = plan.Count == 0 && unit.IsRooted;
+            bool rooted = S.Plan.Count == 0 && unit.IsRooted;
             if (!unit.IsMakina)   // a Makina can't move
             {
                 var moveRect = TopRect(index++, x, y);
@@ -2125,11 +1684,11 @@ namespace TacticsGame.Presentation
                 GUI.enabled = !rooted;
                 if (Tile(moveRect, "F", GameText.Get("orders.button.move", "Move"), rooted ? GameText.Get("orders.button.rooted", "rooted") : GameText.Format("orders.button.move_tile", "{0:0.#} m/s", unit.EffectiveMoveSpeed()), MoveIcon))
                 {
-                    GUI.enabled = true; mode = Mode.PickMove; message = null; return true;
+                    GUI.enabled = true; S.Mode = Mode.PickMove; S.Message = null; return true;
                 }
                 GUI.enabled = true;
             }
-            var dash = DashOf(unit);
+            var dash = OrderInputState.DashOf(unit);
             if (dash != null && AbilityButton(unit, dash, TopRect(index++, x, y), "G", followup)) return true;
             for (int s = 0; s < slots.Count; s++)   // the guard (Block), then anything had only for now (Overwrite)
             {
@@ -2160,14 +1719,14 @@ namespace TacticsGame.Presentation
             }
             y += ButtonRows(unit) * (ButtonHeight + gap);
 
-            if (plan.Count > 0)
+            if (S.Plan.Count > 0)
             {
-                string steps = string.Join("   ", plan.Select((p, i) => (i + 1) + ". " + p.Label).ToArray());
+                string steps = string.Join("   ", S.Plan.Select((p, i) => (i + 1) + ". " + p.Label).ToArray());
                 GUI.Label(new Rect(x, y, panelRect.width - 20f, 20f), GameText.Format("orders.plan.row", "Plan: {0}", steps));
                 y += 20f;
-                if (GUI.Button(new Rect(x, y, bw, 24f), GameText.Get("orders.plan.confirm", "Confirm (Enter)"))) { ConfirmPlan(); return true; }
-                if (GUI.Button(new Rect(x + bw + gap, y, bw, 24f), GameText.Get("orders.plan.undo", "Undo (Bksp)"))) { plan.RemoveAt(plan.Count - 1); return true; }
-                if (GUI.Button(new Rect(x + 2f * (bw + gap), y, bw, 24f), GameText.Get("orders.plan.clear", "Clear"))) { plan.Clear(); return true; }
+                if (GUI.Button(new Rect(x, y, bw, 24f), GameText.Get("orders.plan.confirm", "Confirm (Enter)"))) { S.ConfirmPlan(); return true; }
+                if (GUI.Button(new Rect(x + bw + gap, y, bw, 24f), GameText.Get("orders.plan.undo", "Undo (Bksp)"))) { S.Plan.RemoveAt(S.Plan.Count - 1); return true; }
+                if (GUI.Button(new Rect(x + 2f * (bw + gap), y, bw, 24f), GameText.Get("orders.plan.clear", "Clear"))) { S.Plan.Clear(); return true; }
                 y += 24f + gap;
             }
 
@@ -2179,7 +1738,7 @@ namespace TacticsGame.Presentation
                 if (GUI.Button(new Rect(sx, y, 180f, 22f), GameText.Format("orders.button.stop_other", "Stop {0}", other.DisplayName)))
                 {
                     sim.StopOrder(other.Id);
-                    message = GameText.Format("orders.notice.stopped_other", "{0} stopped; it will ask for orders next.", other.DisplayName);
+                    S.Message = GameText.Format("orders.notice.stopped_other", "{0} stopped; it will ask for orders next.", other.DisplayName);
                     return true;
                 }
                 sx += 186f;
@@ -2196,22 +1755,9 @@ namespace TacticsGame.Presentation
             GUI.backgroundColor = old;
             bool stop = GUI.Button(new Rect(x + 230f, y, 160f, 28f), GameText.Get("orders.popup.mesmer_stop", "2  Stop"));
             y += 34f;
-            if (strike) { MesmerStrike(unit); return true; }
-            if (stop) { MesmerStop(unit); return true; }
+            if (strike) { S.MesmerStrike(unit); return true; }
+            if (stop) { S.MesmerStop(unit); return true; }
             return false;
-        }
-
-        private void MesmerStrike(Unit unit)
-        {
-            sim.SubmitCommand(UnitCommand.UseAction(unit.Id, unit.MesmerStrike, unit.MesmerTargetId));
-            Next();
-        }
-
-        private void MesmerStop(Unit unit)
-        {
-            sim.CancelMesmer(unit.Id);
-            mode = Mode.ChooseAction;
-            message = GameText.Get("orders.notice.counter_stopped", "Counter stopped. Orders?");
         }
 
         private string HeldName(Unit unit)
@@ -2244,29 +1790,29 @@ namespace TacticsGame.Presentation
             bool move = GUI.Button(moveRect, GameText.Get("orders.popup.grapple_move", "F  Move (carrying)"));
             GUI.enabled = true;
             y += 34f;
-            if (hold) { GrappleHold(unit); return true; }
-            if (toss) { GrappleThrow(unit); return true; }
-            if (move) { mode = Mode.PickMove; message = null; return true; }
+            if (hold) { S.GrappleHold(unit); return true; }
+            if (toss) { S.GrappleThrow(unit, ThrowAim()); return true; }
+            if (move) { S.Mode = Mode.PickMove; S.Message = null; return true; }
             return false;
         }
 
         private bool DrawPicking(Unit unit, float x, ref float y)
         {
-            if (redirecting) { if (GUI.Button(new Rect(x, y, 120f, 28f), GameText.Get("orders.popup.redirect_stop", "Stop (Esc)"))) { StopRedirect(); return true; } }
-            else if (releasing) GUI.Label(new Rect(x, y, panelRect.width - 20f, 28f), GameText.Get("orders.popup.charge_note", "Can't be cancelled. Any damage breaks the charge. F: walk on charging."));
-            else if (GUI.Button(new Rect(x, y, 100f, 28f), GameText.Get("orders.button.back", "Back"))) { Back(); return true; }
+            if (S.Redirecting) { if (GUI.Button(new Rect(x, y, 120f, 28f), GameText.Get("orders.popup.redirect_stop", "Stop (Esc)"))) { S.StopRedirect(); return true; } }
+            else if (S.Releasing) GUI.Label(new Rect(x, y, panelRect.width - 20f, 28f), GameText.Get("orders.popup.charge_note", "Can't be cancelled. Any damage breaks the charge. F: walk on charging."));
+            else if (GUI.Button(new Rect(x, y, 100f, 28f), GameText.Get("orders.button.back", "Back"))) { S.Back(); return true; }
             y += 34f;
-            if (plan.Count > 0)
+            if (S.Plan.Count > 0)
                 GUI.Label(new Rect(x, y, panelRect.width - 20f, 20f),
-                    GameText.Format("orders.plan.row", "Plan: {0}", string.Join("   ", plan.Select((p, i) => (i + 1) + ". " + p.Label).ToArray())));
+                    GameText.Format("orders.plan.row", "Plan: {0}", string.Join("   ", S.Plan.Select((p, i) => (i + 1) + ". " + p.Label).ToArray())));
             return false;
         }
 
 
         private void DrawHoverPreview(Unit unit, Vector2 mouse)
         {
-            if (selected == null || selected.Targeting == TargetType.Position || hovered == null) return;
-            string preview = TargetPreview(PlannedUnit(unit), selected, hovered);
+            if (S.Selected == null || S.Selected.Targeting == TargetType.Position || hovered == null) return;
+            string preview = TargetPreview(S.PlannedUnit(unit), S.Selected, hovered);
             int lines = preview.Split('\n').Length;
             GUI.Box(new Rect(mouse.x + 18f, mouse.y + 4f, 330f, 8f + lines * 17f), preview);
         }
@@ -2275,17 +1821,17 @@ namespace TacticsGame.Presentation
         private void DrawComboLabels(Unit unit)
         {
             var cam = Cam;
-            if (cam == null || Context == null || Context.Registry == null || !IsOffensive(selected)) return;
-            var planned = PlannedUnit(unit);
-            IEnumerable<Unit> candidates = selected.Targeting == TargetType.Position
-                ? (hoverOnGround ? sim.UnitsInArea(planned, selected, hoverPoint) : Enumerable.Empty<Unit>())
+            if (cam == null || Context == null || Context.Registry == null || !IsOffensive(S.Selected)) return;
+            var planned = S.PlannedUnit(unit);
+            IEnumerable<Unit> candidates = S.Selected.Targeting == TargetType.Position
+                ? (hoverOnGround ? sim.UnitsInArea(planned, S.Selected, hoverPoint) : Enumerable.Empty<Unit>())
                 : sim.State.Units.Where(o => o.IsAlive && Pickable(unit, o));
             var style = new GUIStyle(GUI.skin.label) { fontSize = 14, alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
             foreach (var other in candidates)
             {
                 string reason;
-                if (selected.Targeting != TargetType.Position && !CanTarget(planned, selected, other, out reason)) continue;
-                float? combo = ComboMargin(planned, selected, other);
+                if (S.Selected.Targeting != TargetType.Position && !S.CanTarget(planned, S.Selected, other, out reason)) continue;
+                float? combo = ComboMargin(planned, S.Selected, other);
                 UnitView view;
                 if (!combo.HasValue || combo.Value < 0f || !Context.Registry.TryGetValue(other.Id, out view)) continue;
                 Vector2 at;

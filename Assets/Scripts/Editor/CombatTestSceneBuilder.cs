@@ -8,16 +8,19 @@ using TacticsGame.Core;
 using TacticsGame.Presentation;
 
 /// <summary>
-/// Tools > Combat Test > Build Scene: lays out the four-class squad vs four enemies in CombatTest (units, the map from a MapTemplate, navmesh bake,
-/// camera, HUD) and wires it into the existing BattleSetup / BattleController. Safe to re-run: everything it
-/// places lives under one generated root that is rebuilt each time. Assets it creates are only written once,
-/// so tweaks you make to the action/unit definitions survive a rebuild.
+/// Tools > Combat Test > Build Scene: lays out CombatTest: the map from a MapTemplate (on the scene's MapLoader), stand-in
+/// units on it (the BattleContext's placements), the camera rig, and the navmesh bake; and makes the content assets the
+/// campaign uses. The battle itself (controller, director, launcher, campaign screens, orders, HUD, effects, displays) is
+/// the BattleRoot prefab (Assets/Prefabs/BattleRoot.prefab): this places one if the scene has none and names the scene's
+/// pieces on it (BattleScene: Context, Maps, Camera, CameraRig, Interaction); everything else is wired by the prefab.
+/// Safe to re-run: the stand-ins live under one generated root that is rebuilt each time. Assets it creates are only
+/// written once, so tweaks you make to the action/unit definitions survive a rebuild.
 /// </summary>
 public static class CombatTestSceneBuilder
 {
     private const string ScenePath = "Assets/Scenes/CombatTest.unity";
     private const string UnitPrefabPath = "Assets/Prefabs/UnitPrefab.prefab";
-    private const string PlaceholderPrefabPath = "Assets/Units/Test/Test.prefab";
+    private const string BattleRootPath = "Assets/Prefabs/BattleRoot.prefab";
     private const string DefaultNavMeshPath = "Assets/Scenes/CombatTest/NavMesh-Navmesh.asset";
     private const string GeneratedRootName = "CombatTest_Generated";
 
@@ -78,11 +81,7 @@ public static class CombatTestSceneBuilder
             if (keptCameras != null) keptCameras.SetParent(null, true);
         }
         foreach (var go in scene.GetRootGameObjects())
-        {
-            bool placeholder = PrefabUtility.IsAnyPrefabInstanceRoot(go) &&
-                               PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(go) == PlaceholderPrefabPath;
-            if (go.name == GeneratedRootName || placeholder) Object.DestroyImmediate(go);
-        }
+            if (go.name == GeneratedRootName) Object.DestroyImmediate(go);
 
         var ground = GameObject.Find("Plane");
         if (ground != null)
@@ -91,12 +90,22 @@ public static class CombatTestSceneBuilder
             ground.layer = environmentLayer;
         }
 
-        var context = Object.FindFirstObjectByType<BattleContext>();
-        var controller = Object.FindFirstObjectByType<BattleController>();
-        var director = Object.FindFirstObjectByType<PlaybackDirector>();
-        if (context == null || controller == null || director == null)
+        // The battle root (one per scene): placed from its prefab if the scene has none.
+        var battle = Object.FindFirstObjectByType<BattleScene>();
+        if (battle == null)
         {
-            Debug.LogError("CombatTestSceneBuilder: scene needs a BattleContext, BattleController and PlaybackDirector.");
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(BattleRootPath);
+            if (prefab == null) { Debug.LogError("CombatTestSceneBuilder: no battle root prefab at " + BattleRootPath + "."); return; }
+            battle = ((GameObject)PrefabUtility.InstantiatePrefab(prefab, scene)).GetComponent<BattleScene>();
+        }
+        var services = battle.Services;
+        var controller = services.Controller;
+        var director = services.Director;
+        var context = services.Context != null ? services.Context : Object.FindFirstObjectByType<BattleContext>();
+        if (context == null) context = new GameObject("BattleSetup").AddComponent<BattleContext>();
+        if (controller == null || director == null)
+        {
+            Debug.LogError("CombatTestSceneBuilder: the battle root has no BattleController or PlaybackDirector.");
             return;
         }
 
@@ -113,8 +122,8 @@ public static class CombatTestSceneBuilder
         var hillside = GetOrCreate<MapTemplate>(HillsideMapPath, FillHillside);
         var crossroads = GetOrCreate<MapTemplate>(CrossroadsMapPath, FillCrossroads);
         var threshold = GetOrCreate<MapTemplate>(ThresholdMapPath, FillThreshold);
-        var loader = controller.GetComponent<MapLoader>();
-        if (loader == null) loader = controller.gameObject.AddComponent<MapLoader>();
+        var loader = services.Maps != null ? services.Maps : Object.FindFirstObjectByType<MapLoader>();
+        if (loader == null) loader = new GameObject("MapLoader").AddComponent<MapLoader>();   // the scene's: the map is built under it
         loader.Ground = ground != null ? ground.transform : null;
         loader.Surface = Object.FindFirstObjectByType<NavMeshSurface>();
         loader.CoverMaterial = coverMat;
@@ -139,8 +148,6 @@ public static class CombatTestSceneBuilder
         context.Placements = placements;
         EditorUtility.SetDirty(context);
 
-        controller.Context = context;
-        controller.Director = director;
         if (firstBuild) controller.EnvironmentMask = (1 << 0) | (1 << environmentLayer);   // static geometry only, never Units
         EditorUtility.SetDirty(controller);
 
@@ -169,62 +176,26 @@ public static class CombatTestSceneBuilder
             EditorUtility.SetDirty(director);
         }
 
-        // Player orders come from the order panel.
-        var orders = Object.FindFirstObjectByType<PlayerOrdersUI>();
-        if (orders == null)
-        {
-            var host = controller.Input != null ? controller.Input.gameObject : controller.gameObject;
-            orders = host.AddComponent<PlayerOrdersUI>();
-        }
-        orders.Context = context;
-        orders.Camera = cam;
-        orders.CameraRig = rig;
-        orders.Director = director;
+        // The battle's own components are wired by the battle root (BattleScene.Bind); the scene's pieces are named on it.
+        var orders = services.Orders;
         // The top row's pictures, only where none is set (one changed in the Inspector stays).
-        if (orders.MoveIcon == null) orders.MoveIcon = AssetDatabase.LoadAssetAtPath<Texture2D>(AbilityIconFolder + "/icon_move.png");
-        if (orders.FocusIcon == null) orders.FocusIcon = AssetDatabase.LoadAssetAtPath<Texture2D>(AbilityIconFolder + "/icon_focus.png");
-        EditorUtility.SetDirty(orders);
-        controller.Input = orders;
-        EditorUtility.SetDirty(controller);
-
-        var fieldMarkers = controller.GetComponent<BattlefieldMarkers>();
-        if (fieldMarkers == null) fieldMarkers = controller.gameObject.AddComponent<BattlefieldMarkers>();
-        fieldMarkers.Director = director;
-        EditorUtility.SetDirty(fieldMarkers);
-
-        var hud = controller.GetComponent<BattleHUD>();
-        if (hud == null) hud = controller.gameObject.AddComponent<BattleHUD>();
-        hud.Controller = controller;
-        hud.Director = director;
-        hud.Camera = cam;
-        EditorUtility.SetDirty(hud);
-
-        if (controller.GetComponent<ControlsLegend>() == null) controller.gameObject.AddComponent<ControlsLegend>();
-
-        var vfx = controller.GetComponent<CombatVfx>();
-        if (vfx == null) vfx = controller.gameObject.AddComponent<CombatVfx>();
-        vfx.Director = director;
-        vfx.Camera = cam;
-        EditorUtility.SetDirty(vfx);
-
-        var timeline = controller.GetComponent<TimelineBar>();
-        if (timeline == null) timeline = controller.gameObject.AddComponent<TimelineBar>();
-        timeline.Director = director;
-        timeline.Vfx = vfx;
-        timeline.Orders = orders;
-        timeline.CameraRig = rig;
-        EditorUtility.SetDirty(timeline);
-
-        // The launcher spawns the squad and the enemies and starts the battle; the pre-battle screen is a UI over it and the roster.
-        var launcher = controller.GetComponent<BattleLauncher>();
-        if (launcher == null) launcher = controller.gameObject.AddComponent<BattleLauncher>();
-        launcher.Controller = controller;
-        launcher.Context = context;
-        launcher.Maps = loader;
-        launcher.FallbackUnitPrefab = unitPrefab;
-        launcher.PlayerMaterial = playerMat;
-        launcher.EnemyMaterial = enemyMat;
-        EditorUtility.SetDirty(launcher);
+        if (orders != null && orders.MoveIcon == null) { orders.MoveIcon = AssetDatabase.LoadAssetAtPath<Texture2D>(AbilityIconFolder + "/icon_move.png"); EditorUtility.SetDirty(orders); }
+        if (orders != null && orders.FocusIcon == null) { orders.FocusIcon = AssetDatabase.LoadAssetAtPath<Texture2D>(AbilityIconFolder + "/icon_focus.png"); EditorUtility.SetDirty(orders); }
+        var launcher = services.Launcher;
+        if (launcher != null)
+        {
+            launcher.FallbackUnitPrefab = unitPrefab;
+            launcher.PlayerMaterial = playerMat;
+            launcher.EnemyMaterial = enemyMat;
+            EditorUtility.SetDirty(launcher);
+        }
+        services.Context = context;
+        services.Maps = loader;
+        services.Camera = cam;
+        services.CameraRig = rig;
+        services.Interaction = rig != null ? rig.transform.parent.GetComponentInChildren<InteractionCamera>(true) : null;
+        loader.CameraRig = rig;
+        EditorUtility.SetDirty(battle);
 
         var catalog = WriteCatalog(new[] { squad.Sharpshooter, squad.Melee, squad.Tank, squad.Paradigm, squad.Strategist, squad.Duelist,
                                            enemies.Sniper, enemies.Assassin, enemies.Skirmisher, enemies.Healer, enemies.Caster, enemies.Brutebeast,
@@ -371,70 +342,13 @@ public static class CombatTestSceneBuilder
         AppendMissions(campaign, deliverance);   // the final encounter, last of all
         MissionBuilderAssets.Ensure(campaign);   // the roguelike run builds its missions (Deliverance stays the finale)
 
-        // Pre-battle screen: it starts the battle once the player has picked an encounter (or enemies) and loadouts.
-        var setup = controller.GetComponent<PreBattleSetup>();
-        if (setup == null) setup = controller.gameObject.AddComponent<PreBattleSetup>();
-        setup.Controller = controller;
-        setup.Context = context;
-        setup.Launcher = launcher;
-        setup.Catalog = catalog;
-        // The enemies the setup screen offers: each is added once (PreBattleSetup.OfferedEnemyClasses), so one taken off the
-        // list in the Inspector stays off. A scene from before the record counts every one as offered already.
-        if (setup.EnemyClasses == null) setup.EnemyClasses = new List<UnitDefinition>();
-        if (setup.OfferedEnemyClasses == null) setup.OfferedEnemyClasses = new List<UnitDefinition>();
-        setup.EnemyClasses.RemoveAll(u => u == null);
-        var setupEnemies = new[] { enemies.Caster, enemies.Brutebeast, enemies.Sniper, enemies.Assassin, enemies.Skirmisher, enemies.Healer,
-                                   enemies.Wraith, enemies.Monarch, enemies.Zola, enemies.Primavaeran, enemies.Exemplar,
-                                   enemies.Deliverance, enemies.Syne };
-        if (!setup.OfferedRecorded && !firstBuild) foreach (var u in setupEnemies) if (u != null && !setup.OfferedEnemyClasses.Contains(u)) setup.OfferedEnemyClasses.Add(u);
-        setup.OfferedRecorded = true;
-        foreach (var u in setupEnemies)
-        {
-            if (u == null || setup.OfferedEnemyClasses.Contains(u)) continue;
-            setup.OfferedEnemyClasses.Add(u);
-            if (!setup.EnemyClasses.Contains(u)) setup.EnemyClasses.Add(u);
-        }
-        setup.Maps = loader;
-        // Every encounter and map template in the project is offered once (ones already listed keep their order); one taken
-        // off either list in the Inspector stays off (PreBattleSetup.OfferedEncounters / OfferedMaps).
-        setup.Encounters.RemoveAll(e => e == null);
-        setup.MapChoices.RemoveAll(m => m == null);
-        if (setup.OfferedEncounters == null) setup.OfferedEncounters = new List<string>();
-        if (setup.OfferedMaps == null) setup.OfferedMaps = new List<string>();
-        var allEncounters = new List<EncounterDefinition> { firstContact };
-        foreach (string guid in AssetDatabase.FindAssets("t:EncounterDefinition")) { var e = AssetDatabase.LoadAssetAtPath<EncounterDefinition>(AssetDatabase.GUIDToAssetPath(guid)); if (e != null && !allEncounters.Contains(e)) allEncounters.Add(e); }
-        var allMaps = new List<MapTemplate>();
-        foreach (string guid in AssetDatabase.FindAssets("t:MapTemplate")) { var m = AssetDatabase.LoadAssetAtPath<MapTemplate>(AssetDatabase.GUIDToAssetPath(guid)); if (m != null) allMaps.Add(m); }
-        if (!setup.OfferedListsRecorded && !firstBuild)
-        {
-            // A scene from before the record: everything that could have been offered counts as offered.
-            foreach (var e in allEncounters) if (!setup.OfferedEncounters.Contains(GuidOf(e))) setup.OfferedEncounters.Add(GuidOf(e));
-            foreach (var m in allMaps) if (!setup.OfferedMaps.Contains(GuidOf(m))) setup.OfferedMaps.Add(GuidOf(m));
-        }
-        setup.OfferedListsRecorded = true;
-        OfferOnce(setup.Encounters, setup.OfferedEncounters, allEncounters, GuidOf, e => setup.Encounters.Contains(e));
-        OfferOnce(setup.MapChoices, setup.OfferedMaps, allMaps, GuidOf, m => setup.MapChoices.Contains(m));
-        EditorUtility.SetDirty(setup);
-
-        // The campaign loop (preparation, battle, upgrades): while it has a campaign, it runs the battles instead of the setup screen.
-        var screens = controller.GetComponent<CampaignScreens>();
-        if (screens == null) screens = controller.gameObject.AddComponent<CampaignScreens>();
-        screens.Controller = controller;
-        screens.Context = context;
-        screens.Launcher = launcher;
+        // The campaign loop (preparation, battle, upgrades): it runs the battles.
+        var screens = services.Campaign;
         screens.Catalog = catalog;
         if (screens.Campaign == null) screens.Campaign = campaign;
         // The tutorial (Assets/Tutorial/Tutorial.asset: its steps and text are edited there), offered from the campaign's menu.
         var tutorial = TutorialAssets.Create(unitPrefab, squad.Melee, squad.Sharpshooter, arena);
         if (screens.Tutorial == null) screens.Tutorial = tutorial;
-        var tutorialRunner = controller.GetComponent<TutorialRunner>();
-        if (tutorialRunner == null) tutorialRunner = controller.gameObject.AddComponent<TutorialRunner>();
-        tutorialRunner.Controller = controller;
-        tutorialRunner.Director = director;
-        tutorialRunner.Orders = orders;
-        tutorialRunner.CameraRig = rig;
-        screens.TutorialRunner = tutorialRunner;
-        EditorUtility.SetDirty(tutorialRunner);
         EditorUtility.SetDirty(screens);
         if (firstBuild) controller.StartOnPlay = false;   // the campaign starts the battles (set once)
         EditorUtility.SetDirty(controller);

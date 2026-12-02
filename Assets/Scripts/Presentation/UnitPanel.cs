@@ -10,8 +10,15 @@ namespace TacticsGame.Presentation
     /// on a team-coloured tile until there is art) with its health, strain and important statuses (the status catalog's Important)
     /// above. Hovering the icon lists every Etching the unit has and what each does.
     /// </summary>
-    public class UnitPanel : MonoBehaviour
+    public class UnitPanel : MonoBehaviour, IBattleBound
     {
+        /// <summary>Wired by the composition root (BattleScene).</summary>
+        public void Bind(BattleServices s)
+        {
+            Orders = s.Orders;
+            Context = s.Context;
+        }
+
         public PlayerOrdersUI Orders;
         public BattleContext Context;
 
@@ -24,16 +31,10 @@ namespace TacticsGame.Presentation
         /// <summary>Where the panel is on screen (GUI space; empty when hidden): the order panel lets clicks there be.</summary>
         public static Rect ScreenRect { get; private set; }
 
-        private void Awake()
-        {
-            if (Orders == null) Orders = GetComponent<PlayerOrdersUI>();
-            if (Orders == null) Orders = FindFirstObjectByType<PlayerOrdersUI>();
-            if (Context == null) Context = FindFirstObjectByType<BattleContext>();
-        }
-
         private void OnGUI()
         {
             ScreenRect = new Rect();
+            if (UiModal.Open) return;   // a UI Toolkit screen (Controls...) is up over the battle
             if (Orders == null || UiDeclutter.On) return;
             var unit = Orders.OrderingUnit;
             var sim = Orders.Sim;

@@ -1,54 +1,97 @@
 using UnityEngine;
 using TacticsGame.Core;
+using UnityEngine.InputSystem;
 
 namespace TacticsGame.Presentation
 {
     /// <summary>
-    /// Top-right panel listing the battle's keyboard and mouse shortcuts. H shows or hides it (it starts open). Whether it is
-    /// open is kept for the rest of the session: the scene reloads between screens (the upgrade phase), and a panel hidden
+    /// Top-right panel listing the battle's controls: each row's key is what its GameControls action is bound to now
+    /// (GameInput), so a rebinding shows at once. The ToggleControls action (H) shows or hides it (it starts open). Whether it
+    /// is open is kept for the rest of the session: the scene reloads between screens (the upgrade phase), and a panel hidden
     /// once stays hidden.
-    /// Keep the lists in step with TacticsCamera, PlayerOrdersUI, InteractionCamera and DevInput.
     /// </summary>
-    public class ControlsLegend : MonoBehaviour
+    public class ControlsLegend : MonoBehaviour, IBattleBound
     {
-        public KeyCode ToggleKey = KeyCode.H;
+        private ControlsScreen screen;
+
+        /// <summary>Wired by the composition root (BattleScene): the Controls screen its button opens.</summary>
+        public void Bind(BattleServices s) { screen = s.Controls; }
+
         public bool StartOpen = true;
 
-        // Each row: a key and what it does (GameText "controls.*": an empty one hides the row). Read each time, so edits show at once.
-        private static string[,] CameraKeys()
+        /// <summary>One row: its key column is GameText 'KeyId' formatted with the action's bindings ({0}; a text without
+        /// {0} is shown as written), its description GameText 'TextId' (an empty one hides the row).</summary>
+        private struct Row
         {
-            return new string[,]
+            public string KeyId, KeyDefault, TextId, TextDefault;
+            public System.Func<InputAction> Action, Action2;
+            public string Key
             {
-                { GameText.Get("controls.camera.pan.key", "WASD / Arrows"), GameText.Get("controls.camera.pan", "Pan") },
-                { GameText.Get("controls.camera.pan_drag.key", "Middle-drag"), GameText.Get("controls.camera.pan_drag", "Pan") },
-                { GameText.Get("controls.camera.rotate_tilt.key", "Right-drag"), GameText.Get("controls.camera.rotate_tilt", "Rotate / tilt") },
-                { GameText.Get("controls.camera.rotate.key", "Q / E"), GameText.Get("controls.camera.rotate", "Rotate") },
-                { GameText.Get("controls.camera.zoom.key", "Scroll"), GameText.Get("controls.camera.zoom", "Zoom") },
-                { GameText.Get("controls.camera.center_on_orders.key", "Z"), GameText.Get("controls.camera.center_on_orders", "Center on the unit giving orders") },
-                { GameText.Get("controls.camera.center_on_hovered.key", "Hover timeline"), GameText.Get("controls.camera.center_on_hovered", "Center on that unit") },
-                { GameText.Get("controls.camera.replay_camera.key", "C"), GameText.Get("controls.camera.replay_camera", "Replay camera: cinematic / none (no cinematic effects)") },
+                get
+                {
+                    var a = Action != null ? Action() : null; var b = Action2 != null ? Action2() : null;
+                    return GameText.Format(KeyId, KeyDefault, a != null ? GameInput.Display(a) : "", b != null ? GameInput.Display(b) : "");
+                }
+            }
+            public string Text { get { return GameText.Get(TextId, TextDefault); } }
+        }
+
+        private static Row R(string id, string keyDefault, System.Func<InputAction> action, string textDefault, System.Func<InputAction> action2 = null)
+        {
+            return new Row { KeyId = id + ".key", KeyDefault = keyDefault, TextId = id, TextDefault = textDefault, Action = action, Action2 = action2 };
+        }
+
+        // Read each time, so wording edits and rebindings show at once.
+        private static Row[] CameraKeys()
+        {
+            var c = GameInput.Camera;
+            return new[]
+            {
+                R("controls.camera.pan", "{0}", () => c.Pan, "Pan"),
+                R("controls.camera.pan_drag", "{0}-drag", () => c.DragPan, "Pan"),
+                R("controls.camera.rotate_tilt", "{0}-drag", () => c.DragRotate, "Rotate / tilt"),
+                R("controls.camera.rotate", "{0}", () => c.Rotate, "Rotate"),
+                R("controls.camera.zoom", "{0}", () => c.Zoom, "Zoom"),
+                R("controls.camera.center_on_orders", "{0}", () => GameInput.Orders.Recenter, "Center on the unit giving orders"),
+                R("controls.camera.center_on_hovered", "Hover timeline", null, "Center on that unit"),
+                R("controls.camera.replay_camera", "{0}", () => c.CycleView, "Replay camera: cinematic / none (no cinematic effects)"),
             };
         }
 
-        private static string[,] OrderKeys()
+        private static Row[] OrderKeys()
         {
-            return new string[,]
+            var o = GameInput.Orders; var r = GameInput.Replay;
+            return new[]
             {
-                { GameText.Get("controls.orders.ability.key", "1 - 0, -, =, [, ]"), GameText.Get("controls.orders.ability", "Use ability (again: repeat a follow-up)") },
-                { GameText.Get("controls.orders.move.key", "F"), GameText.Get("controls.orders.move", "Move") },
-                { GameText.Get("controls.orders.focus.key", "Hold Space"), GameText.Get("controls.orders.focus", "Focus or keep charging (time slows)") },
-                { GameText.Get("controls.orders.pick.key", "Left-click"), GameText.Get("controls.orders.pick", "Pick target / point / dash spot") },
-                { GameText.Get("controls.orders.free_aim.key", "Hold left-click 1s"), GameText.Get("controls.orders.free_aim", "Aim a single-target ability that way (hits the closest in a 90° cone)") },
-                { GameText.Get("controls.orders.queue.key", "Shift + order"), GameText.Get("controls.orders.queue", "Queue several orders") },
-                { GameText.Get("controls.orders.confirm.key", "Enter"), GameText.Get("controls.orders.confirm", "Confirm the queued plan") },
-                { GameText.Get("controls.orders.undo.key", "Backspace"), GameText.Get("controls.orders.undo", "Undo last queued order") },
-                { GameText.Get("controls.orders.back.key", "Right-click / Esc"), GameText.Get("controls.orders.back", "Back") },
-                { GameText.Get("controls.orders.replay.key", "R"), GameText.Get("controls.orders.replay", "Replay (after the battle)") },
-                { GameText.Get("controls.orders.replay_play.key", "Space / Home"), GameText.Get("controls.orders.replay_play", "Replay: pause or play / back to the start") },
-                { GameText.Get("controls.orders.replay_seek.key", ", / ."), GameText.Get("controls.orders.replay_seek", "Replay: 5s back / ahead (or drag the bar)") },
-                { GameText.Get("controls.orders.replay_speed.key", "[ / ]"), GameText.Get("controls.orders.replay_speed", "Replay: slower / faster") },
-                { GameText.Get("controls.orders.dev_tools.key", "~"), GameText.Get("controls.orders.dev_tools", "Dev tools (win, heal, god mode...)") },
+                R("controls.orders.ability", "{0}", () => null, "Use ability (again: repeat a follow-up)"),
+                R("controls.orders.move", "{0}", () => o.Move, "Move"),
+                R("controls.orders.focus", "Hold {0}", () => o.Focus, "Focus or keep charging (time slows)"),
+                R("controls.orders.pick", "{0}", () => o.Select, "Pick target / point / dash spot"),
+                R("controls.orders.free_aim", "Hold {0} 1s", () => o.Select, "Aim a single-target ability that way (hits the closest in a 90\u00b0 cone)"),
+                R("controls.orders.queue", "{0} + order", () => o.Queue, "Queue several orders"),
+                R("controls.orders.confirm", "{0}", () => o.Confirm, "Confirm the queued plan"),
+                R("controls.orders.undo", "{0}", () => o.Undo, "Undo last queued order"),
+                R("controls.orders.back", "{0} / {1}", () => o.Context, "Back", () => o.Back),
+                R("controls.orders.replay", "{0}", () => r.Watch, "Replay (after the battle)"),
+                R("controls.orders.replay_play", "{0} / {1}", () => r.PlayPause, "Replay: pause or play / back to the start", () => r.Restart),
+                R("controls.orders.replay_seek", "{0} / {1}", () => r.SeekBack, "Replay: 5s back / ahead (or drag the bar)", () => r.SeekForward),
+                R("controls.orders.replay_speed", "{0} / {1}", () => r.Slower, "Replay: slower / faster", () => r.Faster),
+                R("controls.orders.dev_tools", "{0}", () => GameInput.Dev.DevMenu, "Dev tools (win, heal, god mode...)"),
             };
+        }
+
+        /// <summary>The ability slots' keys in one line ("1 - 0, -, =, [, ], \\" by default): each slot's first binding.</summary>
+        private static string SlotKeys()
+        {
+            var keys = new System.Collections.Generic.List<string>();
+            for (int i = 0; i < GameInput.AbilitySlots; i++) keys.Add(GameInput.DisplayFirst(GameInput.AbilitySlot(i)));
+            return string.Join(" ", keys);
+        }
+
+        private static string KeyOf(Row row)
+        {
+            if (row.KeyId == "controls.orders.ability.key") return GameText.Format(row.KeyId, row.KeyDefault, SlotKeys());
+            return row.Key;
         }
 
         private bool open;
@@ -59,11 +102,12 @@ namespace TacticsGame.Presentation
 
         private void Update()
         {
-            if (Input.GetKeyDown(ToggleKey)) { open = !open; remembered = open; }
+            if (GameInput.Take(GameInput.UI.ToggleControls)) { open = !open; remembered = open; }
         }
 
         private void OnGUI()
         {
+            if (UiModal.Open) return;   // a UI Toolkit screen (Controls...) is up over the battle
             if (UiDeclutter.On) return;   // the tactical view (Alt) hides the UI, this panel too
             UiScale.Begin();
             if (keyStyle == null)
@@ -80,7 +124,7 @@ namespace TacticsGame.Presentation
             if (!open)
             {
                 GUI.Box(new Rect(x + width - 130f, y, 130f, 24f), GUIContent.none);
-                GUI.Label(new Rect(x + width - 122f, y + 3f, 120f, line), GameText.Format("controls.show", "{0}: show controls", ToggleKey), textStyle);
+                GUI.Label(new Rect(x + width - 122f, y + 3f, 120f, line), GameText.Format("controls.show", "{0}: show controls", GameInput.Display(GameInput.UI.ToggleControls)), textStyle);
                 return;
             }
 
@@ -92,23 +136,25 @@ namespace TacticsGame.Presentation
             cy = Rows(cameraKeys, x + 8f, cy, keyWidth, width - 16f, line);
             GUI.Label(new Rect(x + 8f, cy, width - 16f, line), GameText.Get("controls.orders", "Orders"), headStyle); cy += line;
             cy = Rows(orderKeys, x + 8f, cy, keyWidth, width - 16f, line);
-            GUI.Label(new Rect(x + 8f, cy, width - 16f, line), GameText.Format("controls.hide", "{0}: hide this panel", ToggleKey), textStyle);
+            GUI.Label(new Rect(x + 8f, cy, width - 16f, line), GameText.Format("controls.hide", "{0}: hide this panel", GameInput.Display(GameInput.UI.ToggleControls)), textStyle);
+            if (screen != null && GUI.Button(new Rect(x + width - 118f, cy, 110f, line), GameText.Get("controls.change", "Change keys..."))) screen.Open();
         }
 
-        private static int Shown(string[,] rows)
+        private static int Shown(Row[] rows)
         {
             int n = 0;
-            for (int i = 0; i < rows.GetLength(0); i++) if (GameText.Shown(rows[i, 1])) n++;
+            foreach (var row in rows) if (GameText.Shown(row.Text)) n++;
             return n;
         }
 
-        private float Rows(string[,] rows, float x, float y, float keyWidth, float width, float line)
+        private float Rows(Row[] rows, float x, float y, float keyWidth, float width, float line)
         {
-            for (int i = 0; i < rows.GetLength(0); i++)
+            foreach (var row in rows)
             {
-                if (!GameText.Shown(rows[i, 1])) continue;
-                GUI.Label(new Rect(x, y, keyWidth, line), rows[i, 0], keyStyle);
-                GUI.Label(new Rect(x + keyWidth, y, width - keyWidth, line), rows[i, 1], textStyle);
+                string text = row.Text;
+                if (!GameText.Shown(text)) continue;
+                GUI.Label(new Rect(x, y, keyWidth, line), KeyOf(row), keyStyle);
+                GUI.Label(new Rect(x + keyWidth, y, width - keyWidth, line), text, textStyle);
                 y += line;
             }
             return y;

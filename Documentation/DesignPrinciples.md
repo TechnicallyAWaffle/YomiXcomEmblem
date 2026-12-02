@@ -51,6 +51,14 @@ Passives, Etching traits, boss parts and class-wide rules are **`RuleModule`s** 
 - **All UI text goes through `GameText` keys** so wording can be edited without code. Ability and status text stays on their assets and the status catalog.
 - **Colours come from `Palette`** (or USS variables that mirror it), not from per-component Inspector colours.
 - **Input goes through Input System action maps** (per context: Orders, Replay, Camera, UI, Dev) with rebinding. No direct `Input.*` or device polling.
+  - Read through `GameInput`: `Take(action)` for a press (once per frame), and `Display(action)` for the key it is bound to now.
+  - Never write a key's name into text. Rebinding overrides live in PlayerPrefs and are edited on the Controls screen.
+- **The battle scene's composition root is `BattleScene`** on the BattleRoot prefab.
+  - A component that needs another implements `IBattleBound` and takes it from `BattleServices` in `Bind`, which runs before any `Awake`.
+  - A new service is a `BattleServices` field set on the prefab, or on the scene instance for scene pieces.
+- **UI Toolkit screens use the game's own theme** (`Assets/UI/Theme`: `GameTheme.tss` importing `Common.uss`). Unity's default theme is not imported, so `Common.uss` styles the built-in controls a screen uses.
+  - Styling lives in USS and visibility is the `hidden` class. No inline `style` in code or UXML.
+  - A screen over the battle pushes `UiModal` while open. IMGUI views check `UiModal.Open` first, because IMGUI draws on top of UI Toolkit.
 
 ## 6. Tests
 

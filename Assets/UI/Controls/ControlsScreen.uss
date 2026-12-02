@@ -1,0 +1,81 @@
+.controls-panel {
+    width: 900px;
+    max-width: 94%;
+    max-height: 90%;
+}
+
+.controls-header {
+    flex-direction: row;
+    margin-bottom: 4px;
+}
+
+.controls-header .unity-label {
+    -unity-font-style: bold;
+    color: var(--color-text-dim);
+}
+
+.screen-panel > .controls-list {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    margin-bottom: 12px;
+}
+
+.controls-map {
+    font-size: 17px;
+    -unity-font-style: bold;
+    color: var(--color-accent);
+    margin-top: 10px;
+    margin-bottom: 4px;
+}
+
+.controls-row {
+    flex-direction: row;
+    align-items: center;
+    background-color: var(--color-row);
+    padding: 2px 8px;
+    min-height: 34px;
+}
+
+.controls-row--alt {
+    background-color: var(--color-row-alt);
+}
+
+.controls-action {
+    flex-grow: 1;
+    flex-basis: 0;
+}
+
+.controls-binding {
+    width: 220px;
+}
+
+.controls-binding--waiting {
+    background-color: var(--color-waiting);
+    border-color: var(--color-accent);
+}
+
+.controls-binding--empty {
+    color: var(--color-text-dim);
+}
+
+.controls-cell-label {
+    width: 224px;
+    -unity-text-align: middle-center;
+}
+
+.controls-footer {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.controls-footer-buttons {
+    flex-direction: row;
+}
+
+.controls-hint {
+    color: var(--color-text-dim);
+    flex-shrink: 1;
+    white-space: normal;
+}

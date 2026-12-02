@@ -1,0 +1,22 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="ControlsScreen.uss" />
+    <ui:VisualElement name="backdrop" class="screen-backdrop">
+        <ui:VisualElement name="panel" class="screen-panel controls-panel">
+            <ui:Label name="title" text="Controls" class="screen-title" />
+            <ui:Label name="subtitle" text="Click a binding, then press the key or button to use instead. Esc cancels." class="screen-subtitle" />
+            <ui:VisualElement name="header" class="controls-header">
+                <ui:Label name="actionHeader" text="Action" class="controls-action" />
+                <ui:Label name="keyboardHeader" text="Keyboard and mouse" class="controls-cell-label" />
+                <ui:Label name="gamepadHeader" text="Gamepad" class="controls-cell-label" />
+            </ui:VisualElement>
+            <ui:ScrollView name="list" class="controls-list" />
+            <ui:VisualElement name="footer" class="controls-footer">
+                <ui:Label name="hint" text="" class="controls-hint" />
+                <ui:VisualElement class="controls-footer-buttons">
+                    <ui:Button name="resetButton" text="Reset all" />
+                    <ui:Button name="closeButton" text="Close" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

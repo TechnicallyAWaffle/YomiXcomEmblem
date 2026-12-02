@@ -1,0 +1,799 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &506643125565712480
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8862365575067116258}
+  m_Layer: 0
+  m_Name: UI
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8862365575067116258
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 506643125565712480}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 7671826553653748612}
+  - {fileID: 3611214646910123461}
+  m_Father: {fileID: 2947919106358622780}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &872297484542117909
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6314153946936330812}
+  - component: {fileID: 5487047090263034096}
+  m_Layer: 0
+  m_Name: BattleDirector
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6314153946936330812
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 872297484542117909}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2947919106358622780}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5487047090263034096
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 872297484542117909}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c3e74afe6b578a0469c8caa7d4821dff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Apotheom.Presentation::TacticsGame.Presentation.PlaybackDirector
+  playbackSpeed: 1
+  syncEngineTimescale: 1
+  holdTimescale: 0
+  easeFloor: 0.08
+  RampSeconds: 0.35
+--- !u!1 &1223571512732285049
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2947919106358622780}
+  - component: {fileID: 4491265717919054812}
+  m_Layer: 0
+  m_Name: BattleRoot
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2947919106358622780
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1223571512732285049}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 6314153946936330812}
+  - {fileID: 5594186632092038614}
+  - {fileID: 6014762025579913530}
+  - {fileID: 8862365575067116258}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4491265717919054812
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1223571512732285049}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 77d543d1311145141a82a64061ca48df, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Apotheom.Presentation::TacticsGame.Presentation.BattleScene
+  Services:
+    Controller: {fileID: 6678682536620356970}
+    Director: {fileID: 5487047090263034096}
+    Launcher: {fileID: 1244021591230117262}
+    Campaign: {fileID: 8107561067338905342}
+    Orders: {fileID: 4679930366690455368}
+    Hud: {fileID: 1981527144406999500}
+    Vfx: {fileID: 1159729590414478885}
+    Timeline: {fileID: 4800715943277028583}
+    Tutorial: {fileID: 5328368289510864271}
+    Distortion: {fileID: 1626776098065419863}
+    Summons: {fileID: 2789501539321084362}
+    Dodge: {fileID: 5943802165283858237}
+    Replay: {fileID: 8085465193336540452}
+    Temperance: {fileID: 239617792821058692}
+    Tactical: {fileID: 3758137084721126217}
+    Prediction: {fileID: 2205186361033407831}
+    UnitPanel: {fileID: 239042755583127699}
+    Controls: {fileID: 1453347788682542728}
+    NewCampaign: {fileID: 3754601669221695383}
+    Context: {fileID: 0}
+    Maps: {fileID: 0}
+    Camera: {fileID: 0}
+    CameraRig: {fileID: 0}
+    Interaction: {fileID: 0}
+--- !u!1 &1950082497120272728
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7671826553653748612}
+  - component: {fileID: 7482401122285784270}
+  - component: {fileID: 3754601669221695383}
+  m_Layer: 0
+  m_Name: NewCampaign
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7671826553653748612
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1950082497120272728}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8862365575067116258}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7482401122285784270
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1950082497120272728}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
+  m_PanelSettings: {fileID: 11400000, guid: df0a4957e99a419418c6af22710dbb52, type: 2}
+  m_ParentUI: {fileID: 0}
+  sourceAsset: {fileID: 9197481963319205126, guid: 77e048b2dd6d65648bf78711b18aa3b8, type: 3}
+  m_SortingOrder: 0
+  m_Position: 0
+  m_WorldSpaceSizeMode: 1
+  m_WorldSpaceWidth: 1920
+  m_WorldSpaceHeight: 1080
+  m_PivotReferenceSize: 0
+  m_Pivot: 0
+  m_WorldSpaceCollider: {fileID: 0}
+--- !u!114 &3754601669221695383
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1950082497120272728}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1102c67b0e6a94447af2e2272461ef85, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Apotheom.Presentation::TacticsGame.Presentation.NewCampaignView
+--- !u!1 &2053822272600676735
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5594186632092038614}
+  - component: {fileID: 6678682536620356970}
+  - component: {fileID: 1981527144406999500}
+  - component: {fileID: 6068364869355270523}
+  - component: {fileID: 1159729590414478885}
+  - component: {fileID: 7907702107768722254}
+  - component: {fileID: 4800715943277028583}
+  - component: {fileID: 1244021591230117262}
+  - component: {fileID: 8107561067338905342}
+  - component: {fileID: 5328368289510864271}
+  - component: {fileID: 1626776098065419863}
+  - component: {fileID: 2789501539321084362}
+  - component: {fileID: 5943802165283858237}
+  - component: {fileID: 8085465193336540452}
+  - component: {fileID: 239617792821058692}
+  - component: {fileID: 3758137084721126217}
+  - component: {fileID: 8724871049043940900}
+  - component: {fileID: 3268398364824531983}
+  - component: {fileID: 2423155457380753066}
+  m_Layer: 0
+  m_Name: BattleController
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5594186632092038614
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2053822272600676735}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2947919106358622780}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6678682536620356970
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2053822272600676735}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d32140823993dc4ebcae6ad5d16b34e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Apotheom.Presentation::TacticsGame.Presentation.BattleController
+  Context: {fileID: 0}
+  Director: {fileID: 5487047090263034096}
+  Input: {fileID: 4679930366690455368}
+  Seed: 12345
+  UseUnityServices: 1
+  EnvironmentMask:
+    serializedVersion: 2
+    m_Bits: 65
+  StartOnPlay: 0
+  DodgeEaseSeconds: 0.5
+--- !u!114 &1981527144406999500
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2053822272600676735}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 66d5ae863561d334180007ab1b9ed2e5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Apotheom.Presentation::TacticsGame.Presentation.BattleHUD
+  Controller: {fileID: 6678682536620356970}
+  Director: {fileID: 5487047090263034096}
+  Camera: {fileID: 0}
+  Vfx: {fileID: 0}
+  CollapsedLogLines: 5
+  LogHistory: 60
+  BarHeightAboveUnit: 2.3
+--- !u!114 &6068364869355270523
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2053822272600676735}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1d72ad5e7b7b1641bd2250ac945a8b1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Apotheom.Presentation::TacticsGame.Presentation.BattlefieldMarkers
+  Director: {fileID: 5487047090263034096}
+  PlayerTrapColor: {r: 0.4, g: 0.85, b: 1, a: 0.9}
+  EnemyTrapColor: {r: 1, g: 0.4, b: 0.3, a: 0.9}
+--- !u!114 &1159729590414478885
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2053822272600676735}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61fd7dfd546f4e44fa4d3edc3148563a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Apotheom.Presentation::TacticsGame.Presentation.CombatVfx
+  GlowBoost: 2.6
+  FlashLights: 6
+  FlashSeconds: 0.2
+  MoteArea: {x: 40, y: 5, z: 50}
+  MoteCount: 24
+  ProjectileTrail: 0.09
+  CourseArrowSpacing: 0.55
+  ArrowSpacing: 1.1
+  ArrowSpeed: 2.6
+  AreaFillAlpha: 0.12
+  AreaOutlineAlpha: 0.6
+  Director: {fileID: 5487047090263034096}
+  Camera: {fileID: 0}
+  TextScale: 1
+  TextSeconds: 1.5
+  HomingProjectileScale: 2
+  TemperanceBlastColor: {r: 1, g: 0.8, b: 0.3, a: 1}
+--- !u!114 &7907702107768722254
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2053822272600676735}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2fc3fc7968ab474884c6356af9bbf6e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Apotheom.Presentation::TacticsGame.Presentation.ControlsLegend
+  StartOpen: 1
+--- !u!114 &4800715943277028583
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2053822272600676735}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0750e6ae16f6d5349bcb81b80781fe21, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Apotheom.Presentation::TacticsGame.Presentation.TimelineBar
+  Director: {fileID: 5487047090263034096}
+  Vfx: {fileID: 1159729590414478885}
+  Orders: {fileID: 4679930366690455368}
+  CameraRig: {fileID: 0}
+  WindowSeconds: 5
+  ReserveLeft: 480
+  ReserveRight: 380
+--- !u!114 &1244021591230117262
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2053822272600676735}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3e08066dfb373ac49862b6ada071bbfe, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Apotheom.Presentation::TacticsGame.Presentation.BattleLauncher
+  Controller: {fileID: 6678682536620356970}
+  Context: {fileID: 0}
+  Maps: {fileID: 0}
+  FallbackUnitPrefab: {fileID: 2525647911054256709, guid: b57f9a915ba94bb468bedf8d04e76ee2, type: 3}
+  PlayerMaterial: {fileID: 2100000, guid: 7cd1ac84dd838f14baa5dd7c31679b3e, type: 2}
+  EnemyMaterial: {fileID: 2100000, guid: ba5e5889be5177545acb2c685ff1bea6, type: 2}
+  EnemyRowCenter: {x: 0, y: 0, z: 9}
+  Spacing: 4
+  RowSpacing: 3
+  ObjectiveSpread: 6
+  PerRow: 4
+--- !u!114 &8107561067338905342
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2053822272600676735}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b2e1432359736eb48aa2cb54e80d0350, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Apotheom.Presentation::TacticsGame.Presentation.CampaignScreens
+  Controller: {fileID: 6678682536620356970}
+  Context: {fileID: 0}
+  Launcher: {fileID: 1244021591230117262}
+  Campaign: {fileID: 11400000, guid: acdda28464d678844a9400ecb83757c9, type: 2}
+  Catalog: {fileID: 11400000, guid: 301052df05f850c4aa9543669e1f379e, type: 2}
+  Tutorial: {fileID: 11400000, guid: 364082ccc0a02ee438a62e9261888a56, type: 2}
+  TutorialRunner: {fileID: 5328368289510864271}
+--- !u!114 &5328368289510864271
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2053822272600676735}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c8a6bc2a4872cbc439739b26c1e818db, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Apotheom.Presentation::TacticsGame.Presentation.TutorialRunner
+  Controller: {fileID: 6678682536620356970}
+  Director: {fileID: 5487047090263034096}
+  Orders: {fileID: 4679930366690455368}
+  CameraRig: {fileID: 0}
+  PopupWidth: 430
+  ReadSeconds: 1.5
+--- !u!114 &1626776098065419863
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2053822272600676735}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 69fa61f139ebd2a47b5eed68ca48c585, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Apotheom.Presentation::TacticsGame.Presentation.DeliveranceDistortion
+  Controller: {fileID: 6678682536620356970}
+  EmbraceStrength: 0.8
+  UnboundStrength: 0.14
+  Tint: {r: 0.7490196, g: 0.2, b: 0.26411465, a: 1}
+--- !u!114 &2789501539321084362
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2053822272600676735}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 18de5e56e6cef1644845675d49f6a697, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Apotheom.Presentation::TacticsGame.Presentation.SummonViews
+--- !u!114 &5943802165283858237
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2053822272600676735}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f05be12070ee2b4cb5c01f0d097ad9a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Apotheom.Presentation::TacticsGame.Presentation.DodgeMoment
+  Controller: {fileID: 6678682536620356970}
+  Dim: 0.15
+  EdgeDark: 0.85
+  FadeOutSeconds: 0.3
+  SpotlightSeconds: 0.9
+  SpotlightColor: {r: 0.4, g: 1, b: 0.95, a: 1}
+--- !u!114 &8085465193336540452
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2053822272600676735}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e06cabcc436fcc24090d3c5fc795c2fd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Apotheom.Presentation::TacticsGame.Presentation.ReplayControls
+  Director: {fileID: 0}
+  Speeds:
+  - 0.25
+  - 0.5
+  - 1
+  - 2
+  - 4
+  SeekStep: 5
+  SeekInterval: 0.05
+--- !u!114 &239617792821058692
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2053822272600676735}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8654f5e22aa51cf468e9f399b8fb333b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Apotheom.Presentation::TacticsGame.Presentation.TemperanceDisplay
+  Director: {fileID: 0}
+  BannerSeconds: 2
+  WarningBrightness: 0.3
+  FlashSeconds: 0.8
+  ArrivedBrightness: 0.08
+  BarColor: {r: 1, g: 0.82, b: 0.35, a: 1}
+  LightColor: {r: 1, g: 0.96, b: 0.85, a: 1}
+  RingHeight: 260
+  RingStartHeight: 700
+  RingRadii:
+  - 320
+  - 420
+  - 520
+  RingThickness: 9
+  RingColor: {r: 0.95, g: 0.85, b: 0.55, a: 1}
+  RingSpin: 2
+  BeamColor: {r: 1, g: 0.85, b: 0.3, a: 1}
+  BeamHeight: 150
+  BeamWidth: 1.2
+--- !u!114 &3758137084721126217
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2053822272600676735}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7119b342bae7d2d4b967e07634079445, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Apotheom.Presentation::TacticsGame.Presentation.TacticalView
+  Director: {fileID: 0}
+  FaceAlpha: 0.1
+  EdgeAngle: 25
+  RescanSeconds: 0.5
+  Backdrop: {r: 0.19, g: 0.195, b: 0.21, a: 1}
+  TransitionSeconds: 0.4
+  FlashColor: {r: 0.55, g: 0.75, b: 0.9, a: 1}
+--- !u!114 &8724871049043940900
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2053822272600676735}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5f5afffe8dd575c45b24ce945dfb7ca6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Apotheom.Presentation::TacticsGame.Presentation.MnemonicStormView
+  Director: {fileID: 0}
+  NearFade: 5
+  FarFade: 12
+  StormColor: {r: 0.72, g: 0.75, b: 0.85, a: 0.28}
+  RatePerMetre: 12
+--- !u!114 &3268398364824531983
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2053822272600676735}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 782ee937f13621d4da5fcc9fde90e879, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Apotheom.Presentation::TacticsGame.Presentation.AscensionLook
+  Director: {fileID: 0}
+  Grow: 1.3
+  GrowSeconds: 0.6
+  Gold: {r: 1, g: 0.82, b: 0.3, a: 1}
+--- !u!114 &2423155457380753066
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2053822272600676735}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 255f14fd9f16e3440a7daca02f5ee234, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Apotheom.Presentation::TacticsGame.Presentation.DevMenu
+  Controller: {fileID: 0}
+  Director: {fileID: 0}
+  Campaign: {fileID: 0}
+--- !u!1 &2173828942469279888
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3611214646910123461}
+  - component: {fileID: 6147394249010485494}
+  - component: {fileID: 1453347788682542728}
+  m_Layer: 0
+  m_Name: Controls
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3611214646910123461
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2173828942469279888}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8862365575067116258}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6147394249010485494
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2173828942469279888}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
+  m_PanelSettings: {fileID: 11400000, guid: df0a4957e99a419418c6af22710dbb52, type: 2}
+  m_ParentUI: {fileID: 0}
+  sourceAsset: {fileID: 9197481963319205126, guid: 8a5cbd70e9306fc48bedf12f7ac6d3d5, type: 3}
+  m_SortingOrder: 10
+  m_Position: 0
+  m_WorldSpaceSizeMode: 1
+  m_WorldSpaceWidth: 1920
+  m_WorldSpaceHeight: 1080
+  m_PivotReferenceSize: 0
+  m_Pivot: 0
+  m_WorldSpaceCollider: {fileID: 0}
+--- !u!114 &1453347788682542728
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2173828942469279888}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e885f6ca5937f8429bf3760551a5c67, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Apotheom.Presentation::TacticsGame.Presentation.ControlsScreen
+--- !u!1 &2370852862378351362
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6014762025579913530}
+  - component: {fileID: 4679930366690455368}
+  - component: {fileID: 2205186361033407831}
+  - component: {fileID: 239042755583127699}
+  m_Layer: 0
+  m_Name: PlayerInput
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6014762025579913530
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2370852862378351362}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2947919106358622780}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4679930366690455368
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2370852862378351362}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 08e4a92c965546c439c3b2d67a008301, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Apotheom.Presentation::TacticsGame.Presentation.PlayerOrdersUI
+  Context: {fileID: 0}
+  Camera: {fileID: 0}
+  WaitSeconds: 0.5
+  RaycastDistance: 500
+  CameraRig: {fileID: 0}
+  FocusOnReadyUnit: 1
+  Director: {fileID: 5487047090263034096}
+  HoldWaitStep: 0.1
+  HoldPlaybackSpeed: 0.35
+  MoveIcon: {fileID: 2800000, guid: 8d38e2e45ffdbe84d926c5a39386196a, type: 3}
+  FocusIcon: {fileID: 0}
+  ButtonHeight: 68
+  SelectionColor: {r: 1, g: 0.9, b: 0.3, a: 0.9}
+  FreeAimSeconds: 1
+  FreeAimColor: {r: 1, g: 0.75, b: 0.35, a: 0.9}
+  GatherColor: {r: 0.55, g: 0.85, b: 1, a: 0.85}
+  RangeColor: {r: 1, g: 1, b: 1, a: 0.35}
+  AreaPreviewColor: {r: 1, g: 0.6, b: 0.35, a: 0.6}
+  PlanColor: {r: 0.4, g: 0.85, b: 1, a: 0.9}
+  ValidTargetColor: {r: 0.35, g: 1, b: 0.45, a: 0.9}
+  InvalidTargetColor: {r: 1, g: 0.35, b: 0.3, a: 0.6}
+  ComboColor: {r: 1, g: 0.75, b: 0.15, a: 0.95}
+  HoldColor: {r: 1, g: 0.85, b: 0.4, a: 0.75}
+  FollowupColor: {r: 1, g: 0.8, b: 0.25, a: 1}
+  LinkedColor: {r: 0.3, g: 0.85, b: 1, a: 1}
+  SightEnemyColor: {r: 1, g: 0.45, b: 0.35, a: 0.95}
+  SightAllyColor: {r: 0.4, g: 0.75, b: 1, a: 0.8}
+  PredictHoldSeconds: 0.25
+  PredictTailSeconds: 3
+  TranscendHoldSeconds: 0.4
+  LongFocusSeconds: 5
+  TranscendColor: {r: 0.85, g: 0.6, b: 1, a: 1}
+  LightImpactColor: {r: 0.35, g: 0.6, b: 1, a: 1}
+  HeavyImpactColor: {r: 1, g: 0.3, b: 0.25, a: 1}
+  AimSnapPixels: 40
+--- !u!114 &2205186361033407831
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2370852862378351362}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ad88e9a46b26d804b9fe0c1ee83659b4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Apotheom.Presentation::TacticsGame.Presentation.PredictionView
+  Director: {fileID: 0}
+  StartSpeed: 0.4
+  PeakSpeed: 2.5
+  SlowSpeed: 0.1
+  SettleSeconds: 0.25
+  Dim: 0.45
+  FadeSeconds: 0.15
+  HighlightColor: {r: 1, g: 0.85, b: 0.4, a: 1}
+--- !u!114 &239042755583127699
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2370852862378351362}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 30eddd6f57c810e4ba96873a69c85cb5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Apotheom.Presentation::TacticsGame.Presentation.UnitPanel
+  Orders: {fileID: 0}
+  Context: {fileID: 0}

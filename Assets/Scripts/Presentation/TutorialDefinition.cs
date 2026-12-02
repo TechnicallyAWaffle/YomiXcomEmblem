@@ -53,7 +53,7 @@ namespace TacticsGame.Presentation
     public enum TutorialGoal
     {
         Continue,          // the Continue button (or Enter): orders and playback wait while it is up
-        PressKey,          // Key pressed
+        PressKey,          // Action pressed (a GameControls action, so a rebound key counts)
         PanCamera,         // the camera panned by hand (Amount metres; default 4)
         RotateCamera,      // rotated by hand (Amount degrees; default 45)
         ZoomCamera,        // zoomed by hand (Amount scroll notches; default 2)
@@ -91,8 +91,8 @@ namespace TacticsGame.Presentation
         public string AbilityId = "";
         [Tooltip("Move, UseAbility, HitEnemy, ...: only this squad class's orders count (its UnitDefinition id or asset name). Empty: any member.")]
         public string UnitClass = "";
-        [Tooltip("PressKey: the key.")]
-        public KeyCode Key = KeyCode.None;
+        [Tooltip("PressKey: the control, as \"Map/Action\" in GameControls (e.g. Orders/Focus): whatever it is bound to counts.")]
+        public string Action = "";
         [Tooltip("How many times the goal must happen (orders, hits, kills).")]
         [Min(1)] public int Count = 1;
         [Tooltip("PanCamera (metres), RotateCamera (degrees), ZoomCamera (notches), Wait (seconds). 0: the goal's default.")]

@@ -21,7 +21,7 @@ namespace TacticsGame.Presentation
                 if (checkedFrame != Time.frameCount)
                 {
                     checkedFrame = Time.frameCount;
-                    if (Input.GetKeyDown(KeyCode.LeftAlt) || Input.GetKeyDown(KeyCode.RightAlt)) on = !on;
+                    if (GameInput.UI.Declutter.WasPressedThisFrame()) on = !on;
                 }
                 return on;
             }

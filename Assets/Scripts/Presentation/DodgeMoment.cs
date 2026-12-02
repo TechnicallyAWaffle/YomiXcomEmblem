@@ -11,8 +11,15 @@ namespace TacticsGame.Presentation
     /// Every dodge, the squad's or anyone's, also picks out the dodger and the attacker it dodged while the other units are
     /// greyed out (UnitSpotlight): while a dodge is being ordered, and for SpotlightSeconds of real time after any Dodge.
     /// </summary>
-    public class DodgeMoment : MonoBehaviour
+    public class DodgeMoment : MonoBehaviour, IBattleBound
     {
+        /// <summary>Wired by the composition root (BattleScene).</summary>
+        public void Bind(BattleServices s)
+        {
+            Controller = s.Controller;
+            rig = s.CameraRig;
+        }
+
         public BattleController Controller;
 
         [Tooltip("How dark the whole screen gets at the full moment (0..1).")]
@@ -83,13 +90,13 @@ namespace TacticsGame.Presentation
             if (focusedOn == id) return;
             var view = director.FindView(id);
             if (view == null) return;
-            if (rig == null) rig = FindFirstObjectByType<TacticsCamera>();
             if (rig != null) rig.FocusOn(view.transform.position, false);
             focusedOn = id;
         }
 
         private void OnGUI()
         {
+            if (UiModal.Open) return;   // a UI Toolkit screen (Controls...) is up over the battle
             if (strength <= 0.001f || Event.current.type != EventType.Repaint || UiDeclutter.On) return;
             GUI.depth = 10;   // behind the HUD and the orders panel
             var screen = new Rect(0f, 0f, Screen.width, Screen.height);

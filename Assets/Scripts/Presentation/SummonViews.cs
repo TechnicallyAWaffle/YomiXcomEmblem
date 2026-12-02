@@ -10,11 +10,19 @@ namespace TacticsGame.Presentation
     /// registry so every event finds it. A replay rewinds to the start, so the summoned views are taken away again and come
     /// back as their UnitSpawned events replay. BattleController puts one on itself (Bind).
     /// </summary>
-    public class SummonViews : MonoBehaviour
+    public class SummonViews : MonoBehaviour, IBattleBound
     {
+        /// <summary>Wired by the composition root (BattleScene).</summary>
+        public void Bind(BattleServices s)
+        {
+            launcher = s.Launcher;
+            vfx = s.Vfx;
+        }
+
         private PlaybackDirector director;
         private BattleContext context;
         private BattleLauncher launcher;
+        private CombatVfx vfx;
         private readonly List<string> spawned = new List<string>();
 
         public void Bind(PlaybackDirector director, BattleContext context)
@@ -22,7 +30,6 @@ namespace TacticsGame.Presentation
             Unbind();
             this.director = director;
             this.context = context;
-            launcher = FindFirstObjectByType<BattleLauncher>();
             if (director == null) return;
             director.OnEventDispatched += OnEvent;
             director.OnPlaybackReset += Clear;
@@ -54,6 +61,7 @@ namespace TacticsGame.Presentation
             view.UnitId = unit.Id;
             UnitLooks.Apply(view, info.Definition);
             view.Director = director;
+            view.Vfx = vfx;
             view.ResetTo(unit);
             context.Registry[unit.Id] = view;
             spawned.Add(unit.Id);

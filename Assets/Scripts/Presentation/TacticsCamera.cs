@@ -5,6 +5,7 @@ namespace TacticsGame.Presentation
     /// <summary>
     /// Orbit-style tactics camera around a focus point on the ground.
     ///   WASD / arrows: pan    Middle-drag: pan    Right-drag: rotate (and tilt)    Scroll: zoom    Q / E: rotate
+    ///   (GameInput.Camera: rebindable; a gamepad pans with the left stick, turns with the shoulders or right stick, zooms with it)
     /// FocusOn glides to a point and restores the starting rotation (used when a unit is ready for orders). Everything is
     /// eased: input moves a target view and the camera SmoothDamps toward it; the glide follows FocusCurve.
     /// Runs on unscaled time, so it keeps working while the world is frozen waiting for orders.
@@ -16,6 +17,7 @@ namespace TacticsGame.Presentation
         public float PanSpeed = 14f;            // m/s at the reference distance; scales with zoom
         public float DragPanSensitivity = 1.5f;
         public float ZoomStep = 0.12f;          // fraction of distance per scroll notch
+        [Tooltip("Gamepad zoom: notches a second with the right stick all the way.")] public float ZoomStickRate = 6f;
         public float MinDistance = 6f;
         public float MaxDistance = 50f;
         public float RotateSpeed = 90f;         // degrees/s
@@ -76,7 +78,7 @@ namespace TacticsGame.Presentation
             focus = transform.position + fwd * t;
             focus.y = 0f;
             distance = Mathf.Clamp(t, MinDistance, MaxDistance);
-            lastMouse = Input.mousePosition;
+            lastMouse = GameInput.PointerPosition;
             Apply(true);
         }
 
@@ -113,7 +115,7 @@ namespace TacticsGame.Presentation
             if (glideLocked && !gliding && (shownFocus - focus).magnitude < 0.05f && Mathf.Abs(Mathf.DeltaAngle(shownYaw, yaw)) < 0.5f) glideLocked = false;
             bool held = glideLocked;
 
-            if (!InputEnabled || held) { lastMouse = Input.mousePosition; Apply(); return; }
+            if (!InputEnabled || held) { lastMouse = GameInput.PointerPosition; Apply(); return; }
             float dt = Time.unscaledDeltaTime;
             Quaternion flat = Quaternion.Euler(0f, yaw, 0f);
             Vector3 forward = flat * Vector3.forward;
@@ -121,19 +123,16 @@ namespace TacticsGame.Presentation
             float zoomScale = distance / ReferenceDistance;
             bool input = false;
 
-            Vector2 keys = Vector2.zero;
-            if (Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow)) keys.y += 1f;
-            if (Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow)) keys.y -= 1f;
-            if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) keys.x += 1f;
-            if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow)) keys.x -= 1f;
+            var controls = GameInput.Camera;
+            Vector2 keys = controls.Pan.ReadValue<Vector2>();   // keys or a stick
             if (keys.sqrMagnitude > 1f) keys.Normalize();
             if (keys.sqrMagnitude > 0f) input = true;
             focus += (right * keys.x + forward * keys.y) * PanSpeed * zoomScale * dt;
             PannedByInput += keys.magnitude * PanSpeed * zoomScale * dt;
 
-            Vector3 mouse = Input.mousePosition;
+            Vector3 mouse = GameInput.PointerPosition;
             Vector3 delta = mouse - lastMouse;
-            if (Input.GetMouseButton(2))
+            if (controls.DragPan.IsPressed())
             {
                 float metersPerPixel = DragPanSensitivity * distance / Mathf.Max(1f, Screen.height);
                 focus -= (right * delta.x + forward * delta.y) * metersPerPixel;
@@ -141,8 +140,8 @@ namespace TacticsGame.Presentation
                 input = true;
             }
 
-            if (Input.GetMouseButtonDown(1)) { rightPressAt = mouse; RightDragged = false; }
-            if (Input.GetMouseButton(1))
+            if (controls.DragRotate.WasPressedThisFrame()) { rightPressAt = mouse; RightDragged = false; }
+            if (controls.DragRotate.IsPressed())
             {
                 if (!RightDragged && (mouse - rightPressAt).magnitude > ClickSlop) RightDragged = true;
                 if (RightDragged)
@@ -155,11 +154,11 @@ namespace TacticsGame.Presentation
             }
             lastMouse = mouse;
 
-            float scroll = Input.mouseScrollDelta.y;
+            float scroll = controls.Zoom.ReadValue<float>() + controls.ZoomStick.ReadValue<float>() * ZoomStickRate * dt;   // notches
             if (Mathf.Abs(scroll) > 0.01f) { distance = Mathf.Clamp(distance * (1f - scroll * ZoomStep), MinDistance, MaxDistance); ZoomedByInput += Mathf.Abs(scroll); }
 
-            if (Input.GetKey(KeyCode.Q)) { yaw += RotateSpeed * dt; RotatedByInput += RotateSpeed * dt; input = true; }
-            if (Input.GetKey(KeyCode.E)) { yaw -= RotateSpeed * dt; RotatedByInput += RotateSpeed * dt; input = true; }
+            float turn = controls.Rotate.ReadValue<float>();   // Q / E, shoulders or the right stick
+            if (Mathf.Abs(turn) > 0.01f) { yaw += RotateSpeed * turn * dt; RotatedByInput += RotateSpeed * Mathf.Abs(turn) * dt; input = true; }
             if (input) gliding = false;   // the player took over
 
             focus.x = Mathf.Clamp(focus.x, BoundsMin.x, BoundsMax.x);

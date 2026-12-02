@@ -18,8 +18,18 @@ namespace TacticsGame.Presentation
     /// The battle is scripted (BattleSimulation.HoldVictory): it doesn't end when the enemies are down; once the last step is
     /// done a closing popup ends it as a win, and Exit leaves at any time. Either way OnExit fires.
     /// </summary>
-    public class TutorialRunner : MonoBehaviour
+    [DefaultExecutionOrder(-50)]   // takes Enter (Submit) before the orders read their keys
+    public class TutorialRunner : MonoBehaviour, IBattleBound
     {
+        /// <summary>Wired by the composition root (BattleScene).</summary>
+        public void Bind(BattleServices s)
+        {
+            Controller = s.Controller;
+            Director = s.Director;
+            Orders = s.Orders;
+            CameraRig = s.CameraRig;
+        }
+
         public BattleController Controller;
         public PlaybackDirector Director;
         public PlayerOrdersUI Orders;
@@ -63,8 +73,6 @@ namespace TacticsGame.Presentation
             if (definition == null) return;
             tutorial = definition;
             index = -1; done = false;
-            if (CameraRig == null) CameraRig = FindFirstObjectByType<TacticsCamera>();
-            if (Orders == null) Orders = FindFirstObjectByType<PlayerOrdersUI>();
             if (Director == null && Controller != null) Director = Controller.Director;
             Controller.OnSimCreated -= Attach;
             Controller.OnSimCreated += Attach;
@@ -251,8 +259,11 @@ namespace TacticsGame.Presentation
             }
         }
 
+        private bool waitingForClick, submitted;
+
         private void Update()
         {
+            submitted = waitingForClick && GameInput.Take(GameInput.UI.Submit);   // first in the frame (DefaultExecutionOrder): the orders' Confirm doesn't see it
             if (!Running || sim == null || done) return;
             var step = Current;
             if (step == null) return;
@@ -260,7 +271,7 @@ namespace TacticsGame.Presentation
             switch (step.Goal)
             {
                 case TutorialGoal.PressKey:
-                    if (step.Key != KeyCode.None && Input.GetKeyDown(step.Key)) Count();
+                    if (GameInput.Take(GameInput.Find(step.Action))) Count();
                     break;
                 case TutorialGoal.PanCamera:
                     if (CameraRig == null || CameraRig.PannedByInput - panAt >= Amount(step, 4f)) NextStep();
@@ -287,6 +298,7 @@ namespace TacticsGame.Presentation
 
         private void OnGUI()
         {
+            if (UiModal.Open) return;   // a UI Toolkit screen (Controls...) is up over the battle
             if (!Running || sim == null || UiDeclutter.On) return;   // Alt hides it with the rest of the interface
             GUI.depth = -20;   // over the order panel and its tooltips
             UiScale.Begin();
@@ -330,9 +342,9 @@ namespace TacticsGame.Presentation
             GUI.Label(new Rect(x, y, inner, 18f), done ? "" : string.Format("Step {0} of {1}", index + 1, tutorial.Steps.Count), smallStyle);
             y += 26f;
 
-            var e = Event.current;
-            bool enter = waitsForClick && e.type == UnityEngine.EventType.KeyDown && (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter);
-            if (enter) e.Use();
+            waitingForClick = waitsForClick;
+            bool enter = waitsForClick && submitted;   // Enter (UI Submit), taken in Update
+            if (enter) submitted = false;
             if (done)
             {
                 if (GUI.Button(new Rect(x, y, inner, 28f), string.IsNullOrEmpty(tutorial.FinishedButton) ? "Finish" : tutorial.FinishedButton) || enter) Exit();
@@ -393,7 +405,7 @@ namespace TacticsGame.Presentation
             switch (step.Goal)
             {
                 case TutorialGoal.Continue: return null;
-                case TutorialGoal.PressKey: what = "press " + step.Key; break;
+                case TutorialGoal.PressKey: { var act = GameInput.Find(step.Action); what = "press " + (act != null ? GameInput.Display(act) : step.Action); break; }
                 case TutorialGoal.PanCamera: what = "pan the camera"; break;
                 case TutorialGoal.RotateCamera: what = "rotate the camera"; break;
                 case TutorialGoal.ZoomCamera: what = "zoom the camera"; break;

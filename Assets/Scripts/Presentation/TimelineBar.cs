@@ -15,8 +15,17 @@ namespace TacticsGame.Presentation
     /// centres the camera on that unit and highlights it and its target like hovering the unit does (CombatVfx.HoverOverride).
     /// It stays minimized to a slim strip of ticks until the mouse comes up near it.
     /// </summary>
-    public class TimelineBar : MonoBehaviour
+    public class TimelineBar : MonoBehaviour, IBattleBound
     {
+        /// <summary>Wired by the composition root (BattleScene).</summary>
+        public void Bind(BattleServices s)
+        {
+            Director = s.Director;
+            Vfx = s.Vfx;
+            Orders = s.Orders;
+            CameraRig = s.CameraRig;
+        }
+
         public PlaybackDirector Director;
         public CombatVfx Vfx;
         public PlayerOrdersUI Orders;
@@ -138,6 +147,7 @@ namespace TacticsGame.Presentation
 
         private void OnGUI()
         {
+            if (UiModal.Open) return;   // a UI Toolkit screen (Controls...) is up over the battle
             if (Director == null || Director.Timeline == null) return;
             if (UiDeclutter.On) return;   // Alt: hidden with the rest of the UI
             UiScale.Begin();

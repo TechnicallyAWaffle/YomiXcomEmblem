@@ -1,0 +1,562 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using TacticsGame.Core;
+
+namespace TacticsGame.Presentation
+{
+    /// <summary>What the order panel is doing: choosing an action, aiming one, picking a move, a dodge, a destination...
+    /// Mesmer: strike again or stop a Mesmerize counter. Grapple: holding someone with Subjugate (keep headbutting, throw, or
+    /// move carrying them). PickDestination: the point an ability with a DestinationRange sends its target to, after the unit.</summary>
+    public enum OrderMode { ChooseAction, PickTarget, PickMove, PickDash, Mesmer, Grapple, PickDestination }
+
+    /// <summary>What a click in the world hit, as the view's raycast found it (PlayerOrdersUI.PickWorld).</summary>
+    public struct WorldPick
+    {
+        public Unit Unit;            // the unit clicked (null: ground)
+        public Vector3 Point;        // the raw hit point
+        public Vector3 Floor;        // the floor at the hit (a move's, a dash's point)
+        public Vector3 Aim;          // where a point-aimed ability would aim (an enemy's feet, a line's snap)
+        public Vector3 Destination;  // the walkable point for an ability's destination
+    }
+
+    /// <summary>
+    /// The player's orders as state and rules, with no input or drawing: the decisions waiting (one unit at a time), the plan
+    /// being built for the current one, the mode it is in and what is being aimed. The view (PlayerOrdersUI) reads the keys,
+    /// the cursor and the world, and calls in here; it draws from here. Orders go to the battle through sim.SubmitCommand.
+    /// </summary>
+    public class OrderInputState
+    {
+        /// <summary>One order in the plan being built, plus where it leaves the unit (for planning the next one).</summary>
+        public class PlannedOrder
+        {
+            public UnitCommand Command;
+            public string Label;
+            public Vector3 EndPosition;
+            public List<Vector3> Path;   // moves only
+        }
+
+        public BattleSimulation Sim { get; private set; }
+        /// <summary>The decisions still to give, the current one first.</summary>
+        public readonly List<DecisionRequest> Pending = new List<DecisionRequest>();
+        /// <summary>The current unit's orders so far (waypoints and what follows them), sent together.</summary>
+        public readonly List<PlannedOrder> Plan = new List<PlannedOrder>();
+        public OrderMode Mode;
+        /// <summary>The ability being aimed (PickTarget, PickDestination), and whether Transcended.</summary>
+        public ActionDefinition Selected;
+        public bool SelectedTranscend;
+        /// <summary>PickDestination: the unit picked first; for an ability used on two units (Supersede), the next click picks
+        /// the other unit (PickingSecond), not a point.</summary>
+        public Unit DestinationFor;
+        public bool PickingSecond;
+        /// <summary>PickTarget for a charging ability's release: Space keeps charging, no going back.</summary>
+        public bool Releasing;
+        /// <summary>PickTarget for a channel's next target (Soulseeker: DecisionKind.Redirect); Stop or Esc ends it.</summary>
+        public bool Redirecting;
+        /// <summary>The notice shown under the panel (why an order can't be given...); null for none.</summary>
+        public string Message;
+        /// <summary>A rotatable placement's turn (Obstruction's wall), in degrees; NaN: not turned (across the line to the cursor).</summary>
+        public float PlaceYaw = float.NaN;
+
+        /// <summary>Is a Queue modifier held (Shift): a move is then a waypoint. Set by the view.</summary>
+        public System.Func<bool> WaypointHeld;
+        /// <summary>A unit came up for orders (the view centres the camera on it).</summary>
+        public event System.Action Began;
+        /// <summary>An ability was picked Transcended (the view flashes).</summary>
+        public event System.Action Transcended;
+
+        private System.Action onComplete;
+
+        /// <summary>Is someone giving orders?</summary>
+        public bool Active { get { return onComplete != null && Pending.Count > 0; } }
+        /// <summary>The unit giving orders now (null when nobody is).</summary>
+        public Unit Current { get { return Active ? Sim.GetUnit(Pending[0].UnitId) : null; } }
+
+        // ------------------------------------------------------------------ flow
+
+        public void Request(BattleSimulation sim, IReadOnlyList<DecisionRequest> requests, System.Action onComplete)
+        {
+            Sim = sim;
+            this.onComplete = onComplete;
+            Pending.Clear();
+            // Dashes are reactions to an attack that just happened: answer those first.
+            Pending.AddRange(requests.OrderBy(r => r.Kind == DecisionKind.DodgeDash ? 0 : 1));
+            BeginCurrent();
+        }
+
+        public void Cancel()
+        {
+            Pending.Clear();
+            Plan.Clear();
+            onComplete = null;
+        }
+
+        private void BeginCurrent()
+        {
+            Plan.Clear();
+            while (Pending.Count > 0)
+            {
+                var u = Sim.GetUnit(Pending[0].UnitId);
+                if (u != null && u.IsAlive) break;
+                Pending.RemoveAt(0);
+            }
+            if (Pending.Count == 0) { Finish(); return; }
+
+            var current = Sim.GetUnit(Pending[0].UnitId);
+            Releasing = Pending[0].Kind == DecisionKind.Charge && current.ActiveAction != null;
+            Redirecting = Pending[0].Kind == DecisionKind.Redirect && current.Channel != null;
+            Mode = Pending[0].Kind == DecisionKind.DodgeDash ? OrderMode.PickDash : Releasing || Redirecting ? OrderMode.PickTarget : current.Grapple != null ? OrderMode.Grapple
+                 : current.MesmerStrikesLeft > 0 ? OrderMode.Mesmer : OrderMode.ChooseAction;
+            DestinationFor = null; PickingSecond = false;
+            Selected = Releasing ? current.ActiveAction.Definition : Redirecting ? current.Channel.Action.Definition : null;
+            SelectedTranscend = false;
+            Message = Pending[0].Reason != null ? GameText.Format("orders.notice.order_failed", "Last order failed: {0}", Pending[0].Reason) : null;
+            if (Began != null) Began();
+        }
+
+        /// <summary>The current unit is done: on to the next one (or finish).</summary>
+        public void Next()
+        {
+            if (Pending.Count > 0) Pending.RemoveAt(0);
+            BeginCurrent();
+        }
+
+        /// <summary>Every decision given: hand the battle back.</summary>
+        public void Finish()
+        {
+            var cb = onComplete;
+            onComplete = null;
+            if (cb != null) cb();
+        }
+
+        /// <summary>Drop the last planned order. False if there is none.</summary>
+        public bool Undo()
+        {
+            if (Plan.Count == 0) return false;
+            Plan.RemoveAt(Plan.Count - 1);
+            return true;
+        }
+
+        /// <summary>The facing a rotatable placement from 'from' at 'at' gets: as turned, else across the line.</summary>
+        public float PlaceFacing(Vector3 from, Vector3 at) { return float.IsNaN(PlaceYaw) ? WallBehavior.DefaultFacing(from, at) : PlaceYaw; }
+
+        // ------------------------------------------------------------------ orders
+
+        /// <summary>A quick press of an ability: a highlighted follow-up's own key repeats it on the same target; otherwise
+        /// pick a target as usual (switching abilities mid-targeting is fine).</summary>
+        public void PressAbility(Unit unit, ActionDefinition def)
+        {
+            if (def == Followup(unit) && (Mode == OrderMode.ChooseAction || Mode == OrderMode.PickTarget)) { CastFollowup(unit, def); return; }
+            Mode = OrderMode.ChooseAction;
+            ChooseAction(unit, def);
+        }
+
+        /// <summary>The numbered ability buttons: every action but Dash, which has its own key (G).</summary>
+        /// <summary>The abilities on the number keys, in order: the basic attack always first (key 1), then the rest as the unit has them. Dash has its own key (G).</summary>
+        /// Chain follow-ups (another of its abilities' FollowUps: Fate Encumbers Its Prey, Witness To The End) have no slot of
+        /// their own: while one is open it takes its opener's slot (and key), and the slot is framed as a follow-up.
+        public static List<ActionDefinition> Slots(Unit unit)
+        {
+            // Always-on abilities (a Makina's passives) are no buttons: they show when the unit is hovered (BattleHUD).
+            var list = unit.Actions.Where(a => a.BehaviorId != "dash" && !a.InnatePassive && !IsChainStage(unit, a)).Select(a => OpenStage(unit, a, 0)).ToList();
+            int basic = list.FindIndex(a => a.Id == unit.BasicAttackId);
+            if (basic > 0) { var b = list[basic]; list.RemoveAt(basic); list.Insert(0, b); }
+            return list;
+        }
+        /// <summary>Is 'a' a stage another of the unit's abilities opens: its follow-up (ActionDefinition.FollowUps), or a linked
+        /// ability usable only that way (LinkedAbilities, RequiresLink)? It shows in its opener's slot, not one of its own.</summary>
+        public static bool IsChainStage(Unit unit, ActionDefinition a)
+        {
+            return unit.Actions.Exists(o => o != null && o != a && ((o.FollowUps != null && o.FollowUps.Contains(a))
+                                                                    || (a.RequiresLink && o.LinkedAbilities != null && o.LinkedAbilities.Contains(a))));
+        }
+
+        /// <summary>The stages 'a' opens: its follow-ups, and the linked abilities that are usable only through it.</summary>
+        public static IEnumerable<ActionDefinition> StagesOf(ActionDefinition a)
+        {
+            if (a.FollowUps != null) foreach (var f in a.FollowUps) if (f != null) yield return f;
+            if (a.LinkedAbilities != null) foreach (var f in a.LinkedAbilities) if (f != null && f != a && f.RequiresLink) yield return f;
+        }
+
+        /// <summary>What 'a's slot shows: the furthest stage of its follow-up chain that is open now, else 'a' itself.</summary>
+        public static ActionDefinition OpenStage(Unit unit, ActionDefinition a, int depth)
+        {
+            if (depth > 8) return a;
+            foreach (var f in StagesOf(a))
+            {
+                if (!unit.Actions.Contains(f)) continue;
+                var deeper = OpenStage(unit, f, depth + 1);
+                if (deeper != f) return deeper;   // a later stage is open
+                var req = f.RequiredStatuses();
+                if (req.Length > 0 && System.Array.Exists(req, unit.HasStatus)) return f;
+                if (f.RequiresLink && unit.LinkedOpen.Contains(f.Id)) return f;   // a linked stage, open now
+            }
+            return a;
+        }
+
+        public static ActionDefinition DashOf(Unit unit) { return unit.Actions.FirstOrDefault(a => a.BehaviorId == "dash"); }
+
+        /// <summary>Can the unit giving orders Transcend 'def' (its own Transcend, or an Etching's), and for how much?</summary>
+        public bool CanTranscendNow(ActionDefinition def) { var u = Current; return u != null ? u.CanTranscend(def) : def.CanTranscend; }
+        public float TranscendStrainNow(ActionDefinition def) { var u = Current; return u != null ? u.TranscendStrainOf(def) : def.TranscendStrain; }
+
+        public void Transcend(Unit unit, ActionDefinition def)
+        {
+            string why;
+            if (Plan.Count == 0 && !Sim.CanAfford(unit, def, out why, null, true)) { Message = GameText.Format("orders.notice.cant_transcend", "Can't Transcend {0}: {1}", def.DisplayName, why); return; }
+            if (Transcended != null) Transcended();
+            Mode = OrderMode.ChooseAction;
+            ChooseAction(unit, def, true);
+        }
+
+        /// <summary>
+        /// The follow-up Space would re-cast: the unit's last ability, if it is flagged IsFollowup and could be ordered again
+        /// right now (affordable, and its last target still valid). Null otherwise. Its button is highlighted meanwhile.
+        /// </summary>
+        public ActionDefinition Followup(Unit unit)
+        {
+            if (Plan.Count > 0) return null;
+            bool usable; string why;
+            var recast = Sim.RecastOrder(unit);   // Incessant: the ability just used, again on the same target
+            if (recast != null) { ActionDetail(unit, recast.Action, out usable, out why); if (usable) return recast.Action; }
+            var def = string.IsNullOrEmpty(unit.LastActionId) ? null : unit.Actions.FirstOrDefault(a => a.Id == unit.LastActionId && a.IsFollowup);
+            if (def != null) { ActionDetail(unit, def, out usable, out why); if (!usable) def = null; }
+            if (def == null)
+            {
+                // Nothing to re-cast: a follow-up that is open by itself (Baneful Domain, its zone up).
+                foreach (var a in unit.Actions)
+                {
+                    if (a == null || !FollowupOpen(unit, a)) continue;
+                    ActionDetail(unit, a, out usable, out why);
+                    if (usable) return a;
+                }
+                return null;
+            }
+            if (TargetsUnit(def) && !ActionBehaviors.Get(def.BehaviorId).FollowupRetargets(def))
+            {
+                var t = Sim.GetUnit(unit.LastActionTargetId);
+                if (t == null || !t.IsAlive || !Sim.IsTargetableBy(t, unit) || !Sim.HasSightOf(unit, def, t)) return null;
+            }
+            // A chain's window has run out: the ability is fresh again (aimed anew), not a follow-up.
+            if (!ActionBehaviors.Get(def.BehaviorId).FollowupStillOpen(Sim, unit, def, unit.LastActionTargetId)) return null;
+            return def;
+        }
+
+        /// <summary>Is this point-aimed ability's follow-up open right now (ActionBehavior.FollowupOpen): no aiming needed?</summary>
+        public bool FollowupOpen(Unit unit, ActionDefinition def)
+        {
+            return def != null && def.Targeting == TargetType.Position && ActionBehaviors.Get(def.BehaviorId).FollowupOpen(Sim, unit, def);
+        }
+
+        /// <summary>Aimed at a unit (an enemy, an ally, or either), rather than a point or the user.</summary>
+        public static bool TargetsUnit(ActionDefinition def)
+        {
+            return def.Targeting == TargetType.Enemy || def.Targeting == TargetType.Ally || def.Targeting == TargetType.AnyUnit;
+        }
+
+        public void CastFollowup(Unit unit, ActionDefinition def)
+        {
+            Mode = OrderMode.ChooseAction;
+            Selected = null;
+            var recast = Sim.RecastOrder(unit);
+            if (recast != null && recast.Action == def) { AddOrder(recast, GameText.Format("orders.plan.recast", "{0} (recast)", def.DisplayName), PlannedPosition(unit)); return; }   // Incessant: no aiming
+            if (FollowupOpen(unit, def) || ActionBehaviors.Get(def.BehaviorId).FollowupRetargets(def)) ChooseAction(unit, def);   // a fresh target each time (Scepter)
+            else if (TargetsUnit(def) && !ActionBehaviors.Get(def.BehaviorId).PicksDestination(Sim, PlannedUnit(unit), def) && !ActionBehaviors.Get(def.BehaviorId).PicksSecondUnit(def))
+                TryAddAction(unit, def, Sim.GetUnit(unit.LastActionTargetId));
+            else if (def.Targeting == TargetType.Position) AddOrder(UnitCommand.UseActionAt(unit.Id, def, unit.LastActionPos), GameText.Format("orders.plan.point", "{0} (point)", def.DisplayName), PlannedPosition(unit));
+            else ChooseAction(unit, def);
+        }
+
+        public void Back()
+        {
+            if (Redirecting) { StopRedirect(); return; }
+            if (Releasing && Mode == OrderMode.PickMove) { Mode = OrderMode.PickTarget; Message = null; return; }   // back to releasing it
+            if (Releasing || Mode == OrderMode.Mesmer || Mode == OrderMode.Grapple) return;   // charges can't be cancelled; a counter or a hold has its own buttons
+            if (Mode == OrderMode.PickMove && Current != null && Current.Grapple != null) { Mode = OrderMode.Grapple; Message = null; return; }
+            if (Mode == OrderMode.PickDestination) { Mode = OrderMode.PickTarget; DestinationFor = null; PickingSecond = false; Message = null; return; }
+            if (Mode == OrderMode.PickTarget || Mode == OrderMode.PickMove) { Mode = OrderMode.ChooseAction; Selected = null; SelectedTranscend = false; Message = null; }
+        }
+
+        /// <summary>
+        /// Adds an order to the plan. A move with Shift held is a waypoint: the plan waits for more (still picking a move). Anything
+        /// else sends the plan right away (the waypoints first).
+        /// </summary>
+        public void AddOrder(UnitCommand cmd, string label, Vector3 endPosition, List<Vector3> path = null)
+        {
+            if (cmd.Transcend) label = GameText.Format("orders.plan.transcended", "Transcended {0}", label);
+            Plan.Add(new PlannedOrder { Command = cmd, Label = label, EndPosition = endPosition, Path = path });
+            Selected = null;
+            SelectedTranscend = false;
+            Message = null;
+            bool shift = WaypointHeld != null && WaypointHeld();   // Shift: a waypoint
+            bool waypoint = shift && cmd.Type == CommandType.Move && (Current == null || Current.Grapple == null);   // holding someone: one order at a time
+            Mode = waypoint ? OrderMode.PickMove : OrderMode.ChooseAction;
+            if (!waypoint) ConfirmPlan();
+        }
+
+        /// <summary>Send the plan: back-to-back moves go as one walk through their points (UnitCommand.MoveVia).</summary>
+        public void ConfirmPlan()
+        {
+            var points = new List<Vector3>();
+            for (int i = 0; i < Plan.Count; i++)
+            {
+                var cmd = Plan[i].Command;
+                if (cmd.Type == CommandType.Move && i + 1 < Plan.Count && Plan[i + 1].Command.Type == CommandType.Move) { points.Add(cmd.TargetPos); continue; }
+                if (cmd.Type == CommandType.Move && points.Count > 0) { Sim.SubmitCommand(UnitCommand.MoveVia(cmd.UnitId, points, cmd.TargetPos)); points.Clear(); continue; }
+                Sim.SubmitCommand(cmd);
+            }
+            Next();
+        }
+
+        public Vector3 PlannedPosition(Unit unit) { return Plan.Count > 0 ? Plan[Plan.Count - 1].EndPosition : unit.Position; }
+
+        /// <summary>The unit as it will stand once the current plan has played out (position only), for range/LOS checks.</summary>
+        public Unit PlannedUnit(Unit unit)
+        {
+            if (Plan.Count == 0) return unit;
+            var u = unit.Snapshot();   // same Id, so visibility still ignores the real unit's own body
+            u.Position = PlannedPosition(unit);
+            u.Statuses = unit.Statuses;
+            u.CooldownReadyAt = unit.CooldownReadyAt;
+            return u;
+        }
+
+        /// <summary>CanUse for the aimed ability, Transcended if that is how it is being aimed.</summary>
+        public bool CanTarget(Unit planned, ActionDefinition def, Unit target, out string reason)
+        {
+            reason = null;
+            if (target == null || !target.IsAlive) { reason = "no target"; return false; }
+            if (def.Targeting == TargetType.Enemy && target.Team == planned.Team) { reason = "not an enemy"; return false; }
+            if (def.Targeting == TargetType.Ally && !BattleSimulation.AllyTargetable(planned, target)) { reason = "not an ally"; return false; }
+            // Cost/cooldown of a later queued order are only known when it starts; the sim re-checks then.
+            bool ok = Sim.CanUse(planned, def, target, out reason, Plan.Count == 0, def == Selected && SelectedTranscend);
+            // Ranged abilities only pick targets the unit can see (from where the plan leaves it), out-of-range ones too: no
+            // queueing a shot at a target behind a wall. Melee can still chase around it.
+            if (def.IsRanged && (ok || reason == "out of range") && !Sim.HasSightOf(planned, def, target)) { reason = "no line of sight"; return false; }
+            return ok;
+        }
+
+        /// <summary>Order 'def' now (self/untargeted) or start aiming it; 'transcend' picks its Transcended version.</summary>
+        public void ChooseAction(Unit unit, ActionDefinition def, bool transcend = false)
+        {
+            Message = null;
+            transcend &= CanTranscendNow(def);
+            var planned = PlannedUnit(unit);
+            if (def.IsCharge)
+            {
+                // Charges start at once; the target is picked when it is released.
+                AddOrder(UnitCommand.UseAction(unit.Id, def).Transcended(transcend), GameText.Format("orders.plan.charge", "{0} (charge)", def.DisplayName), planned.Position);
+                return;
+            }
+            if (FollowupOpen(unit, def))
+            {
+                // Its follow-up is open (Baneful Domain, its zone up): no aiming, it goes straight in.
+                AddOrder(UnitCommand.UseActionAt(unit.Id, def, ActionBehaviors.Get(def.BehaviorId).FollowupPoint(Sim, unit, def, planned.Position)).Transcended(transcend), GameText.Format("orders.plan.followup", "{0} (follow-up)", def.DisplayName), planned.Position);
+                return;
+            }
+            switch (def.Targeting)
+            {
+                case TargetType.Self:
+                    Selected = def; SelectedTranscend = transcend;   // so CanTarget prices the Transcend in
+                    TryAddAction(unit, def, unit, transcend);
+                    if (Mode == OrderMode.ChooseAction) { Selected = null; SelectedTranscend = false; }
+                    break;
+                case TargetType.None:
+                    AddOrder(UnitCommand.UseAction(unit.Id, def).Transcended(transcend), def.DisplayName, planned.Position);
+                    break;
+                default:
+                    Selected = def;
+                    SelectedTranscend = transcend;
+                    Mode = OrderMode.PickTarget;
+                    PlaceYaw = float.NaN;   // a wall starts across the line to the cursor (hold R to turn it)
+                    if (ActionBehaviors.Get(def.BehaviorId).Rotatable(def)) Message = GameText.Get("orders.notice.rotate", "Hold R to turn it.");
+                    break;
+            }
+        }
+
+        public void TryAddAction(Unit unit, ActionDefinition def, Unit target, bool transcend = false)
+        {
+            var planned = PlannedUnit(unit);
+            string reason;
+            string label = target.Id == unit.Id ? def.DisplayName : def.DisplayName + " > " + target.DisplayName;
+            if (!CanTarget(planned, def, target, out reason))
+            {
+                // Out of reach is fine. Melee: the unit chases the target and strikes once in range. Ranged: it is queued and fires
+                // when the target is in range, while the unit stays free to move or wait.
+                if (reason != "out of range") { Message = CantMessage(reason); return; }
+                bool chase = !def.IsRanged;
+                AddOrder(UnitCommand.UseActionWhenInRange(unit.Id, def, target.Id).Transcended(transcend), (chase ? GameText.Format("orders.plan.chase", "{0} (chase)", label) : GameText.Format("orders.plan.queued", "{0} (queued)", label)), chase ? target.Position : planned.Position);
+                return;
+            }
+            AddOrder(UnitCommand.UseActionWhenInRange(unit.Id, def, target.Id).Transcended(transcend), label, planned.Position);
+        }
+
+        /// <summary>End a redirectable channel (Soulseeker) where it is.</summary>
+        public void StopRedirect()
+        {
+            if (Current == null) return;
+            Sim.SubmitCommand(UnitCommand.Redirect(Current.Id, null));
+            Next();
+        }
+
+        /// <summary>A click in the world (the view's raycast, WorldPick), in the current mode: aim, move, dodge, throw.</summary>
+        public void Click(Unit unit, WorldPick pick)
+        {
+            Unit clickedUnit = pick.Unit;
+            Vector3 from = PlannedPosition(unit);
+
+            switch (Mode)
+            {
+                case OrderMode.PickTarget:
+                    if (Redirecting)
+                    {
+                        if (clickedUnit == null) return;
+                        string cant;
+                        if (!Sim.CanRedirect(unit, clickedUnit, out cant)) { Message = GameText.Format("orders.notice.cant", "Can't: {0}", cant); return; }
+                        Sim.SubmitCommand(UnitCommand.Redirect(unit.Id, clickedUnit.Id));
+                        Next();
+                        return;
+                    }
+                    if (Releasing)
+                    {
+                        if (Selected.Targeting == TargetType.Position) Sim.SubmitCommand(UnitCommand.ReleaseCharge(unit.Id, null, pick.Aim));
+                        else if (clickedUnit != null)
+                        {
+                            if (!Sim.HasSightOf(unit, Selected, clickedUnit)) { Message = GameText.Get("orders.notice.no_sight", "Can't: no line of sight"); return; }
+                            Sim.SubmitCommand(UnitCommand.ReleaseCharge(unit.Id, clickedUnit.Id, clickedUnit.Position));
+                        }
+                        else return;
+                        Next();
+                        return;
+                    }
+                    if (Selected.Targeting == TargetType.Position)
+                    {
+                        bool dash = Selected.BehaviorId == "dash";
+                        Vector3 point = dash ? pick.Floor : pick.Aim;
+                        if (Selected.Shape != AreaShape.Line && Selected.Shape != AreaShape.Cone && Vector3.Distance(from, point) > Sim.ReachNow(unit, Selected)) { Message = GameText.Get("orders.notice.out_of_range", "Out of range."); return; }
+                        var at = UnitCommand.UseActionAt(unit.Id, Selected, point).Transcended(SelectedTranscend);
+                        if (ActionBehaviors.Get(Selected.BehaviorId).Rotatable(Selected)) at.Facing = PlaceFacing(from, point);   // Obstruction: as the preview showed it
+                        AddOrder(at, (dash ? Selected.DisplayName : GameText.Format("orders.plan.point", "{0} (point)", Selected.DisplayName)),
+                            dash ? Sim.DashDestination(PlannedUnit(unit), point, SelectedTranscend) : from);
+                    }
+                    else if (clickedUnit != null && ActionBehaviors.Get(Selected.BehaviorId).PicksSecondUnit(Selected)) { BeginDestination(unit, clickedUnit); PickingSecond = Mode == OrderMode.PickDestination; }
+                    else if (clickedUnit != null && ActionBehaviors.Get(Selected.BehaviorId).PicksDestination(Sim, PlannedUnit(unit), Selected)) { PickingSecond = false; BeginDestination(unit, clickedUnit); }
+                    else if (clickedUnit != null) TryAddAction(unit, Selected, clickedUnit, SelectedTranscend);
+                    break;
+
+                case OrderMode.PickDestination:
+                {
+                    var who = DestinationFor;
+                    if (who == null || !who.IsAlive) { Mode = OrderMode.PickTarget; DestinationFor = null; PickingSecond = false; return; }
+                    if (PickingSecond)
+                    {
+                        // The other unit of the pair (Supersede).
+                        if (clickedUnit == null || clickedUnit.Id == who.Id) { Message = GameText.Get("orders.notice.click_second", "Click the second unit."); return; }
+                        var two = UnitCommand.UseActionOnTwo(unit.Id, Selected, who.Id, clickedUnit.Id).Transcended(SelectedTranscend);
+                        string why;
+                        if (!ActionBehaviors.Get(Selected.BehaviorId).CanStart(Sim, PlannedUnit(unit), two, out why)) { Message = GameText.Format("orders.notice.cant", "Can't: {0}", why); return; }
+                        DestinationFor = null; PickingSecond = false;
+                        AddOrder(two, GameText.Format("orders.plan.pair", "{0} > {1} and {2}", Selected.DisplayName, who.DisplayName, clickedUnit.DisplayName), from);
+                        break;
+                    }
+                    Vector3 point = pick.Destination;
+                    if (FlatDistance(who.Position, point) > Selected.DestinationRange) { Message = GameText.Format("orders.notice.too_far", "Too far: pick a point within {0:0}m of {1}.", Selected.DestinationRange, who.DisplayName); return; }
+                    string label = GameText.Format("orders.plan.on", "{0} > {1}", Selected.DisplayName, who.Id == unit.Id ? GameText.Get("orders.plan.self", "self") : who.DisplayName);
+                    DestinationFor = null;
+                    AddOrder(UnitCommand.UseActionOn(unit.Id, Selected, who.Id, point).Transcended(SelectedTranscend), label, who.Id == unit.Id ? point : from);
+                    break;
+                }
+
+                case OrderMode.PickMove:
+                {
+                    if (clickedUnit != null) { Message = GameText.Get("orders.notice.click_ground", "Click open ground."); return; }
+                    var path = new List<Vector3>();
+                    Vector3 to = pick.Floor;   // the exact point: under a floating platform, that ground; on it, its top
+                    if (!Sim.PlanPath(unit, from, Sim.FreeSpotNear(unit, to, from, true), path)) { Message = GameText.Get("orders.notice.cant_get_there", "Can't get there."); return; }
+                    if (Releasing) { Sim.SubmitCommand(UnitCommand.MoveTo(unit.Id, to)); Next(); return; }   // walking on charging: one walk, sent now
+                    AddOrder(UnitCommand.MoveTo(unit.Id, to), GameText.Get("orders.plan.move", "Move"), path[path.Count - 1], path);
+                    break;
+                }
+
+                case OrderMode.PickDash:
+                    // A dodge is a dash out of the attack's way: it has to go somewhere (no dodging in place).
+                    if (clickedUnit != null && clickedUnit.Id == unit.Id) { Message = GameText.Get("orders.notice.dodge_somewhere", "Pick a spot to dash to: a dodge has to get out of the way."); return; }
+                    Sim.SubmitDodgeDashTo(unit.Id, pick.Floor);
+                    Next();
+                    break;
+
+                case OrderMode.Grapple:
+                    // Holding someone: a click throws them that way.
+                    if (unit.Grapple == null) return;
+                    Sim.SubmitCommand(UnitCommand.ReleaseGrapple(unit.Id, clickedUnit != null ? clickedUnit.Position : pick.Point));
+                    Next();
+                    break;
+            }
+        }
+
+        /// <summary>An ability that sends its target somewhere (DestinationRange): the unit is picked, now the point.</summary>
+        public void BeginDestination(Unit unit, Unit target)
+        {
+            string reason;
+            if (!CanTarget(PlannedUnit(unit), Selected, target, out reason) && reason != "out of range")
+            {
+                Message = CantMessage(reason);
+                return;
+            }
+            DestinationFor = target;
+            Mode = OrderMode.PickDestination;
+            Message = null;
+        }
+
+        public static float FlatDistance(Vector3 a, Vector3 b) { a.y = 0f; b.y = 0f; return Vector3.Distance(a, b); }
+
+        public void GrappleHold(Unit unit) { Sim.SubmitCommand(UnitCommand.HoldGrapple(unit.Id)); Next(); }
+        /// <summary>Throw now: toward 'at' (the point under the cursor) if there is one, else the way the unit faces.</summary>
+        public void GrappleThrow(Unit unit, Vector3? at)
+        {
+            Sim.SubmitCommand(at.HasValue ? UnitCommand.ReleaseGrapple(unit.Id, at.Value) : UnitCommand.ReleaseGrapple(unit.Id));
+            Next();
+        }
+
+        public void MesmerStrike(Unit unit)
+        {
+            Sim.SubmitCommand(UnitCommand.UseAction(unit.Id, unit.MesmerStrike, unit.MesmerTargetId));
+            Next();
+        }
+
+        public void MesmerStop(Unit unit)
+        {
+            Sim.CancelMesmer(unit.Id);
+            Mode = OrderMode.ChooseAction;
+            Message = GameText.Get("orders.notice.counter_stopped", "Counter stopped. Orders?");
+        }
+
+        /// <summary>A tile's small line: its strain cost, or the time left on cooldown.</summary>
+        public string ActionDetail(Unit unit, ActionDefinition def, out bool usable, out string why)
+        {
+            usable = true; why = null;
+            var parts = new List<string>();
+            float strain = Sim.StrainCostOf(unit, def, unit.LastActionTargetId);   // follow-up discounts are against the last target
+            if (Mathf.Abs(strain) > 0.5f) parts.Add(GameText.Format("orders.button.strain", "{0:+0;-0} {1}", strain, StrainWord(unit)));
+            string detail = string.Join(" · ", parts.ToArray());
+            if (Plan.Count > 0) return detail;   // a later order's resources are only known when it starts
+            usable = Sim.CanAfford(unit, def, out why);
+            float readyAt;
+            if (!usable && why == "cooldown" && unit.CooldownReadyAt.TryGetValue(def.Id, out readyAt))
+                detail = GameText.Format("orders.button.cooldown", "cooldown {0:0.00}s", readyAt - Sim.Now);
+            return detail;
+        }
+
+        /// <summary>What 'u''s strain is called in a cost, lower case: "strain", or its own name for it (the Forsaken: "entropy").</summary>
+        public static string StrainWord(Unit u)
+        {
+            return u != null && !string.IsNullOrEmpty(u.StrainName) ? u.StrainName.ToLowerInvariant() : GameText.Get("orders.word.strain", "strain");
+        }
+
+        /// <summary>The notice for an order that can't be given: "Can't from there: ..." with a plan queued, else "Can't: ...".</summary>
+        public string CantMessage(string reason)
+        {
+            return Plan.Count > 0 ? GameText.Format("orders.notice.cant_from_there", "Can't from there: {0}", reason) : GameText.Format("orders.notice.cant", "Can't: {0}", reason);
+        }
+    }
+}

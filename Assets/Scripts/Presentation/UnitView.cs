@@ -24,6 +24,8 @@ namespace TacticsGame.Presentation
         [Tooltip("The visual body the placeholder poses move. Found by name (\"Model\") if left empty.")]
         public Transform Model;
         [HideInInspector] public PlaybackDirector Director;
+        /// <summary>The battle's effects (their windups drive a Makina's look), set with Director.</summary>
+        [System.NonSerialized] public CombatVfx Vfx;
 
         // Scripted motion along a path, a pure function of playback time.
         private List<Vector3> motionPath;

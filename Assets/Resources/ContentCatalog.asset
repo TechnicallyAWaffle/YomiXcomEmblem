@@ -23,7 +23,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 013132de130d91440a47ad4d7459b743, type: 2}
   - {fileID: 11400000, guid: 83cb6da5dfd1a1b4b9abb25a0305e2cf, type: 2}
   - {fileID: 11400000, guid: dafc72907786a7047b178f9b0053191c, type: 2}
-  - {fileID: 11400000, guid: c75f6caf8766147479b0d181e27c5118, type: 2}
   - {fileID: 11400000, guid: d86f79d27c898af4aba4b4449007afff, type: 2}
   - {fileID: 11400000, guid: 34772a92fcd716444a8e59c7aca4a735, type: 2}
   - {fileID: 11400000, guid: 0f1833ed2b2883c469a1093e9f4303e8, type: 2}
@@ -50,4 +49,3 @@ MonoBehaviour:
   - {fileID: 11400000, guid: f25ff2504edf3184eacc4c4f041c0b72, type: 2}
   - {fileID: 11400000, guid: edf5e2a53036c7e4c8a35631770903da, type: 2}
   - {fileID: 11400000, guid: a9a92cb600765ac428eca13ffe12663c, type: 2}
-  Upgrades: []

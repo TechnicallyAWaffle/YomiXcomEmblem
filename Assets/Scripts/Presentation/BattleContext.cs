@@ -10,8 +10,14 @@ namespace TacticsGame.Presentation
     /// simulation (using each view's current position, plus every ElevationBlock in the scene as terrain) and the
     /// Id -> UnitView registry for playback.
     /// </summary>
-    public class BattleContext : MonoBehaviour
+    public class BattleContext : MonoBehaviour, IBattleBound
     {
+        /// <summary>Wired by the composition root (BattleScene).</summary>
+        public void Bind(BattleServices s)
+        {
+            maps = s.Maps;
+        }
+
         [System.Serializable]
         public struct Placement
         {
@@ -49,6 +55,8 @@ namespace TacticsGame.Presentation
             return state;
         }
 
+        private MapLoader maps;
+
         /// <summary>The scene's ground: every ElevationBlock, and a blockout map's climbable heights.</summary>
         public TerrainMap BuildTerrain()
         {
@@ -56,7 +64,7 @@ namespace TacticsGame.Presentation
             foreach (var block in FindObjectsByType<ElevationBlock>(FindObjectsSortMode.InstanceID))
                 if (block.isActiveAndEnabled) terrain.Blocks.Add(block.ToBlock());
             // A blockout map's climbable ground: its sampled heights.
-            var loader = FindFirstObjectByType<MapLoader>();
+            var loader = maps;
             if (loader != null && loader.Current != null && loader.Current.Blockout != null && loader.Current.Heights != null && !loader.Current.Heights.IsEmpty)
                 terrain.Grid = loader.Current.Heights;
             return terrain;

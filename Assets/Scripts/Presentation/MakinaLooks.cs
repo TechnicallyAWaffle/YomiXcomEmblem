@@ -402,7 +402,7 @@ namespace TacticsGame.Presentation
         private void Update()
         {
             if (View == null || View.Director == null) return;
-            if (vfx == null) vfx = Object.FindFirstObjectByType<CombatVfx>();
+            vfx = View != null ? View.Vfx : null;
             float clock = View.Director.PlaybackClock;
             float target = RestSpeed;
             Quaternion wantTilt = Quaternion.identity;
@@ -493,7 +493,7 @@ namespace TacticsGame.Presentation
                 diverged.localScale = Vector3.one * s;
                 // REGRESSION winding up: it hunches over and clutches its head.
                 float hunch = 0f;
-                if (vfx == null) vfx = Object.FindFirstObjectByType<CombatVfx>();
+                vfx = View != null ? View.Vfx : null;
                 if (vfx != null && View != null && View.Director != null)
                     foreach (var w in vfx.Windups)
                         if (w.ActorId == View.UnitId && w.Def != null && w.Def.Id == "regression")
@@ -523,7 +523,7 @@ namespace TacticsGame.Presentation
         private void Update()
         {
             if (View == null || View.Director == null) return;
-            if (vfx == null) vfx = Object.FindFirstObjectByType<CombatVfx>();
+            vfx = View != null ? View.Vfx : null;
             bool busy = false;
             if (vfx != null) foreach (var w in vfx.Windups) if (w.ActorId == View.UnitId) { busy = true; break; }
             if (!busy && Time.time >= nextSnap)
@@ -553,7 +553,7 @@ namespace TacticsGame.Presentation
         private void Update()
         {
             if (View == null || View.Director == null) return;
-            if (vfx == null) vfx = Object.FindFirstObjectByType<CombatVfx>();
+            vfx = View != null ? View.Vfx : null;
             bool busy = false;
             if (vfx != null) foreach (var w in vfx.Windups) if (w.ActorId == View.UnitId) { busy = true; break; }
             speed = Mathf.MoveTowards(speed, busy ? 0f : DegreesPerSecond, DegreesPerSecond * 3f * Time.deltaTime);

@@ -12,8 +12,14 @@ namespace TacticsGame.Presentation
     /// ground plane. Load also re-bakes the navmesh and fits the camera bounds, so a map can be swapped at runtime (the
     /// pre-battle screen does). Capture goes the other way, for the Map Builder: whatever is under "Map" now, as a template.
     /// </summary>
-    public class MapLoader : MonoBehaviour
+    public class MapLoader : MonoBehaviour, IBattleBound
     {
+        /// <summary>Wired by the composition root (BattleScene).</summary>
+        public void Bind(BattleServices s)
+        {
+            CameraRig = s.CameraRig;
+        }
+
         public const string RootName = "Map";
 
         [Tooltip("The map built in the scene right now.")]
@@ -21,6 +27,8 @@ namespace TacticsGame.Presentation
         [Tooltip("Ground plane (Unity's 10 x 10 m Plane), scaled to the map's GroundSize.")]
         public Transform Ground;
         public NavMeshSurface Surface;
+        [Tooltip("The camera rig whose bounds follow the map (set by the battle root, and by Build Scene for the editor).")]
+        public TacticsCamera CameraRig;
         public Material CoverMaterial, ElevationMaterial;
         public string EnvironmentLayer = "Environment";
 
@@ -73,7 +81,7 @@ namespace TacticsGame.Presentation
                 Ground.position = Vector3.zero;
                 Ground.localScale = new Vector3(map.GroundSize.x / 10f, 1f, map.GroundSize.y / 10f);
             }
-            var rig = FindFirstObjectByType<TacticsCamera>();
+            var rig = CameraRig;
             if (rig != null)
             {
                 rig.BoundsMax = map.GroundSize / 2f;

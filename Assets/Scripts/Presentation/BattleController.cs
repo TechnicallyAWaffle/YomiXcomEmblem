@@ -10,8 +10,20 @@ namespace TacticsGame.Presentation
     ///   hold the world and ask the player for orders -> repeat until the battle ends.
     /// After the battle, PlayReplay() re-plays the whole timeline at real-time speed.
     /// </summary>
-    public class BattleController : MonoBehaviour
+    public class BattleController : MonoBehaviour, IBattleBound
     {
+        private BattleServices services;
+
+        /// <summary>Wired by the composition root (BattleScene). The input provider stays as set (an AI stand-in, say);
+        /// without one it is the order panel.</summary>
+        public void Bind(BattleServices s)
+        {
+            services = s;
+            Context = s.Context;
+            Director = s.Director;
+            if (Input == null) Input = s.Orders;
+        }
+
         public BattleContext Context;
         public PlaybackDirector Director;
         public PlayerInputProvider Input;
@@ -33,7 +45,7 @@ namespace TacticsGame.Presentation
         /// <summary>A battle's simulation was just made, before it runs a single tick (a tutorial sets its rules here).</summary>
         public event System.Action<BattleSimulation> OnSimCreated;
 
-        [Tooltip("Start as soon as the scene plays. Off when a PreBattleSetup screen starts it instead.")]
+        [Tooltip("Start as soon as the scene plays. Off when the campaign screens start it instead.")]
         public bool StartOnPlay = true;
 
         [Tooltip("A dodge: battle seconds before the strike over which time slows gradually to a stop (0: it stops at once).")]
@@ -87,24 +99,12 @@ namespace TacticsGame.Presentation
         /// <summary>The battle's presentation pieces, bound to this battle, and the timeline loaded into the director.</summary>
         private void SetUpScene()
         {
-            var distortion = GetComponent<DeliveranceDistortion>();
-            if (distortion == null) distortion = gameObject.AddComponent<DeliveranceDistortion>();
-            distortion.Controller = this;
-            var summons = GetComponent<SummonViews>();
-            if (summons == null) summons = gameObject.AddComponent<SummonViews>();
-            summons.Bind(Director, Context);   // views for units that join mid-battle; before Load, so a reset clears them
-            var dodge = GetComponent<DodgeMoment>();
-            if (dodge == null) dodge = gameObject.AddComponent<DodgeMoment>();
-            dodge.Controller = this;
-            var replay = GetComponent<ReplayControls>();
-            if (replay == null) replay = gameObject.AddComponent<ReplayControls>();
-            replay.Director = Director;   // the replay's play / pause, scrub bar and speed
-            var temperance = GetComponent<TemperanceDisplay>();
-            if (temperance == null) temperance = gameObject.AddComponent<TemperanceDisplay>();
-            temperance.Director = Director;   // Temperance's approach bar, warning, rings and beams
+            // The displays (distortion, dodge, replay controls, Temperance...) are on the battle root, bound by BattleScene.
+            var s = services ?? new BattleServices();
+            if (s.Summons != null) s.Summons.Bind(Director, Context);   // views for units that join mid-battle; before Load, so a reset clears them
             UiDeclutter.Set(false);   // every battle starts in the normal view, never the tactical one (Alt) left on from before
             Director.Load(Sim.Timeline, Context.Registry);
-            foreach (var view in Context.Registry.Values) view.Director = Director;
+            foreach (var view in Context.Registry.Values) { view.Director = Director; view.Vfx = s.Vfx; }
         }
 
         // Freedom's Embrace: real seconds its order clock has run. Plain moves that run for less than

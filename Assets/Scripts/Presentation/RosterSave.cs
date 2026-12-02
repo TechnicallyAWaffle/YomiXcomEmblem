@@ -28,13 +28,10 @@ namespace TacticsGame.Presentation
     /// </summary>
     public static class RosterSave
     {
-        public const string FileName = "roster.json";
-
-        public static string FilePath { get { return PathOf(FileName); } }
         public static string PathOf(string file) { return Path.Combine(Application.persistentDataPath, file); }
 
         /// <summary>Read the saved roster: Loaded, Missing, or Unreadable (with the file copied aside first).</summary>
-        public static SaveLoadResult Load(string file = FileName)
+        public static SaveLoadResult Load(string file)
         {
             string path = PathOf(file);
             if (!File.Exists(path)) return new SaveLoadResult { Status = SaveLoadStatus.Missing };
@@ -54,7 +51,7 @@ namespace TacticsGame.Presentation
         }
 
         /// <summary>Write the roster (stamped with the current save version). False if it couldn't be written; the old save is then untouched.</summary>
-        public static bool Save(SquadRoster roster, string file = FileName)
+        public static bool Save(SquadRoster roster, string file)
         {
             if (roster == null) return false;
             string path = PathOf(file), temp = path + ".tmp";
@@ -74,7 +71,7 @@ namespace TacticsGame.Presentation
             }
         }
 
-        public static void Delete(string file = FileName)
+        public static void Delete(string file)
         {
             string path = PathOf(file);
             try { if (File.Exists(path)) File.Delete(path); }

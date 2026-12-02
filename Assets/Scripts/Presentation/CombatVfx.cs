@@ -14,8 +14,15 @@ namespace TacticsGame.Presentation
     ///              unravel and death bursts, interrupt shards, status pops and lasting status rings.
     /// Effects run on scaled time, so they freeze with the world while the player gives orders.
     /// </summary>
-    public partial class CombatVfx : MonoBehaviour   // accents (glow, flashes, dust, motes): CombatVfx.Glow.cs
+    public partial class CombatVfx : MonoBehaviour, IBattleBound   // accents (glow, flashes, dust, motes): CombatVfx.Glow.cs
     {
+        /// <summary>Wired by the composition root (BattleScene).</summary>
+        public void Bind(BattleServices s)
+        {
+            Director = s.Director;
+            Camera = s.Camera;
+        }
+
         public PlaybackDirector Director;
         public Camera Camera;
         [Range(0.5f, 2f)] public float TextScale = 1f;
@@ -114,10 +121,8 @@ namespace TacticsGame.Presentation
             puffs = MakeSystem("Puffs", mat, -0.15f, false);
             SetUpAccents(mat);
             SetUpInk();
-            var tactical = gameObject.AddComponent<TacticalView>();   // Alt in battle: the see-through view (DrawTactical)
-            tactical.Director = Director;
-            gameObject.AddComponent<MnemonicStormView>().Director = Director;   // storms units carry (Convergence)
-            gameObject.AddComponent<AscensionLook>().Director = Director;   // BROKEN ASCENSION: larger, a golden crackle
+            // The tactical view (TacticalView: Alt), the storms units carry (MnemonicStormView) and BROKEN ASCENSION's look
+            // (AscensionLook) are their own components on the battle root (BattleScene binds them).
         }
 
         private void OnEnable()
@@ -1814,7 +1819,7 @@ namespace TacticsGame.Presentation
             var cam = Cam;
             if (cam == null || Director == null) return null;
             Physics.SyncTransforms();   // views move by script; colliders must follow (physics may be frozen)
-            var hits = Physics.RaycastAll(cam.ScreenPointToRay(Input.mousePosition), 500f);
+            var hits = Physics.RaycastAll(cam.ScreenPointToRay(GameInput.PointerPosition), 500f);
             System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
             foreach (var h in hits)
             {
@@ -1974,6 +1979,7 @@ namespace TacticsGame.Presentation
 
         private void OnGUI()
         {
+            if (UiModal.Open) return;   // a UI Toolkit screen (Controls...) is up over the battle
             var cam = Cam;
             if (cam == null) return;
             GUI.depth = 3;   // over the HUD's bars, under the orders panel and its ability popup

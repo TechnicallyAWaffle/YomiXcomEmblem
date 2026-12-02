@@ -502,10 +502,28 @@ Everything here is a deletion, guarded by the golden timelines. Energy is 0 and 
    - **Correction to S5/21:** `StormDownUntil` belongs to the map objectives' storms, not Temperance. It, `HomeTeam` (INSANITY, sway) and `SwayedFrom` are still flat `Unit` fields; no subsystem was extracted that owns them.
 
 **Phase 7: Input and presentation**
-23. S8: Input System action maps (Battle-Orders, Replay, Camera, UI, Dev) with rebinding support; remove legacy `Input.*`.
-24. S7: extract `OrderInputState`, `CampaignFlow`, `UnitHudModel` from the IMGUI classes. All UI text goes through `GameText` (Q5).
-25. S6: battle-root prefab composition root, prefab-based content displays, no `Find` calls; remove `PreBattleSetup` and `roster.json` (Q6), and the `Build Scene` placeholder unit (D9).
+*Decisions (2026-12-02):* do steps 23-25, then migrate the campaign screens as step 26's first screen and stop for review before the HUD and orders UI. Input: a new `GameControls.inputactions` with a generated C# class (the unused `InputSystem_Actions` template is deleted). Gamepad: full keyboard/mouse; gamepad bindings for camera, replay and menus (gamepad order targeting deferred: it needs a target-cycling or virtual-cursor design). Rebinding: overrides saved as JSON in PlayerPrefs, a Controls screen in UI Toolkit as the first new screen, and `ControlsLegend` shows the live bindings.
+23. ~~S8: Input System action maps~~ **Done 2026-12-02.** `Assets/Input/GameControls.inputactions` (maps Orders, Camera, Replay, UI, Dev; schemes Keyboard&Mouse and Gamepad) with its generated `GameControls` class. `GameInput` (Presentation/Input) owns the one instance: `Take(action)` consumes a press once per frame, `Display(action)` names the live binding, and rebinding overrides are saved as JSON in PlayerPrefs. No legacy `Input.*` is left, and the player setting is Input System only (`activeInputHandler: 1`; the Editor needs a restart to pick it up). The unused `InputSystem_Actions` template is deleted. `ControlsLegend` lists the live bindings.
+24. ~~S7: extract state from the IMGUI classes~~ **Done 2026-12-02.**
+    - `OrderInputState` (Presentation/Orders) holds the order flow: mode, selection, the plan, picking, grapple and mesmer steps, and the messages. `PlayerOrdersUI` reads input, draws, and forwards a `WorldPick` to `State.Click`.
+    - `CampaignFlow` holds the campaign loop: screen, roster, save, mission choice, upgrades and the Dev helpers. `CampaignScreens` draws it.
+    - `UnitHudModel` holds the per-unit readouts and the log, rebuilt from the timeline. `BattleHUD` draws it.
+    - New text goes through `GameText` (`hud.*`, `campaign.*`, `controls.*`). Still open: order hints that name literal keys, and the sim's reason codes ("out of range"), which are still English.
+25. ~~S6: composition root~~ **Done 2026-12-02.**
+    - `Assets/Prefabs/BattleRoot.prefab` holds the battle's components: controller, director, launcher, campaign screens, orders, HUD, effects, the content displays and the UI Toolkit screens.
+    - `BattleScene` (`DefaultExecutionOrder(-1000)`) holds a `BattleServices` and calls `IBattleBound.Bind(services)` on every component under it, then on the scene pieces it names (Context, Maps, CameraRig, Interaction).
+    - No component finds or adds another. The `Find` calls left are world-content queries, not wiring: `BattleContext` (elevation blocks), `BattleLauncher` (stray unit views), `TacticalView` (renderers) and the `UnitHighlighter` singleton.
+    - `PreBattleSetup`, `roster.json` (`RosterSave` now takes the file it uses) and `DevInput` are removed. D12: the replay key moved to `ReplayControls` (Replay/Watch).
+    - D9: `Units/Test` is removed from the catalog and trashed. `Build Scene` now instantiates the BattleRoot prefab instead of building the placeholder unit. It wasn't run on the current scene because it would rebuild the map; the scene was rewired in the Editor instead.
 26. UI Toolkit migration screen by screen (Q1): campaign screens first (lowest risk), then HUD, then orders UI.
+    - **First screens done 2026-12-02:**
+      - `ControlsScreen` (Assets/UI/Controls) rebinds every action except the menu basics. Each action has a keyboard/mouse cell and a gamepad cell. Esc or B cancels a rebind. It warns about conflicts and has Reset all.
+      - `NewCampaignView` (Assets/UI/Campaign) replaces the IMGUI new-campaign panel.
+      - Both are UIDocuments on the BattleRoot prefab, using `Assets/UI/PanelSettings.asset` (1920x1080, scale with screen).
+      - The theme is `Assets/UI/Theme/GameTheme.tss` importing `Common.uss`, and does not import Unity's default theme. Common.uss therefore carries the structure it needs: document root sizing, ScrollView and scroller, buttons, and `.hidden`.
+      - The font is `GameFont.asset`, a dynamic OS font (Arial). Replace it with a shipped font file before a non-Windows build.
+      - While a screen is modal (`UiModal`), the game's input maps are off and every IMGUI `OnGUI` returns early, because IMGUI draws over UI Toolkit.
+    - **Next, after review:** HUD, then orders UI, then the rest of the campaign screens.
 
 **Phase 8: Content pipeline**
 27. EditMode content tests on real assets; tests use their own fixtures; retire the `SquadAssets` init code, `ProgressionConfig.DefaultEtchings` and the `DataVersion` fields (Q3).

@@ -11,8 +11,16 @@ namespace TacticsGame.Presentation
     /// them), hands them to the BattleController, and when the battle ends writes the result back into the roster
     /// (Campaign.Finish) and reports it (OnEncounterFinished).
     /// </summary>
-    public class BattleLauncher : MonoBehaviour
+    public class BattleLauncher : MonoBehaviour, IBattleBound
     {
+        /// <summary>Wired by the composition root (BattleScene).</summary>
+        public void Bind(BattleServices s)
+        {
+            Controller = s.Controller;
+            Context = s.Context;
+            Maps = s.Maps;
+        }
+
         public BattleController Controller;
         public BattleContext Context;
         [Tooltip("Builds the encounter's map. Leave empty to fight on whatever is in the scene.")]

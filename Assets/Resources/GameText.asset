@@ -22,7 +22,7 @@ MonoBehaviour:
   - Key: controls.camera.center_on_orders
     Text: Center on currently active unit
   - Key: controls.camera.center_on_orders.key
-    Text: Z
+    Text: '{0}'
   - Key: controls.camera.pan
     Text: Pan
   - Key: etch.back

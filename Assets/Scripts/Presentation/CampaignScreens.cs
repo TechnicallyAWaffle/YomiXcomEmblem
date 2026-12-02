@@ -20,8 +20,19 @@ namespace TacticsGame.Presentation
     /// which screen comes up. While a campaign is set, the custom-battle screen (PreBattleSetup) stays off.
     /// Uses GUILayout: anything that changes the set of controls ends the GUI pass with GUIUtility.ExitGUI.
     /// </summary>
-    public class CampaignScreens : MonoBehaviour
+    public class CampaignScreens : MonoBehaviour, IBattleBound
     {
+        /// <summary>Wired by the composition root (BattleScene).</summary>
+        public void Bind(BattleServices s)
+        {
+            Controller = s.Controller;
+            Context = s.Context;
+            Launcher = s.Launcher;
+            TutorialRunner = s.Tutorial;
+            newCampaign = s.NewCampaign;
+            controls = s.Controls;
+        }
+
         public BattleController Controller;
         public BattleContext Context;
         public BattleLauncher Launcher;
@@ -32,271 +43,63 @@ namespace TacticsGame.Presentation
         public TutorialDefinition Tutorial;
         [Tooltip("Plays the tutorial over its battle; added to this object if empty.")]
         public TutorialRunner TutorialRunner;
-        public const string SaveFile = "campaign.json";
+        public const string SaveFile = CampaignFlow.SaveFile;
         private const string TutorialSeenKey = "TacticsGame.TutorialPlayed";
 
-        private enum Screen { NewCampaign, Preparation, Battle, Results, Upgrades, Finished, Tutorial, ClassSelect }
+        /// <summary>The campaign as state and rules (roster, screen, save, missions): this component draws it.</summary>
+        public readonly CampaignFlow Flow = new CampaignFlow();
+        private CampaignFlow F { get { return Flow; } }
+        private ProgressionConfig Config { get { return F.Config; } }
+        private EncounterDefinition Mission { get { return F.Mission; } }
 
-        private SquadRoster roster;
-        private Screen screen;
-        private EncounterResult result;
-        private int memberIndex;
-        private string etchingId;   // a One Ability Etching clicked: its ability is being picked
-        private string firstAbilityId;   // a Two Abilities Etching: the first of its pair, picked (the second is being picked)
+        private NewCampaignView newCampaign;   // the new-campaign screen (UI Toolkit)
+        private ControlsScreen controls;
         private Vector2 scroll;
         private GUIStyle head, title, small, card, wrapped, tipStyle, tabStyle, graspStyle, ritualStyle, holdStyle, formRowStyle;
         private static readonly Color OneAbilityCard = new Color(0.45f, 1f, 0.95f), UnitCard = new Color(1f, 0.9f, 0.7f);   // card tints
         private const float AbilityColumn = 330f;   // the upgrade panel's right column (names wrap rather than cut off)
-        private string message;
-
-        private ProgressionConfig Config { get { return Campaign != null ? Campaign.Progression : null; } }
-        // The mission being prepared or fought, made once per mission (a built one is a new EncounterDefinition each time it is made).
-        private EncounterDefinition missionCache;
-        private int missionCacheIndex = -1;
-        private MissionPlan missionCachePlan;
-
-        private EncounterDefinition Mission
-        {
-            get
-            {
-                if (Campaign == null || roster == null) return null;
-                int i = roster.MissionIndex;
-                var plan = roster.Run != null ? roster.Run.Plan : null;
-                if (missionCacheIndex != i || (Campaign.IsBuilt(i) && (plan == null || plan != missionCachePlan || missionCache == null)))
-                {
-                    missionCache = Campaign.Mission(i, roster, Catalog);
-                    missionCacheIndex = i;
-                    missionCachePlan = roster.Run != null ? roster.Run.Plan : null;
-                }
-                return missionCache;
-            }
-        }
 
         private void Start()
         {
             if (Campaign == null || Controller == null || Context == null || Launcher == null) { enabled = false; return; }
-            var custom = GetComponent<PreBattleSetup>();
-            if (custom != null) custom.enabled = false;   // the campaign runs the battles
             if (Catalog == null) Catalog = Resources.Load<ContentCatalog>(ContentCatalog.ResourceName);
-            if (Catalog == null) Catalog = CampaignCatalog();
-            Launcher.OnEncounterFinished += Finished;
-
-            var loaded = RosterSave.Load(SaveFile);
-            roster = loaded.Roster;
-            if (loaded.Status == SaveLoadStatus.Unreadable)   // a new campaign will overwrite it: say so, and where its copy is
-                saveNotice = loaded.BackupPath != null
-                    ? GameText.Format("campaign.save_unreadable", "Your saved campaign couldn't be read ({0}). A copy was kept at {1}.", loaded.Error, loaded.BackupPath)
-                    : GameText.Format("campaign.save_unreadable_nocopy", "Your saved campaign couldn't be read ({0}), and copying it aside failed: back up {1} before starting a new campaign.", loaded.Error, RosterSave.PathOf(SaveFile));
-            if (roster == null || roster.Members.Count == 0) { screen = Screen.NewCampaign; return; }
-            if (roster.Run == null) roster.Run = new MissionRunState();
-            Show(roster.Stage == CampaignStage.Upgrading ? Screen.Upgrades : roster.Stage == CampaignStage.Finished || roster.Stage == CampaignStage.Lost ? Screen.Finished : Screen.Preparation);
+            if (Catalog == null) Catalog = CampaignFlow.FallbackCatalog(Campaign);
+            F.Campaign = Campaign;
+            F.Catalog = Catalog;
+            F.ScreenShown += () => { scroll = Vector2.zero; holdKey = null; };
+            F.PreviewMission = mission => Launcher.Preview(F.Roster, Catalog, mission, Config);
+            F.LaunchMission = mission => Launcher.Launch(F.Roster, Catalog, mission, Config);
+            Launcher.OnEncounterFinished += F.Finished;
+            if (newCampaign != null)
+            {
+                newCampaign.StartChosen += start => F.ChooseStart(start);
+                newCampaign.TutorialChosen += StartTutorial;
+                newCampaign.ControlsChosen += () => { if (controls != null) controls.Open(); };
+            }
+            else Debug.LogError("CampaignScreens: no NewCampaignView on the battle root.", this);
+            F.Load();
         }
 
-        private void OnDestroy() { if (Launcher != null) Launcher.OnEncounterFinished -= Finished; }
-
-        private ContentCatalog CampaignCatalog()
+        private void Update()
         {
-            var c = ScriptableObject.CreateInstance<ContentCatalog>();
-            foreach (var u in Campaign.Squad) if (u != null && !c.Units.Contains(u)) c.Units.Add(u);
-            if (Campaign.Classes != null) foreach (var u in Campaign.Classes) if (u != null && !c.Units.Contains(u)) c.Units.Add(u);
-            return c;
+            if (newCampaign != null)
+                newCampaign.Show(enabled && F.Screen == CampaignScreen.NewCampaign, Campaign, Config, Tutorial != null ? Tutorial.Description : null, PlayerPrefs.GetInt(TutorialSeenKey, 0) != 0);
         }
 
-        private void Save()
-        {
-            if (RosterSave.Save(roster, SaveFile)) return;
-            saveNotice = GameText.Format("campaign.save_failed", "The campaign couldn't be saved to {0}. Your last save is untouched.", RosterSave.PathOf(SaveFile));
-        }
-
-        /// <summary>A problem with the save file the player must know about (couldn't read it, couldn't write it), shown over
-        /// every screen until dismissed. Null: none.</summary>
-        private string saveNotice;
+        private void OnDestroy() { if (Launcher != null) Launcher.OnEncounterFinished -= F.Finished; }
 
         private void DrawSaveNotice()
         {
-            if (string.IsNullOrEmpty(saveNotice)) return;
+            if (string.IsNullOrEmpty(F.SaveNotice)) return;
             GUILayout.BeginArea(new Rect(20f, 20f, 620f, 110f), GUI.skin.box);
-            GUILayout.Label(saveNotice, wrapped);
-            if (GUILayout.Button(GameText.Get("campaign.save_notice_ok", "OK"), GUILayout.Width(80f))) saveNotice = null;
+            GUILayout.Label(F.SaveNotice, wrapped);
+            if (GUILayout.Button(GameText.Get("campaign.save_notice_ok", "OK"), GUILayout.Width(80f))) F.SaveNotice = null;
             GUILayout.EndArea();
         }
 
         // ------------------------------------------------------------------ dev menu (DevMenu)
 
-        public SquadRoster DevRoster { get { return enabled ? roster : null; } }
-        public bool DevInBattle { get { return screen == Screen.Battle; } }
-        public bool DevUpgrading { get { return screen == Screen.Upgrades; } }
-        public bool DevPreparing { get { return screen == Screen.Preparation; } }
-        public string DevScreenName { get { return screen.ToString(); } }
-
-        /// <summary>Every member's max Grasp grows by 'grasp'.</summary>
-        public void DevGrantGrasp(int grasp)
-        {
-            if (roster == null) return;
-            foreach (var m in roster.Members) m.GraspEarned += grasp;
-            Save();
-        }
-
-        /// <summary>A fresh draw of every member's Etching offer.</summary>
-        public void DevRerollOffers()
-        {
-            if (roster == null || screen != Screen.Upgrades) return;
-            foreach (var m in roster.Members) Progression.RedrawEtchings(roster, m, Config, Catalog != null ? Catalog.Unit(m.Class) : null);
-            etchingId = null;
-            Save();
-        }
-
-        /// <summary>The member being upgraded now, and its class (null off the upgrade screen).</summary>
-        private RosterMember DevMember(out UnitDefinition def)
-        {
-            def = null;
-            if (roster == null || screen != Screen.Upgrades || memberIndex < 0 || memberIndex >= roster.Members.Count) return null;
-            var m = roster.Members[memberIndex];
-            def = Catalog != null ? Catalog.Unit(m.Class) : null;
-            return def != null ? m : null;
-        }
-
-        public string DevMemberName { get { UnitDefinition def; var m = DevMember(out def); return m != null ? UnitName(m) : null; } }
-
-        /// <summary>A fresh random draw of the member's abilities to learn (not the seeded one).</summary>
-        public void DevRerollAbilities()
-        {
-            UnitDefinition def;
-            var m = DevMember(out def);
-            if (m == null || Config == null) return;
-            Progression.DrawAbilityOffer(m, def, Config, new System.Random(System.Environment.TickCount));
-            Save();
-        }
-
-        /// <summary>The member learns every ability of its class, free.</summary>
-        public void DevUnlockAllAbilities()
-        {
-            UnitDefinition def;
-            var m = DevMember(out def);
-            if (m == null) return;
-            foreach (var a in Progression.Locked(m, def)) m.Unlocked.Add(a.Id);
-            m.AbilityOffer.Clear();
-            message = UnitName(m) + " knows every ability.";
-            Save();
-        }
-
-        /// <summary>How many missions the campaign has, and each one's name, for the dev menu's list.</summary>
-        public int DevMissionCount { get { return Campaign != null ? Campaign.MissionCount : 0; } }
-        public string DevMissionTitle(int index) { return Campaign != null ? Campaign.MissionTitle(index) : ""; }
-
-        /// <summary>The screens a jump to another mission can be made from.</summary>
-        public bool DevCanJump { get { return screen == Screen.Preparation || screen == Screen.Upgrades; } }
-
-        /// <summary>Straight to the preparation of mission 'index' (a built one is built afresh). Open offers are dropped; nothing is earned.</summary>
-        public void DevJumpToMission(int index)
-        {
-            if (roster == null || !DevCanJump || index < 0 || index >= Campaign.MissionCount) return;
-            roster.MissionIndex = index;
-            roster.Stage = CampaignStage.Preparation;
-            if (roster.Run != null) roster.Run.Plan = null;
-            Progression.EndUpgrades(roster);
-            Save();
-            Show(Screen.Preparation);
-        }
-
-        /// <summary>Every squad member learns every ability of its class, free (from preparation).</summary>
-        public void DevUnlockSquadAbilities()
-        {
-            if (roster == null || screen != Screen.Preparation) return;
-            foreach (var m in roster.Members)
-            {
-                var def = Catalog != null ? Catalog.Unit(m.Class) : null;
-                if (def == null) continue;
-                foreach (var a in Progression.Locked(m, def)) m.Unlocked.Add(a.Id);
-            }
-            Save();
-            Show(Screen.Preparation);
-            message = "The squad knows every ability.";
-        }
-
-        /// <summary>
-        /// Bring the squad up to the mission it is about to fight (from preparation): the Grasp a member would have by now,
-        /// had it won every mission before this one, spent at random on abilities and Etchings (Progression.CatchUp).
-        /// </summary>
-        public void DevScaleSquadToMission()
-        {
-            if (roster == null || screen != Screen.Preparation || Config == null) return;
-            int grasp = Campaign.GraspBefore(roster.MissionIndex);
-            var rng = new System.Random(System.Environment.TickCount);
-            int learned = 0, etched = 0;
-            foreach (var m in roster.Members)
-            {
-                var def = Catalog != null ? Catalog.Unit(m.Class) : null;
-                if (def == null) continue;
-                var got = Progression.CatchUp(m, def, Config, grasp, rng);
-                learned += got.Key; etched += got.Value;
-            }
-            Save();
-            Show(Screen.Preparation);
-            message = string.Format("Scaled to mission {0}: {1} Grasp each, spent on +{2} Etchings and +{3} abilities across the squad.", roster.MissionIndex + 1, grasp, etched, learned);
-        }
-
-        /// <summary>Counts the coming mission as won without fighting it (from preparation): its Grasp, then its upgrades.</summary>
-        public void DevSkipMission()
-        {
-            if (roster == null || screen != Screen.Preparation || Mission == null) return;
-            Progression.AwardGrasp(roster, Mission.Spec.Rewards != null ? Mission.Spec.Rewards.Grasp : 0);
-            roster.MissionIndex++;
-            roster.Stage = roster.MissionIndex >= Campaign.MissionCount ? CampaignStage.Finished : CampaignStage.Upgrading;
-            if (roster.Stage == CampaignStage.Upgrading) Progression.BeginUpgrades(roster, Config, Catalog);
-            Save();
-            Show(roster.Stage == CampaignStage.Upgrading ? Screen.Upgrades : Screen.Finished);
-        }
-
-        /// <summary>Back to the new-campaign screen (the old save is replaced once a new campaign starts).</summary>
-        public void DevRestartCampaign()
-        {
-            if (screen == Screen.Battle) return;
-            screen = Screen.NewCampaign;
-        }
-
-        private void Show(Screen s)
-        {
-            screen = s;
-            message = null;
-            scroll = Vector2.zero;
-            if (s == Screen.Preparation && Mission != null)
-            {
-                Save();   // a mission just built is kept, so a reload fights the same one
-                Launcher.Preview(roster, Catalog, Mission, Config);   // the map and who is on it
-            }
-            if (s == Screen.Upgrades)
-            {
-                // A save cut off before the draw has nothing offered yet: draw now.
-                if (roster.Members.TrueForAll(m => m.Offer.Count == 0 && m.AbilityOffer.Count == 0)) { Progression.BeginUpgrades(roster, Config, Catalog); Save(); }
-                memberIndex = Mathf.Clamp(memberIndex, 0, Mathf.Max(0, roster.Members.Count - 1));
-                etchingId = null;
-            }
-        }
-
-        // ------------------------------------------------------------------ the loop
-
-        private void NewCampaign(LoadoutStart start, List<UnitDefinition> classes = null)
-        {
-            roster = Progression.NewCampaign(classes ?? Campaign.Squad, Config, start, System.Environment.TickCount);
-            missionCacheIndex = -1;
-            // An upgrade phase before the first mission only if the squad starts with Grasp to spend.
-            bool upgradeFirst = Config != null && Config.StartingGrasp > 0;
-            roster.Stage = upgradeFirst ? CampaignStage.Upgrading : CampaignStage.Preparation;
-            if (upgradeFirst) Progression.BeginUpgrades(roster, Config, Catalog);
-            Save();
-            Show(upgradeFirst ? Screen.Upgrades : Screen.Preparation);
-        }
-
-        private void StartMission()
-        {
-            var mission = Mission;
-            if (mission == null) return;
-            foreach (var m in roster.Members) m.Wounds = 0f;   // health and strain never carry over in a campaign
-            Save();
-            screen = Screen.Battle;
-            Launcher.Launch(roster, Catalog, mission, Config);
-        }
+        public SquadRoster DevRoster { get { return enabled ? F.Roster : null; } }
 
         // ------------------------------------------------------------------ the tutorial
 
@@ -305,7 +108,7 @@ namespace TacticsGame.Presentation
         {
             if (Tutorial == null) return false;
             bool played = PlayerPrefs.GetInt(TutorialSeenKey, 0) != 0;
-            string label = "Play the tutorial" + (big && !played ? "  (new players start here)" : "");
+            string label = GameText.Get("campaign.tutorial", "Play the tutorial") + (big && !played ? GameText.Get("campaign.tutorial_new", "  (new players start here)") : "");
             if (big) GUILayout.Space(6f);
             return TipButton(new GUIContent(label, Tutorial.Description), GUILayout.Height(big ? 36f : 28f));
         }
@@ -317,8 +120,7 @@ namespace TacticsGame.Presentation
         private void StartTutorial()
         {
             if (Tutorial == null) return;
-            if (TutorialRunner == null) TutorialRunner = GetComponent<TutorialRunner>();
-            if (TutorialRunner == null) TutorialRunner = gameObject.AddComponent<TutorialRunner>();
+            if (TutorialRunner == null) { Debug.LogError("CampaignScreens: no TutorialRunner on the battle root.", this); return; }
             TutorialRunner.Controller = Controller;
             if (TutorialRunner.Director == null) TutorialRunner.Director = Controller.Director;
             TutorialRunner.OnExit -= TutorialExited;
@@ -335,8 +137,7 @@ namespace TacticsGame.Presentation
                 foreach (var a in t.Abilities) if (a != null) m.Loadout.Add(a.Id);
                 squad.Members.Add(m);
             }
-            message = null;
-            screen = Screen.Tutorial;
+            F.EnterTutorial();
             PlayerPrefs.SetInt(TutorialSeenKey, 1);
             TutorialRunner.Begin(Tutorial);
             Launcher.Launch(squad, catalog, Tutorial.Map, new EncounterSpec { Id = "tutorial", Temperance = new TemperanceSettings { Enabled = false } }, "tutorial");
@@ -350,26 +151,11 @@ namespace TacticsGame.Presentation
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
         }
 
-        private void Finished(EncounterResult r)
-        {
-            if (screen == Screen.Tutorial) return;   // the tutorial's battle: nothing goes into the campaign (TutorialExited reloads)
-            result = r;
-            foreach (var m in roster.Members) m.Wounds = 0f;
-            if (r.Won)
-            {
-                roster.MissionIndex++;   // its Grasp came with the result (Campaign.Finish)
-                roster.Stage = roster.MissionIndex >= Campaign.MissionCount ? CampaignStage.Finished : CampaignStage.Upgrading;
-                if (roster.Stage == CampaignStage.Upgrading) Progression.BeginUpgrades(roster, Config, Catalog);
-            }
-            else roster.Stage = Campaign.LossEndsRun ? CampaignStage.Lost : CampaignStage.Preparation;   // the run is over, or try again
-            Save();
-            screen = Screen.Results;
-        }
-
         // ------------------------------------------------------------------ drawing
 
         private void OnGUI()
         {
+            if (UiModal.Open) return;   // a UI Toolkit screen (Controls...) is up over the battle
             UiScale.Begin();
             // A change queued mid-pass (Defer) lands here, before anything is laid out, so the Layout and Repaint passes that
             // follow see the same set of controls.
@@ -394,14 +180,14 @@ namespace TacticsGame.Presentation
             }
             hoverTip = null;
             hoverReal = UiScale.HoverIsReal();   // before any area or scroll view, where the event mouse is in plain GUI units
-            switch (screen)
+            switch (F.Screen)
             {
-                case Screen.NewCampaign: Panel(new Vector2(520f, 310f), true, DrawNewCampaign); break;
-                case Screen.ClassSelect: Panel(new Vector2(940f, 620f), true, DrawClassSelect); break;
-                case Screen.Preparation: Panel(new Vector2(460f, 620f), false, DrawPreparation); break;
-                case Screen.Results: DrawResults(); break;
-                case Screen.Upgrades: Panel(new Vector2(1000f, 640f), true, DrawUpgrades); break;
-                case Screen.Finished: Panel(new Vector2(520f, 220f), true, DrawFinished); break;
+                // CampaignScreen.NewCampaign: the UI Toolkit screen (NewCampaignView, shown from Update).
+                case CampaignScreen.ClassSelect: Panel(new Vector2(940f, 620f), true, DrawClassSelect); break;
+                case CampaignScreen.Preparation: Panel(new Vector2(460f, 620f), false, DrawPreparation); break;
+                case CampaignScreen.Results: DrawResults(); break;
+                case CampaignScreen.Upgrades: Panel(new Vector2(1000f, 640f), true, DrawUpgrades); break;
+                case CampaignScreen.Finished: Panel(new Vector2(520f, 220f), true, DrawFinished); break;
             }
             DrawSaveNotice();
             DrawHoverPopup();
@@ -480,7 +266,7 @@ namespace TacticsGame.Presentation
         /// popup as the battle draws it (AbilityTipPanel), its Composed and Diverged forms side by side; else the text.</summary>
         private void DrawHoverPopup()
         {
-            if (hoverTip == null || (screen != Screen.Upgrades && screen != Screen.ClassSelect) || !hoverReal) return;
+            if (hoverTip == null || (F.Screen != CampaignScreen.Upgrades && F.Screen != CampaignScreen.ClassSelect) || !hoverReal) return;
             Vector2 mouse = UiScale.CursorGui;
             if (hoverTip.Ability != null) { DrawAbilityPopup(hoverTip.Ability, hoverTip.Member, mouse); return; }
             var content = new GUIContent(hoverTip.Text);
@@ -543,47 +329,7 @@ namespace TacticsGame.Presentation
             GUILayout.EndArea();
         }
 
-        private void DrawNewCampaign()
-        {
-            GUILayout.Label(Campaign.DisplayName, title);
-            GUILayout.Label(GameText.Format("campaign.intro", "A run of {0} missions. After each win every member gains Grasp, spent on stat rituals, Etchings (permanent passives) and abilities. Lose a battle and the run is over.", Campaign.MissionCount), small);
-            GUILayout.Space(10f);
-            GUILayout.Label(GameText.Get("campaign.start_question", "How does the squad start?"), head);
-            bool def = GUILayout.Button(GameText.Get("campaign.default_loadouts", "Default loadouts") + (Config != null && Config.DefaultStart == LoadoutStart.Default ? GameText.Get("campaign.recommended", "  (recommended)") : ""), GUILayout.Height(36f));
-            bool rnd = GUILayout.Button(GameText.Get("campaign.random_loadouts", "Random loadouts") + (Config != null && Config.DefaultStart == LoadoutStart.Random ? GameText.Get("campaign.recommended", "  (recommended)") : ""), GUILayout.Height(36f));
-            bool tutorial = DrawTutorialButton(true);
-            if (def) { ChooseStart(LoadoutStart.Default); GUIUtility.ExitGUI(); }
-            if (rnd) { ChooseStart(LoadoutStart.Random); GUIUtility.ExitGUI(); }
-            if (tutorial) { StartTutorial(); GUIUtility.ExitGUI(); }
-        }
-
         // ------------------------------------------------------------------ picking the squad's classes
-
-        private LoadoutStart pendingStart;
-        private readonly List<UnitDefinition> pickedClasses = new List<UnitDefinition>();
-        private UnitDefinition inspectedClass;
-
-        /// <summary>The classes a squad can be picked from: the campaign's pool, or its fixed squad without one.</summary>
-        private List<UnitDefinition> ClassPool()
-        {
-            var pool = new List<UnitDefinition>();
-            if (Campaign.Classes != null) foreach (var u in Campaign.Classes) if (u != null && !pool.Contains(u)) pool.Add(u);
-            if (pool.Count == 0) foreach (var u in Campaign.Squad) if (u != null && !pool.Contains(u)) pool.Add(u);
-            return pool;
-        }
-
-        /// <summary>The loadout start is chosen: on to picking classes if there are more than a squad's worth, else straight in.</summary>
-        private void ChooseStart(LoadoutStart start)
-        {
-            var pool = ClassPool();
-            int size = Mathf.Max(1, Campaign.SquadSize);
-            if (pool.Count <= size) { NewCampaign(start); return; }
-            pendingStart = start;
-            pickedClasses.Clear();
-            foreach (var u in Campaign.Squad) if (u != null && pool.Contains(u) && pickedClasses.Count < size && !pickedClasses.Contains(u)) pickedClasses.Add(u);   // the usual squad, to start from
-            inspectedClass = pool[0];
-            Show(Screen.ClassSelect);
-        }
 
         /// <summary>
         /// Pick the squad: the classes on the left (click one to inspect it), the inspected one's description, stats and
@@ -591,11 +337,11 @@ namespace TacticsGame.Presentation
         /// </summary>
         private void DrawClassSelect()
         {
-            var pool = ClassPool();
+            var pool = F.ClassPool();
             int size = Mathf.Max(1, Campaign.SquadSize);
-            if (inspectedClass == null || !pool.Contains(inspectedClass)) inspectedClass = pool.Count > 0 ? pool[0] : null;
-            GUILayout.Label("Choose your squad", title);
-            GUILayout.Label(string.Format("Pick {0} classes. Click a class to inspect it, then add it to the squad.", size), small);
+            if (F.InspectedClass == null || !pool.Contains(F.InspectedClass)) F.InspectedClass = pool.Count > 0 ? pool[0] : null;
+            GUILayout.Label(GameText.Get("campaign.classes.title", "Choose your squad"), title);
+            GUILayout.Label(GameText.Format("campaign.classes.intro", "Pick {0} classes. Click a class to inspect it, then add it to the squad.", size), small);
             GUILayout.Space(8f);
             bool begin = false, back = false;
             GUILayout.BeginHorizontal();
@@ -604,53 +350,53 @@ namespace TacticsGame.Presentation
             GUILayout.BeginVertical(GUILayout.Width(230f));
             foreach (var c in pool)
             {
-                bool inSquad = pickedClasses.Contains(c);
+                bool inSquad = F.PickedClasses.Contains(c);
                 var old = GUI.backgroundColor;
-                if (c == inspectedClass) GUI.backgroundColor = OneAbilityCard;
-                if (GUILayout.Button((inSquad ? "[x]  " : "[  ]  ") + c.DisplayName, GUILayout.Height(40f))) inspectedClass = c;
+                if (c == F.InspectedClass) GUI.backgroundColor = OneAbilityCard;
+                if (GUILayout.Button((inSquad ? "[x]  " : "[  ]  ") + c.DisplayName, GUILayout.Height(40f))) F.InspectedClass = c;
                 GUI.backgroundColor = old;
             }
             GUILayout.FlexibleSpace();
-            GUILayout.Label(string.Format("Squad: {0} / {1}", pickedClasses.Count, size), head);
-            foreach (var c in pickedClasses) GUILayout.Label(c.DisplayName, wrapped);
+            GUILayout.Label(GameText.Format("campaign.classes.squad", "Squad: {0} / {1}", F.PickedClasses.Count, size), head);
+            foreach (var c in F.PickedClasses) GUILayout.Label(c.DisplayName, wrapped);
             GUILayout.EndVertical();
             GUILayout.Space(14f);
 
             // ---- the inspected class
             GUILayout.BeginVertical();
-            var u = inspectedClass;
+            var u = F.InspectedClass;
             if (u != null)
             {
                 scroll = GUILayout.BeginScrollView(scroll);
                 GUILayout.Label(u.DisplayName, title);
                 if (!string.IsNullOrEmpty(u.Description)) { GUILayout.Label(u.Description, wrapped); GUILayout.Space(6f); }
-                GUILayout.Label("Stats", head);
-                GUILayout.Label(string.Format("Health {0:0}     Max strain {1:0}     Move speed {2:0.#} m/s", u.MaxHealth, u.MaxStrain, u.MoveSpeed), wrapped);
-                GUILayout.Label(string.Format("Dodge {0:0}%     Block {1:0}%     Dash {2:0.#}m", u.BaseDodge * 100f, u.BaseBlock * 100f, u.DashDistance), wrapped);
+                GUILayout.Label(GameText.Get("campaign.classes.stats", "Stats"), head);
+                GUILayout.Label(GameText.Format("campaign.classes.stats_line1", "Health {0:0}     Max strain {1:0}     Move speed {2:0.#} m/s", u.MaxHealth, u.MaxStrain, u.MoveSpeed), wrapped);
+                GUILayout.Label(GameText.Format("campaign.classes.stats_line2", "Dodge {0:0}%     Block {1:0}%     Dash {2:0.#}m", u.BaseDodge * 100f, u.BaseBlock * 100f, u.DashDistance), wrapped);
                 GUILayout.Space(6f);
-                GUILayout.Label("Starting abilities", head);
+                GUILayout.Label(GameText.Get("campaign.classes.starting", "Starting abilities"), head);
                 var start = Config != null ? Config.StartFor(u) : null;
                 if (u.BasicAttack != null) TipLabel(PairName(u.BasicAttack) + "  (basic attack)", AbilityTip(u.BasicAttack, null), wrapped);
-                if (pendingStart == LoadoutStart.Default && start != null && start.DefaultAbilities.Count > 0)
+                if (F.PendingStart == LoadoutStart.Default && start != null && start.DefaultAbilities.Count > 0)
                 {
                     foreach (var a in start.DefaultAbilities) if (a != null) TipLabel(PairName(a), AbilityTip(a, null), wrapped);
                 }
                 else GUILayout.Label(string.Format("{0} of its abilities, at random.", start != null ? start.RandomCount : 3), small);
-                var later = u.Actions.FindAll(a => a != null && a != u.BasicAttack && (pendingStart != LoadoutStart.Default || start == null || !start.DefaultAbilities.Contains(a)));
+                var later = u.Actions.FindAll(a => a != null && a != u.BasicAttack && (F.PendingStart != LoadoutStart.Default || start == null || !start.DefaultAbilities.Contains(a)));
                 if (later.Count > 0)
                 {
                     GUILayout.Space(6f);
-                    GUILayout.Label(pendingStart == LoadoutStart.Default ? "Can unlock later" : "All its abilities", head);
+                    GUILayout.Label(F.PendingStart == LoadoutStart.Default ? GameText.Get("campaign.classes.later", "Can unlock later") : GameText.Get("campaign.classes.all", "All its abilities"), head);
                     foreach (var a in later) TipLabel(PairName(a), AbilityTip(a, null), wrapped);
                 }
                 GUILayout.EndScrollView();
                 GUILayout.Space(6f);
-                bool inSquad = pickedClasses.Contains(u);
-                bool full = pickedClasses.Count >= size;
+                bool inSquad = F.PickedClasses.Contains(u);
+                bool full = F.PickedClasses.Count >= size;
                 GUI.enabled = inSquad || !full;
-                if (GUILayout.Button(inSquad ? "Remove from squad" : full ? "Squad is full" : "Add to squad", GUILayout.Height(34f)))
+                if (GUILayout.Button(inSquad ? GameText.Get("campaign.classes.remove", "Remove from squad") : full ? GameText.Get("campaign.classes.full", "Squad is full") : GameText.Get("campaign.classes.add", "Add to squad"), GUILayout.Height(34f)))
                 {
-                    if (inSquad) pickedClasses.Remove(u); else pickedClasses.Add(u);
+                    if (inSquad) F.PickedClasses.Remove(u); else F.PickedClasses.Add(u);
                 }
                 GUI.enabled = true;
             }
@@ -659,14 +405,14 @@ namespace TacticsGame.Presentation
 
             GUILayout.Space(6f);
             GUILayout.BeginHorizontal();
-            back = GUILayout.Button("Back", GUILayout.Width(120f), GUILayout.Height(36f));
-            GUI.enabled = pickedClasses.Count == size;
-            begin = GUILayout.Button(pickedClasses.Count == size ? "Begin campaign" : string.Format("Pick {0} more", size - pickedClasses.Count), GUILayout.Height(36f));
+            back = GUILayout.Button(GameText.Get("campaign.classes.back", "Back"), GUILayout.Width(120f), GUILayout.Height(36f));
+            GUI.enabled = F.PickedClasses.Count == size;
+            begin = GUILayout.Button(F.PickedClasses.Count == size ? GameText.Get("campaign.classes.begin", "Begin campaign") : GameText.Format("campaign.classes.pick_more", "Pick {0} more", size - F.PickedClasses.Count), GUILayout.Height(36f));
             GUI.enabled = true;
             GUILayout.EndHorizontal();
             TakeTooltip();
-            if (back) { screen = Screen.NewCampaign; GUIUtility.ExitGUI(); }
-            if (begin) { NewCampaign(pendingStart, new List<UnitDefinition>(pickedClasses)); GUIUtility.ExitGUI(); }
+            if (back) { F.Screen = CampaignScreen.NewCampaign; GUIUtility.ExitGUI(); }
+            if (begin) { F.NewCampaign(F.PendingStart, new List<UnitDefinition>(F.PickedClasses)); GUIUtility.ExitGUI(); }
         }
 
         /// <summary>
@@ -678,7 +424,7 @@ namespace TacticsGame.Presentation
             var mission = Mission;
             if (mission == null) { GUILayout.Label(GameText.Get("prep.no_mission", "No mission set up."), head); return; }
             GUILayout.Label(mission.Title, title);
-            if (!string.IsNullOrEmpty(message)) GUILayout.Label(message, small);   // what a dev tool just did
+            if (!string.IsNullOrEmpty(F.Message)) GUILayout.Label(F.Message, small);   // what a dev tool just did
             GUILayout.Space(6f);
             scroll = GUILayout.BeginScrollView(scroll);
             var objectives = mission.Spec.Objectives != null ? mission.Spec.Objectives.FindAll(o => o != null && o.Unit != null) : new List<ObjectiveEntry>();
@@ -706,8 +452,8 @@ namespace TacticsGame.Presentation
             bool go = GUILayout.Button(GameText.Get("prep.start", "Start mission"), GUILayout.Height(40f));
             bool restart = GUILayout.Button(GameText.Get("prep.new_campaign", "New campaign"), GUILayout.Height(28f));
             bool tutorialPrep = DrawTutorialButton(false);
-            if (go) { StartMission(); GUIUtility.ExitGUI(); }
-            if (restart) { screen = Screen.NewCampaign; GUIUtility.ExitGUI(); }
+            if (go) { F.StartMission(); GUIUtility.ExitGUI(); }
+            if (restart) { F.Screen = CampaignScreen.NewCampaign; GUIUtility.ExitGUI(); }
             if (tutorialPrep) { StartTutorial(); GUIUtility.ExitGUI(); }
         }
 
@@ -719,26 +465,26 @@ namespace TacticsGame.Presentation
 
         private void DrawResults()
         {
-            if (result == null || Controller.Sim == null || Controller.Sim.Outcome == BattleOutcome.InProgress) return;
+            if (F.Result == null || Controller.Sim == null || Controller.Sim.Outcome == BattleOutcome.InProgress) return;
             // One row at the top, under the battle's own banner (BattleHUD), so the replay plays in the clear.
             float w = 640f, x = UiScale.Width / 2f - w / 2f, y = 78f;
             var box = new GUIStyle(GUI.skin.box) { fontSize = 18, alignment = TextAnchor.MiddleCenter, wordWrap = true, richText = true };
-            string text = result.Won
-                ? GameText.Format("results.victory", "Victory   <size=14>every member +{0} max Grasp</size>", result.GraspEarned)
-                : roster.Stage == CampaignStage.Lost ? GameText.Get("results.defeat_run_over", "Defeat   <size=14>the run is over</size>") : GameText.Get("results.defeat_retry", "Defeat   <size=14>try the mission again</size>");
+            string text = F.Result.Won
+                ? GameText.Format("results.victory", "Victory   <size=14>every member +{0} max Grasp</size>", F.Result.GraspEarned)
+                : F.Roster.Stage == CampaignStage.Lost ? GameText.Get("results.defeat_run_over", "Defeat   <size=14>the run is over</size>") : GameText.Get("results.defeat_retry", "Defeat   <size=14>try the mission again</size>");
             GUI.Box(new Rect(x, y, w - 230f, 42f), text, box);
-            string next = roster.Stage == CampaignStage.Upgrading ? GameText.Get("results.to_upgrades", "Continue to upgrades") : roster.Stage == CampaignStage.Finished || roster.Stage == CampaignStage.Lost ? GameText.Get("results.continue", "Continue") : GameText.Get("results.to_preparation", "Back to preparation");
+            string next = F.Roster.Stage == CampaignStage.Upgrading ? GameText.Get("results.to_upgrades", "Continue to upgrades") : F.Roster.Stage == CampaignStage.Finished || F.Roster.Stage == CampaignStage.Lost ? GameText.Get("results.continue", "Continue") : GameText.Get("results.to_preparation", "Back to preparation");
             if (GUI.Button(new Rect(x + w - 220f, y + 3f, 220f, 36f), next)) SceneManager.LoadScene(SceneManager.GetActiveScene().name);
         }
 
         private void DrawFinished()
         {
-            bool lost = roster != null && roster.Stage == CampaignStage.Lost;
+            bool lost = F.Roster != null && F.Roster.Stage == CampaignStage.Lost;
             GUILayout.Label(lost ? GameText.Get("finished.lost_title", "The run is over") : GameText.Get("finished.won_title", "Campaign complete"), title);
-            GUILayout.Label(lost ? GameText.Format("finished.lost_text", "The squad fell on mission {0} of {1}.", roster.MissionIndex + 1, Campaign.MissionCount)
+            GUILayout.Label(lost ? GameText.Format("finished.lost_text", "The squad fell on mission {0} of {1}.", F.Roster.MissionIndex + 1, Campaign.MissionCount)
                                  : GameText.Format("finished.won_text", "All {0} missions won.", Campaign.MissionCount), small);
             GUILayout.Space(10f);
-            if (GUILayout.Button(lost ? GameText.Get("finished.new_run", "New run") : GameText.Get("finished.new_campaign", "New campaign"), GUILayout.Height(36f))) { screen = Screen.NewCampaign; GUIUtility.ExitGUI(); }
+            if (GUILayout.Button(lost ? GameText.Get("finished.new_run", "New run") : GameText.Get("finished.new_campaign", "New campaign"), GUILayout.Height(36f))) { F.Screen = CampaignScreen.NewCampaign; GUIUtility.ExitGUI(); }
         }
 
         // ------------------------------------------------------------------ upgrades: Form, Cognition, Knowledge
@@ -757,8 +503,8 @@ namespace TacticsGame.Presentation
         {
             var config = Config;
             if (config == null) { GUILayout.Label(GameText.Get("upgrades.no_config", "This campaign has no progression config."), small); return; }
-            if (memberIndex < 0 || memberIndex >= roster.Members.Count) memberIndex = 0;
-            var m = roster.Members[memberIndex];
+            if (F.MemberIndex < 0 || F.MemberIndex >= F.Roster.Members.Count) F.MemberIndex = 0;
+            var m = F.Roster.Members[F.MemberIndex];
             var def = Catalog.Unit(m.Class);
 
             DrawMemberTabs();
@@ -767,9 +513,9 @@ namespace TacticsGame.Presentation
             GUILayout.Label(def.DisplayName, title, GUILayout.Width(260f));
             DrawGraspLine(m);
             GUILayout.EndHorizontal();
-            GUILayout.Label(message ?? "", small);
+            GUILayout.Label(F.Message ?? "", small);
 
-            if (etchingId != null) { DrawAbilityPicker(m, def, config.Etching(etchingId)); return; }
+            if (F.EtchingId != null) { DrawAbilityPicker(m, def, config.Etching(F.EtchingId)); return; }
 
             GUILayout.BeginHorizontal();
             foreach (UpgradeTab t in System.Enum.GetValues(typeof(UpgradeTab)))
@@ -778,7 +524,7 @@ namespace TacticsGame.Presentation
                 if (t == upgradeTab) GUI.backgroundColor = new Color(1f, 0.85f, 0.4f);
                 if (GUILayout.Button(TabName(t), tabStyle, GUILayout.Height(38f), GUILayout.Width(150f)) && t != upgradeTab)
                 {
-                    upgradeTab = t; scroll = Vector2.zero; message = null;
+                    upgradeTab = t; scroll = Vector2.zero; F.Message = null;
                     GUI.backgroundColor = old;
                     GUIUtility.ExitGUI();
                 }
@@ -895,8 +641,8 @@ namespace TacticsGame.Presentation
                     var done = Progression.DoRitual(m, r.Id, f.Stat, config, new System.Random(System.Environment.TickCount));
                     if (done != null)
                     {
-                        Save();
-                        message = done.Locks ? GameText.Format("upgrades.msg_perpetuated", "{0} Perpetuated.", f.Name)
+                        F.Save();
+                        F.Message = done.Locks ? GameText.Format("upgrades.msg_perpetuated", "{0} Perpetuated.", f.Name)
                                 : GameText.Format("upgrades.msg_ritual", "{0}: {1} {2:+0;-0}% of base.", r.Name, f.Name, done.Share * f.Effectiveness * 100f);
                     }
                     GUIUtility.ExitGUI();
@@ -990,7 +736,7 @@ namespace TacticsGame.Presentation
                 bool learn = GUILayout.Button(label, GUILayout.Width(160f), GUILayout.Height(26f));
                 GUI.backgroundColor = old;
                 GUILayout.EndHorizontal();
-                if (learn) { Progression.Learn(m, a, config); Save(); message = GameText.Format("upgrades.msg_learned", "{0} learned.", PairName(a)); GUIUtility.ExitGUI(); }
+                if (learn) { Progression.Learn(m, a, config); F.Save(); F.Message = GameText.Format("upgrades.msg_learned", "{0} learned.", PairName(a)); GUIUtility.ExitGUI(); }
             }
         }
 
@@ -1008,7 +754,7 @@ namespace TacticsGame.Presentation
                 if (HoldToDestroy("a:" + a.Id, text, AbilityTip(a, m)))
                 {
                     var gone = a;
-                    Defer(() => { Progression.DestroyAbility(m, gone.Id, config); Save(); message = GameText.Format("upgrades.msg_destroyed", "{0} destroyed.", PairName(gone)); });
+                    Defer(() => { Progression.DestroyAbility(m, gone.Id, config); F.Save(); F.Message = GameText.Format("upgrades.msg_destroyed", "{0} destroyed.", PairName(gone)); });
                 }
             }
             GUILayout.Space(8f);
@@ -1026,7 +772,7 @@ namespace TacticsGame.Presentation
                 if (HoldToDestroy("e:" + i + ":" + p.Id, text, EtchingTip(e, on)))
                 {
                     int index = i; string name = e != null ? e.Name : p.Id;
-                    Defer(() => { Progression.DestroyEtching(m, index, config); Save(); message = GameText.Format("upgrades.msg_destroyed", "{0} destroyed.", name); });
+                    Defer(() => { Progression.DestroyEtching(m, index, config); F.Save(); F.Message = GameText.Format("upgrades.msg_destroyed", "{0} destroyed.", name); });
                 }
             }
             if (m.Rituals.Count > 0)
@@ -1094,18 +840,18 @@ namespace TacticsGame.Presentation
         private void DrawMemberTabs()
         {
             GUILayout.BeginHorizontal();
-            for (int i = 0; i < roster.Members.Count; i++)
+            for (int i = 0; i < F.Roster.Members.Count; i++)
             {
-                var mm = roster.Members[i];
+                var mm = F.Roster.Members[i];
                 int used = Progression.UsedGrasp(mm), max = Progression.MaxGrasp(mm, Config);
                 string state = used > max ? GameText.Format("upgrades.member_over", "<color=#FF7A6A>{0} / {1} over</color>", used, max) : GameText.Format("upgrades.member_grasp", "{0} / {1} Grasp", used, max);
                 var old = GUI.backgroundColor;
-                if (i == memberIndex) GUI.backgroundColor = new Color(1f, 0.85f, 0.4f);
-                bool clicked = GUILayout.Button(string.Format("{0}\n<size=11>{1}</size>", UnitName(mm), state), tabStyle, GUILayout.Height(40f), GUILayout.MinWidth(110f));
+                if (i == F.MemberIndex) GUI.backgroundColor = new Color(1f, 0.85f, 0.4f);
+                bool clicked = GUILayout.Button(string.Format("{0}\n<size=11>{1}</size>", F.UnitName(mm), state), tabStyle, GUILayout.Height(40f), GUILayout.MinWidth(110f));
                 GUI.backgroundColor = old;
-                if (clicked && i != memberIndex)
+                if (clicked && i != F.MemberIndex)
                 {
-                    memberIndex = i; message = null; etchingId = null; scroll = Vector2.zero; holdKey = null; formStat = null;
+                    F.MemberIndex = i; F.Message = null; F.EtchingId = null; scroll = Vector2.zero; holdKey = null; formStat = null;
                     GUIUtility.ExitGUI();
                 }
             }
@@ -1117,11 +863,11 @@ namespace TacticsGame.Presentation
         private void DrawFinishButton()
         {
             GUILayout.Space(6f);
-            string next = Campaign.MissionTitle(roster.MissionIndex);
-            int over = roster.Members.FindAll(mm => Progression.OverGrasp(mm, Config) > 0).Count;
+            string next = Campaign.MissionTitle(F.Roster.MissionIndex);
+            int over = F.Roster.Members.FindAll(mm => Progression.OverGrasp(mm, Config) > 0).Count;
             string label = (string.IsNullOrEmpty(next) ? GameText.Get("upgrades.done", "Done") : GameText.Format("upgrades.next_mission", "Next mission: {0}", next))
                          + (over > 0 ? GameText.Format("upgrades.overburdened_count", "   ({0} overburdened)", over) : "");
-            if (GUILayout.Button(label, GUILayout.Height(38f))) { FinishUpgrades(); GUIUtility.ExitGUI(); }
+            if (GUILayout.Button(label, GUILayout.Height(38f))) { F.FinishUpgrades(); GUIUtility.ExitGUI(); }
         }
 
         /// <summary>One offered Etching: its name, what it does, its Grasp, and (for a One Ability one) that it asks for an ability. Click to take it.</summary>
@@ -1143,8 +889,8 @@ namespace TacticsGame.Presentation
             GUI.backgroundColor = oldBackground;
             if (clicked)
             {
-                if (one) { etchingId = e.Id; firstAbilityId = null; message = null; scroll = Vector2.zero; }
-                else if (Progression.TakeEtching(roster, m, def, e, Config)) { Save(); message = GameText.Format("upgrades.msg_etched", "{0} etched.", e.Name); }
+                if (one) { F.EtchingId = e.Id; F.FirstAbilityId = null; F.Message = null; scroll = Vector2.zero; }
+                else if (Progression.TakeEtching(F.Roster, m, def, e, Config)) { F.Save(); F.Message = GameText.Format("upgrades.msg_etched", "{0} etched.", e.Name); }
                 GUIUtility.ExitGUI();
             }
         }
@@ -1152,14 +898,14 @@ namespace TacticsGame.Presentation
         /// <summary>A One Ability Etching was clicked: which ability does it go on? Each one it can go on, with what would change.</summary>
         private void DrawAbilityPicker(RosterMember m, UnitDefinition def, EtchingDefinition e)
         {
-            if (e == null) { etchingId = null; return; }
+            if (e == null) { F.EtchingId = null; return; }
             var preview = PreviewUnit(m, def);
             GUILayout.Label(e.Name, head);
             GUILayout.Label(e.Description, small);
             GUILayout.Space(6f);
             // A pair (Related Concepts): the first ability, then the one it links to.
             bool pair = e.Scope == EtchingScope.TwoAbilities;
-            var first = pair && firstAbilityId != null ? Progression.Etchable(m, def, e).Find(x => x.Id == firstAbilityId) : null;
+            var first = pair && F.FirstAbilityId != null ? Progression.Etchable(m, def, e).Find(x => x.Id == F.FirstAbilityId) : null;
             GUILayout.Label(!pair ? GameText.Get("etch.pick", "Etch it onto which ability?")
                           : first == null ? GameText.Get("etch.pick_first", "Etch it onto which ability? (the first of two)")
                           : GameText.Format("etch.pick_second", "Link {0} to which other ability?", PairName(first)), head);
@@ -1170,10 +916,10 @@ namespace TacticsGame.Presentation
                 GUILayout.BeginHorizontal();
                 if (TipButton(PairName(a), AbilityTip(a, m), GUILayout.Width(200f), GUILayout.Height(30f)))
                 {
-                    if (pair && first == null) { firstAbilityId = a.Id; scroll = Vector2.zero; GUIUtility.ExitGUI(); }
-                    if (pair) { if (Progression.TakeEtching(roster, m, def, e, Config, first.Id, a.Id)) { Save(); message = GameText.Format("upgrades.msg_linked", "{0} links {1} and {2}.", e.Name, PairName(first), PairName(a)); } }
-                    else if (Progression.TakeEtching(roster, m, def, e, Config, a.Id)) { Save(); message = GameText.Format("upgrades.msg_etched_onto", "{0} etched onto {1}.", e.Name, PairName(a)); }
-                    etchingId = null; firstAbilityId = null; scroll = Vector2.zero;
+                    if (pair && first == null) { F.FirstAbilityId = a.Id; scroll = Vector2.zero; GUIUtility.ExitGUI(); }
+                    if (pair) { if (Progression.TakeEtching(F.Roster, m, def, e, Config, first.Id, a.Id)) { F.Save(); F.Message = GameText.Format("upgrades.msg_linked", "{0} links {1} and {2}.", e.Name, PairName(first), PairName(a)); } }
+                    else if (Progression.TakeEtching(F.Roster, m, def, e, Config, a.Id)) { F.Save(); F.Message = GameText.Format("upgrades.msg_etched_onto", "{0} etched onto {1}.", e.Name, PairName(a)); }
+                    F.EtchingId = null; F.FirstAbilityId = null; scroll = Vector2.zero;
                     GUIUtility.ExitGUI();
                 }
                 GUILayout.Label(Changes(e, a, preview), small);
@@ -1181,7 +927,7 @@ namespace TacticsGame.Presentation
             }
             GUILayout.EndScrollView();
             TakeTooltip();
-            if (GUILayout.Button(GameText.Get("etch.back", "Back"), GUILayout.Height(30f))) { if (firstAbilityId != null) firstAbilityId = null; else etchingId = null; GUIUtility.ExitGUI(); }
+            if (GUILayout.Button(GameText.Get("etch.back", "Back"), GUILayout.Height(30f))) { if (F.FirstAbilityId != null) F.FirstAbilityId = null; else F.EtchingId = null; GUIUtility.ExitGUI(); }
         }
 
         /// <summary>What a One Ability Etching would change on 'a', number by number ("Cooldown 8s -> 5.6s").</summary>
@@ -1267,7 +1013,7 @@ namespace TacticsGame.Presentation
             if (!string.IsNullOrEmpty(e.Description)) sb.Append("\n").Append(e.Description);
             if (on != null && e.Grant != TranscendGrant.None)
             {
-                var m = roster != null && memberIndex >= 0 && memberIndex < roster.Members.Count ? roster.Members[memberIndex] : null;
+                var m = F.Roster != null && F.MemberIndex >= 0 && F.MemberIndex < F.Roster.Members.Count ? F.Roster.Members[F.MemberIndex] : null;
                 sb.Append("\n").Append(GrantText(e.GrantFor(), on, m != null ? PreviewFor(m) : null));
             }
             return sb.ToString();
@@ -1316,16 +1062,5 @@ namespace TacticsGame.Presentation
             return TacticsGame.Core.Campaign.MakeUnit(slot, "preview", Vector3.zero);
         }
 
-        private string UnitName(RosterMember m) { var d = Catalog.Unit(m.Class); return d != null ? d.DisplayName : m.Class; }
-
-        /// <summary>The upgrade phase is over: on to the next mission's preparation (or the end).</summary>
-        private void FinishUpgrades()
-        {
-            message = null; etchingId = null; scroll = Vector2.zero; holdKey = null;
-            Progression.EndUpgrades(roster);
-            roster.Stage = Mission != null ? CampaignStage.Preparation : CampaignStage.Finished;
-            Save();
-            Show(Mission != null ? Screen.Preparation : Screen.Finished);
-        }
     }
 }

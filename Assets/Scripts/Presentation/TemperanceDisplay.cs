@@ -13,8 +13,15 @@ namespace TacticsGame.Presentation
     ///   health bars mark with a gold divider (BattleHUD, UnitPanel).
     /// Its explosions are ordinary blasts (CombatVfx). The BattleController adds it to itself.
     /// </summary>
-    public class TemperanceDisplay : MonoBehaviour
+    public class TemperanceDisplay : MonoBehaviour, IBattleBound
     {
+        /// <summary>Wired by the composition root (BattleScene).</summary>
+        public void Bind(BattleServices s)
+        {
+            Director = s.Director;
+            maps = s.Maps;
+        }
+
         public PlaybackDirector Director;
 
         [Header("Screen")]
@@ -126,11 +133,9 @@ namespace TacticsGame.Presentation
             ringMaterial.color = c;
         }
 
-        private Vector3 MapCentre()
-        {
-            var loader = FindFirstObjectByType<MapLoader>();
-            return loader != null ? loader.transform.position : Vector3.zero;
-        }
+        private MapLoader maps;
+
+        private Vector3 MapCentre() { return maps != null ? maps.transform.position : Vector3.zero; }
 
         private void BuildRings()
         {
@@ -222,6 +227,7 @@ namespace TacticsGame.Presentation
 
         private void OnGUI()
         {
+            if (UiModal.Open) return;   // a UI Toolkit screen (Controls...) is up over the battle
             if (!coming || Director == null) return;
             UiScale.Begin();
             if (white == null) white = Texture2D.whiteTexture;
