@@ -482,9 +482,11 @@ Everything here is a deletion, guarded by the golden timelines. Energy is 0 and 
 18. ~~Command records, BattleRecord~~ **Done 2026-12-02.** The journal is a list of `BattleCall` data records (20 kinds); `BattleRecord` = header (format, build, platform, content hash) + seed + rules + every starting unit (`UnitRecord`) + map + calls. `BattleRecords` (Presentation) saves and loads JSON under `persistentDataPath/replays`, hashes the content a battle reaches, and refuses a record with another format, platform, build or content. Dev Menu: Save this battle / Play a saved one (player UI in Phase 7). Verified: a real 25 s battle replays from JSON ids alone to the same 1,098 events; the in-scene replay path works in Play mode.
 
 **Phase 5: Rule extension consolidation (C2, full scope per Q7)**
-19. Introduce `BattleRule` modules; migrate `Passives`, `StrategistPassives`, `DeliverancePassives`, `DeliveranceParts`.
-20. Staged hook pipelines, each replacing existing inline checks (strain overflow → dash resolution → stun application → windup scale → ...); then migrate `EtchingTraits` fully.
-21. S5: flat `Unit` mechanic fields → `ControlState`s.
+*Decisions (2026-12-02):* hook points are typed pipelines like `HitRule` (a context object per point, handlers in a fixed order); the core gets its hooks now, and the content files themselves move in Phase 6. Named `RuleModule` (not `BattleRule`) so it isn't confused with the `BattleRules` settings class.
+
+19. ~~Introduce rule modules~~ **Done 2026-12-02.** `Core/RuleModules.cs`: a stateless `RuleModule` (`Attach(sim)`) per rule set (Passives, Etchings, Deliverance's parts, the Forsaken, the Strategist, Deliverance's passives), attached in the fixed order `RuleModules.All`. The order is part of the rules, because scales multiplied in another order can round differently.
+20. ~~Staged hook pipelines, then EtchingTraits~~ **Done 2026-12-02.** `Core/BattleHooks.cs`: `Hook<T>` plus 19 hook points (windup scale, ability start/windup/started, strain limit and spend, blocked damage, can-Unravel, Unravel prevent/scale/stun, dodging, dashing, cooldown scale, walk starting, unit arriving, tick, dev kill, Transcended guard). Each replaced an inline check that already existed. The core simulation (`BattleSimulation*.cs`) no longer names any passive, Etching, boss part or class. Golden hashes are unchanged.
+21. ~~S5: flat `Unit` fields → `ControlState`s~~ **Done 2026-12-02 for the Forsaken's psyche:** the 10 Berserk/Frenzy/Cacophony/Hysteria/form fields moved into `PsycheState` (`Unit.Psyche`, created on first use). Still flat, and moving with their subsystems in Phase 6: `HomeTeam`/`SwayedFrom` (sway) and `StormDownUntil` (Temperance).
 
 **Phase 6: Simulation structure (C3, second half)**
 22. Extract subsystems: Temperance → Reinforcements → Projectiles → Tethers/Grapple.

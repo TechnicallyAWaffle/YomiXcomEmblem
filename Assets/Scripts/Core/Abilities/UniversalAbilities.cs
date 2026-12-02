@@ -60,7 +60,7 @@ namespace TacticsGame.Core
                 guard.Modifiers.Add(Modifier.Add(StatId.Block, 1f));
                 guard.Flags |= StatusFlags.StunImmune | StatusFlags.KeepsBlock | StatusFlags.ResistsKnockback;
                 guard.Stacks = TranscendedGuard;
-                EtchingTraits.PrimeRevenge(sim, a.Actor);
+                sim.Hooks.TranscendedGuardRaised.Run(sim, a.Actor);   // rules that wait on one (Revenge Maxim)
             }
         }
     }

@@ -3,6 +3,24 @@ using UnityEngine;
 
 namespace TacticsGame.Core
 {
+    /// <summary>
+    /// The Forsaken's abilities that run on between casts (BattleSimulation.TickPsyche) and its time in Diverged form: what
+    /// each is still to do. On Unit.States (Unit.Psyche), made when first needed; no other unit has one.
+    /// </summary>
+    public class PsycheState : ControlState
+    {
+        public float FormSeconds;            // time in Diverged form toward its next HYSTERIA stack (ForsakenAbilities)
+        public int BerserkLeft;              // Berserk: rampages still to come
+        public Vector3 BerserkOrigin;        // ... aimed back toward here
+        public ActionDefinition BerserkAction;   // ... Blind Rampage
+        public float BerserkRadius;
+        public string FrenzyTargetId;        // Madness Spills Forth: the unit it strikes (ally or enemy: BattleSimulation.CanUse lets it)
+        public int FrenzyStrikes;            // ... basic attacks still to start
+        public ActionInstance FrenzyCounted; // ... the last one counted
+        public bool CacophonyPending;        // Miserable Cacophony: it took damage, and casts it once free
+        public float PsycheHysteria;         // Wretched Visions: HYSTERIA building toward its next stack
+    }
+
     // The Forsaken's second set of abilities (SquadAssets.CreateForsaken). Pairs swap with the form (DivergedVersion);
     // the others are one form's only (ActionDefinition.Form). The rules that run between casts (Berserk's rampages,
     // Madness Spills Forth's strikes, Miserable Cacophony's auto-cast, Wretched Visions' charge) are in
@@ -174,10 +192,10 @@ namespace TacticsGame.Core
         {
             var u = a.Actor;
             if (a.Definition.LinkedAction == null) return;
-            u.BerserkLeft = Mathf.Max(0, Mathf.RoundToInt(Param(a.Definition, "casts")));
-            u.BerserkOrigin = u.Position;
-            u.BerserkAction = a.Definition.LinkedAction;
-            u.BerserkRadius = a.Definition.AreaRadius;
+            u.Psyche.BerserkLeft = Mathf.Max(0, Mathf.RoundToInt(Param(a.Definition, "casts")));
+            u.Psyche.BerserkOrigin = u.Position;
+            u.Psyche.BerserkAction = a.Definition.LinkedAction;
+            u.Psyche.BerserkRadius = a.Definition.AreaRadius;
         }
     }
 
@@ -320,9 +338,9 @@ namespace TacticsGame.Core
             }
             if (nearest == null) return;
             if (!u.IsRooted) sim.PhaseDashBeside(u, nearest, BattleSimulation.DashDuration);
-            u.FrenzyTargetId = nearest.Id;
-            u.FrenzyStrikes = Mathf.Max(0, Mathf.RoundToInt(Param(a.Definition, "strikes")));
-            u.FrenzyCounted = null;
+            u.Psyche.FrenzyTargetId = nearest.Id;
+            u.Psyche.FrenzyStrikes = Mathf.Max(0, Mathf.RoundToInt(Param(a.Definition, "strikes")));
+            u.Psyche.FrenzyCounted = null;
         }
     }
 
@@ -431,7 +449,7 @@ namespace TacticsGame.Core
             sim.Triggers.Subscribe(TriggerType.DamageTaken, ctx =>
             {
                 var u = ctx.Subject;
-                if (u != null && u.IsAlive && ctx.Amount > 0f && u.Actions.Exists(x => x != null && x.BehaviorId == "cacophony")) u.CacophonyPending = true;
+                if (u != null && u.IsAlive && ctx.Amount > 0f && u.Actions.Exists(x => x != null && x.BehaviorId == "cacophony")) u.Psyche.CacophonyPending = true;
             });
         }
 
@@ -489,12 +507,12 @@ namespace TacticsGame.Core
             if (u.Phase == UnitPhase.Charging && u.ActiveAction != null && u.ActiveAction.Behavior is WretchedVisionsBehavior)
             {
                 var a = u.ActiveAction;
-                u.PsycheHysteria += a.Behavior.Param(a.Definition, "hysteria_per_second") * TickLength;
-                if (u.PsycheHysteria >= 1f) { int n = Mathf.FloorToInt(u.PsycheHysteria); u.PsycheHysteria -= n; AddHysteria(u, n); }
+                u.Psyche.PsycheHysteria += a.Behavior.Param(a.Definition, "hysteria_per_second") * TickLength;
+                if (u.Psyche.PsycheHysteria >= 1f) { int n = Mathf.FloorToInt(u.Psyche.PsycheHysteria); u.Psyche.PsycheHysteria -= n; AddHysteria(u, n); }
                 bool full = ChargeLevel(u) >= 1f - 1e-4f;   // at its user's action speed
                 if (full || u.Strain >= u.MaxStrain - 1e-3f)
                 {
-                    u.PsycheHysteria = 0f;
+                    u.Psyche.PsycheHysteria = 0f;
                     string why;
                     ReleaseCharge(u, UnitCommand.UseAction(u.Id, a.Definition, u.Id), out why);
                     return true;
@@ -504,35 +522,35 @@ namespace TacticsGame.Core
             if (u.ActiveAction != null && u.ActiveAction.Behavior is WretchedVisionsBehavior) return true;   // the shockwave is about to land
 
             // Berserk: the next rampage as soon as it is free (a cast cut short counts; Composed again, the rest are off).
-            if (u.BerserkLeft > 0)
+            if (u.Psyche.BerserkLeft > 0)
             {
-                if (!u.HasStatus(StatusIds.Diverged) || u.BerserkAction == null) u.BerserkLeft = 0;
+                if (!u.HasStatus(StatusIds.Diverged) || u.Psyche.BerserkAction == null) u.Psyche.BerserkLeft = 0;
                 else if (FreeToAct(u))
                 {
-                    Vector3 to = u.BerserkOrigin - u.Position; to.y = 0f;
+                    Vector3 to = u.Psyche.BerserkOrigin - u.Position; to.y = 0f;
                     float turn = (RandomValue() * 2f - 1f) * Mathf.PI * 0.5f;
                     float baseAngle = to.sqrMagnitude > 0.25f ? Mathf.Atan2(to.z, to.x) : RandomValue() * Mathf.PI * 2f;
                     Vector3 dir = new Vector3(Mathf.Cos(baseAngle + turn), 0f, Mathf.Sin(baseAngle + turn));
-                    var rampage = u.BerserkAction;
-                    u.BerserkLeft--;
+                    var rampage = u.Psyche.BerserkAction;
+                    u.Psyche.BerserkLeft--;
                     ForceStart(u, UnitCommand.UseActionAt(u.Id, rampage, u.Position + dir * u.ActionStat(rampage, ActionStat.Range)));
                     return false;
                 }
             }
 
             // Madness Spills Forth: strike the target with the basic attack until the strikes are done or it is lost.
-            if (u.FrenzyStrikes > 0 || u.FrenzyTargetId != null)
+            if (u.Psyche.FrenzyStrikes > 0 || u.Psyche.FrenzyTargetId != null)
             {
-                var t = GetUnit(u.FrenzyTargetId);
-                if (u.Phase == UnitPhase.Windup && u.ActiveAction != null && u.ActiveAction.Definition.Id == u.BasicAttackId && u.ActiveAction != u.FrenzyCounted)
+                var t = GetUnit(u.Psyche.FrenzyTargetId);
+                if (u.Phase == UnitPhase.Windup && u.ActiveAction != null && u.ActiveAction.Definition.Id == u.BasicAttackId && u.ActiveAction != u.Psyche.FrenzyCounted)
                 {
-                    u.FrenzyCounted = u.ActiveAction;
-                    u.FrenzyStrikes--;
+                    u.Psyche.FrenzyCounted = u.ActiveAction;
+                    u.Psyche.FrenzyStrikes--;
                 }
                 bool lost = t == null || !t.IsAlive || !IsTargetableBy(t, u) || !u.HasStatus(StatusIds.Diverged);
-                bool striking = u.ActiveAction != null && u.ActiveAction == u.FrenzyCounted;
-                if (lost || (u.FrenzyStrikes <= 0 && !striking)) EndFrenzy(u);
-                else if (u.FrenzyStrikes > 0 && u.Phase == UnitPhase.Ready && u.HeldById == null && !u.IsLifted)
+                bool striking = u.ActiveAction != null && u.ActiveAction == u.Psyche.FrenzyCounted;
+                if (lost || (u.Psyche.FrenzyStrikes <= 0 && !striking)) EndFrenzy(u);
+                else if (u.Psyche.FrenzyStrikes > 0 && u.Phase == UnitPhase.Ready && u.HeldById == null && !u.IsLifted)
                 {
                     var basic = u.Actions.Find(x => x != null && x.Id == u.BasicAttackId);
                     string why;
@@ -541,13 +559,13 @@ namespace TacticsGame.Core
             }
 
             // Miserable Cacophony: cast for it once it is free, if still off cooldown.
-            if (u.CacophonyPending)
+            if (u.Psyche.CacophonyPending)
             {
                 var cac = u.Actions.Find(x => x != null && x.BehaviorId == "cacophony");
-                if (cac == null || !FormAllows(u, cac) || u.CooldownReadyAt.ContainsKey(cac.Id) && u.CooldownReadyAt[cac.Id] > Now + 1e-4f) u.CacophonyPending = false;
-                else if (FreeToAct(u) && u.FrenzyStrikes <= 0 && u.BerserkLeft <= 0)
+                if (cac == null || !FormAllows(u, cac) || u.CooldownReadyAt.ContainsKey(cac.Id) && u.CooldownReadyAt[cac.Id] > Now + 1e-4f) u.Psyche.CacophonyPending = false;
+                else if (FreeToAct(u) && u.Psyche.FrenzyStrikes <= 0 && u.Psyche.BerserkLeft <= 0)
                 {
-                    u.CacophonyPending = false;
+                    u.Psyche.CacophonyPending = false;
                     ForceStart(u, UnitCommand.UseAction(u.Id, cac, u.Id));
                 }
             }
@@ -556,7 +574,7 @@ namespace TacticsGame.Core
 
         private void EndFrenzy(Unit u)
         {
-            u.FrenzyStrikes = 0; u.FrenzyTargetId = null; u.FrenzyCounted = null;
+            u.Psyche.FrenzyStrikes = 0; u.Psyche.FrenzyTargetId = null; u.Psyche.FrenzyCounted = null;
             foreach (var s in u.Statuses.ToArray()) if (s.Id == StatusIds.Frenzied) RemoveStatus(u, s.Id);
         }
 

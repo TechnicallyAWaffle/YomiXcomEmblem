@@ -116,7 +116,7 @@ static partial class Program
             Unit f;
             var sim = DivergedSim(out f, Dummy("e", Team.Enemy, 0, 1.5f, 5000f));
             int h0 = f.GetStatus(StatusIds.Hysteria) != null ? f.GetStatus(StatusIds.Hysteria).Stacks : 0;
-            float t0 = sim.Now; float s0 = f.FormSeconds;
+            float t0 = sim.Now; float s0 = f.Psyche.FormSeconds;
             RunTo(sim, t0 + 0.1f, u => u.Id == "f" ? UnitCommand.UseAction("f", A(f, "devour"), "e") : UnitCommand.Idle(u.Id, 0.1f));
             int h1 = f.GetStatus(StatusIds.Hysteria) != null ? f.GetStatus(StatusIds.Hysteria).Stacks : 0;
             int fromTime = Mathf.FloorToInt(s0 + 0.1f + 1e-3f);

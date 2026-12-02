@@ -217,7 +217,7 @@ namespace TacticsGame.Core
         }
 
         /// <summary>Singleminded Perfection: EQUIPOSE now (its Equipose ability), unless it is already under way.</summary>
-        private bool CastEquipose(Unit u)
+        internal bool CastEquipose(Unit u)
         {
             if (u.ActiveAction != null && u.ActiveAction.Definition.BehaviorId == "equipose") return true;
             var def = u.Actions.FirstOrDefault(a => a != null && a.BehaviorId == "equipose");
@@ -227,7 +227,7 @@ namespace TacticsGame.Core
         }
 
         /// <summary>Last Attachments: its Block (and Transcended Block) costs WexBlockStrain of the strain, once per battle set up.</summary>
-        private void CheapenGuard(Unit u)
+        internal void CheapenGuard(Unit u)
         {
             u.SpentOnce.Add(DeliveranceParts.LastAttachments);
             var mods = new List<ActionModifier>(u.GrowthActionModifiers);

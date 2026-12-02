@@ -139,15 +139,12 @@ namespace TacticsGame.Core
         }
 
         /// <summary>
-        /// What an order's windup is scaled by from its user's Etchings (1 = unchanged): Senses of Closure (near targets),
-        /// Perception for Violence (stunned enemies), and a Revenge status waiting to be spent (Revenge Maxim).
+        /// What an order's windup is scaled by from the rules (1 = unchanged; the WindupScale hook: Etchings such as Senses of
+        /// Closure, Perception for Violence and Revenge Maxim).
         /// </summary>
-        public float EtchingWindupScale(Unit actor, ActionDefinition def, UnitCommand cmd)
+        public float WindupScaleFor(Unit actor, ActionDefinition def, UnitCommand cmd)
         {
-            float scale = ClosingWindupScale(actor, def, cmd);
-            var target = GetUnit(cmd.TargetUnitId);
-            if (target != null && target.Team != actor.Team) scale *= EtchingTraits.PerceptionScale(actor, target);
-            return scale * EtchingTraits.RevengeScale(actor);
+            return Hooks.WindupScale.Run(this, new WindupScaling { Actor = actor, Def = def, Cmd = cmd, Target = GetUnit(cmd.TargetUnitId), FreeAim = cmd.FreeAim }).Scale;
         }
     }
 }

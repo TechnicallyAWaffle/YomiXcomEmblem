@@ -40,6 +40,8 @@ namespace TacticsGame.Core
         /// <summary>The rule numbers this battle plays by (BattleRules): its own copy, fixed for the whole battle.</summary>
         public readonly BattleRules Rules;
         public readonly TriggerBus Triggers = new TriggerBus();
+        /// <summary>The hook points rule modules add to (RuleModules): the core runs them and never names their content.</summary>
+        public readonly BattleHooks Hooks = new BattleHooks();
         public IVisibilityService Visibility;
         public IPathService Paths;
         public IUnitAI EnemyAI;
@@ -145,9 +147,7 @@ namespace TacticsGame.Core
 
             // Reactions, stances and passives subscribe to Triggers once per battle.
             foreach (var u in State.Units) AttachBehaviors(u);
-            Passives.Attach(this);
-            EtchingTraits.Attach(this);
-            DeliveranceParts.Attach(this);
+            foreach (var module in RuleModules.All) module.Attach(this);   // passives, Etchings, bosses' and classes' rules
             // Hit while focusing: the count toward FocusDelay starts over.
             Triggers.Subscribe(TriggerType.DamageTaken, ctx => { if (ctx.Subject.FocusSince >= 0f) BreakFocus(ctx.Subject, true); });
             AddBuiltInHitRules();
@@ -162,7 +162,7 @@ namespace TacticsGame.Core
         {
             if (u.Definition != null && u.Definition.StartingStatuses != null)
                 foreach (var spec in u.Definition.StartingStatuses) if (spec != null) ApplyStatus(u, spec.Create(Now, u.Id, null), u);
-            if (u.Passives.Contains(DeliveranceParts.LastAttachments) && !u.SpentOnce.Contains(DeliveranceParts.LastAttachments)) CheapenGuard(u);   // Wex: from the moment it is on the field
+            Hooks.UnitArriving.Run(this, u);   // rules that change a unit as it takes the field (Wex's guard)
             foreach (var def in u.Actions)
             {
                 AttachBehavior(def);
@@ -340,8 +340,9 @@ namespace TacticsGame.Core
             if (!unit.IsAlive || unit.IsRooted) return;
             Vector3 to = DashDestination(unit, point, transcended);
             if ((to - unit.Position).sqrMagnitude <= 1e-4f) return;
-            if (transcended && EtchingTraits.DashBlinks(unit)) { TeleportUnit(unit, to, unit); return; }   // Acceleration Bypass: a blink
-            Relocate(unit, to, (transcended ? Rules.TranscendDashSeconds : DashDuration) / EtchingTraits.DashSpeedup(unit), false);
+            var dash = Hooks.Dashing.Run(this, new Dashing { Unit = unit, To = to, Transcended = transcended });
+            if (dash.Blink) { TeleportUnit(unit, to, unit); return; }   // a blink (Acceleration Bypass)
+            Relocate(unit, to, (transcended ? Rules.TranscendDashSeconds : DashDuration) / dash.Speedup, false);
         }
 
         /// <summary>How far the unit's Dash (and its dodge dashes) reach: its dash distance, with the Dash ability's Range
@@ -411,7 +412,7 @@ namespace TacticsGame.Core
             if (checkResources && !CanAfford(actor, def, out reason, target != null ? target.Id : null, transcend)) return false;
             if (def.Targeting == TargetType.Enemy)
             {
-                if (target == null || !target.IsAlive || (target.Team == actor.Team && target.Id != actor.FrenzyTargetId)) { reason = "invalid target"; return false; }   // Madness Spills Forth strikes whoever it went for
+                if (target == null || !target.IsAlive || (target.Team == actor.Team && target.Id != FrenzyTargetOf(actor))) { reason = "invalid target"; return false; }   // Madness Spills Forth strikes whoever it went for
                 if (!IsTargetableBy(target, actor)) { reason = "target hidden"; return false; }
                 if (Vector3.Distance(actor.Position, target.Position) > actor.ActionStat(def, ActionStat.Range)) { reason = "out of range"; return false; }
                 if (def.IsRanged && !def.PiercesTerrain && !Visibility.HasLineOfSight(actor, target)) { reason = "no line of sight"; return false; }
@@ -427,6 +428,9 @@ namespace TacticsGame.Core
             }
             return true;
         }
+
+        /// <summary>The unit a Maddened Forsaken is striking (Madness Spills Forth: an ally may be it), or null.</summary>
+        private static string FrenzyTargetOf(Unit u) { var p = u.GetState<PsycheState>(); return p != null ? p.FrenzyTargetId : null; }
 
         /// <summary>Cooldown, strain, health and required-status checks only (no target). Drives greyed-out ability buttons.</summary>
         public bool CanAfford(Unit actor, ActionDefinition def, out string reason, string targetId = null, bool transcend = false)
@@ -446,8 +450,12 @@ namespace TacticsGame.Core
             if (def.InnatePassive) { reason = "always on"; return false; }
             if (def.Form != FormLock.Any && (def.Form == FormLock.Diverged) != actor.HasStatus(StatusIds.Diverged)) { reason = def.Form == FormLock.Diverged ? "Diverged form only" : "Composed form only"; return false; }
             float strain = StrainCostOf(actor, def, targetId, transcend);
-            bool overflows = behavior.AllowsStrainOverflow && !ForsakenRules.HeldToLimit(actor);   // Block may go past max, but not for a Diverged Forsaken
-            if (strain > 0f && actor.Strain + strain > actor.MaxStrain + 1e-4f && !overflows && !def.UnravelsOverMaxStrain && !EtchingTraits.SuffersPastMax(actor) && !ForsakenRules.CapsEntropy(actor, def)) { reason = "too much strain"; return false; }
+            if (strain > 0f && actor.Strain + strain > actor.MaxStrain + 1e-4f && !def.UnravelsOverMaxStrain)
+            {
+                // Block may go past max (its behavior says so); rules may forbid it or allow others (StrainLimit).
+                var limit = Hooks.StrainLimit.Run(this, new StrainLimit { Unit = actor, Def = def, Cost = strain, Overflows = behavior.AllowsStrainOverflow });
+                if (!limit.Overflows && !limit.PastMaxAllowed) { reason = "too much strain"; return false; }
+            }
             return true;
         }
 
@@ -467,14 +475,6 @@ namespace TacticsGame.Core
         /// <summary>Strain 'u' sheds per second while in Clear Mind (FocusStrainPerSecond, with its modifiers).</summary>
         public float FocusStrainOf(Unit u) { return Mathf.Max(0f, u.Stat(StatId.FocusStrainRelief, Rules.FocusStrainPerSecond)); }
 
-        /// <summary>What an order's windup is scaled by for how close its target is (Senses of Closure; 1 = unchanged). The
-        /// target is its unit, else its point; aimed at the actor itself, it isn't targeted.</summary>
-        public float ClosingWindupScale(Unit actor, ActionDefinition def, UnitCommand cmd)
-        {
-            if (cmd.TargetUnitId == actor.Id) return 1f;
-            var t = GetUnit(cmd.TargetUnitId);
-            return EtchingTraits.WindupScale(actor, def, t != null ? t.Position : cmd.TargetPos);
-        }
 
         /// <summary>Seconds 'def' would wind up for if 'actor' started it now: its behavior's windup (Flowing Death shortens with
         /// stacks) at the actor's action speed.</summary>

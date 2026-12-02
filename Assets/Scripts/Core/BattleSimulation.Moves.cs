@@ -144,18 +144,16 @@ namespace TacticsGame.Core
             float link = linkedUse ? LinkedScale(unit, def) : 1f;      // winds up and recovers faster
             float speed = unit.EffectiveActionSpeed();
             bool transcend = cmd.Transcend && unit.CanTranscend(def);
-            // Plight Upon Structure (Alio): an imprinted ability that costs strain, Transcended, is cast again by a ghost instead.
-            bool ghost = !resuming && cmd.Transcend && unit.Passives.Contains(DeliveranceParts.PlightUponStructure) && unit.Imprinted.Contains(def.Id)
-                         && StrainCostOf(unit, def, cmd.TargetUnitId) > 0f;
-            if (ghost) transcend = false;
+            // Rules on a fresh start (AbilityStarting): one may have it cast by a ghost instead, not Transcended (Plight Upon Structure).
+            var start = resuming ? null : Hooks.AbilityStarting.Run(this, new AbilityStart { Unit = unit, Def = def, Cmd = cmd, Transcend = transcend });
+            if (start != null) transcend = start.Transcend;
             var grant = transcend ? unit.GrantOf(def) : TranscendGrant.None;   // a Transcend an Etching gave it
             if (!resuming) { if (transcend) unit.TranscendedUses.Add(def.Id); else unit.TranscendedUses.Remove(def.Id); }   // its hits carry it, however late
-            // Freely aimed, it has no target to read: only the Etchings that don't look at one (Revenge Maxim) change its windup.
-            float etched = cmd.FreeAim ? EtchingTraits.RevengeScale(unit) : EtchingWindupScale(unit, def, cmd);
+            float etched = WindupScaleFor(unit, def, cmd);   // the rules' scale (a freely aimed one has no target for them to read)
             float windup = resuming ? windupLeft : WindupOf(unit, def) * (transcend && def.CanTranscend ? def.TranscendWindupMultiplier : 1f) * etched
                 * (grant == TranscendGrant.QuickWindup ? Mathf.Max(0f, unit.GrantParam(def, "windup_mult", 0.25f)) : 1f)   // Quickness And Lethargy
                 * link;
-            if (!resuming) EtchingTraits.SpendRevenge(this, unit);   // spent by the next ability, whatever it is
+            if (start != null) Hooks.AbilityWindupSet.Run(this, start);   // what the windup spent (Revenge Maxim)
             var carried = !resuming && !behavior.KeepsQueuedOrder ? SpendOnAbility(unit, def) : null;   // Clear and Steady, INTENTION (a Dash doesn't spend them)
             unit.Waiting = false;
             if (!resuming && unit.Queued != cmd && !behavior.KeepsQueuedOrder) ClearQueued(unit, null);   // using another ability overrides a queued ranged one (a Dash doesn't)
@@ -204,7 +202,7 @@ namespace TacticsGame.Core
             if (!resuming && grant == TranscendGrant.DodgeOnCast)
                 ApplyStatus(unit, new StatusEffect
                 {
-                    Id = EtchingTraits.FlowStateStatus, SourceId = unit.Id, ExpiresAt = Now + Mathf.Max(TickLength, unit.GrantParam(def, "seconds", 2f)),
+                    Id = StatusIds.FlowState, SourceId = unit.Id, ExpiresAt = Now + Mathf.Max(TickLength, unit.GrantParam(def, "seconds", 2f)),
                     Modifiers = new List<Modifier> { Modifier.Add(StatId.Dodge, unit.GrantParam(def, "dodge", 0.75f)) },
                 }, unit);
             behavior.OnWindupStart(this, inst);
@@ -216,7 +214,7 @@ namespace TacticsGame.Core
             ApplyWindupStatuses(inst);
             Triggers.Fire(new TriggerContext { Type = TriggerType.ActionStarted, Sim = this, Subject = unit, Action = def });
             if (!resuming) AlertTarget(unit, cmd.TargetUnitId);
-            if (ghost) SummonGhost(unit, cmd);
+            if (start != null) Hooks.AbilityStarted.Run(this, start);   // a ghost cast (Plight Upon Structure)
         }
 
         /// <summary>ActionDefinition.TargetStatusesDuringWindup / SelfStatusesDuringWindup: on the target / the actor while the windup
@@ -279,10 +277,10 @@ namespace TacticsGame.Core
         {
             float strainCost = StrainCostOf(unit, def, targetId, transcended);
             float cooldown = (transcended && def.TranscendCooldown >= 0f ? def.TranscendCooldown : unit.ActionStat(def, ActionStat.Cooldown))   // a Transcend's own cooldown (Unsigned Rebuttal)
-                             * MakinaCooldownScale(unit, GetUnit(targetId));   // Conscience Flows Into A Shell
+                             * Hooks.CooldownScale.Run(this, new CooldownScaling { Unit = unit, Def = def, Target = GetUnit(targetId) }).Scale;   // the rules' (Conscience Flows Into A Shell)
             bool echo = transcended && unit.GrantOf(def) == TranscendGrant.NoCooldown;   // Echo: a Transcend with no cooldown
             if (cooldown > 0f && !echo && !RecastOpenFor(unit, def)) unit.CooldownReadyAt[def.Id] = Now + cooldown;   // a recast leaves the first cast's running
-            EtchingTraits.SufferPastMax(this, unit, def, strainCost);   // before the strain lands: does it go past max?
+            Hooks.StrainSpending.Run(this, new StrainSpend { Unit = unit, Def = def, Cost = strainCost });   // before the strain lands (Suffer Beyond: does it go past max?)
             AddStrain(unit, strainCost);
             if (strainCost > 0f) Triggers.Fire(new TriggerContext { Type = TriggerType.StrainSpent, Sim = this, Subject = unit, Action = def, Amount = strainCost });
             if (def.HealthCost > 0f)

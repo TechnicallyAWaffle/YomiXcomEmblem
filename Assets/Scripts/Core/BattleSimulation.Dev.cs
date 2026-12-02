@@ -40,7 +40,7 @@ namespace TacticsGame.Core
 
         private void DevKill(Unit u)
         {
-            u.SpentOnce.Add(DeliverancePassives.SplitTheMinds);   // a dev kill is final: no next phase
+            Hooks.DevKilling.Run(this, u);   // a dev kill is final: rules that would bring it back stand down (Split The Minds)
             u.Statuses.RemoveAll(s => s.Has(StatusFlags.Unkillable));
             float amount = Mathf.Max(0f, u.Health);
             u.Health = 0f;

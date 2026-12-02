@@ -152,17 +152,7 @@ namespace TacticsGame.Core
         public float MaxStrain = 100f;
         public bool IsMakina;                // UnitDefinition.Makina: can't move, Block or Dash, Waits without Clear Mind, breaks at max strain
         public string StrainName;            // what its strain is called on screen (UnitDefinition.StrainName: Entropy); null or empty: Strain
-        public float FormSeconds;            // the Forsaken: time in Diverged form toward its next HYSTERIA stack (Forsaken.cs)
         // The Forsaken's abilities that run on between casts (ForsakenPsycheAbilities.cs, BattleSimulation.TickPsyche):
-        public int BerserkLeft;              // Berserk: rampages still to come
-        public Vector3 BerserkOrigin;        // ... aimed back toward here
-        public ActionDefinition BerserkAction;   // ... Blind Rampage
-        public float BerserkRadius;
-        public string FrenzyTargetId;        // Madness Spills Forth: the unit it strikes (ally or enemy: BattleSimulation.CanUse lets it)
-        public int FrenzyStrikes;            // ... basic attacks still to start
-        public ActionInstance FrenzyCounted; // ... the last one counted
-        public bool CacophonyPending;        // Miserable Cacophony: it took damage, and casts it once free
-        public float PsycheHysteria;         // Wretched Visions: HYSTERIA building toward its next stack
         public Team? HomeTeam;               // INSANITY: the side it belongs to, while it is on none (Team.Rogue: everyone's enemy) for now
         public Team? SwayedFrom;             // a Makina gone over to another side at max strain (MaxStrainRule.ChangeSides): its own side, which an Unravel gives back
         public float StormDownUntil = -1f;   // its storm (UnitDefinition.StormRadius) is blown away until then (an Unravel)
@@ -252,6 +242,9 @@ namespace TacticsGame.Core
         }
 
         public T AddState<T>(T state) where T : ControlState { state.Unit = this; States.Add(state); return state; }
+
+        /// <summary>The Forsaken's running psyche (PsycheState), made the first time it is needed.</summary>
+        public PsycheState Psyche { get { return GetState<PsycheState>() ?? AddState(new PsycheState()); } }
         public void RemoveState(ControlState state) { States.Remove(state); }
         public void RemoveState<T>() where T : ControlState { States.RemoveAll(s => s is T); }
 

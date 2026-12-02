@@ -220,11 +220,11 @@ namespace TacticsGame.Core
                 var div = u.Definition.DivergeAction;
                 var hysteria = u.GetStatus(StatusIds.Hysteria);
                 int limit = rules.HysteriaLimit(div);
-                u.FormSeconds += TickLength;
+                u.Psyche.FormSeconds += TickLength;
                 float every = rules.HysteriaEvery(div);
-                while (u.FormSeconds >= every - 1e-4f)
+                while (u.Psyche.FormSeconds >= every - 1e-4f)
                 {
-                    u.FormSeconds -= every;
+                    u.Psyche.FormSeconds -= every;
                     // HYSTERIA hurts: its damage per stack per second, for the stacks it had over this stretch, straight off its
                     // health (no Block, dodge or shield), then the next stack.
                     if (hysteria != null && hysteria.Stacks > 0) LoseHealth(u, hysteria.Stacks * rules.HysteriaDamage(div) * every, StatusIds.Hysteria);
@@ -319,13 +319,13 @@ namespace TacticsGame.Core
             }
             var basic = u.Definition != null ? u.Definition.BasicAttack : null;
             if (basic != null) u.BasicAttackId = diverged && basic.DivergedVersion != null ? basic.DivergedVersion.Id : basic.Id;
-            u.FormSeconds = 0f;
+            u.Psyche.FormSeconds = 0f;
             if (!diverged)
             {
                 RemoveStatus(u, StatusIds.Diverged);
                 RemoveStatus(u, StatusIds.Hysteria);
                 EndInsanity(u);
-                u.BerserkLeft = 0;
+                u.Psyche.BerserkLeft = 0;
                 EndFrenzy(u);
             }
             Emit(EventType.FormChanged, u.Id, null, diverged);

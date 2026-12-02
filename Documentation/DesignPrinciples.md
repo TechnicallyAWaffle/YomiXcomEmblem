@@ -25,11 +25,11 @@ Where existing code breaks a rule, it's migrated when it's next touched, or in t
 | What you're adding | Use |
 |---|---|
 | A rule that belongs to one ability | An **`ActionBehavior`** subclass, registered by id. Its numbers go on `ActionDefinition` (shared concepts) or `Params` (numbers only this behavior uses). |
-| A rule that reacts after something happens (dodged, killed, damaged...) | A **`TriggerBus`** subscription inside a `BattleRule` module or behavior. |
-| A rule that changes a value while it is worked out (hit chance, damage, strain cost, dash reach, stun...) | A **staged hook pipeline** (the `HitRule`/`HitStage` model). Add a new hook point only to replace inline checks that already exist. |
+| A rule that reacts after something happens (dodged, killed, damaged...) | A **`TriggerBus`** subscription inside a `RuleModule` or behavior. |
+| A rule that changes a value while it is worked out (hit chance, damage, strain cost, dash reach, stun...) | A **staged hook pipeline**: `HitRule`/`HitStage` for hits, a `Hook<T>` on `BattleSimulation.Hooks` for everything else. Add a new hook point only to replace inline checks that already exist. |
 | Per-unit state a mechanic keeps | A **`ControlState`** subclass on `Unit.States`, never a new flat field on `Unit`. |
 
-Passives, Etching traits, boss parts and class-wide rules are **`BattleRule` modules** (`Attach(sim)`, optional `Tick`), built per battle from what's present.
+Passives, Etching traits, boss parts and class-wide rules are **`RuleModule`s** (`Attach(sim)`, stateless; per-tick work goes on `Hooks.Tick`), listed once in `RuleModules.All`, whose order is part of the rules.
 **The core sim calls hooks; it never names specific content** (no class, boss, Etching or passive names in core sim code).
 
 ## 4. Content and data

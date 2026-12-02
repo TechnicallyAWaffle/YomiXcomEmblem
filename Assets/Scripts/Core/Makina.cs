@@ -40,7 +40,7 @@ namespace TacticsGame.Core
 
         /// <summary>Conscience Flows Into A Shell: a targeted ability used on a Makina by a unit with the passive goes on half its
         /// cooldown. 1 otherwise.</summary>
-        private static float MakinaCooldownScale(Unit unit, Unit target)
+        internal static float MakinaCooldownScale(Unit unit, Unit target)
         {
             return target != null && target.IsMakina && target != unit && unit.Passives.Contains(StrategistPassives.ConscienceFlows) ? StrategistPassives.MakinaCooldownRefund : 1f;
         }

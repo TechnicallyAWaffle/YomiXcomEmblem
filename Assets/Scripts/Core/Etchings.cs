@@ -193,7 +193,7 @@ namespace TacticsGame.Core
         public const string SteadyCenter = "steady_center";
         public const string ClarityFromAggravation = "clarity_from_aggravation";
         public const string SightBeyondSight = "sight_beyond_sight";
-        public const string FlowStateStatus = "flow_state";
+        public const string FlowStateStatus = StatusIds.FlowState;
         public const string DesecratedStatus = "desecrated";
         public const string ClosingWindup = "closing_windup";
         public const string Compiled = "compiled";
@@ -342,11 +342,10 @@ namespace TacticsGame.Core
         // ---- Untethered To Sanity, Desecrate Your Being
 
         /// <summary>What an Unravel's stun on 'u' is scaled by (Untethered To Sanity; 1 without it).</summary>
-        public static float UnravelStunScale(BattleSimulation sim, Unit u)
+        public static float UnravelStunScale(Unit u)
         {
             float scale = 1f;
             foreach (var t in u.Traits) if (t.Id == UntetheredToSanity) scale *= Mathf.Clamp01(t.Param("stun_mult", 0.25f));
-            if (u.Passives.Contains(DeliverancePassives.UnravelResistance)) scale *= Mathf.Clamp01(sim.Rules.UnravelResistanceScale);
             return scale;
         }
 

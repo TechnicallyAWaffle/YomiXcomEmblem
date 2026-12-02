@@ -163,8 +163,8 @@ static partial class Program
             bool frenzied = false;
             RunTo(sim, t0 + 4f, u => UnitCommand.Idle(u.Id, 0.1f), () => { if (f.HasStatus(StatusIds.Frenzied)) frenzied = true; });
             int strikes = Ev(sim, EventType.ActionResolved).Count(x => x.ActorId == "f" && x.TargetId == "ally" && ((ActionResolvedInfo)x.Payload).ActionId == "devour");
-            Check(h1 - h0 >= 5 && frenzied && strikes == 3 && !f.HasStatus(StatusIds.Frenzied) && f.FrenzyTargetId == null,
-                "Madness Spills Forth: +" + (h1 - h0) + " HYSTERIA, dashes at the nearest unit (an ally), strikes it " + strikes + " times FRENZIED, then stops (frenzied " + frenzied + ", still " + f.HasStatus(StatusIds.Frenzied) + ", target " + f.FrenzyTargetId + ", left " + f.FrenzyStrikes + ", dist " + Vector3.Distance(f.Position, sim.GetUnit("ally").Position).ToString("0.0") + ", diverged " + f.HasStatus(StatusIds.Diverged) + ")");
+            Check(h1 - h0 >= 5 && frenzied && strikes == 3 && !f.HasStatus(StatusIds.Frenzied) && f.Psyche.FrenzyTargetId == null,
+                "Madness Spills Forth: +" + (h1 - h0) + " HYSTERIA, dashes at the nearest unit (an ally), strikes it " + strikes + " times FRENZIED, then stops (frenzied " + frenzied + ", still " + f.HasStatus(StatusIds.Frenzied) + ", target " + f.Psyche.FrenzyTargetId + ", left " + f.Psyche.FrenzyStrikes + ", dist " + Vector3.Distance(f.Position, sim.GetUnit("ally").Position).ToString("0.0") + ", diverged " + f.HasStatus(StatusIds.Diverged) + ")");
         }
 
         // --- Feast (Diverged): 15 + 25% of missing health; a kill heals 35 and gives 5 HYSTERIA.

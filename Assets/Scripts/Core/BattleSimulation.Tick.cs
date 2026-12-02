@@ -52,7 +52,7 @@ namespace TacticsGame.Core
             TickEvasion();   // enemies noticing area attacks and projectiles on them, and waking to get out of the way
             TickShields();   // last of the rules: what a unit's shields came to this tick, for the health bars
             AddSpawns();
-            EtchingTraits.Tick(this);
+            Hooks.Tick.Run(this, this);   // the rules that run every tick (Etchings)
         }
 
         /// <summary>Is this tick one of every 'ticks' (for rules that run in steps)?</summary>

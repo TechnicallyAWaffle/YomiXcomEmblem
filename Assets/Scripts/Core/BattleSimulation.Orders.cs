@@ -192,7 +192,7 @@ namespace TacticsGame.Core
                     if (unit.CanFly) { StartFlight(unit, cmd.TargetPos); return true; }
                     var path = new List<Vector3>();
                     if (!PlanMove(unit, cmd, path)) { reason = "no path"; return false; }
-                    EtchingTraits.BeginMarch(this, unit);   // a new walk: Avidous March's burst (before it starts, so it walks at that speed)
+                    Hooks.WalkStarting.Run(this, unit);   // a new walk (before it starts, so a burst of speed from it counts: Avidous March)
                     StartMove(unit, path);
                     return true;
                 }

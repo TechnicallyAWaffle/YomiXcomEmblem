@@ -90,6 +90,7 @@ namespace TacticsGame.Core
         public const string Counterpoise = "counterpoise"; // inside Counterpoise's zone: +100% Block
         public const string Linked = "linked";             // a linked ability is open (Unit.LinkedOpen; BattleSimulation.Recasts.cs)
         public const string Shielded = "shielded";         // a shield soaking up damage (StatusEffect.Shield)
+        public const string FlowState = "flow_state";      // Flow State: dodge for a while from a granted Transcend (TranscendGrant.DodgeOnCast)
         public const string Clarity = "clarity";           // Clarity From Aggravation: shedding strain after being hurt
         public const string Ruptured = "ruptured";         // Delayed Crush: a heavy blow lands when it runs out (StatusFlags.StrikesOnExpire)
         public const string Grasped = "grasped";           // held by Grasp and Impel's grip: it can't act until thrown or let go

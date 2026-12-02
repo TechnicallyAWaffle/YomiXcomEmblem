@@ -14,14 +14,15 @@ namespace TacticsGame.Core
         public void UnravelUnit(Unit target, Unit source)
         {
             if (target == null || !target.IsAlive) return;
-            if (target.Passives.Contains(DeliveranceParts.SingleMindedPerfection) && CastEquipose(target)) return;   // Revl never Unravels: EQUIPOSE instead
+            var unravel = new Unravelling { Target = target, Source = source };
+            if (Hooks.UnravelPrevent.Run(this, unravel).Prevented) return;   // a rule stops it (Revl: EQUIPOSE instead)
             AddStrain(target, -target.Strain);   // assumption: Unravel resets strain
             Emit(EventType.Unravel, source != null ? source.Id : null, target.Id);
             if (target.SwayedFrom.HasValue) ChangeSides(target, target.SwayedFrom.Value);   // a Makina that went over (the Obliterator) goes back
             if (target.Slam != null) BreakAerialSlam(target, source);   // unravelled in mid-air: it drops what it carries, and falls
-            float stun = UnravelStunSeconds * EtchingTraits.UnravelStunScale(this, target);   // Untethered To Sanity: shorter
-            // Desecrate Your Being: health and a damage surge, not a stun.
-            if (!EtchingTraits.Desecrate(this, target, stun)) ApplyStun(target, stun, source, true, true);
+            float stun = UnravelStunSeconds * Hooks.UnravelScale.Run(this, unravel).Scale;   // rules make it shorter (Untethered To Sanity, unravel_resistance)
+            unravel.Stun = stun;
+            if (!Hooks.UnravelStun.Run(this, unravel).StunHandled) ApplyStun(target, stun, source, true, true);   // or take its place (Desecrate Your Being)
             BlowStormAway(target, stun);   // its storm (Mnemonic Storm) is gone for the stun
             Triggers.Fire(new TriggerContext { Type = TriggerType.Unraveled, Sim = this, Subject = target, Other = source, Amount = stun });   // Splinters
         }
@@ -43,7 +44,7 @@ namespace TacticsGame.Core
             if (unit.CannotMove) { reason = "out of range"; return false; }   // it can't walk in: the target must be in reach
             if (unit.IsLifted) { reason = "in the air"; return false; }
             ClearQueued(unit, null);   // committing to an ability overrides a queued ranged one
-            EtchingTraits.BeginMarch(this, unit);   // a chase is a new walk too (its re-paths aren't)
+            Hooks.WalkStarting.Run(this, unit);   // a chase is a new walk too (its re-paths aren't)
             if (!RepathChase(unit, target, cmd.Action)) { reason = "no path"; return false; }
             unit.Chase = cmd;
             unit.ChaseUntil = Now + Rules.MaxRangeWait;

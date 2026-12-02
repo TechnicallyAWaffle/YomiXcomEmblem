@@ -419,7 +419,7 @@ namespace TacticsGame.Core
             float effectiveBlock = hit.Negated ? 1f : Mathf.Clamp01(hit.Block * (1f - Mathf.Clamp01(src.ActionStat(def, ActionStat.BlockPierce) + atk.BlockPierceBonus)));
             hit.Dealt = hit.Raw * (1f - effectiveBlock);
             float dealt = hit.Dealt; DevAdjustDamage(src, target, ref dealt); hit.Dealt = dealt;
-            EtchingTraits.Dissipate(this, target, hit.Raw - hit.Dealt);   // what Block stopped (Dissipation)
+            Hooks.Blocked.Run(this, new BlockedDamage { Target = target, Amount = hit.Raw - hit.Dealt });   // what Block stopped (Dissipation)
             hit.Reflector = target.Statuses.Find(s => s.ReflectShare > 0f);   // as the hit came in: a shield it breaks still reflects it
             hit.Shielded = AbsorbWithShields(target, hit.Dealt);
             hit.Dealt -= hit.Shielded;
@@ -433,7 +433,7 @@ namespace TacticsGame.Core
             // Strain and Unravel (checked against strain BEFORE this hit adds to it). Nothing is immune to Unravel: not Block,
             // not a Transcended Block that stops the damage, not Unstoppable.
             bool atMaxStrain = target.Strain >= target.MaxStrain - 0.001f;
-            hit.Unravel = atMaxStrain && hit.Impact == ImpactType.Heavy && !target.Passives.Contains(ForsakenRules.EntropyBeast);   // the Forsaken never Unravels: Entropy Beast turns it Diverged
+            hit.Unravel = atMaxStrain && hit.Impact == ImpactType.Heavy && Hooks.CanUnravel.Run(this, new UnravelCheck { Target = target, Source = src }).Unravels;   // rules may say no (the Forsaken turns Diverged instead)
             if (!hit.Negated) AddStrain(target, src.ActionStat(def, ActionStat.StrainOnTarget) * src.StrainDealtMult());
 
             Emit(EventType.Damage, src.Id, target.Id, new DamageInfo
@@ -540,7 +540,7 @@ namespace TacticsGame.Core
             if (!target.IsAlive || target.IsRooted) return;   // (RollDodgeAgainst rolls none for a unit that can't dash)
             if (target.AnyState(s => s.BlocksDodgeDash)) return;
 
-            if (EtchingTraits.DodgesOnInstinct(target)) { DodgeTo(target, InstinctDodgeSpot(target, attacker)); return; }   // Instinct Overtakes Methods
+            if (Hooks.Dodging.Run(this, new Dodging { Unit = target, Attacker = attacker }).Handled) return;   // a rule dashed it itself (Instinct Overtakes Methods)
             var request = new DecisionRequest { Kind = DecisionKind.DodgeDash, UnitId = target.Id, AttackerId = attacker != null ? attacker.Id : null, ThreatPoint = attacker == null ? from : null,
                                                 Sidestep = attacker != null && def != null && ActionBehaviors.Get(def.BehaviorId).IsHitscan(def) };
             if (target.PlayerOrdered) pendingDashes.Add(request);
@@ -579,7 +579,7 @@ namespace TacticsGame.Core
         /// (a unit, else the point), else what it chases or has queued, else the attacker it dodged. It stops at arm's length
         /// from a unit (no dash if already there), and goes no further than a dash reaches.
         /// </summary>
-        private Vector3 InstinctDodgeSpot(Unit unit, Unit attacker)
+        internal Vector3 InstinctDodgeSpot(Unit unit, Unit attacker)
         {
             var a = unit.ActiveAction;
             string id = a != null ? a.TargetUnitId : unit.Chase != null ? unit.Chase.TargetUnitId : unit.Queued != null ? unit.Queued.TargetUnitId : null;
@@ -605,7 +605,7 @@ namespace TacticsGame.Core
         /// Dodge dash. A windup goes on through it, on its own clock: the ability lands when it would have, from wherever the
         /// dash has taken the unit by then.
         /// </summary>
-        private void DodgeTo(Unit unit, Vector3 to)
+        internal void DodgeTo(Unit unit, Vector3 to)
         {
             if ((to - unit.Position).sqrMagnitude <= 1e-4f) return;
             Relocate(unit, to, DodgeDuration, false);
