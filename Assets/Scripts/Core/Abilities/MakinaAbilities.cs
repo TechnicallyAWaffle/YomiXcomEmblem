@@ -26,8 +26,7 @@ namespace TacticsGame.Core
 
         public override void Describe(AbilityTip tip)
         {
-            var d = tip.Def;
-            if (d.SummonUnit != null) tip.Add("Summons", d.SummonUnit.DisplayName + (d.LinkedAction != null ? ", which uses " + d.LinkedAction.DisplayName + " at once" : ""));
+            if (tip.Def.SummonUnit != null) tip.Stat("summons", 1f, tip.Def.SummonUnit.DisplayName);
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -70,8 +69,8 @@ namespace TacticsGame.Core
 
         protected override void DescribeMovement(AbilityTip tip)
         {
-            tip.Add("Rises", AbilityTip.Metres(Param(tip.Def, "height")) + " toward the point, then crashes straight down onto it");
-            if (tip.V(ActionStat.DisplaceDistance) > 0f) tip.Add("Knocks up", AbilityTip.Metres(tip.V(ActionStat.DisplaceDistance)));
+            tip.Stat("height", Param(tip.Def, "height"));
+            if (tip.V(ActionStat.DisplaceDistance) > 0f) tip.StatOf("knock_up", ActionStat.DisplaceDistance);
         }
 
         public override void OnWindupStart(BattleSimulation sim, ActionInstance a)
@@ -110,7 +109,10 @@ namespace TacticsGame.Core
         public override bool MovesTargets(ActionDefinition def) { return true; }
         public override bool RollsToHit(ActionDefinition def) { return true; }
 
-        protected override void DescribeMovement(AbilityTip tip) { tip.Add("Dash", AbilityTip.Metres(tip.V(ActionStat.Range)) + ", dragging enemies hit along"); }
+        protected override void DescribeMovement(AbilityTip tip)
+        {
+            tip.StatOf("dash", ActionStat.Range);
+        }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
         {
@@ -145,8 +147,7 @@ namespace TacticsGame.Core
 
         protected override void DescribeMovement(AbilityTip tip)
         {
-            tip.Add("Blink", "to the point");
-            if (tip.V(ActionStat.DisplaceDistance) > 0f) tip.Add("Pulls", string.Format("enemies within {0} in by {1}", AbilityTip.Metres(tip.V(ActionStat.AreaRadius)), AbilityTip.Metres(tip.V(ActionStat.DisplaceDistance))));
+            if (tip.V(ActionStat.DisplaceDistance) > 0f) tip.StatOf("pull", ActionStat.DisplaceDistance);
         }
 
         public override void OnWindupStart(BattleSimulation sim, ActionInstance a)
@@ -177,7 +178,10 @@ namespace TacticsGame.Core
         public override bool Dashes { get { return true; } }
         public override bool RollsToHit(ActionDefinition def) { return false; }
 
-        protected override void DescribeMovement(AbilityTip tip) { tip.Add("Dash", "up to " + AbilityTip.Metres(tip.V(ActionStat.Range)) + ", then a burst " + AbilityTip.Metres(tip.V(ActionStat.AreaRadius)) + " wide"); }
+        protected override void DescribeMovement(AbilityTip tip)
+        {
+            tip.StatOf("dash", ActionStat.Range);
+        }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
         {

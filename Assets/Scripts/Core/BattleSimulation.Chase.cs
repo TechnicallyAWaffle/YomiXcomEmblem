@@ -17,10 +17,12 @@ namespace TacticsGame.Core
             if (target.Passives.Contains(DeliveranceParts.SingleMindedPerfection) && CastEquipose(target)) return;   // Revl never Unravels: EQUIPOSE instead
             AddStrain(target, -target.Strain);   // assumption: Unravel resets strain
             Emit(EventType.Unravel, source != null ? source.Id : null, target.Id);
+            if (target.SwayedFrom.HasValue) ChangeSides(target, target.SwayedFrom.Value);   // a Makina that went over (the Obliterator) goes back
             if (target.Slam != null) BreakAerialSlam(target, source);   // unravelled in mid-air: it drops what it carries, and falls
             float stun = UnravelStunSeconds * EtchingTraits.UnravelStunScale(target);   // Untethered To Sanity: shorter
             // Desecrate Your Being: health and a damage surge, not a stun.
             if (!EtchingTraits.Desecrate(this, target, stun)) ApplyStun(target, stun, source, true, true);
+            BlowStormAway(target, stun);   // its storm (Mnemonic Storm) is gone for the stun
             Triggers.Fire(new TriggerContext { Type = TriggerType.Unraveled, Sim = this, Subject = target, Other = source, Amount = stun });   // Splinters
         }
 

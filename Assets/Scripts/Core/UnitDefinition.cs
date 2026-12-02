@@ -3,6 +3,14 @@ using UnityEngine;
 
 namespace TacticsGame.Core
 {
+    /// <summary>What a Makina does when its strain reaches maximum (UnitDefinition.AtMaxStrain).</summary>
+    public enum MaxStrainRule
+    {
+        Break,         // it breaks (dies): the Strategist's Makina
+        ChangeSides,   // it goes over to the squad's side (the Obliterator); an Unravel sends it back
+        Nothing,       // nothing happens (Convergence): an Unravel still can
+    }
+
     /// <summary>Author-time stat template. Copied into a runtime Unit at battle start.</summary>
     [CreateAssetMenu(menuName = "TacticsGame/Unit Definition")]
     public class UnitDefinition : ScriptableObject
@@ -45,6 +53,36 @@ namespace TacticsGame.Core
         public bool MapObjective;
         [Tooltip("Strain it gains every second, always (a Makina's decay). 0: none.")]
         [Min(0f)] public float StrainPerSecond = 0f;
+        [Header("Map objective rules")]
+        [Tooltip("A Makina that can walk (Convergence); every other Makina rule still holds.")]
+        public bool MakinaWalks;
+        [Tooltip("A Makina at max strain: Break (dies), ChangeSides (goes over to the squad: the Obliterator; an Unravel sends it back), or Nothing.")]
+        public MaxStrainRule AtMaxStrain = MaxStrainRule.Break;
+        [Tooltip("The squad's units within Proximity Radius of it, while it isn't on their side, have this ability for as long as they stay (the Obliterator's Overwrite).")]
+        public ActionDefinition ProximityAction;
+        [Min(0f)] public float ProximityRadius = 5f;
+        [Tooltip("Cast for it instead of dying, once: the killing blow leaves it at 1 health (Convergence: ANAMNESIS).")]
+        public ActionDefinition LastStandAction;
+        [Tooltip("A storm around it this wide (Convergence's Mnemonic Storm): sight can't pass in or out of it, and squad and enemy units that die in it rise as Revive As on the enemies' side. 0: none. An Unravel blows it away for the length of the Unravel's stun.")]
+        [Min(0f)] public float StormRadius;
+        [Tooltip("What a unit that dies in its storm rises as (a Wraith).")]
+        public UnitDefinition ReviveAs;
+        [Tooltip("The share of the fallen unit's maximum health and strain the risen one has.")]
+        [Range(0f, 1f)] public float ReviveShare = 0.5f;
+        [Tooltip("A storm never raises it (Wraiths, raised or not).")]
+        public bool CannotBeRevived;
+        [Tooltip("The wander AI (Convergence): it keeps within this many metres of the map's centre.")]
+        [Min(0f)] public float WanderRadius = 30f;
+        [Tooltip("Statuses it comes onto the field with, at the start of the battle or when it arrives (Convergence: HIDDEN for its first 10s).")]
+        public List<StatusSpec> StartingStatuses = new List<StatusSpec>();
+        [Tooltip("A map objective on no side (Convergence): placed on the neutral side (Rogue), everyone's enemy.")]
+        public bool NeutralObjective;
+        [Tooltip("A map objective with no body (Fifth Notion): it isn't placed on the map; the conditions it brings (its Rules in the Mission Builder) are the objective.")]
+        public bool Bodiless;
+        [Tooltip("An objective carried by one of the mission's enemies (Fifth Notion): the mission builder only picks it with an enemy costing at least this many points in the mission, and it costs its own points plus Carrier Cost Share of that enemy's (rounded up). 0: no carrier.")]
+        [Min(0)] public int CarrierMinCost;
+        [Range(0f, 1f)] public float CarrierCostShare = 0.5f;
+
         [Tooltip("What its Strain is called on screen (the Forsaken: Entropy). Empty: Strain. It works as Strain whatever its name.")]
         public string StrainName = "";
         [Tooltip("Etching ids it is never offered (the Forsaken: those that Unravel or spend past maximum strain).")]

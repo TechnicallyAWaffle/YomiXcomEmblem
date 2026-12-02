@@ -16,10 +16,11 @@ MonoBehaviour:
   DisplayName: Howling End
   BehaviorId: howling_end
   Roles: 0
-  Description: Charge up a blast, increasing its range, damage, knockback and stun
-    by up to 200%. Release it to damage enemies in a line and knock them back.
+  Description: Charge up a blast, growing its range, damage, knockback and stun.
+    Release it to damage enemies in a line and knock them back.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 4
   Range: 5

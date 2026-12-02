@@ -36,6 +36,7 @@ namespace TacticsGame.Presentation
             // Timed statuses (Trance, Focus under way, a slow on it...): when each runs out, and how long it ran from (for its bar).
             public readonly Dictionary<string, StatusTimerInfo> Timers = new Dictionary<string, StatusTimerInfo>();
             public bool Dead;
+            public bool Makina;   // a Makina (UnitDefinition.Makina): once down, its name and bars go, as a fallen enemy's do
             public string Activity = "";
             // Windup in progress (empty name = none): drawn as a filling bar with the ability name and time left.
             public string WindupName, WindupId;
@@ -86,10 +87,12 @@ namespace TacticsGame.Presentation
                     Name = u.DisplayName, Team = u.Team,
                     Health = u.Health, MaxHealth = u.MaxHealth, Strain = u.Strain, MaxStrain = u.MaxStrain, StrainName = u.StrainName,
                     Energy = u.Energy, MaxEnergy = u.MaxEnergy, Passives = u.Passives != null ? new List<string>(u.Passives) : new List<string>(), AlwaysOn = AlwaysOnOf(u),
+                    Makina = u.IsMakina,
                 };
                 foreach (var a in u.KnownActions())
                     for (var d = a; d != null && !defs.ContainsKey(d.Id); d = d.LinkedAction) defs[d.Id] = d;
             }
+            foreach (var a in Director.Timeline.InitialState.ExtraActions) if (a != null && !defs.ContainsKey(a.Id)) defs[a.Id] = a;   // BROKEN ASCENSION
             // What each status does, from the abilities that give it (for the details panel).
             statusSpecs.Clear();
             foreach (var d in defs.Values)
@@ -150,9 +153,7 @@ namespace TacticsGame.Presentation
                     ActionDefinition def;
                     if (a.Windup > 0f && defs.TryGetValue(a.ActionId, out def))
                     {
-                        // A retry after a dodge keeps the original length, so the bar carries on from where it was.
-                        bool resumed = actor.WindupId == a.ActionId && actor.WindupName == null && actor.WindupFull >= a.Windup;
-                        actor.WindupFull = resumed ? actor.WindupFull : a.Windup;
+                        actor.WindupFull = a.Windup;
                         actor.WindupEnd = evt.SimTime + a.Windup;
                         actor.WindupId = a.ActionId;
                         actor.WindupName = def.WindupLabel;   // its WindupName if it has one (Grasp and Impel: Grasp)
@@ -171,7 +172,7 @@ namespace TacticsGame.Presentation
                     actor.Activity = "";
                     actor.Charging = false;
                     actor.WindupName = null;
-                    if (((InterruptInfo)evt.Payload).Reason != "dodge") actor.WindupId = null;   // a dodge retries it: remember which
+                    actor.WindupId = null;
                     break;
                 case TacticsGame.Core.EventType.MoveStarted:
                     if (actor != null) actor.Activity = "moving";
@@ -254,6 +255,9 @@ namespace TacticsGame.Presentation
                 case TacticsGame.Core.EventType.TeamChanged:
                     if (actor != null && evt.Payload is Team) actor.Team = (Team)evt.Payload;   // INSANITY: on no side for now
                     break;
+                case TacticsGame.Core.EventType.MaximaChanged:
+                    if (actor != null) { var m = (MaximaInfo)evt.Payload; actor.MaxHealth = m.MaxHealth; actor.MaxStrain = m.MaxStrain; }   // BROKEN ASCENSION
+                    break;
                 case TacticsGame.Core.EventType.ShieldChanged:
                     if (actor != null) actor.Shield = (float)evt.Payload;
                     break;
@@ -282,6 +286,18 @@ namespace TacticsGame.Presentation
                 {
                     var t = (StatusTimerInfo)evt.Payload;
                     if (target != null) target.Timers[t.Id] = t;
+                    break;
+                }
+                case TacticsGame.Core.EventType.SpeedChanged:
+                {
+                    // A windup or charge sped up or slowed down: the bar carries on from where it is, toward the new end.
+                    var s = (SpeedInfo)evt.Payload;
+                    float end = s.ChargeFullAt >= 0f ? s.ChargeFullAt : s.WindupEndsAt;
+                    if (actor == null || end < 0f || actor.WindupId == null || actor.Channeling || (s.ChargeFullAt >= 0f) != actor.Charging) break;
+                    float now = evt.SimTime, full = Mathf.Max(0.01f, actor.WindupFull);
+                    float left = Mathf.Clamp01((actor.WindupEnd - now) / full);   // the share of the bar still to go
+                    actor.WindupFull = left > 1e-3f ? Mathf.Max(0.01f, (end - now) / left) : full;
+                    actor.WindupEnd = end;
                     break;
                 }
                 case TacticsGame.Core.EventType.ChargeStarted:
@@ -315,7 +331,7 @@ namespace TacticsGame.Presentation
                     var s = (SpawnInfo)evt.Payload;
                     var u = s.Unit;
                     if (u == null) break;
-                    units[u.Id] = new UnitReadout { Name = u.DisplayName, Team = u.Team, Health = u.Health, MaxHealth = u.MaxHealth, Strain = u.Strain, MaxStrain = u.MaxStrain, StrainName = u.StrainName, Energy = u.Energy, MaxEnergy = u.MaxEnergy, Passives = u.Passives != null ? new List<string>(u.Passives) : new List<string>(), AlwaysOn = AlwaysOnOf(u) };
+                    units[u.Id] = new UnitReadout { Name = u.DisplayName, Team = u.Team, Health = u.Health, MaxHealth = u.MaxHealth, Strain = u.Strain, MaxStrain = u.MaxStrain, StrainName = u.StrainName, Energy = u.Energy, MaxEnergy = u.MaxEnergy, Passives = u.Passives != null ? new List<string>(u.Passives) : new List<string>(), AlwaysOn = AlwaysOnOf(u), Makina = u.IsMakina };
                     foreach (var a in u.KnownActions())
                         for (var d = a; d != null && !defs.ContainsKey(d.Id); d = d.LinkedAction) defs[d.Id] = d;
                     break;
@@ -364,7 +380,7 @@ namespace TacticsGame.Presentation
                     var r = Get(pair.Key);
                     if (r == null || pair.Value == null) continue;
                     if (r.Statuses.Contains(StatusIds.Composition)) continue;
-                    if (r.Dead && r.Team != Team.Player) continue;   // a fallen enemy: its name and bars go with it   // Compositions of Destruction's projectile: an object, no bars
+                    if (r.Dead && (r.Team != Team.Player || r.Makina)) continue;   // a fallen enemy or Makina: its name and bars go with it   // Compositions of Destruction's projectile: an object, no bars
                     Vector2 at;
                     if (!UiScale.WorldToGui(cam, pair.Value.transform.position + Vector3.up * BarHeightAboveUnit, out at)) continue;
                     DrawUnit(r, at);

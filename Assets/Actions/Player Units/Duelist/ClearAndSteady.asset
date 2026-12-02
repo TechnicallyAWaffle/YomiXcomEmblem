@@ -16,10 +16,10 @@ MonoBehaviour:
   DisplayName: Clear and Steady
   BehaviorId: self_buff
   Roles: 0
-  Description: 'Steady yourself: the next ability you use within 4 seconds has no
-    windup.'
+  Description: 'Steady yourself: the next ability you use soon after has no windup.'
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 1
   Range: 15

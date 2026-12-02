@@ -20,6 +20,7 @@ MonoBehaviour:
     stunned targets.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 2
   Range: 1.8
@@ -121,6 +122,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  Icon: {fileID: 2800000, guid: 5e42097170ebe9e4cb895c2849500c8b, type: 3}
   ExtraCinematic: 0
   Visuals:
     Kind: 3

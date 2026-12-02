@@ -31,6 +31,15 @@ namespace TacticsGame.Presentation
         [Range(0.01f, 0.5f)]
         public float easeFloor = 0.08f;
 
+        [Header("Easing between orders")]
+        [Tooltip("Real seconds the clock takes to ease up from a stop to playbackSpeed once orders are confirmed, and about as " +
+                 "long to ease back down to a stop before the next decision. A stretch too short for both peaks at its midpoint. 0: start and stop dead.")]
+        [Min(0f)] public float RampSeconds = 0.35f;
+
+        /// <summary>No ramps while set: the clock starts and stops dead (holding Space to keep focusing or charging plays in
+        /// steps a fraction of a second long).</summary>
+        [System.NonSerialized] public bool SuppressRamps;
+
         public BattleTimeline Timeline { get; private set; }
         public float PlaybackClock { get { return playbackClock; } }
         public bool ReachedTarget { get; private set; }
@@ -55,6 +64,10 @@ namespace TacticsGame.Presentation
         public event System.Action<TimelineEvent> OnEventDispatched;
         /// <summary>Playback rewound to the opening state (battle load, replay, scrub). UI should rebuild from Timeline.InitialState.</summary>
         public event System.Action OnPlaybackReset;
+        /// <summary>A rebuild from the start (ScrubTo: the replay scrubber, the end of a prediction) has dispatched every event
+        /// up to the clock at once. What only lasts a moment (a hit's sparks, a word over a head, a flinch) came from events
+        /// long past: listeners clear it here, keeping what still stands (a dome, a wall, a status).</summary>
+        public event System.Action OnCaughtUp;
 
         private Dictionary<string, UnitView> unitRegistry;
         private float playbackClock;
@@ -81,6 +94,7 @@ namespace TacticsGame.Presentation
         /// </summary>
         public void PlayUntil(float simTime, float easeSeconds = 0f)
         {
+            if (ReachedTarget) rampStartedAt = Time.unscaledTime;   // starting from a hold: it eases up from a stop
             targetSimTime = Mathf.Max(targetSimTime, simTime);
             // A stretch shorter than the ease eases over all of it, from full speed, rather than starting half-slowed.
             this.easeSeconds = Mathf.Max(0f, Mathf.Min(easeSeconds, targetSimTime - playbackClock));
@@ -89,6 +103,7 @@ namespace TacticsGame.Presentation
         }
 
         private float easeSeconds;
+        private float rampStartedAt = -100f;   // real time the clock last started from a hold (its ease-up)
 
         /// <summary>How far the clock has eased toward its stop: 0 (full speed, or not easing) to 1 (stopped).</summary>
         public float EaseProgress
@@ -101,13 +116,27 @@ namespace TacticsGame.Presentation
             }
         }
 
-        /// <summary>The clock's speed now: playbackSpeed, slowed in proportion to what is left while easing into a stop.</summary>
+        /// <summary>
+        /// The clock's speed now: playbackSpeed, eased up from a stop over RampSeconds after a hold (smoothly, in real time),
+        /// and eased down into the stop at the target (in proportion to what is left: over the sim seconds playbackSpeed covers
+        /// in half a ramp, or 'easeSeconds' for a dodge, whichever is longer; at most half the stretch, so a short one peaks
+        /// midway). Never below easeFloor of playbackSpeed, so it always arrives.
+        /// </summary>
         private float CurrentSpeed()
         {
-            if (easeSeconds <= 0f) return playbackSpeed;
+            if (SpeedOverride != null) return Mathf.Max(0.001f, SpeedOverride());   // a prediction sets its own pace
+            float k = 1f;
             float left = targetSimTime - playbackClock;
-            if (left >= easeSeconds) return playbackSpeed;
-            return playbackSpeed * Mathf.Max(easeFloor, left / easeSeconds);
+            bool ramps = RampSeconds > 0f && !SuppressRamps && !IsReplay;
+            if (ramps)
+            {
+                float up = Mathf.Clamp01((Time.unscaledTime - rampStartedAt) / RampSeconds);
+                k = Mathf.Min(k, Mathf.Sin(up * Mathf.PI * 0.5f));
+                float down = playbackSpeed * RampSeconds * 0.5f;
+                k = Mathf.Min(k, Mathf.Clamp01(left / Mathf.Max(1e-4f, down)));
+            }
+            if (easeSeconds > 0f) k = Mathf.Min(k, Mathf.Clamp01(left / easeSeconds));
+            return k >= 1f ? playbackSpeed : playbackSpeed * Mathf.Max(easeFloor, k);
         }
 
         /// <summary>
@@ -178,6 +207,8 @@ namespace TacticsGame.Presentation
             playbackClock = targetSimTime;
             DispatchDueEvents();
             ReachedTarget = true;
+            if (unitRegistry != null) foreach (var v in unitRegistry.Values) if (v != null) v.SettleAfterCatchUp();
+            if (OnCaughtUp != null) OnCaughtUp();
         }
 
         private void ApplyTimescale()
@@ -215,7 +246,7 @@ namespace TacticsGame.Presentation
             playbackClock = Mathf.Min(playbackClock + Time.unscaledDeltaTime * speed, targetSimTime);
             if (targetSimTime - playbackClock < 1e-3f) playbackClock = targetSimTime;   // easing: close enough is there
             DispatchDueEvents();
-            if (easeSeconds > 0f && playbackClock < targetSimTime) ApplyTimescale();   // the animations slow with the clock
+            if (playbackClock < targetSimTime) ApplyTimescale();   // the animations ease with the clock
 
             if (playbackClock >= targetSimTime)
             {
@@ -234,6 +265,44 @@ namespace TacticsGame.Presentation
                 Dispatch(events[nextEventIndex]);
                 nextEventIndex++;
             }
+        }
+
+        // ------------------------------------------------------------------ a branch (a prediction played on the same views)
+
+        private BattleTimeline liveTimeline;
+        private float livePresent;
+
+        /// <summary>While set, the clock's speed (the prediction's own pacing: PredictionView).</summary>
+        [System.NonSerialized] public System.Func<float> SpeedOverride;
+
+        /// <summary>Is a branch timeline (a prediction) playing in place of the battle's?</summary>
+        public bool InBranch { get { return liveTimeline != null; } }
+
+        /// <summary>
+        /// Play 'branch' (a fork of this battle: BattleSimulation.Predict) from the present on, up to 'until', on these views.
+        /// Its events up to now are this battle's own, so the views carry straight on; EndBranch puts the battle back.
+        /// </summary>
+        public void BeginBranch(BattleTimeline branch, float until)
+        {
+            if (Timeline == null || branch == null || InBranch) return;
+            liveTimeline = Timeline;
+            livePresent = playbackClock;
+            Timeline = branch;
+            targetSimTime = Mathf.Max(playbackClock, until);
+            easeSeconds = 0f;
+            ReachedTarget = targetSimTime <= playbackClock;
+            ApplyTimescale();
+        }
+
+        /// <summary>Back to the battle as it stands: its timeline again, the views rebuilt at the present, held for orders.</summary>
+        public void EndBranch()
+        {
+            if (!InBranch) return;
+            Timeline = liveTimeline;
+            liveTimeline = null;
+            SpeedOverride = null;
+            ScrubTo(livePresent);
+            if (syncEngineTimescale) Time.timeScale = holdTimescale;
         }
 
         /// <summary>Every unit view in this battle (null before Load).</summary>

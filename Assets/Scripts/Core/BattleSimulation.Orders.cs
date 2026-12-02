@@ -13,6 +13,9 @@ namespace TacticsGame.Core
         /// </summary>
         public SimSegmentResult RunUntilDecision(float maxSimSeconds = 300f)
         {
+            Recording(s => s.RunUntilDecision(maxSimSeconds));
+            try
+            {
             long deadline = tick + (long)(maxSimSeconds / TickLength);
             while (true)
             {
@@ -27,6 +30,8 @@ namespace TacticsGame.Core
                 if (tick >= deadline) return Segment(SegmentEnd.TimedOut, null);
                 Step();
             }
+            }
+            finally { EndRecording(); }
         }
 
         // ------------------------------------------------------------------ decisions
@@ -175,8 +180,9 @@ namespace TacticsGame.Core
 
                 case CommandType.Wait:
                     unit.LastActionId = null;   // a wait breaks a follow-up chain (a move or a dash doesn't)
+                    if (!cmd.NoFocus) BreakFollowups(unit, null);   // a Focus (an AI's idle pause isn't one)
                     if (cmd.NoFocus) StartIdle(unit, cmd.WaitSeconds);
-                    else StartWait(unit, cmd.WaitSeconds);
+                    else StartWait(unit, cmd.WaitSeconds, cmd.Stoppable);
                     return true;
 
                 case CommandType.Move:
@@ -258,7 +264,7 @@ namespace TacticsGame.Core
         // ------------------------------------------------------------------ starting things
 
         /// <summary>A Wait order, shown to the player as Focus: back-to-back ones add up toward FocusDelay (see TickFocus).</summary>
-        private void StartWait(Unit unit, float seconds)
+        private void StartWait(Unit unit, float seconds, bool stoppable = false)
         {
             if (unit.Grapple != null) { HoldGrapple(unit); return; }   // no focusing with someone in your grip
             for (int i = unit.Statuses.Count - 1; i >= 0; i--)
@@ -270,6 +276,7 @@ namespace TacticsGame.Core
             }
             unit.Waiting = true;
             unit.Idling = false;
+            unit.StoppableWait = stoppable;
             unit.Phase = UnitPhase.Recovery;
             unit.PhaseEndsAt = Now + seconds;
             Emit(EventType.ActionStarted, unit.Id, null, new ActionStartedInfo { ActionId = "wait", Windup = 0f, Recovery = seconds });
@@ -285,6 +292,7 @@ namespace TacticsGame.Core
             if (unit.FocusSince >= 0f) BreakFocus(unit, false);
             unit.Waiting = true;
             unit.Idling = true;
+            unit.StoppableWait = false;
             unit.Phase = UnitPhase.Recovery;
             unit.PhaseEndsAt = Now + seconds;
             Emit(EventType.ActionStarted, unit.Id, null, new ActionStartedInfo { ActionId = "idle", Windup = 0f, Recovery = seconds });

@@ -21,6 +21,7 @@ MonoBehaviour:
     abilities.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 1
   Range: 15
@@ -171,6 +172,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  Icon: {fileID: 2800000, guid: 6d3362d06a4b54a4c98355eae3e7c678, type: 3}
   ExtraCinematic: 0
   Visuals:
     Kind: 8

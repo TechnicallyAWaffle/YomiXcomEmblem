@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 58818de1a28ff864da5c7c6800353b4e, type: 3}
+  m_Name: SufferBeyondYourLimits
+  m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
+  Id: suffer_beyond_your_limits
+  Name: Suffer Beyond Your Limits
+  Description: You can spend strain past your maximum limit. Doing so pays health
+    equal to 60% of the original strain cost.
+  Weight: 1
+  Scope: 0
+  UnitModifiers: []
+  ActionModifiers: []
+  Trait: suffer_beyond
+  Params:
+  - Key: health_share
+    Value: 0.6
+  - Key: per_copy
+    Value: 0.2
+  Grant: 0
+  GrantStrain: 15
+  GrantsFollowup: 0
+  FollowupStrain: 25
+  FallbackActionModifiers: []
+  RemovesBehaviors: []

@@ -27,16 +27,7 @@ namespace TacticsGame.Core
         public override void Describe(AbilityTip tip)
         {
             base.Describe(tip);
-            var def = tip.Def;
-            tip.Add("Dash", "up to " + AbilityTip.Metres(tip.V(ActionStat.Range)));
-            foreach (var s in def.SelfStatuses)
-            {
-                if (s == null) continue;
-                float dealt = s.Total(StatId.DamageDealt, true);
-                if (dealt < 0.999f) tip.Add("Your damage", string.Format("-{0:0}% for {1}", (1f - dealt) * 100f, AbilityTip.Secs(s.Duration)));
-            }
-            foreach (var s in def.TargetStatusesOnHit)
-                if (s != null) tip.Add("Your hits", (s.Look != null && !string.IsNullOrEmpty(s.Look.Word) ? s.Look.Word : s.Id.ToUpperInvariant()) + " for " + AbilityTip.Secs(s.Duration));
+            tip.StatOf("dash", ActionStat.Range);
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -71,8 +62,8 @@ namespace TacticsGame.Core
         public override void Describe(AbilityTip tip)
         {
             base.Describe(tip);
-            DescribeHit(tip, "Bullet", "Bullet stun", true);
-            tip.Add("Fires", "when the ally next deals single-target damage, " + AbilityTip.Secs(Param(tip.Def, "fire_delay")) + " later");
+            DescribeHit(tip);
+            tip.Stat("delay", Param(tip.Def, "fire_delay"));
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)

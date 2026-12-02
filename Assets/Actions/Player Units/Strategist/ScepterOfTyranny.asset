@@ -16,11 +16,10 @@ MonoBehaviour:
   DisplayName: Scepter of Tyranny
   BehaviorId: scepter
   Roles: 0
-  Description: 'A three stage ability. The first use blinks a unit to a nearby location.
-    The second use exposes 2 weakpoints and applies HASTE. The third use inflicts
-    MADNESS and imposes a cooldown. Focus resets the ability to its first stage. '
+  Description: Blinks a unit to a nearby location.
   Details: Units afflicted with MADNESS gain HASTE and bonus movement speed
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 5
   Range: 11
@@ -82,63 +81,13 @@ MonoBehaviour:
   DisplaceDistance: 0
   SelfStatuses: []
   SelfStatusesOnWindup: 0
-  TargetStatusesOnHit:
-  - Id: madness
-    Duration: 2
-    Modifiers:
-    - Stat: 10
-      Op: 1
-      Value: 1.5
-    - Stat: 6
-      Op: 1
-      Value: 1.75
-    - Stat: 7
-      Op: 1
-      Value: 1.5
-    ActionModifiers: []
-    Flags: 4096
-    ForbidsActions: []
-    AppliesTo: 0
-    Look:
-      Name: 
-      Word: 
-      Color: {r: 0, g: 0, b: 0, a: 0}
-      CountsUp: 0
-      Hidden: 0
-      Important: 0
-      Description: 
-    HealPerSecond: 0
-    StrainPerSecond: 0
-    StrainOnWeakpointBreak: 0
-    BreakStun: 0
-    HealOnExpire: 0
-    HealMissingOnExpire: 0
-    Shield: 0
-    Uses: 1
-    DamageAsStrain: 0
-    ReflectShare: 0
-    ReflectDelay: 0.25
-    DodgeBonus: 0
-    BlockBonus: 0
-    IncomingAccuracyBonus: 0
-    DodgeDistanceBonus: 0
-    ActionSpeedMult: 1
-    MoveSpeedMult: 1
-    DamageDealtMult: 1
-    StrainCostMult: 1
-    Rooted: 0
-    Untargetable: 0
-    BreaksOnDamage: 0
-    StunImmune: 0
-    KeepsBlock: 0
-    Unstoppable: 0
-    RedirectsHits: 0
+  TargetStatusesOnHit: []
   SelfStatusesOnHit: []
   TargetStatusesDuringWindup: []
   SelfStatusesDuringWindup: []
   TrapArmDelay: 1
   TrapLifetime: 30
-  LinkedAction: {fileID: 11400000, guid: b4f98d2c319c8217ac3cef74583e52d7, type: 2}
+  LinkedAction: {fileID: 0}
   IsCharge: 0
   MaxChargeSeconds: 0.6
   ChargeStrainPerSecond: 0
@@ -152,10 +101,8 @@ MonoBehaviour:
   WeakpointSeconds: 0
   BreaksWeakpoints: 0
   FollowUps: []
-  IsFollowup: 1
-  StageNames:
-  - Scepter of Neglect
-  - Scepter of Insanity
+  IsFollowup: 0
+  StageNames: []
   ChainFollowups: 0
   ChainCostMultiplier: 1
   ChainWindow: 1.5
@@ -168,7 +115,8 @@ MonoBehaviour:
   ProjectileHomingDelay: 0.25
   ProjectileTurnRate: 200
   ProjectileTurnGrowth: 500
-  LinkedAbilities: []
+  LinkedAbilities:
+  - {fileID: 11400000, guid: 65359af53dc04bc479e383a05ea51a3e, type: 2}
   RequiresLink: 0
   CanTranscend: 0
   TranscendStrain: 15
@@ -184,12 +132,6 @@ MonoBehaviour:
   InterruptedByDamage: 0
   InterruptedByStun: 0
   Params:
-  - Key: haste
-    Value: 1.5
-  - Key: haste_seconds
-    Value: 1.5
-  - Key: haste_weakpoints
-    Value: 2
-  - Key: final_cooldown
-    Value: 1.5
+  - Key: stage
+    Value: 0
   DataVersion: 16

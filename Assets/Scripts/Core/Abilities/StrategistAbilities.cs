@@ -8,13 +8,13 @@ namespace TacticsGame.Core
     // teleport) are the Paradigm User's old ones. VOIDED, swaps and the way back across a threshold are BattleSimulation's (Void.cs).
 
     /// <summary>
-    /// Scepter Of Tyranny (scepter), a follow-up in three stages: each use within ChainWindow of the last one's recovery
-    /// (on anyone) is the next stage, then it starts over. First: blink the target to a picked point within
-    /// DestinationRange of it (as Wrinkles Of Reality). Second: 'haste' (x1.5) action speed for 'haste_seconds' (1.5s) and
-    /// 'haste_weakpoints' (2) weakpoints. Third: the ability's TargetStatusesOnHit (MADNESS, with its LinkedAction to
-    /// swing with) on the target, and the ability goes on cooldown for 'final_cooldown' (2s). On an ally or an enemy. The
-    /// stage waiting is the ScepterStage status's Stacks; Focusing clears it (EndsOnFocus), back to the first. Its button
-    /// goes by the ability's StageNames at the later stages.
+    /// Scepter Of Tyranny (scepter): three linked abilities, one asset each, telling their stage by the 'stage' param (0, 1, 2).
+    /// Each opens the next as it lands (ActionDefinition.LinkedAbilities; the later two RequiresLink), open until the user
+    /// starts another ability (BattleSimulation.Recasts.cs). Scepter of Tyranny (0): blink the target to a picked point within
+    /// DestinationRange of it (as Wrinkles Of Reality). Scepter of Neglect (1): 'haste' (x1.5) action speed for
+    /// 'haste_seconds' (1.5s) and 'haste_weakpoints' (2) weakpoints. Scepter of Insanity (2): its TargetStatusesOnHit
+    /// (MADNESS, with its LinkedAction to swing with), and the first stage goes on cooldown for 'final_cooldown'. On an ally or
+    /// an enemy; each stage at any target.
     /// </summary>
     public class ScepterBehavior : ActionBehavior
     {
@@ -22,6 +22,7 @@ namespace TacticsGame.Core
         {
             get
             {
+                yield return new BehaviorParam("stage", 0f);
                 yield return new BehaviorParam("haste", 1.5f);
                 yield return new BehaviorParam("haste_seconds", 1.5f);
                 yield return new BehaviorParam("haste_weakpoints", 2f);
@@ -32,42 +33,40 @@ namespace TacticsGame.Core
         public override bool RollsToHit(ActionDefinition def) { return false; }
         public override bool ApproachesTarget(ActionDefinition def) { return false; }
 
-        /// <summary>0, 1 or 2: the stage 'actor''s next use is (0 with no follow-up waiting).</summary>
-        public static int Stage(Unit actor)
-        {
-            var s = actor != null ? actor.GetStatus(StatusIds.ScepterStage) : null;
-            return s != null ? Mathf.Clamp(s.Stacks, 0, 2) : 0;
-        }
+        /// <summary>0, 1 or 2: which stage 'def' is (its 'stage' param).</summary>
+        public static int StageOf(ActionDefinition def) { return Mathf.Clamp(Mathf.RoundToInt(ActionBehaviors.Get("scepter").Param(def, "stage")), 0, 2); }
 
-        /// <summary>Only its first stage sends the target somewhere.</summary>
-        public override bool PicksDestination(BattleSimulation sim, Unit actor, ActionDefinition def) { return def.DestinationRange > 0f && Stage(actor) == 0; }
+        /// <summary>A stage with a DestinationRange (the first) sends its target to a picked point.</summary>
+        public override bool PicksDestination(BattleSimulation sim, Unit actor, ActionDefinition def) { return def.DestinationRange > 0f; }
 
         public override void Describe(AbilityTip tip)
         {
             var d = tip.Def;
-            tip.Add("First", "blinks the target to a point within " + AbilityTip.Metres(d.DestinationRange) + " of it");
-            tip.Add("Follow-up", string.Format("{0} action speed for {1}, and {2:0} weakpoints", AbilityTip.Mult(Param(d, "haste")), AbilityTip.Secs(Param(d, "haste_seconds")), Param(d, "haste_weakpoints")));
-            float mad = 0f;
-            foreach (var s in d.TargetStatusesOnHit) if (s != null) mad = Mathf.Max(mad, s.Duration);
-            tip.Add("Second follow-up", string.Format("MADNESS for {0}; then {1} cooldown", AbilityTip.Secs(mad), AbilityTip.Secs(Param(d, "final_cooldown"))));
-            tip.Add("Focus", "starts it over");
-            if (tip.Who != null && Stage(tip.Who) > 0) tip.Add("Next use", Stage(tip.Who) == 1 ? "the follow-up" : "the second follow-up");
+            switch (StageOf(d))
+            {
+                case 0:
+                    tip.Stat("blink", d.DestinationRange);
+                    break;
+                case 1:
+                    tip.Stat("action_speed", Param(d, "haste"));
+                    tip.Stat("duration", Param(d, "haste_seconds"));
+                    tip.Stat("weakpoints", Param(d, "haste_weakpoints"));
+                    break;
+                default:
+                {
+                    float mad = 0f;
+                    foreach (var s in d.TargetStatusesOnHit) if (s != null) mad = Mathf.Max(mad, s.Duration);
+                    tip.Stat("status_duration", mad, "Madness");
+                    tip.Stat("final_cooldown", Param(d, "final_cooldown"));
+                    break;
+                }
+            }
         }
-
-        public override bool FollowupRetargets(ActionDefinition def) { return true; }   // each stage picks its own target
-
-        public override string NameFor(Unit actor, ActionDefinition def)
-        {
-            int stage = Stage(actor);
-            return stage > 0 && def.StageNames != null && stage - 1 < def.StageNames.Count && !string.IsNullOrEmpty(def.StageNames[stage - 1]) ? def.StageNames[stage - 1] : def.DisplayName;
-        }
-
-        public override void OnWindupStart(BattleSimulation sim, ActionInstance a) { a.Steps = Stage(a.Actor); }   // the stage it started as, whatever the window does meanwhile
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
         {
             var actor = a.Actor; var def = a.Definition;
-            int stage = Mathf.Clamp(a.Steps, 0, 2);
+            int stage = StageOf(def);
             var target = sim.GetUnit(a.TargetUnitId);
             if (target == null || !target.IsAlive || !sim.InReach(actor, def, target)) return;
             switch (stage)
@@ -84,7 +83,7 @@ namespace TacticsGame.Core
                         d = new Vector3(Mathf.Cos(ang), 0f, Mathf.Sin(ang)) * Mathf.Lerp(Mathf.Min(1.5f, reach), reach, sim.RandomValue());
                     }
                     if (d.magnitude > reach) d = d.normalized * reach;
-                    sim.TeleportUnit(target, sim.WalkablePointNear(target.Position + d, target.Position), actor);
+                    if (reach > 0f) sim.TeleportUnit(target, sim.WalkablePointNear(target.Position + d, target.Position), actor);
                     break;
                 }
                 case 1:
@@ -99,16 +98,28 @@ namespace TacticsGame.Core
                 {
                     foreach (var spec in def.TargetStatusesOnHit)
                         if (spec != null && spec.AppliesToUnit(actor, target)) sim.ApplyStatus(target, spec.Create(sim.Now, actor.Id, def.LinkedAction, actor.DurationScale(def)), actor);
+                    // The chain is done: its first stage (whatever links to this one, back to the start) waits out the cooldown.
                     float cooldown = Param(def, "final_cooldown");
-                    if (cooldown > 0f) actor.CooldownReadyAt[def.Id] = sim.Now + cooldown;
+                    var first = FirstStage(actor, def);
+                    if (cooldown > 0f) actor.CooldownReadyAt[first.Id] = Mathf.Max(sim.Now + cooldown, actor.CooldownReadyAt.ContainsKey(first.Id) ? actor.CooldownReadyAt[first.Id] : 0f);
                     break;
                 }
             }
             sim.EmitFx(actor, target, "scepter", def, target.Position, stage);
-            // The next stage waits for a follow-up; after the last, it starts over.
-            if (stage >= 2) { if (actor.HasStatus(StatusIds.ScepterStage)) sim.RemoveStatus(actor, StatusIds.ScepterStage); return; }
-            float window = actor.ActionStat(def, ActionStat.Recovery) / actor.EffectiveActionSpeed() + def.ChainWindow;
-            sim.ApplyStatus(actor, new StatusEffect { Id = StatusIds.ScepterStage, SourceId = actor.Id, ExpiresAt = sim.Now + window, Stacks = stage + 1, Flags = StatusFlags.FollowupWindow | StatusFlags.EndsOnFocus }, actor);
+        }
+
+        /// <summary>The ability 'def' is linked from, followed back to the start of the chain (one the unit has that links to it,
+        /// and so on). 'def' itself if nothing links to it.</summary>
+        public static ActionDefinition FirstStage(Unit actor, ActionDefinition def)
+        {
+            var at = def;
+            for (int guard = 0; guard < 8; guard++)
+            {
+                var from = actor.Actions.Find(x => x != null && x != at && x.LinkedAbilities != null && x.LinkedAbilities.Contains(at));
+                if (from == null) break;
+                at = from;
+            }
+            return at;
         }
     }
 
@@ -123,8 +134,8 @@ namespace TacticsGame.Core
 
         public override void Describe(AbilityTip tip)
         {
-            tip.Add("VOIDED", "while you channel, up to " + AbilityTip.Secs(tip.Def.ChannelSeconds));
-            if (tip.V(ActionStat.StunDuration) > 0f) tip.Add("Then stunned", AbilityTip.Secs(tip.V(ActionStat.StunDuration)));
+            tip.Stat("status_duration", tip.Def.ChannelSeconds, "Voided");
+            if (tip.V(ActionStat.StunDuration) > 0f) tip.StatOf("stun", ActionStat.StunDuration);
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -162,11 +173,7 @@ namespace TacticsGame.Core
             return reason == null;
         }
 
-        public override void Describe(AbilityTip tip)
-        {
-            tip.Add("Blink", "to a point");
-            tip.Add("Way back", "damage taken or a dash returns you to where you stood");
-        }
+        public override void Describe(AbilityTip tip) { }
 
         public override void Attach(BattleSimulation sim)
         {
@@ -214,8 +221,7 @@ namespace TacticsGame.Core
 
         public override void Describe(AbilityTip tip)
         {
-            tip.Add("Blink", "you and allies within " + AbilityTip.Metres(tip.V(ActionStat.AreaRadius)) + ", in formation");
-            if (tip.Def.CanTranscend) tip.Add("Transcended", "enemies within it come too");
+            tip.StatOf("radius", ActionStat.AreaRadius);
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -262,10 +268,7 @@ namespace TacticsGame.Core
             return reason == null;
         }
 
-        public override void Describe(AbilityTip tip)
-        {
-            tip.Add("Swap", "two units you pick, both in range");
-        }
+        public override void Describe(AbilityTip tip) { }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
         {
@@ -293,11 +296,7 @@ namespace TacticsGame.Core
         public override bool RollsToHit(ActionDefinition def) { return false; }
         public override bool ApproachesTarget(ActionDefinition def) { return false; }
 
-        public override void Describe(AbilityTip tip)
-        {
-            tip.Add("Cleanse", "every debuff on the ally (not a stun)");
-            tip.Add("Recovery", "theirs ends at once");
-        }
+        public override void Describe(AbilityTip tip) { }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
         {
@@ -343,8 +342,7 @@ namespace TacticsGame.Core
 
         public override void Describe(AbilityTip tip)
         {
-            tip.Add("Displace", "two units you pick toward each other, each up to " + AbilityTip.Metres(tip.V(ActionStat.DisplaceDistance)));
-            if (tip.Def.CanTranscend) tip.Add("Transcended", "away from each other instead");
+            tip.StatOf("shove", ActionStat.DisplaceDistance);
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -386,7 +384,7 @@ namespace TacticsGame.Core
         public override void Describe(AbilityTip tip)
         {
             base.Describe(tip);
-            if (tip.V(ActionStat.DisplaceDistance) > 0f) tip.Add("No weakpoints", "pushes them " + AbilityTip.Metres(tip.V(ActionStat.DisplaceDistance)) + " away instead");
+            if (tip.V(ActionStat.DisplaceDistance) > 0f) tip.StatOf("knockback", ActionStat.DisplaceDistance);
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)

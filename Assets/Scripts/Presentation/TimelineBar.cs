@@ -76,8 +76,7 @@ namespace TacticsGame.Presentation
                     readyAt[e.ActorId] = e.SimTime + ((ActionResolvedInfo)e.Payload).Recovery;
                     break;
                 case TacticsGame.Core.EventType.ActionInterrupted:
-                    // A dodge retries the action once the dash lands; anything else frees the unit (a stun follows separately).
-                    readyAt[e.ActorId] = e.SimTime + (((InterruptInfo)e.Payload).Reason == "dodge" ? BattleSimulation.DodgeDuration : 0f);
+                    readyAt[e.ActorId] = e.SimTime;   // free again (a stun follows separately)
                     break;
                 case TacticsGame.Core.EventType.Stun:
                     readyAt[e.TargetId] = e.SimTime + ((StunInfo)e.Payload).Duration;
@@ -92,6 +91,12 @@ namespace TacticsGame.Presentation
                 case TacticsGame.Core.EventType.ChannelEnded:
                     readyAt[e.ActorId] = e.SimTime + ((ChannelInfo)e.Payload).Recovery;
                     break;
+                case TacticsGame.Core.EventType.SpeedChanged:
+                {
+                    float at = ((SpeedInfo)e.Payload).ReadyAt;   // a windup or recovery sped up or slowed down
+                    if (at >= 0f) readyAt[e.ActorId] = at;
+                    break;
+                }
                 case TacticsGame.Core.EventType.AerialSlam:
                 {
                     // Both are up in the air until the slam lands.

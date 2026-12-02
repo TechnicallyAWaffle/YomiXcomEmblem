@@ -16,9 +16,11 @@ MonoBehaviour:
   DisplayName: Gouge
   BehaviorId: gouge
   Roles: 0
-  Description: Dash forwards while slicing through enemies, breaking 2 of their weakpoints.
+  Description: Dash forwards while slicing through enemies, breaking some of their
+    weakpoints.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 4
   Range: 6

@@ -16,9 +16,10 @@ MonoBehaviour:
   DisplayName: Impending Demise
   BehaviorId: basic_attack
   Roles: 0
-  Description: A quick melee strike that makes the target FATED and reveals 2 weakpoints.
+  Description: A quick melee strike that makes the target FATED and reveals weakpoints.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 2
   Range: 2.5

@@ -65,6 +65,18 @@ public static class CombatTestSceneBuilder
         var enemies = SquadAssets.CreateEnemies(unitPrefab);
 
         // ---- Scene
+        // A rebuild keeps what is tuned in the Inspector: the settings below on the scene's own components are only set the
+        // first time (a scene with no generated root yet), and the camera rig is kept from the old generated root (only what
+        // it lacks is made). The rest of the generated root (the stand-in units) is made afresh.
+        bool firstBuild = true;
+        Transform keptCameras = null;
+        foreach (var go in scene.GetRootGameObjects())
+        {
+            if (go.name != GeneratedRootName) continue;
+            firstBuild = false;
+            keptCameras = go.transform.Find("Cameras");
+            if (keptCameras != null) keptCameras.SetParent(null, true);
+        }
         foreach (var go in scene.GetRootGameObjects())
         {
             bool placeholder = PrefabUtility.IsAnyPrefabInstanceRoot(go) &&
@@ -129,25 +141,33 @@ public static class CombatTestSceneBuilder
 
         controller.Context = context;
         controller.Director = director;
-        controller.EnvironmentMask = (1 << 0) | (1 << environmentLayer);   // static geometry only, never Units
+        if (firstBuild) controller.EnvironmentMask = (1 << 0) | (1 << environmentLayer);   // static geometry only, never Units
         EditorUtility.SetDirty(controller);
 
         TacticsCamera rig = null;
         var cam = Camera.main;
         if (cam != null)
         {
-            cam.transform.position = new Vector3(0f, 17f, -19f);
-            cam.transform.LookAt(Vector3.zero);
-            EditorUtility.SetDirty(cam.transform);
-            rig = SetUpCameras(cam, root.transform, director, controller.EnvironmentMask);
-            rig.BoundsMax = map.GroundSize / 2f;   // MapLoader.Build ran before the rig existed
+            if (firstBuild)
+            {
+                cam.transform.position = new Vector3(0f, 17f, -19f);
+                cam.transform.LookAt(Vector3.zero);
+                EditorUtility.SetDirty(cam.transform);
+            }
+            rig = SetUpCameras(cam, root.transform, keptCameras, director, controller.EnvironmentMask);
+            rig.BoundsMax = map.GroundSize / 2f;   // the scene's map (MapLoader.Build sets it again for each battle's map)
             rig.BoundsMin = -rig.BoundsMax;
+            EditorUtility.SetDirty(rig);
         }
+        else if (keptCameras != null) Object.DestroyImmediate(keptCameras.gameObject);
 
-        // Battle plays at normal speed and only freezes while the player is giving orders.
-        director.playbackSpeed = 1f;
-        director.holdTimescale = 0f;
-        EditorUtility.SetDirty(director);
+        // Battle plays at normal speed and only freezes while the player is giving orders (set once: tune it on the director).
+        if (firstBuild)
+        {
+            director.playbackSpeed = 1f;
+            director.holdTimescale = 0f;
+            EditorUtility.SetDirty(director);
+        }
 
         // Player orders come from the order panel. AutoPlayerInput stays in the scene as a fallback you can drag back in.
         var orders = Object.FindFirstObjectByType<PlayerOrdersUI>();
@@ -160,6 +180,9 @@ public static class CombatTestSceneBuilder
         orders.Camera = cam;
         orders.CameraRig = rig;
         orders.Director = director;
+        // The top row's pictures, only where none is set (one changed in the Inspector stays).
+        if (orders.MoveIcon == null) orders.MoveIcon = AssetDatabase.LoadAssetAtPath<Texture2D>(AbilityIconFolder + "/icon_move.png");
+        if (orders.FocusIcon == null) orders.FocusIcon = AssetDatabase.LoadAssetAtPath<Texture2D>(AbilityIconFolder + "/icon_focus.png");
         EditorUtility.SetDirty(orders);
         controller.Input = orders;
         EditorUtility.SetDirty(controller);
@@ -324,9 +347,11 @@ public static class CombatTestSceneBuilder
         var startingSquad = new List<UnitDefinition> { squad.Sharpshooter, squad.Melee, squad.Tank, squad.Paradigm };
         var squadClasses = new List<UnitDefinition>(startingSquad) { squad.Strategist, squad.Duelist };   // every class a campaign can be started with
         var progression = GetOrCreate<ProgressionConfig>(CampaignFolder + "/Progression.asset", p => FillProgression(p, squadClasses));
-        if (progression.Etchings == null || progression.Etchings.Count == 0)   // made before Etchings existed
+        EtchingAssets.MigrateLegacy(progression);   // inline Etchings from before they were assets
+        if ((progression.Etchings == null || progression.Etchings.Count == 0) && !progression.OfferedRecorded)   // made before Etchings existed (an emptied list stays empty)
         {
             progression.FillDefaultEtchings();
+            progression.Etchings = progression.Etchings.ConvertAll(EtchingAssets.Persist);
             EditorUtility.SetDirty(progression);
         }
         AddNewEtchings(progression);
@@ -356,25 +381,42 @@ public static class CombatTestSceneBuilder
         setup.Context = context;
         setup.Launcher = launcher;
         setup.Catalog = catalog;
-        setup.EnemyClasses = new List<UnitDefinition> { enemies.Caster, enemies.Brutebeast, enemies.Sniper, enemies.Assassin, enemies.Skirmisher, enemies.Healer,
-                                                        enemies.Wraith, enemies.Monarch, enemies.Zola, enemies.Primavaeran, enemies.Exemplar,
-                                                        enemies.Deliverance, enemies.Syne };
+        // The enemies the setup screen offers: each is added once (PreBattleSetup.OfferedEnemyClasses), so one taken off the
+        // list in the Inspector stays off. A scene from before the record counts every one as offered already.
+        if (setup.EnemyClasses == null) setup.EnemyClasses = new List<UnitDefinition>();
+        if (setup.OfferedEnemyClasses == null) setup.OfferedEnemyClasses = new List<UnitDefinition>();
+        setup.EnemyClasses.RemoveAll(u => u == null);
+        var setupEnemies = new[] { enemies.Caster, enemies.Brutebeast, enemies.Sniper, enemies.Assassin, enemies.Skirmisher, enemies.Healer,
+                                   enemies.Wraith, enemies.Monarch, enemies.Zola, enemies.Primavaeran, enemies.Exemplar,
+                                   enemies.Deliverance, enemies.Syne };
+        if (!setup.OfferedRecorded && !firstBuild) foreach (var u in setupEnemies) if (u != null && !setup.OfferedEnemyClasses.Contains(u)) setup.OfferedEnemyClasses.Add(u);
+        setup.OfferedRecorded = true;
+        foreach (var u in setupEnemies)
+        {
+            if (u == null || setup.OfferedEnemyClasses.Contains(u)) continue;
+            setup.OfferedEnemyClasses.Add(u);
+            if (!setup.EnemyClasses.Contains(u)) setup.EnemyClasses.Add(u);
+        }
         setup.Maps = loader;
-        // Every encounter in the project is on offer (ones already listed keep their order).
+        // Every encounter and map template in the project is offered once (ones already listed keep their order); one taken
+        // off either list in the Inspector stays off (PreBattleSetup.OfferedEncounters / OfferedMaps).
         setup.Encounters.RemoveAll(e => e == null);
-        if (!setup.Encounters.Contains(firstContact)) setup.Encounters.Add(firstContact);
-        foreach (string guid in AssetDatabase.FindAssets("t:EncounterDefinition"))
-        {
-            var e = AssetDatabase.LoadAssetAtPath<EncounterDefinition>(AssetDatabase.GUIDToAssetPath(guid));
-            if (e != null && !setup.Encounters.Contains(e)) setup.Encounters.Add(e);
-        }
-        // Every map template in the project is on offer (ones already listed keep their order).
         setup.MapChoices.RemoveAll(m => m == null);
-        foreach (string guid in AssetDatabase.FindAssets("t:MapTemplate"))
+        if (setup.OfferedEncounters == null) setup.OfferedEncounters = new List<string>();
+        if (setup.OfferedMaps == null) setup.OfferedMaps = new List<string>();
+        var allEncounters = new List<EncounterDefinition> { firstContact };
+        foreach (string guid in AssetDatabase.FindAssets("t:EncounterDefinition")) { var e = AssetDatabase.LoadAssetAtPath<EncounterDefinition>(AssetDatabase.GUIDToAssetPath(guid)); if (e != null && !allEncounters.Contains(e)) allEncounters.Add(e); }
+        var allMaps = new List<MapTemplate>();
+        foreach (string guid in AssetDatabase.FindAssets("t:MapTemplate")) { var m = AssetDatabase.LoadAssetAtPath<MapTemplate>(AssetDatabase.GUIDToAssetPath(guid)); if (m != null) allMaps.Add(m); }
+        if (!setup.OfferedListsRecorded && !firstBuild)
         {
-            var m = AssetDatabase.LoadAssetAtPath<MapTemplate>(AssetDatabase.GUIDToAssetPath(guid));
-            if (m != null && !setup.MapChoices.Contains(m)) setup.MapChoices.Add(m);
+            // A scene from before the record: everything that could have been offered counts as offered.
+            foreach (var e in allEncounters) if (!setup.OfferedEncounters.Contains(GuidOf(e))) setup.OfferedEncounters.Add(GuidOf(e));
+            foreach (var m in allMaps) if (!setup.OfferedMaps.Contains(GuidOf(m))) setup.OfferedMaps.Add(GuidOf(m));
         }
+        setup.OfferedListsRecorded = true;
+        OfferOnce(setup.Encounters, setup.OfferedEncounters, allEncounters, GuidOf, e => setup.Encounters.Contains(e));
+        OfferOnce(setup.MapChoices, setup.OfferedMaps, allMaps, GuidOf, m => setup.MapChoices.Contains(m));
         EditorUtility.SetDirty(setup);
 
         // The campaign loop (preparation, battle, upgrades): while it has a campaign, it runs the battles instead of the setup screen.
@@ -397,7 +439,7 @@ public static class CombatTestSceneBuilder
         screens.TutorialRunner = tutorialRunner;
         EditorUtility.SetDirty(tutorialRunner);
         EditorUtility.SetDirty(screens);
-        controller.StartOnPlay = false;
+        if (firstBuild) controller.StartOnPlay = false;   // the campaign starts the battles (set once)
         EditorUtility.SetDirty(controller);
 
         BakeNavMesh();
@@ -412,49 +454,75 @@ public static class CombatTestSceneBuilder
     /// <summary>
     /// Cinemachine rig: a brain on the main camera blending between TacticalCam (player-driven TacticsCamera) and
     /// CinematicCam (posed by InteractionCamera for unit-vs-unit shots), with an impulse source for hit shake.
-    /// The virtual cameras live under the generated root, so a rebuild replaces them.
+    /// 'kept': the rig from the last build (taken out of the old generated root), reused as it is, so what is tuned on its
+    /// cameras, TacticsCamera, impulse and InteractionCamera stays; only a part it lacks is made, with these defaults. A
+    /// brain already on the camera keeps its settings too. The references between them are set every time.
     /// </summary>
-    private static TacticsCamera SetUpCameras(Camera cam, Transform root, PlaybackDirector director, LayerMask environmentMask)
+    private static TacticsCamera SetUpCameras(Camera cam, Transform root, Transform kept, PlaybackDirector director, LayerMask environmentMask)
     {
         var oldTactics = cam.GetComponent<TacticsCamera>();   // older builds drove the main camera directly
         if (oldTactics != null) Object.DestroyImmediate(oldTactics);
 
         var brain = cam.GetComponent<CinemachineBrain>();
-        if (brain == null) brain = cam.gameObject.AddComponent<CinemachineBrain>();
-        brain.IgnoreTimeScale = true;   // blends keep going while the world is frozen for orders
-        brain.DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.EaseInOut, 0.45f);
-        EditorUtility.SetDirty(brain);
+        if (brain == null)
+        {
+            brain = cam.gameObject.AddComponent<CinemachineBrain>();
+            brain.IgnoreTimeScale = true;   // blends keep going while the world is frozen for orders
+            brain.DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.EaseInOut, 0.45f);
+            EditorUtility.SetDirty(brain);
+        }
 
-        var rig = new GameObject("Cameras").transform;
-        rig.SetParent(root, false);
+        var rig = kept != null ? kept : new GameObject("Cameras").transform;
+        rig.SetParent(root, true);
 
-        var tactical = new GameObject("TacticalCam").AddComponent<CinemachineCamera>();
-        tactical.transform.SetParent(rig, false);
-        tactical.transform.SetPositionAndRotation(cam.transform.position, cam.transform.rotation);
-        tactical.Lens.FieldOfView = cam.fieldOfView;
-        tactical.Priority = 10;
-        tactical.gameObject.AddComponent<CinemachineImpulseListener>();
-        var tactics = tactical.gameObject.AddComponent<TacticsCamera>();
+        var tacticalT = rig.Find("TacticalCam");
+        CinemachineCamera tactical = tacticalT != null ? tacticalT.GetComponent<CinemachineCamera>() : null;
+        if (tactical == null)
+        {
+            if (tacticalT != null) Object.DestroyImmediate(tacticalT.gameObject);
+            tactical = new GameObject("TacticalCam").AddComponent<CinemachineCamera>();
+            tactical.transform.SetParent(rig, false);
+            tactical.transform.SetPositionAndRotation(cam.transform.position, cam.transform.rotation);
+            tactical.Lens.FieldOfView = cam.fieldOfView;
+            tactical.Priority = 10;
+        }
+        if (tactical.GetComponent<CinemachineImpulseListener>() == null) tactical.gameObject.AddComponent<CinemachineImpulseListener>();
+        var tactics = tactical.GetComponent<TacticsCamera>();
+        if (tactics == null) tactics = tactical.gameObject.AddComponent<TacticsCamera>();
 
-        var cinematic = new GameObject("CinematicCam").AddComponent<CinemachineCamera>();
-        cinematic.transform.SetParent(rig, false);
-        cinematic.Lens.FieldOfView = 42f;
-        cinematic.Priority = 0;
-        cinematic.gameObject.AddComponent<CinemachineImpulseListener>();
+        var cinematicT = rig.Find("CinematicCam");
+        CinemachineCamera cinematic = cinematicT != null ? cinematicT.GetComponent<CinemachineCamera>() : null;
+        if (cinematic == null)
+        {
+            if (cinematicT != null) Object.DestroyImmediate(cinematicT.gameObject);
+            cinematic = new GameObject("CinematicCam").AddComponent<CinemachineCamera>();
+            cinematic.transform.SetParent(rig, false);
+            cinematic.Lens.FieldOfView = 42f;
+            cinematic.Priority = 0;
+        }
+        if (cinematic.GetComponent<CinemachineImpulseListener>() == null) cinematic.gameObject.AddComponent<CinemachineImpulseListener>();
 
-        var shots = new GameObject("InteractionCamera");
+        var shotsT = rig.Find("InteractionCamera");
+        var shots = shotsT != null ? shotsT.gameObject : new GameObject("InteractionCamera");
         shots.transform.SetParent(rig, false);
-        var impulse = shots.AddComponent<CinemachineImpulseSource>();
-        impulse.ImpulseDefinition.ImpulseType = CinemachineImpulseDefinition.ImpulseTypes.Uniform;
-        impulse.ImpulseDefinition.ImpulseShape = CinemachineImpulseDefinition.ImpulseShapes.Bump;
-        impulse.ImpulseDefinition.ImpulseDuration = 0.2f;
-        var interaction = shots.AddComponent<InteractionCamera>();
+        var impulse = shots.GetComponent<CinemachineImpulseSource>();
+        if (impulse == null)
+        {
+            impulse = shots.AddComponent<CinemachineImpulseSource>();
+            impulse.ImpulseDefinition.ImpulseType = CinemachineImpulseDefinition.ImpulseTypes.Uniform;
+            impulse.ImpulseDefinition.ImpulseShape = CinemachineImpulseDefinition.ImpulseShapes.Bump;
+            impulse.ImpulseDefinition.ImpulseDuration = 0.2f;
+        }
+        var interaction = shots.GetComponent<InteractionCamera>();
+        bool newInteraction = interaction == null;
+        if (newInteraction) interaction = shots.AddComponent<InteractionCamera>();
         interaction.Director = director;
         interaction.TacticalCam = tactical;
         interaction.CinematicCam = cinematic;
         interaction.Tactics = tactics;
         interaction.Impulse = impulse;
-        interaction.EnvironmentMask = environmentMask;
+        if (newInteraction) interaction.EnvironmentMask = environmentMask;
+        EditorUtility.SetDirty(interaction);
         return tactics;
     }
 
@@ -482,15 +550,53 @@ public static class CombatTestSceneBuilder
     internal const string ArenaMapPath = "Assets/Maps/Arena.asset";
     internal const string EncountersFolder = "Assets/Encounters";
     internal const string CampaignFolder = "Assets/Campaign";
+    internal const string AbilityIconFolder = "Assets/UI/AbilityIcons";
 
     /// <summary>Default Etchings the config doesn't have yet (by Id) go on the end; ones it has keep their tuning.</summary>
+    /// <summary>Etchings new to the game join the config once (ProgressionConfig.OfferedEtchings): one taken off the list
+    /// in the Inspector stays off.</summary>
     private static void AddNewEtchings(ProgressionConfig p)
     {
-        bool changed = false;
-        foreach (var e in ProgressionConfig.DefaultEtchings())
-            if (p.Etching(e.Id) == null) { p.Etchings.Add(e); changed = true; }
-        if (changed) EditorUtility.SetDirty(p);
+        RecordProgression(p);
+        if (OfferOnce(p.Etchings, p.OfferedEtchings, ProgressionConfig.DefaultEtchings(), e => e.Id, e => p.Etching(e.Id) != null, EtchingAssets.Persist)) EditorUtility.SetDirty(p);
     }
+
+    /// <summary>A config from before ProgressionConfig's offered record: what it could have been given counts as given
+    /// (its classes and every built-in Etching), so nothing already taken off comes back.</summary>
+    private static void RecordProgression(ProgressionConfig p)
+    {
+        if (p.OfferedRecorded) return;
+        if (p.OfferedEtchings == null) p.OfferedEtchings = new List<string>();
+        if (p.OfferedClassStarts == null) p.OfferedClassStarts = new List<string>();
+        if (p.Etchings.Count > 0) foreach (var e in ProgressionConfig.DefaultEtchings()) if (!p.OfferedEtchings.Contains(e.Id)) p.OfferedEtchings.Add(e.Id);
+        foreach (var c in p.Classes) if (c != null && c.Class != null && !p.OfferedClassStarts.Contains(ContentCatalog.IdOf(c.Class))) p.OfferedClassStarts.Add(ContentCatalog.IdOf(c.Class));
+        p.OfferedRecorded = true;
+        EditorUtility.SetDirty(p);
+    }
+
+    /// <summary>
+    /// Put each of 'items' on 'list' once ever: 'offered' keeps the key of each one put there (by Build Scene), and one
+    /// already offered is never added again, so an entry taken off the list in the Inspector stays off. 'has': whether
+    /// the list already holds it (kept, and recorded). 'made': what goes on the list for an item (an Etching made in code
+    /// is saved as an asset first); the item itself if null. True if anything changed.
+    /// </summary>
+    internal static bool OfferOnce<T>(List<T> list, List<string> offered, IEnumerable<T> items, System.Func<T, string> key, System.Func<T, bool> has, System.Func<T, T> made = null)
+    {
+        bool changed = false;
+        foreach (var item in items)
+        {
+            if (item == null) continue;
+            string k = key(item);
+            if (string.IsNullOrEmpty(k) || offered.Contains(k)) continue;
+            offered.Add(k);
+            changed = true;
+            if (!has(item)) list.Add(made != null ? made(item) : item);
+        }
+        return changed;
+    }
+
+    /// <summary>An asset's GUID, the key OfferOnce records assets by.</summary>
+    private static string GuidOf(Object o) { return o != null ? AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(o)) : null; }
 
     /// <summary>Etchings no longer in the game (Symbols of Memory gave ability points, which are gone) leave the config.</summary>
     private static readonly string[] RetiredEtchingIds = { "symbols_of_memory" };
@@ -530,9 +636,15 @@ public static class CombatTestSceneBuilder
     /// <summary>Classes the config has no start for yet (added since it was made) get their default one; the others keep their tuning.</summary>
     private static void AddClassStarts(ProgressionConfig p, List<UnitDefinition> classes)
     {
+        RecordProgression(p);
         bool changed = false;
         foreach (var c in classes)
-            if (c != null && !p.Classes.Exists(x => x != null && x.Class == c)) { p.Classes.Add(StartFor(c)); changed = true; }
+        {
+            if (c == null || p.OfferedClassStarts.Contains(ContentCatalog.IdOf(c))) continue;   // offered once: one taken off stays off
+            p.OfferedClassStarts.Add(ContentCatalog.IdOf(c));
+            changed = true;
+            if (!p.Classes.Exists(x => x != null && x.Class == c)) p.Classes.Add(StartFor(c));
+        }
         if (changed) EditorUtility.SetDirty(p);
     }
 
@@ -541,8 +653,16 @@ public static class CombatTestSceneBuilder
     {
         bool changed = false;
         if (campaign.Classes == null) campaign.Classes = new List<UnitDefinition>();
-        if (campaign.Classes.Count == 0) foreach (var u in campaign.Squad) if (u != null) { campaign.Classes.Add(u); changed = true; }
-        foreach (var c in classes) if (c != null && !campaign.Classes.Contains(c)) { campaign.Classes.Add(c); changed = true; }
+        if (campaign.OfferedClasses == null) campaign.OfferedClasses = new List<string>();
+        if (!campaign.OfferedRecorded)
+        {
+            // A campaign from before the record: its pool, and every class it could have been given, count as given.
+            if (campaign.Classes.Count > 0) foreach (var c in classes) if (c != null && !campaign.OfferedClasses.Contains(ContentCatalog.IdOf(c))) campaign.OfferedClasses.Add(ContentCatalog.IdOf(c));
+            campaign.OfferedRecorded = true;
+            changed = true;
+        }
+        if (campaign.Classes.Count == 0 && campaign.OfferedClasses.Count == 0) foreach (var u in campaign.Squad) if (u != null) { campaign.Classes.Add(u); changed = true; }
+        changed |= OfferOnce(campaign.Classes, campaign.OfferedClasses, classes, c => ContentCatalog.IdOf(c), c => campaign.Classes.Contains(c));
         if (changed) EditorUtility.SetDirty(campaign);
     }
 
@@ -556,6 +676,7 @@ public static class CombatTestSceneBuilder
             p.Classes.Add(StartFor(c));
         }
         p.FillDefaultEtchings();
+        p.Etchings = p.Etchings.ConvertAll(EtchingAssets.Persist);   // each saved as an asset of its own
     }
     internal const string CatalogPath = "Assets/Resources/" + ContentCatalog.ResourceName + ".asset";
 

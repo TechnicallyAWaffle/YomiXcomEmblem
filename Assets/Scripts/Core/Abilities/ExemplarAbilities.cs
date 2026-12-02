@@ -36,8 +36,8 @@ namespace TacticsGame.Core
         public override void Describe(AbilityTip tip)
         {
             base.Describe(tip);
-            tip.Add("Retreat", AbilityTip.Metres(Param(tip.Def, "retreat")) + " back as it winds up");
-            tip.Add("Line", AbilityTip.Metres(tip.Def.LineWidth) + " wide, pierces");
+            tip.Stat("retreat", Param(tip.Def, "retreat"));
+            tip.Stat("width", tip.Def.LineWidth);
         }
 
         public override void OnWindupStart(BattleSimulation sim, ActionInstance a)
@@ -85,8 +85,9 @@ namespace TacticsGame.Core
         public override void Describe(AbilityTip tip)
         {
             base.Describe(tip);
-            tip.Add("Blink", string.Format("{0} away, {1} up, {2}+ from the target", AbilityTip.Metres(Param(tip.Def, "blink_range")),
-                AbilityTip.Metres(Param(tip.Def, "height")), AbilityTip.Metres(Param(tip.Def, "min_distance"))));
+            tip.Stat("blink", Param(tip.Def, "blink_range"));
+            tip.Stat("blink_height", Param(tip.Def, "height"));
+            tip.Stat("min_distance", Param(tip.Def, "min_distance"));
         }
 
         public override void OnWindupStart(BattleSimulation sim, ActionInstance a)

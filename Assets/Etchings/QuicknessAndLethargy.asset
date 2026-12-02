@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 58818de1a28ff864da5c7c6800353b4e, type: 3}
+  m_Name: QuicknessAndLethargy
+  m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
+  Id: quickness_and_lethargy
+  Name: Quickness And Lethargy
+  Description: Etch onto an ability to grant the option to Transcend it for +25 Strain,
+    reducing the ability's windup by 75%, but increasing recovery by 25%.
+  Weight: 1
+  Scope: 1
+  UnitModifiers: []
+  ActionModifiers: []
+  Trait: 
+  Params:
+  - Key: windup_mult
+    Value: 0.25
+  - Key: recovery_mult
+    Value: 1.25
+  Grant: 5
+  GrantStrain: 25
+  GrantsFollowup: 0
+  FollowupStrain: 25
+  FallbackActionModifiers: []
+  RemovesBehaviors: []

@@ -121,3 +121,15 @@ MonoBehaviour:
   - {x: 10, y: 0, z: 21.5}
   - {x: 5, y: 0, z: 15.5}
   - {x: -2.5, y: 0, z: 16.5}
+  ObjectiveSpawns:
+  - {x: -0.5, y: 1.65, z: 0.5}
+  - {x: -0.5, y: 0, z: 16.5}
+  Blockout: {fileID: 0}
+  Heights:
+    MinX: 0
+    MinZ: 0
+    Cell: 0.25
+    Width: 0
+    Depth: 0
+    Heights: []
+    Under: []

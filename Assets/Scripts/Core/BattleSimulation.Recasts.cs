@@ -96,6 +96,31 @@ namespace TacticsGame.Core
             return Mathf.Clamp(g.Param("speed", 0.5f), 0f, 1f);
         }
 
+        // ------------------------------------------------------------------ follow-up windows
+
+        /// <summary>
+        /// 'u' started something other than a walk or a dash ('def': an ability; null: a Focus): the re-cast follow-ups it had
+        /// open are lost: its abilities' own follow-up windows (a chain's, ActionBehavior.FollowupStatusOf), but not that of
+        /// 'def' itself, and an Incessant recast of another ability. Staged follow-ups (an opener's mark, a stance a finisher
+        /// needs) keep their own rules.
+        /// </summary>
+        private void BreakFollowups(Unit u, ActionDefinition def)
+        {
+            if (u == null) return;
+            string own = def != null ? ActionBehaviors.Get(def.BehaviorId).FollowupStatusOf(def) : null;
+            foreach (var a in u.Actions)
+            {
+                if (a == null) continue;
+                string id = ActionBehaviors.Get(a.BehaviorId).FollowupStatusOf(a);
+                if (id != null && id != own && u.HasStatus(id)) RemoveStatus(u, id);
+            }
+            if (u.RecastOpen != null && u.RecastOpen.Action != def)
+            {
+                u.RecastOpen = null;
+                RemoveStatus(u, StatusIds.Incessant);
+            }
+        }
+
         // ------------------------------------------------------------------ recasts
 
         /// <summary>An ability started for real (after its costs): a recast spends its window; one with a granted recast

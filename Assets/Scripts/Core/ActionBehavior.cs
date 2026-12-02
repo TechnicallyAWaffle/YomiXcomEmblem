@@ -18,6 +18,10 @@ namespace TacticsGame.Core
         public string Tag;      // behavior bookkeeping, copied onto the hits it makes (e.g. Final Cut follow-ups)
         public float Charge;    // 0..1: how fully a charge ability was charged before release
         public float NextPulseAt;   // a channel that acts over time: when it next does (channel_barrage's next shot)
+        // A charge builds at its user's action speed (BattleSimulation.ChargeLevel): the charge-seconds banked before the speed
+        // last changed, and when it did.
+        public float ChargeBanked;
+        public float ChargeSince;
         public bool Transcended;   // ordered Transcended (and the definition allows it): the behavior's stronger version
         public bool UnravelsActor; // its strain cost took the actor past max (ActionDefinition.UnravelsOverMaxStrain): it Unravels once this lands
         // Behavior bookkeeping for actions that keep going after they land (a channel's strikes, a pull): a count and a time.
@@ -53,17 +57,51 @@ namespace TacticsGame.Core
         public readonly ActionDefinition Def;
         public readonly Unit Who;
         public readonly BattleSimulation Sim;   // for battle rule numbers (null outside a battle)
-        public readonly List<KeyValuePair<string, string>> Effect = new List<KeyValuePair<string, string>>();
+        public readonly List<KeyValuePair<string, string>> Effect = new List<KeyValuePair<string, string>>();   // every line, as label / value
+        /// <summary>The same lines as numbers of a kind (StatKinds): what the popups draw.</summary>
+        public readonly List<TipStat> Lines = new List<TipStat>();
         /// <summary>Heading for the statuses it puts on what it hits (a trap's: "SPRUNG BY").</summary>
         public string TargetStatusesTitle = "TARGET";
 
         public AbilityTip(ActionDefinition def, Unit who, BattleSimulation sim = null) { Def = def; Who = who; Sim = sim; }
 
         public float V(ActionStat stat) { return Who != null ? Who.ActionStat(Def, stat) : Stats.Base(Def, stat); }
-        /// <summary>A line of the popup, with the ability's own wording changes applied (ActionDefinition.TipOverrides).</summary>
+        /// <summary>
+        /// A number of a standard kind (StatKinds: its label and how it is written), e.g. Stat("strikes", 3). 'subject' fills a
+        /// {0} in the label ("{0} Summoned"). The ability's TipOverrides apply (by the label shown).
+        /// </summary>
+        public void Stat(string kind, float value, string subject = null, bool modified = false)
+        {
+            var k = StatKinds.Get(kind);
+            Put(k, StatKinds.Label(k, subject), StatKinds.Format(k.Unit, value), value, modified);
+        }
+
+        /// <summary>A number read off the ability (its unit's, upgrades in): marked Modified where they changed it.</summary>
+        public void StatOf(string kind, ActionStat stat, float scale = 1f)
+        {
+            float v = V(stat) * scale;
+            bool modified = Who != null && Def != null && Mathf.Abs(v - Stats.Base(Def, stat) * scale) > 1e-3f;
+            Stat(kind, v, null, modified);
+        }
+
+        /// <summary>A kind whose value is a word (Impact: Heavy).</summary>
+        public void Text(string kind, string value, string subject = null)
+        {
+            var k = StatKinds.Get(kind);
+            Put(k, StatKinds.Label(k, subject), value, 0f, false);
+        }
+
+        /// <summary>A free line outside the standard kinds (kept for lines no kind fits; prefer Stat).</summary>
         public void Add(string label, string value)
         {
+            Put(new StatKind("custom", label, StatUnit.Text), label, value, 0f, false);
+        }
+
+        private void Put(StatKind k, string label, string value, float number, bool modified)
+        {
             if (Def != null && !Def.ApplyTipOverride(ref label, ref value)) return;
+            if (Lines.Exists(l => l.Label == label)) return;   // one line per label: a behavior and the shared helpers can both reach a number
+            Lines.Add(new TipStat { Kind = k.Id, Label = label, Value = value, Number = number, Group = k.Group, Headline = k.Headline, Modified = modified });
             Effect.Add(new KeyValuePair<string, string>(label, value));
         }
 
@@ -88,6 +126,7 @@ namespace TacticsGame.Core
         public int BreakWeakpoints;      // it breaks this many of the target's weakpoints from any side (a Transcend an Etching gave: Brute Force)
         public int ExtraWeakpoints;      // it opens this many more on an enemy it hits, for ExtraWeakpointSeconds (Unwind Their Self's Transcend)
         public float ExtraWeakpointSeconds;
+        public bool GrantApplied;        // an Etching's granted Transcend is on it already (BattleSimulation.ApplyGrantedTranscend)
         public float FlatDamage = -1f;   // 0 or more: the hit's damage before multipliers and block, in place of the ability's (a reflected share: Wrathful Reflection)
         public float FlatStun = -1f;     // 0 or more: its stun, in place of the ability's
         public ImpactType? ImpactOverride;   // lands with this impact whatever the ability's own (a reflected hit keeps the impact it came with)
@@ -171,6 +210,10 @@ namespace TacticsGame.Core
         /// <summary>Does it use its AreaRadius, so a radius Etching does something? An area (Shape), or a radius of its own
         /// (a trap's trigger, a dome, the allies a blink takes along: GatherRadius).</summary>
         public virtual bool UsesAreaRadius(ActionDefinition def) { return def.Shape != AreaShape.None; }
+
+        /// <summary>Is its circle centred on its user rather than on what it aims at (the windup's telegraph and the tactical
+        /// view)? One used on the user itself; and one aimed at a unit that reaches out around the user (Howling Lament).</summary>
+        public virtual bool AreaAroundUser(ActionDefinition def) { return def.Targeting == TargetType.Self; }
 
         /// <summary>For one that MovesUser as it lands: are its hits held until the user reaches each target
         /// (BattleSimulation.HoldHitsForArrival)? False for those that time their own (Conjecture's slashes).</summary>
@@ -286,7 +329,7 @@ namespace TacticsGame.Core
         public virtual void Describe(AbilityTip tip)
         {
             var def = tip.Def;
-            if (RollsToHit(def)) DescribeHit(tip, GameText.Get("tip.damage", "Damage"), GameText.Get("tip.stun", "Stun"), true);
+            if (RollsToHit(def)) DescribeHit(tip);
             DescribeHealAndCharge(tip, false);
             DescribeMovement(tip);
             DescribeHealAndCharge(tip, true);
@@ -296,49 +339,51 @@ namespace TacticsGame.Core
         private static void DescribeHealAndCharge(AbilityTip tip, bool charge)
         {
             var def = tip.Def;
-            if (!charge) { if (tip.V(ActionStat.Heal) > 0f) tip.Add(GameText.Get("tip.heal", "Heal"), tip.V(ActionStat.Heal).ToString("0")); return; }
-            if (def.IsCharge && def.ChargeDamageMultiplier > 1f) tip.Add(GameText.Get("tip.full_charge", "Full charge"), GameText.Format("tip.full_charge_damage", "{0} dmg", AbilityTip.Mult(def.ChargeDamageMultiplier)));
-            if (def.IsCharge && def.ChargeHealMultiplier > 1f) tip.Add(GameText.Get("tip.full_charge", "Full charge"), GameText.Format("tip.full_charge_heal", "{0} heal", AbilityTip.Mult(def.ChargeHealMultiplier)));
+            if (!charge) { if (tip.V(ActionStat.Heal) > 0f) tip.StatOf("heal", ActionStat.Heal); return; }
+            if (def.IsCharge && def.ChargeDamageMultiplier > 1f) tip.Stat("full_charge_damage", def.ChargeDamageMultiplier);
+            if (def.IsCharge && def.ChargeHealMultiplier > 1f) tip.Stat("full_charge_heal", def.ChargeHealMultiplier);
+            if (def.IsCharge && def.ChargeStunMultiplier > 1f) tip.Stat("full_charge_stun", def.ChargeStunMultiplier);
+            if (def.ChainFollowups > 0) { tip.Stat("follow_ups", def.ChainFollowups); if (Mathf.Abs(def.ChainCostMultiplier - 1f) > 1e-3f) tip.Stat("follow_up_cost", def.ChainCostMultiplier); tip.Stat("follow_up_window", def.ChainWindow); }
         }
 
         /// <summary>
-        /// The popup's EFFECT cells as the player sees them: numbers only (the hit, heals, charge bonuses, weakpoints, and a
-        /// plain push or pull). The lines behaviors word themselves (Describe's overrides) are left out: what an ability does
-        /// beyond its numbers is the asset's Details text. TargetStatusesTitle still comes from the behavior.
+        /// Every number of the ability, as typed stat lines: what its behavior describes (Describe), then its weakpoints. The
+        /// popups draw these (AbilityTipView); what an ability does in words is its Description.
         /// </summary>
         public static void DescribeNumbers(AbilityTip tip, ActionBehavior behavior)
         {
-            var def = tip.Def;
-            var scratch = new AbilityTip(def, tip.Who, tip.Sim);
-            behavior.Describe(scratch);   // for its target statuses' heading only
-            tip.TargetStatusesTitle = scratch.TargetStatusesTitle;
-            if (behavior.RollsToHit(def)) DescribeHit(tip, GameText.Get("tip.damage", "Damage"), GameText.Get("tip.stun", "Stun"), true);
-            DescribeHealAndCharge(tip, false);
-            // A push or pull, only where DisplaceDistance means one (behaviors that reword it use it as a height or the like).
-            var move = behavior.GetType().GetMethod("DescribeMovement", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            if (move != null && move.DeclaringType == typeof(ActionBehavior)) behavior.DescribeMovement(tip);
-            DescribeHealAndCharge(tip, true);
+            behavior.Describe(tip);
             DescribeWeakpoints(tip);
         }
 
-        /// <summary>The hit's lines: damage (or just "heavy" without any), accuracy, stun, target strain, the bonus on a stunned target.</summary>
-        protected static void DescribeHit(AbilityTip tip, string damageLabel, string stunLabel, bool accuracy)
+        /// <summary>The hit's numbers: damage, its impact, accuracy, crits, stun, strain dealt, the bonus on a stunned target.
+        /// 'damageKind' / 'stunKind': the StatKinds they show as (damage_per_hit for a volley's projectiles...).</summary>
+        protected static void DescribeHit(AbilityTip tip, string damageKind = "damage", string stunKind = "stun", bool accuracy = true)
         {
             var def = tip.Def;
             float damage = tip.V(ActionStat.Damage);
-            string heavy = GameText.Get("tip.impact_heavy", "heavy");
-            if (damage > 0f) tip.Add(damageLabel, GameText.Format("tip.damage_value", "{0:0} {1}", damage, def.Impact == ImpactType.Heavy ? heavy : GameText.Get("tip.impact_light", "light")));
-            else if (def.Impact == ImpactType.Heavy) tip.Add(GameText.Get("tip.impact", "Impact"), heavy);
-            if (accuracy && tip.V(ActionStat.Accuracy) < 0.995f) tip.Add(GameText.Get("tip.accuracy", "Accuracy"), string.Format("{0:0}%", tip.V(ActionStat.Accuracy) * 100f));
-            if (tip.V(ActionStat.CritChance) > 0f) tip.Add(GameText.Get("tip.critical", "Critical"), GameText.Format("tip.critical_value", "{0:0}% for +{1:0}% dmg", tip.V(ActionStat.CritChance) * 100f, tip.V(ActionStat.CritDamage) * 100f));
-            if (tip.V(ActionStat.StunDuration) > 0f) tip.Add(stunLabel, AbilityTip.Secs(tip.V(ActionStat.StunDuration)));
-            if (tip.V(ActionStat.StrainOnTarget) > 0f) tip.Add(GameText.Get("tip.target_strain", "Target strain"), string.Format("+{0:0}", tip.V(ActionStat.StrainOnTarget)));
-            if (def.StunnedDamageMultiplier > 1f) tip.Add(GameText.Get("tip.vs_stunned", "Vs stunned"), GameText.Format("tip.vs_stunned_value", "{0} dmg", AbilityTip.Mult(def.StunnedDamageMultiplier)));
+            if (damage > 0f) tip.StatOf(damageKind, ActionStat.Damage);
+            if (damage > 0f || tip.V(ActionStat.StunDuration) > 0f || def.Impact == ImpactType.Heavy)
+                tip.Text("impact", def.Impact == ImpactType.Heavy ? GameText.Get("tip.impact_heavy_word", "Heavy") : GameText.Get("tip.impact_light_word", "Light"));
+            if (accuracy && tip.V(ActionStat.Accuracy) < 0.995f) tip.StatOf("accuracy", ActionStat.Accuracy);
+            if (tip.V(ActionStat.CritChance) > 0f) { tip.StatOf("crit_chance", ActionStat.CritChance); tip.StatOf("crit_damage", ActionStat.CritDamage); }
+            if (tip.V(ActionStat.StunDuration) > 0f) tip.StatOf(stunKind, ActionStat.StunDuration);
+            if (tip.V(ActionStat.StrainOnTarget) > 0f) tip.StatOf("strain_dealt", ActionStat.StrainOnTarget);
+            if (tip.V(ActionStat.BlockPierce) > 0f) tip.StatOf("block_pierce", ActionStat.BlockPierce);
+            if (def.StunnedDamageMultiplier > 1f) tip.Stat("damage_vs_stunned", def.StunnedDamageMultiplier);
         }
 
         /// <summary>Is its follow-up aimed afresh (true: a new target is picked each time, Scepter Of Tyranny), rather than
         /// re-cast at the last one (false: Space repeats it on the same target)?</summary>
         public virtual bool FollowupRetargets(ActionDefinition def) { return false; }
+
+        /// <summary>The status that holds this ability's own follow-up window on its user (a chain's), if it has one: using the
+        /// ability again keeps it, while anything else but a walk or a dash ends it (BattleSimulation.BreakFollowups).</summary>
+        public virtual string FollowupStatusOf(ActionDefinition def) { return null; }
+
+        /// <summary>Is the follow-up of 'def' at 'targetId' still open for 'actor' (its window running)? An ability that keeps no
+        /// window of its own (Block) can always be repeated.</summary>
+        public virtual bool FollowupStillOpen(BattleSimulation sim, Unit actor, ActionDefinition def, string targetId) { return true; }
 
         /// <summary>The name 'def' goes by for 'actor' right now: its DisplayName, or a StageNames entry at a later stage of a
         /// staged follow-up (Scepter Of Tyranny).</summary>
@@ -361,13 +406,10 @@ namespace TacticsGame.Core
         public static void DescribeWeakpoints(AbilityTip tip)
         {
             var def = tip.Def;
-            string lasts = def.WeakpointSeconds > 0f ? GameText.Format("tip.weakpoints_for", " for {0}", AbilityTip.Secs(def.WeakpointSeconds)) : "";
-            string label = GameText.Get("tip.weakpoints", "Weakpoints");
-            if (def.WeakpointsOnTarget > 0) tip.Add(label, GameText.Format("tip.weakpoints_target", "{0} on the target{1}", def.WeakpointsOnTarget, lasts));
-            if (def.WeakpointsOnSelfDuringWindup > 0) tip.Add(label, GameText.Format("tip.weakpoints_self_windup", "{0} on you while it winds up", def.WeakpointsOnSelfDuringWindup));
-            if (def.WeakpointsOnSelf > 0) tip.Add(label, GameText.Format("tip.weakpoints_self", "{0} on you{1}", def.WeakpointsOnSelf, lasts));
-            if (def.BreaksWeakpoints > 0) tip.Add(GameText.Get("tip.breaks", "Breaks"), def.BreaksWeakpoints == 1 ? GameText.Get("tip.breaks_one", "1 weakpoint on each unit hit")
-                                                                                                         : GameText.Format("tip.breaks_many", "{0} weakpoints on each unit hit", def.BreaksWeakpoints));
+            if (def.WeakpointsOnTarget > 0) tip.Stat("weakpoints", def.WeakpointsOnTarget);
+            if (def.WeakpointsOnSelfDuringWindup > 0 || def.WeakpointsOnSelf > 0) tip.Stat("self_weakpoints", Mathf.Max(def.WeakpointsOnSelfDuringWindup, def.WeakpointsOnSelf));
+            if ((def.WeakpointsOnTarget > 0 || def.WeakpointsOnSelf > 0) && def.WeakpointSeconds > 0f) tip.Stat("weakpoint_duration", def.WeakpointSeconds);
+            if (def.BreaksWeakpoints > 0) tip.Stat("weakpoints_broken", def.BreaksWeakpoints);
         }
 
         /// <summary>Does its user close in on the target while it winds up (BattleSimulation.StepIntoMelee)? Melee abilities
@@ -388,12 +430,16 @@ namespace TacticsGame.Core
             float d = tip.V(ActionStat.DisplaceDistance);
             if (d <= 0f) return;
             var mode = tip.Def.Displace;
-            tip.Add(mode == DisplaceMode.TowardSource ? "Pull" : mode == DisplaceMode.AwayFromEnemies ? "Moves them" : "Knockback", AbilityTip.Metres(d));
+            tip.StatOf(mode == DisplaceMode.TowardSource ? "pull" : mode == DisplaceMode.AwayFromEnemies ? "shove" : "knockback", ActionStat.DisplaceDistance);
         }
 
         /// <summary>An always-on ability (ActionDefinition.InnatePassive): called every tick its owner is alive and not VOIDED
         /// (BattleSimulation.TickInnatePassives). Imperfect Apotheosis catches what touches The Infinite.</summary>
         public virtual void OnInnateTick(BattleSimulation sim, Unit owner, ActionDefinition def) { }
+
+        /// <summary>A charged ability whose reach grows as it charges (Howling End): what its Range is multiplied by at 'charge'
+        /// (0..1, ActionInstance.Charge / BattleSimulation.ChargeLevel). 1: the same at any charge.</summary>
+        public virtual float ChargeRangeScale(ActionDefinition def, float charge) { return 1f; }
 
         /// <summary>Channeled actions (ActionDefinition.ChannelSeconds): called every tick of the channel. Return false to break it.</summary>
         public virtual bool OnChannelTick(BattleSimulation sim, ActionInstance a) { return true; }
@@ -626,6 +672,10 @@ namespace TacticsGame.Core
             { "omen", new OmenBehavior() },
             // Map objectives
             { "converge_realities", new ConvergeRealitiesBehavior() },
+            { "broken_ascension", new BrokenAscensionBehavior() },
+            { "purge_minds", new PurgeMindsBehavior() },
+            { "overwrite", new OverwriteBehavior() },
+            { "anamnesis", new AnamnesisBehavior() },
             { "outburst", new OutburstBehavior() },
             { "grasp", new GraspBehavior() },
             { "impel", new ImpelBehavior() },

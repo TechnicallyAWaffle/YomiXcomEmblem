@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 58818de1a28ff864da5c7c6800353b4e, type: 3}
+  m_Name: ClarityFromAggravation
+  m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
+  Id: clarity_from_aggravation
+  Name: Clarity From Aggravation
+  Description: Taking damage makes you recover 10 strain per second for 1 second.
+  Weight: 1
+  Scope: 0
+  UnitModifiers: []
+  ActionModifiers: []
+  Trait: clarity_from_aggravation
+  Params:
+  - Key: strain
+    Value: 1
+  - Key: every
+    Value: 0.1
+  - Key: seconds
+    Value: 1
+  Grant: 0
+  GrantStrain: 15
+  GrantsFollowup: 0
+  FollowupStrain: 25
+  FallbackActionModifiers: []
+  RemovesBehaviors: []

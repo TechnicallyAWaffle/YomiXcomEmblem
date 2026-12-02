@@ -15,6 +15,12 @@ namespace TacticsGame.Core
     /// </summary>
     public class BlockBehavior : SelfBuffBehavior
     {
+        public override void Describe(AbilityTip tip)
+        {
+            base.Describe(tip);
+            tip.Stat("heavy_block_cooldown", tip.Sim != null ? tip.Sim.HeavyBlockCooldown : 1f);
+        }
+
         public override AbilityRole DefaultRoles(ActionDefinition def) { return base.DefaultRoles(def) | AbilityRole.Guard; }
         public override bool TakesBlockSlot { get { return true; } }
 
@@ -66,6 +72,13 @@ namespace TacticsGame.Core
     /// </summary>
     public class DashBehavior : ActionBehavior
     {
+        public override void Describe(AbilityTip tip)
+        {
+            base.Describe(tip);
+            if (tip.Who != null) tip.Stat("dash", tip.Who.DashDistanceNow());
+            if (tip.Who != null ? tip.Who.CanTranscend(tip.Def) : tip.Def.CanTranscend) tip.Stat("transcend_distance", tip.Sim != null ? tip.Sim.TranscendDashDistanceMult : 1.8f);
+        }
+
         public override AbilityRole DefaultRoles(ActionDefinition def) { return base.DefaultRoles(def) | AbilityRole.Dash; }
 
         public override bool MovesUser { get { return true; } }   // not while airborne

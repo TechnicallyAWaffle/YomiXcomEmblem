@@ -23,7 +23,10 @@ namespace TacticsGame.Core
             return reason == null;
         }
 
-        protected override void DescribeMovement(AbilityTip tip) { tip.Add("Dash", AbilityTip.Metres(tip.V(ActionStat.Range)) + ", through enemies"); }
+        protected override void DescribeMovement(AbilityTip tip)
+        {
+            tip.StatOf("dash", ActionStat.Range);
+        }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
         {
@@ -63,7 +66,7 @@ namespace TacticsGame.Core
         public override void Describe(AbilityTip tip)
         {
             base.Describe(tip);
-            tip.Add("Linked to itself", string.Format("each use in a row +{0:0}% damage and strain cost", Param(tip.Def, "amp") * 100f));
+            tip.Stat("amp", Param(tip.Def, "amp"));
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -96,7 +99,10 @@ namespace TacticsGame.Core
             return reason == null;
         }
 
-        protected override void DescribeMovement(AbilityTip tip) { tip.Add("Dash", AbilityTip.Metres(tip.V(ActionStat.Range))); }
+        protected override void DescribeMovement(AbilityTip tip)
+        {
+            tip.StatOf("dash", ActionStat.Range);
+        }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
         {
@@ -117,7 +123,6 @@ namespace TacticsGame.Core
         public override void Describe(AbilityTip tip)
         {
             base.Describe(tip);
-            tip.Add("Cooldowns", "every other ability is ready again");
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -147,12 +152,14 @@ namespace TacticsGame.Core
             return reason == null;
         }
 
-        protected override void DescribeMovement(AbilityTip tip) { tip.Add("Dash", "to the target, up to " + AbilityTip.Metres(tip.V(ActionStat.Range))); }
+        protected override void DescribeMovement(AbilityTip tip)
+        {
+            tip.StatOf("dash", ActionStat.Range);
+        }
 
         public override void Describe(AbilityTip tip)
         {
             base.Describe(tip);
-            tip.Add("Weakpoint hit", "its cooldown resets");
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -209,9 +216,8 @@ namespace TacticsGame.Core
 
         public override void Describe(AbilityTip tip)
         {
-            var d = tip.Def;
-            tip.Add("Parry", "no damage or stun for " + AbilityTip.Secs(Param(d, "window")));
-            tip.Add("On a parry", string.Format("sheds {0:0} strain, no recovery, and a follow-up with no windup", Param(d, "strain_relief")));
+            tip.Stat("window", Param(tip.Def, "window"));
+            tip.Stat("strain_relief", Param(tip.Def, "strain_relief"));
         }
 
         public override void Attach(BattleSimulation sim)
@@ -277,7 +283,6 @@ namespace TacticsGame.Core
         public override void Describe(AbilityTip tip)
         {
             base.Describe(tip);
-            tip.Add("NEMESIS", "within " + AbilityTip.Metres(tip.V(ActionStat.Range)) + ": blink to its far side");
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -307,7 +312,6 @@ namespace TacticsGame.Core
         public override void Describe(AbilityTip tip)
         {
             base.Describe(tip);
-            tip.Add("Your NEMESIS", "is slowed but not pushed");
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -334,7 +338,10 @@ namespace TacticsGame.Core
         public override bool RollsToHit(ActionDefinition def) { return false; }
         public override bool WeakpointsOnHit(ActionDefinition def) { return false; }
 
-        protected override void DescribeMovement(AbilityTip tip) { tip.Add("Dash", "to the target, up to " + AbilityTip.Metres(tip.V(ActionStat.Range))); }
+        protected override void DescribeMovement(AbilityTip tip)
+        {
+            tip.StatOf("dash", ActionStat.Range);
+        }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
         {
@@ -377,8 +384,9 @@ namespace TacticsGame.Core
 
         protected override void DescribeMovement(AbilityTip tip)
         {
-            tip.Add("Dash", "to the target, up to " + AbilityTip.Metres(tip.V(ActionStat.Range)));
-            tip.Add("Then", string.Format("bound {0} past it, {1} up", AbilityTip.Metres(Param(tip.Def, "bound_range")), AbilityTip.Metres(Param(tip.Def, "bound_height"))));
+            tip.StatOf("dash", ActionStat.Range);
+            tip.Stat("bound", Param(tip.Def, "bound_range"));
+            tip.Stat("bound_height", Param(tip.Def, "bound_height"));
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -422,12 +430,15 @@ namespace TacticsGame.Core
             return reason == null;
         }
 
-        protected override void DescribeMovement(AbilityTip tip) { tip.Add("Dash", AbilityTip.Metres(tip.V(ActionStat.Range)) + ", through enemies"); }
+        protected override void DescribeMovement(AbilityTip tip)
+        {
+            tip.StatOf("dash", ActionStat.Range);
+        }
 
         public override void Describe(AbilityTip tip)
         {
             base.Describe(tip);
-            tip.Add("Slashes", string.Format("one per weakpoint on each enemy, {0} apart; each breaks one", AbilityTip.Secs(Param(tip.Def, "slash_interval"))));
+            tip.Stat("interval", Param(tip.Def, "slash_interval"));
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)

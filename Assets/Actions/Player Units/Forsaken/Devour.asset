@@ -16,9 +16,10 @@ MonoBehaviour:
   DisplayName: Devour
   BehaviorId: basic_attack
   Roles: 0
-  Description: Rip into the target, dealing damage. Raises HYSTERIA by 1.
+  Description: Rip into the target, dealing damage. Raises HYSTERIA.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 2
   Range: 2

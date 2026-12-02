@@ -14,11 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.UnitDefinition
   Id: 
   DisplayName: Forsaken
-  MaxHealth: 120
+  MaxHealth: 125
   BaseDodge: 0
   BaseBlock: 0
-  MaxStrain: 100
-  StrainRecoveryPerSecond: -5
+  MaxStrain: 125
+  StrainRecoveryPerSecond: 0
   StrainRecoveryDelay: 0
   MaxEnergy: 0
   StartingEnergy: 0

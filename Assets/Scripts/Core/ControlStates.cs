@@ -113,7 +113,9 @@ namespace TacticsGame.Core
         // Any damage breaks it, unless the unit is Unstoppable, the hit was negated, or the channel shrugs off damage.
         public override void OnDamaged(BattleSimulation sim, HitContext hit)
         {
-            if (Unit.Phase == UnitPhase.Channeling && !hit.Negated && !Unit.IsUnstoppable && !Action.Definition.ChannelIgnoresDamage) sim.EndChannel(Unit, "channel broken", !hit.WillStun);
+            // A hit its shields soaked whole (no more than the shield it had) doesn't break it.
+            bool soaked = hit.Shielded > 0f && hit.Dealt <= 1e-4f;
+            if (Unit.Phase == UnitPhase.Channeling && !hit.Negated && !soaked && !Unit.IsUnstoppable && !Action.Definition.ChannelIgnoresDamage) sim.EndChannel(Unit, "channel broken", !hit.WillStun);
         }
         public override void OnDeath(BattleSimulation sim) { sim.EndChannel(Unit, "death", false); }
     }

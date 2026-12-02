@@ -20,6 +20,7 @@ MonoBehaviour:
     and reduces dodge against them.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 2
   Range: 8
@@ -168,6 +169,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  Icon: {fileID: 2800000, guid: d0294efa951e2d44f88e384e3be2de57, type: 3}
   ExtraCinematic: 0
   Visuals:
     Kind: 3

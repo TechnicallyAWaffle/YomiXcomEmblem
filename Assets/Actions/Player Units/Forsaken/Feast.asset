@@ -17,9 +17,10 @@ MonoBehaviour:
   BehaviorId: feast
   Roles: 0
   Description: Take a massive bite out of an enemy, dealing more damage the more
-    health they are missing. If you kill them, you heal and gain 5 HYSTERIA.
+    health they are missing. If you kill them, you heal and gain HYSTERIA.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 2
   Range: 2

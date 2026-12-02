@@ -17,10 +17,11 @@ MonoBehaviour:
   BehaviorId: mesmerize
   Roles: 0
   Description: Drastically raise your dodge for a moment. The first attack on you
-    is countered before any dodge, blinking you to the attacker for up to 4 rapid
+    is countered before any dodge, blinking you to the attacker for a flurry of rapid
     strikes.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 1
   Range: 15
@@ -166,6 +167,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  Icon: {fileID: 2800000, guid: a3a1dff75860d0641a502284d7b668f2, type: 3}
   ExtraCinematic: 0
   Visuals:
     Kind: 8

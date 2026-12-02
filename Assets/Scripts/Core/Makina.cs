@@ -22,14 +22,20 @@ namespace TacticsGame.Core
     /// </summary>
     public partial class BattleSimulation
     {
-        /// <summary>Every tick: a Makina at max strain breaks.</summary>
+        /// <summary>Every tick: a Makina at max strain breaks, goes over to the squad (MaxStrainRule.ChangeSides: the
+        /// Obliterator, if it isn't already), or, with MaxStrainRule.Nothing, carries on.</summary>
         private void TickMakina()
         {
             foreach (var u in State.Units.ToArray())
             {
                 if (!u.IsMakina || !u.IsAlive || u.Strain < u.MaxStrain - 1e-3f) continue;
-                LoseHealth(u, u.Health, "makina_strain");
+                var rule = u.Definition != null ? u.Definition.AtMaxStrain : MaxStrainRule.Break;
+                if (rule == MaxStrainRule.Break) LoseHealth(u, u.Health, "makina_strain");
+                else if (rule == MaxStrainRule.ChangeSides && u.Team != Team.Player) ChangeSides(u, Team.Player);
             }
+            TickProximityGrants();   // the Obliterator's Overwrite for the squad units near it
+            TickStorms();            // storms coming up, blown away and reforming
+            TickFifthNotion();       // the beam that starts BROKEN ASCENSION
         }
 
         /// <summary>Conscience Flows Into A Shell: a targeted ability used on a Makina by a unit with the passive goes on half its

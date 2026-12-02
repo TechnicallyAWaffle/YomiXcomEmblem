@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 58818de1a28ff864da5c7c6800353b4e, type: 3}
+  m_Name: PersistentAlgorithms
+  m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
+  Id: persistent_algorithms
+  Name: Persistent Algorithms
+  Description: Using strain grants a stack of Compiled for 1 second, up to 5. Each
+    stack reduces your strain costs by 10%, up to 50%.
+  Weight: 1
+  Scope: 0
+  UnitModifiers: []
+  ActionModifiers: []
+  Trait: compiled
+  Params:
+  - Key: seconds
+    Value: 1
+  - Key: max_stacks
+    Value: 5
+  - Key: per_stack
+    Value: 0.1
+  - Key: max_reduction
+    Value: 0.5
+  Grant: 0
+  GrantStrain: 15
+  GrantsFollowup: 0
+  FollowupStrain: 25
+  FallbackActionModifiers: []
+  RemovesBehaviors: []

@@ -119,17 +119,17 @@ MonoBehaviour:
     Yaw: 0
   - Name: Rubble_SW
     Kind: 1
-    Position: {x: -11, y: 0, z: -17}
+    Position: {x: -11, y: -0, z: -17}
     Size: {x: 6, y: 0.9, z: 6}
     Yaw: 0
   - Name: Rubble_SE
     Kind: 1
-    Position: {x: 11, y: 0, z: -17}
+    Position: {x: 11, y: -0, z: -17}
     Size: {x: 6, y: 0.9, z: 6}
     Yaw: 0
   - Name: Rubble_Heap
     Kind: 1
-    Position: {x: 0, y: 0, z: -10.5}
+    Position: {x: 0, y: -0, z: -10.5}
     Size: {x: 4, y: 0.9, z: 3}
     Yaw: 0
   - Name: Wall_S
@@ -141,7 +141,7 @@ MonoBehaviour:
     Kind: 0
     Position: {x: -12, y: 0, z: -8}
     Size: {x: 6, y: 3, z: 0.6}
-    Yaw: -35
+    Yaw: 325
   - Name: Wall_SE
     Kind: 0
     Position: {x: 12, y: 0, z: -8}
@@ -150,28 +150,28 @@ MonoBehaviour:
   - Name: Wall_N
     Kind: 0
     Position: {x: 0, y: 0, z: 20}
-    Size: {x: 6, y: 3, z: 0.6}
-    Yaw: -10
+    Size: {x: 5.9999995, y: 3, z: 0.6}
+    Yaw: 350
   - Name: Wall_NW
     Kind: 0
     Position: {x: -14, y: 0, z: 15}
-    Size: {x: 6, y: 3, z: 0.6}
+    Size: {x: 6.000001, y: 3, z: 0.6000001}
     Yaw: 40
   - Name: Wall_NE
     Kind: 0
     Position: {x: 14, y: 0, z: 15}
-    Size: {x: 6, y: 3, z: 0.6}
-    Yaw: -40
+    Size: {x: 6.000001, y: 3, z: 0.6000001}
+    Yaw: 320
   - Name: LowWall_W
     Kind: 0
     Position: {x: -6, y: 0, z: -14}
-    Size: {x: 4, y: 1, z: 0.5}
+    Size: {x: 3.9999998, y: 1, z: 0.49999997}
     Yaw: 10
   - Name: LowWall_E
     Kind: 0
     Position: {x: 6, y: 0, z: -14}
-    Size: {x: 4, y: 1, z: 0.5}
-    Yaw: -10
+    Size: {x: 3.9999998, y: 1, z: 0.49999997}
+    Yaw: 350
   - Name: LowWall_FarW
     Kind: 0
     Position: {x: -20, y: 0, z: -14}
@@ -181,7 +181,7 @@ MonoBehaviour:
     Kind: 0
     Position: {x: 20, y: 0, z: -14}
     Size: {x: 4, y: 1, z: 0.5}
-    Yaw: -60
+    Yaw: 300
   - Name: LowWall_NW
     Kind: 0
     Position: {x: -6, y: 0, z: 22}
@@ -203,3 +203,15 @@ MonoBehaviour:
   - {x: 22, y: 2.4, z: 22}
   - {x: -22, y: 2.4, z: 6}
   - {x: 22, y: 2.4, z: 6}
+  ObjectiveSpawns:
+  - {x: -24.5, y: 2.05, z: 7.5}
+  - {x: 1, y: 0, z: 17.5}
+  Blockout: {fileID: 0}
+  Heights:
+    MinX: 0
+    MinZ: 0
+    Cell: 0.25
+    Width: 0
+    Depth: 0
+    Heights: []
+    Under: []

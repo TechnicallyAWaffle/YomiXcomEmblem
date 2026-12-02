@@ -20,6 +20,7 @@ MonoBehaviour:
     enemy's current position.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 2
   Range: 9
@@ -123,11 +124,11 @@ MonoBehaviour:
   TranscendCooldown: -1
   ExtraCinematic: 0
   Visuals:
-    Kind: 0
-    Color: {r: 1, g: 1, b: 1, a: 1}
+    Kind: 2
+    Color: {r: 1, g: 0, b: 0, a: 1}
     Width: 0.06
     Pierce: 0
-    Orb: 0
+    Orb: 1
   InterruptedByDamage: 0
   InterruptedByStun: 0
   Params:

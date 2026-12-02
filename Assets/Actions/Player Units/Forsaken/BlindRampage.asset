@@ -16,10 +16,11 @@ MonoBehaviour:
   DisplayName: Blind Rampage
   BehaviorId: blind_rampage
   Roles: 0
-  Description: Dash in a direction, damaging enemies and allies hit. Gain 1 HYSTERIA
-    per unit hit.
+  Description: Dash in a direction, damaging enemies and allies hit. Gain HYSTERIA
+    for each unit hit.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 4
   Range: 5
@@ -27,7 +28,7 @@ MonoBehaviour:
   CannotTargetSelf: 0
   DestinationRange: 0
   Windup: 0.3
-  Recovery: 0.5
+  Recovery: 0.3
   Cooldown: 0
   EnergyCost: 0
   EnergyGain: 0
@@ -121,6 +122,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  Icon: {fileID: 0}
   ExtraCinematic: 0
   Visuals:
     Kind: 0

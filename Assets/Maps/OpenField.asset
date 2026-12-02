@@ -20,7 +20,7 @@ MonoBehaviour:
   EnemySpawns: []
   ObjectiveSpawns:
   - {x: -4.5, y: 0, z: 22}
-  - {x: 4, y: 0, z: 21.5}
+  - {x: -14, y: 0, z: 1.5}
   Blockout: {fileID: 8944140886332914809, guid: 32c7b3f5381c9c948a144f22cd56ecf1, type: 3}
   Heights:
     MinX: -28

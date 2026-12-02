@@ -16,10 +16,11 @@ MonoBehaviour:
   DisplayName: Shatter The Foundations
   BehaviorId: shatter_foundations
   Roles: 0
-  Description: Perform a strong melee attack and gain 3 HYSTERIA. Transcend to deal
-    more damage and gain 6 HYSTERIA.
+  Description: Perform a strong melee attack and gain HYSTERIA. Transcend to deal
+    more damage and gain more HYSTERIA.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 2
   Range: 2.5

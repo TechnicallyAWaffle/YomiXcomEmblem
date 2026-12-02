@@ -19,13 +19,14 @@ MonoBehaviour:
   Description: Come Unto Her Embrace
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 2
   Range: 17
   IsRanged: 1
   CannotTargetSelf: 0
   DestinationRange: 0
-  Windup: 1.5
+  Windup: 1.25
   Recovery: 0.75
   Cooldown: 10
   EnergyCost: 0

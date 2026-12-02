@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.UnitDefinition
   Id: 
   DisplayName: Duelist
-  MaxHealth: 75
+  MaxHealth: 70
   BaseDodge: 0.3
   BaseBlock: 0
   MaxStrain: 75
@@ -38,6 +38,21 @@ MonoBehaviour:
   CannotDodge: 0
   MapObjective: 0
   StrainPerSecond: 0
+  MakinaWalks: 0
+  AtMaxStrain: 0
+  ProximityAction: {fileID: 0}
+  ProximityRadius: 5
+  LastStandAction: {fileID: 0}
+  StormRadius: 0
+  ReviveAs: {fileID: 0}
+  ReviveShare: 0.5
+  CannotBeRevived: 0
+  WanderRadius: 30
+  StartingStatuses: []
+  NeutralObjective: 0
+  Bodiless: 0
+  CarrierMinCost: 0
+  CarrierCostShare: 0.5
   StrainName: 
   ExcludedEtchings: []
   DivergeAction: {fileID: 0}

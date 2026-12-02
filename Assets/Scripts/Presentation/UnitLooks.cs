@@ -151,6 +151,18 @@ namespace TacticsGame.Presentation
                 .Add(PrimitiveType.Sphere, new Vector3(0f, 0.85f, 0f), new Vector3(0.5f, 0.35f, 0.5f), new Color(0.45f, 0.8f, 1f), default(Vector3), true)   // the crackling crown
                 .Add(PrimitiveType.Cylinder, new Vector3(0f, -0.95f, 0f), new Vector3(1.3f, 0.02f, 1.3f), new Color(0.45f, 0.8f, 1f), default(Vector3), true)
                 .Particles(new Color(0.55f, 0.9f, 1f, 1f), 40f, 0.07f, 2.6f, 0.25f, false) },                                                         // sparks
+            { "Obliterator", L(1.3f, 1.1f)   // placeholder: a squat engine, a glowing violet core and three emitter spires
+                .Add(PrimitiveType.Sphere, new Vector3(0f, 0.25f, 0.45f), new Vector3(0.45f, 0.45f, 0.45f), new Color(0.8f, 0.6f, 1f), default(Vector3), true)   // core
+                .Add(PrimitiveType.Cube, new Vector3(0f, 1.2f, 0f), new Vector3(0.12f, 0.6f, 0.12f), new Color(0.85f, 0.75f, 1f), default(Vector3), true)       // spires
+                .Add(PrimitiveType.Cube, new Vector3(0.4f, 1.05f, 0f), new Vector3(0.1f, 0.45f, 0.1f), new Color(0.85f, 0.75f, 1f), new Vector3(0f, 0f, -20f), true)
+                .Add(PrimitiveType.Cube, new Vector3(-0.4f, 1.05f, 0f), new Vector3(0.1f, 0.45f, 0.1f), new Color(0.85f, 0.75f, 1f), new Vector3(0f, 0f, 20f), true)
+                .Add(PrimitiveType.Cube, new Vector3(0f, -0.85f, 0f), new Vector3(1.4f, 0.25f, 1.4f), new Color(0.15f, 0.12f, 0.2f))                            // plinth
+                .Particles(new Color(0.8f, 0.65f, 1f, 0.6f), 16f, 0.12f, 0.6f, 1f, true) },
+            { "Convergence", L(1f, 1.05f)   // placeholder: a hooded core with two tilted halos (its storm is drawn by MnemonicStormView)
+                .Add(PrimitiveType.Sphere, new Vector3(0f, 0.5f, 0f), new Vector3(0.6f, 0.6f, 0.6f), new Color(0.75f, 0.8f, 0.95f), default(Vector3), true)
+                .Add(PrimitiveType.Cylinder, new Vector3(0f, 0.5f, 0f), new Vector3(1.3f, 0.02f, 1.3f), new Color(0.6f, 0.65f, 0.8f), new Vector3(25f, 0f, 10f), true)
+                .Add(PrimitiveType.Cylinder, new Vector3(0f, 0.5f, 0f), new Vector3(1.1f, 0.02f, 1.1f), new Color(0.6f, 0.65f, 0.8f), new Vector3(-20f, 40f, -15f), true)
+                .Particles(new Color(0.6f, 0.62f, 0.7f, 0.6f), 20f, 0.3f, 0.7f, 1.4f, false) },
             { "Primavaeran", L(0.9f, 1.12f)
                 .Add(PrimitiveType.Cube, new Vector3(0.18f, 1.05f, 0f), new Vector3(0.07f, 0.4f, 0.07f), new Color(0.5f, 0.05f, 0.12f), new Vector3(0f, 0f, -20f))   // crown of spikes
                 .Add(PrimitiveType.Cube, new Vector3(-0.18f, 1.05f, 0f), new Vector3(0.07f, 0.4f, 0.07f), new Color(0.5f, 0.05f, 0.12f), new Vector3(0f, 0f, 20f))

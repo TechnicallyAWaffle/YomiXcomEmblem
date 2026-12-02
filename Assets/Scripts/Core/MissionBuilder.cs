@@ -66,7 +66,8 @@ namespace TacticsGame.Core
         [Header("Waves")]
         [Tooltip("Enemy points on the field at the start of the first mission; past them, enemies come as reinforcements.")]
         [Min(0)] public int FirstWavePoints = 10;
-        [Tooltip("First-wave points added for every mission after the first.")]
+        [Tooltip("First-wave points added for every mission after the first. Below Points Per Mission, later missions get " +
+                 "more reinforcement waves; at or above it, every enemy fits the first wave.")]
         [Min(0)] public int FirstWavePointsPerMission = 5;
         [Tooltip("Each reinforcement wave takes the next this-many points of enemies (rolled per wave in this range).")]
         [Min(1)] public int WavePointsMin = 10;
@@ -98,7 +99,8 @@ namespace TacticsGame.Core
     public class PlannedObjective
     {
         public string UnitId;
-        public int SpawnPoint;
+        public int SpawnPoint;       // -1: none (a bodiless objective)
+        public string CarrierUnitId; // an objective one of the enemies carries (Fifth Notion): that enemy's kind
     }
 
     /// <summary>A mission the builder made: its map, its points, who is in it. Saved, so a reload fights the same one.</summary>
@@ -146,8 +148,8 @@ namespace TacticsGame.Core
 
     /// <summary>
     /// Builds a mission out of points: a map drawn from a bag (each map once a round, then the bag refills), then a random
-    /// number of objectives (ObjectivesMin..Max, at most MaxObjectives, as the map's objective spawn points and the points
-    /// allow, always leaving enough for the cheapest enemy), then the rest of the points spent on a random spread of
+    /// number of objectives (ObjectivesMin..Max, at most MaxObjectives, as the map's objective spawn points (any number on a
+    /// map with none) and the points allow, always leaving enough for the cheapest enemy), then the rest of the points spent on a random spread of
     /// enemies, split into a first wave and reinforcements (Waves). A unit is only picked if it is past its minimum mission level and off
     /// cooldown; picked, it comes at least MinCount strong and at most MaxCount. Everything used then sits out its cooldown.
     /// </summary>
@@ -170,17 +172,38 @@ namespace TacticsGame.Core
             if (reserve == int.MaxValue) reserve = 0;
             int slots = plan.MapId != null && objectiveSpawns != null ? Mathf.Max(0, objectiveSpawns(plan.MapId)) : 0;
             int lo = Mathf.Min(settings.ObjectivesMin, settings.ObjectivesMax), hi = Mathf.Max(settings.ObjectivesMin, settings.ObjectivesMax);
-            int wanted = Mathf.Min(rng.Next(lo, hi + 1), slots, settings.MaxObjectives);
+            // A map with no objective spawn points still takes them: the launcher stands each on the enemy side
+            // (BattleLauncher.ObjectiveSpawn, a SpawnPoint past the map's).
+            if (slots == 0 && plan.MapId != null) slots = hi;
+            // Objectives with a body each take a spawn point; bodiless ones (Fifth Notion) take none.
+            int wanted = Mathf.Min(rng.Next(lo, hi + 1), settings.MaxObjectives);
             var taken = new Dictionary<string, int>();
             var spawnPoints = new List<int>();
             for (int i = 0; i < slots; i++) spawnPoints.Add(i);
+            var enemyCounts = new Dictionary<string, int>();
+            var firstWave = new List<string>();   // carriers: on the field from the start
             while (plan.Objectives.Count < wanted)
             {
-                var option = Pick(settings.Objectives, missionIndex, run, taken, left - reserve, wanted - plan.Objectives.Count, rng);
+                SpawnOption carrier;
+                var option = PickObjective(settings, missionIndex, run, taken, left, reserve, wanted - plan.Objectives.Count, spawnPoints.Count, rng, out carrier);
                 if (option == null) break;
-                int n = HowMany(option, taken, left - reserve, wanted - plan.Objectives.Count, rng);
+                if (carrier != null)
+                {
+                    // Carried by one of the mission's enemies: that enemy comes (at its MinCount), and the objective costs its
+                    // own points plus its share of the carrier's.
+                    int cn = Mathf.Min(Mathf.Max(1, carrier.MinCount), Mathf.Max(1, carrier.MaxCount));
+                    plan.Objectives.Add(new PlannedObjective { UnitId = option.UnitId, SpawnPoint = -1, CarrierUnitId = carrier.UnitId });
+                    Count(enemyCounts, carrier.UnitId, cn);
+                    if (!firstWave.Contains(carrier.UnitId)) firstWave.Add(carrier.UnitId);
+                    Count(taken, option.UnitId, 1);
+                    left -= CarrierObjectiveCost(option, carrier) + carrier.Cost * cn;
+                    continue;
+                }
+                bool bodiless = option.Unit.Bodiless;
+                int n = HowMany(option, taken, left - reserve, Mathf.Min(wanted - plan.Objectives.Count, bodiless ? int.MaxValue : spawnPoints.Count), rng);
                 for (int i = 0; i < n; i++)
                 {
+                    if (bodiless) { plan.Objectives.Add(new PlannedObjective { UnitId = option.UnitId, SpawnPoint = -1 }); continue; }
                     int k = rng.Next(spawnPoints.Count);
                     plan.Objectives.Add(new PlannedObjective { UnitId = option.UnitId, SpawnPoint = spawnPoints[k] });
                     spawnPoints.RemoveAt(k);
@@ -190,7 +213,6 @@ namespace TacticsGame.Core
             }
 
             // ---- the rest on enemies, one pick at a time
-            var enemyCounts = new Dictionary<string, int>();
             while (true)
             {
                 var option = Pick(settings.Enemies, missionIndex, run, enemyCounts, left, int.MaxValue, rng);
@@ -207,7 +229,7 @@ namespace TacticsGame.Core
                     if (Eligible(o, missionIndex, run) && (cheapest == null || o.Cost < cheapest.Cost)) cheapest = o;
                 if (cheapest != null) { enemyCounts[cheapest.UnitId] = 1; left -= cheapest.Cost; }
             }
-            plan.Enemies = Waves(settings, missionIndex, enemyCounts, rng);
+            plan.Enemies = Waves(settings, missionIndex, enemyCounts, rng, firstWave);
             plan.PointsSpent = plan.Points - left;
 
             // ---- whoever came sits out its cooldown
@@ -222,7 +244,8 @@ namespace TacticsGame.Core
         /// FirstWaveFor(missionIndex) points; the rest come as reinforcements, each wave the next WavePointsMin..Max points of
         /// them (at least one), dropping in WaveDelayMin..Max seconds after the wave before.
         /// </summary>
-        public static List<PlannedUnit> Waves(MissionBuilderSettings settings, int missionIndex, Dictionary<string, int> counts, System.Random rng)
+        /// <param name="firstWave">Kinds one of which must be on the field from the start (an objective's carrier).</param>
+        public static List<PlannedUnit> Waves(MissionBuilderSettings settings, int missionIndex, Dictionary<string, int> counts, System.Random rng, IList<string> firstWave = null)
         {
             var order = new List<SpawnOption>();
             foreach (var o in settings.Enemies)   // the pool's order, then shuffled with the seeded rng: the same split every time
@@ -232,6 +255,12 @@ namespace TacticsGame.Core
                 for (int i = 0; i < n; i++) order.Add(o);
             }
             for (int i = order.Count - 1; i > 0; i--) { int j = rng.Next(i + 1); var t = order[i]; order[i] = order[j]; order[j] = t; }
+            if (firstWave != null)   // one of each carrier to the front of the queue: the first wave takes it
+                for (int f = 0; f < firstWave.Count; f++)
+                {
+                    int at0 = order.FindIndex(x => x.UnitId == firstWave[f]);
+                    if (at0 > f) { var t = order[at0]; order.RemoveAt(at0); order.Insert(Mathf.Min(f, order.Count), t); }
+                }
 
             var waves = new List<PlannedUnit>();
             int k = 0, budget = settings.FirstWaveFor(missionIndex);
@@ -295,6 +324,54 @@ namespace TacticsGame.Core
             return fits.Count > 0 ? fits[rng.Next(fits.Count)] : null;
         }
 
+        /// <summary>What a carried objective 'o' (UnitDefinition.CarrierMinCost) costs with 'carrier' carrying it: its own points
+        /// plus its CarrierCostShare of the carrier's, rounded up (the carrier's own cost is paid as an enemy).</summary>
+        public static int CarrierObjectiveCost(SpawnOption o, SpawnOption carrier)
+        {
+            return o.Cost + Mathf.CeilToInt(carrier.Cost * o.Unit.CarrierCostShare - 1e-4f);
+        }
+
+        /// <summary>
+        /// A random objective that can come and fits: one with a body needs a free spawn point and its points (out of
+        /// 'left' less 'reserve', what the cheapest enemy needs); a carried one (Fifth Notion) needs an eligible enemy costing
+        /// at least its CarrierMinCost that fits 'left' with it ('carrier': the one picked), and comes once a mission.
+        /// </summary>
+        private static SpawnOption PickObjective(MissionBuilderSettings settings, int missionIndex, MissionRunState run, Dictionary<string, int> taken,
+                                                 int left, int reserve, int room, int freeSpots, System.Random rng, out SpawnOption carrier)
+        {
+            carrier = null;
+            var fits = new List<KeyValuePair<SpawnOption, SpawnOption>>();
+            foreach (var o in settings.Objectives)
+            {
+                if (!Eligible(o, missionIndex, run) || fits.Exists(f => f.Key.UnitId == o.UnitId) || room <= 0) continue;
+                int have;
+                taken.TryGetValue(o.UnitId, out have);
+                int max = Mathf.Max(1, o.MaxCount);
+                if (have >= max) continue;
+                if (o.Unit.CarrierMinCost > 0)
+                {
+                    if (have > 0) continue;
+                    var carriers = new List<SpawnOption>();
+                    foreach (var e in settings.Enemies)
+                    {
+                        if (!Eligible(e, missionIndex, run) || e.Cost < o.Unit.CarrierMinCost) continue;
+                        int cn = Mathf.Min(Mathf.Max(1, e.MinCount), Mathf.Max(1, e.MaxCount));
+                        if (CarrierObjectiveCost(o, e) + e.Cost * cn <= left) carriers.Add(e);
+                    }
+                    if (carriers.Count > 0) fits.Add(new KeyValuePair<SpawnOption, SpawnOption>(o, carriers[rng.Next(carriers.Count)]));
+                    continue;
+                }
+                int need = have > 0 ? 1 : Mathf.Min(Mathf.Max(1, o.MinCount), max);
+                if (need > room || o.Cost * need > left - reserve) continue;
+                if (!o.Unit.Bodiless && need > freeSpots) continue;
+                fits.Add(new KeyValuePair<SpawnOption, SpawnOption>(o, null));
+            }
+            if (fits.Count == 0) return null;
+            var pick = fits[rng.Next(fits.Count)];
+            carrier = pick.Value;
+            return pick.Key;
+        }
+
         /// <summary>How many of objective 'o' come: MinCount to MaxCount, as the points and spawn points left allow.</summary>
         private static int HowMany(SpawnOption o, Dictionary<string, int> counts, int points, int room, System.Random rng)
         {
@@ -325,6 +402,8 @@ namespace TacticsGame.Core
     /// The conditions objectives can put on the missions they are in, by id (MissionRule.Id). New ones register here:
     ///   reinforcements: endless waves of the mission's own enemies, starting 'after' seconds in (20), one wave 'every'
     ///                   (12) of 'per_wave' (2), none while 'max_up' (6) of them are up.
+    ///   fifth_notion:   BROKEN ASCENSION for one of the carrier's kind 'strike_after' (3) seconds in; Temperance 'hasten'
+    ///                   (15) seconds sooner each time a unit it was cast for dies (FifthNotionRule).
     /// </summary>
     public static class MissionRules
     {
@@ -333,6 +412,7 @@ namespace TacticsGame.Core
         private static readonly Dictionary<string, IMissionRule> rules = new Dictionary<string, IMissionRule>
         {
             { Reinforcements, new ReinforcementsRule() },
+            { FifthNotionRule.Id, new FifthNotionRule() },
         };
 
         public static void Register(string id, IMissionRule rule) { rules[id] = rule; }

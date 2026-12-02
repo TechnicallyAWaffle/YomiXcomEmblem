@@ -20,6 +20,7 @@ MonoBehaviour:
     increased based on the target's missing health.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 3
   Range: 10
@@ -102,7 +103,7 @@ MonoBehaviour:
     StrainOnWeakpointBreak: 0
     BreakStun: 0
     HealOnExpire: 15
-    HealMissingOnExpire: 0.3
+    HealMissingOnExpire: 0.35
     Shield: 0
     Uses: 1
     DamageAsStrain: 0
@@ -162,6 +163,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  Icon: {fileID: 0}
   ExtraCinematic: 0
   Visuals:
     Kind: 7

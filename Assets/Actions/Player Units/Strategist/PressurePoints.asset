@@ -16,10 +16,11 @@ MonoBehaviour:
   DisplayName: Pressure Points
   BehaviorId: pressure_points
   Roles: 0
-  Description: Break up to 2 of an enemy's weakpoints, or push them away if they
-    have none.
+  Description: Break some of an enemy's weakpoints, or push them away if they have
+    none.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 2
   Range: 15

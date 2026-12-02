@@ -1,0 +1,121 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 517e8aab4ab60c342a77467cd77e163b, type: 3}
+  m_Name: Convergence
+  m_EditorClassIdentifier: Core::TacticsGame.Core.UnitDefinition
+  Id: 
+  DisplayName: Convergence
+  MaxHealth: 300
+  BaseDodge: 0
+  BaseBlock: 0
+  MaxStrain: 100
+  StrainRecoveryPerSecond: 0
+  StrainRecoveryDelay: 0.5
+  MaxEnergy: 0
+  StartingEnergy: 0
+  ActionSpeed: 1
+  MoveSpeed: 3
+  DashDistance: 3
+  EyeHeight: 1.6
+  BodyHeight: 1.8
+  BodyRadius: 0.4
+  ReactionSpeed: 0.25
+  BasicAttack: {fileID: 0}
+  Makina: 1
+  CannotBlock: 1
+  CannotFocus: 1
+  CannotMove: 0
+  CannotDash: 1
+  CannotDodge: 0
+  MapObjective: 1
+  StrainPerSecond: 0
+  MakinaWalks: 1
+  AtMaxStrain: 2
+  ProximityAction: {fileID: 0}
+  ProximityRadius: 5
+  LastStandAction: {fileID: 11400000, guid: b826d485a017f684b8a4dca68177ac50, type: 2}
+  StormRadius: 25
+  ReviveAs: {fileID: 11400000, guid: d86f79d27c898af4aba4b4449007afff, type: 2}
+  ReviveShare: 0.5
+  CannotBeRevived: 0
+  WanderRadius: 30
+  StartingStatuses:
+  - Id: hidden
+    Duration: 10
+    Modifiers: []
+    ActionModifiers: []
+    Flags: 6
+    ForbidsActions: []
+    AppliesTo: 0
+    Look:
+      Name: 
+      Word: 
+      Color: {r: 0, g: 0, b: 0, a: 0}
+      CountsUp: 0
+      Hidden: 0
+      Important: 0
+      Description: 
+    HealPerSecond: 0
+    StrainPerSecond: 0
+    StrainOnWeakpointBreak: 0
+    BreakStun: 0
+    HealOnExpire: 0
+    HealMissingOnExpire: 0
+    Shield: 0
+    Uses: 1
+    DamageAsStrain: 0
+    ReflectShare: 0
+    ReflectDelay: 0.25
+    DodgeBonus: 0
+    BlockBonus: 0
+    IncomingAccuracyBonus: 0
+    DodgeDistanceBonus: 0
+    ActionSpeedMult: 1
+    MoveSpeedMult: 1
+    DamageDealtMult: 1
+    StrainCostMult: 1
+    Rooted: 0
+    Untargetable: 0
+    BreaksOnDamage: 0
+    StunImmune: 0
+    KeepsBlock: 0
+    Unstoppable: 0
+    RedirectsHits: 0
+  NeutralObjective: 1
+  Bodiless: 0
+  CarrierMinCost: 0
+  CarrierCostShare: 0.5
+  StrainName: 
+  ExcludedEtchings: []
+  DivergeAction: {fileID: 0}
+  RegressAction: {fileID: 0}
+  InsanityAction: {fileID: 0}
+  Description: A Makina manifesting a terrible Mnemonic Storm that blocks line of
+    sight and revives anyone inside as a hostile Wraith. Unravelling it abates the
+    storm briefly. Struck down, it casts ANAMNESIS and pours out Wraiths before it
+    dies.
+  Universal: {fileID: 0}
+  Dash: {fileID: 0}
+  Actions: []
+  Passives: []
+  AIProfile: wander
+  AI: {fileID: 0}
+  Boss: 0
+  ViewPrefab: {fileID: 2525647911054256709, guid: b57f9a915ba94bb468bedf8d04e76ee2, type: 3}
+  Model: {fileID: 0}
+  ModelAnimations: {fileID: 0}
+  ModelEtchings: {fileID: 0}
+  DivergedModel: {fileID: 0}
+  DivergedAnimations: {fileID: 0}
+  Icon: {fileID: 0}
+  GrantedActions: []
+  DataVersion: 16

@@ -28,7 +28,7 @@ namespace TacticsGame.Core
             return reason == null;
         }
 
-        public override void Describe(AbilityTip tip) { tip.Add("Teleport", "behind a PERPLEXED target, at once"); }
+        public override void Describe(AbilityTip tip) { }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
         {
@@ -61,7 +61,8 @@ namespace TacticsGame.Core
         public override void Describe(AbilityTip tip)
         {
             base.Describe(tip);
-            tip.Add("Follow-ups", string.Format("after {0:0}: heavy, {1}", Param(tip.Def, "heavy_after"), AbilityTip.Mult(Param(tip.Def, "heavy_damage")) + " dmg"));
+            tip.Stat("heavy_after", Param(tip.Def, "heavy_after"));
+            tip.Stat("heavy_damage", Param(tip.Def, "heavy_damage"));
         }
 
         /// <summary>Which follow-up this use on 'targetId' is (0: it starts a chain).</summary>
@@ -98,10 +99,8 @@ namespace TacticsGame.Core
 
         public override void Describe(AbilityTip tip)
         {
-            tip.Add("Dash", "always: up to " + AbilityTip.Metres(Param(tip.Def, "dash_range")) + " away from enemies, for its whole windup");
+            tip.Stat("dash", Param(tip.Def, "dash_range"));
             base.Describe(tip);
-            if (tip.Def.RandomStatusesOnHit != null && tip.Def.RandomStatusesOnHit.Count > 0)
-                tip.Add("Inflicts", "one of " + string.Join(", ", tip.Def.RandomStatusesOnHit.Where(s => s != null).Select(s => s.Id).ToArray()) + " at random");
         }
 
         public override void OnWindupStart(BattleSimulation sim, ActionInstance a)
@@ -158,7 +157,7 @@ namespace TacticsGame.Core
         public override void Describe(AbilityTip tip)
         {
             base.Describe(tip);
-            tip.Add("Blocked or dodged", "teleport to them, FATED " + AbilityTip.Secs(Param(tip.Def, "fated_seconds")));
+            tip.Stat("status_duration", Param(tip.Def, "fated_seconds"), "Fated");
         }
 
         public override void Attach(BattleSimulation sim)
@@ -226,8 +225,10 @@ namespace TacticsGame.Core
         public override void Describe(AbilityTip tip)
         {
             base.Describe(tip);
-            tip.Add("Meld", string.Format("lifts them {0}; heal {1:0}/s and shed {2:0} strain/s inside; dash {3} out", AbilityTip.Metres(Param(tip.Def, "lift")),
-                Param(tip.Def, "heal_per_second"), Param(tip.Def, "strain_relief_per_second"), AbilityTip.Metres(Param(tip.Def, "exit_dash"))));
+            tip.Stat("lift", Param(tip.Def, "lift"));
+            tip.Stat("heal_per_second", Param(tip.Def, "heal_per_second"));
+            tip.Stat("self_strain_per_second", -Param(tip.Def, "strain_relief_per_second"));
+            tip.Stat("dash", Param(tip.Def, "exit_dash"));
         }
 
         protected override void DescribeMovement(AbilityTip tip) { }
@@ -271,9 +272,9 @@ namespace TacticsGame.Core
 
         public override void Describe(AbilityTip tip)
         {
-            tip.Add("Split", "into " + (tip.Def.SummonUnits != null ? tip.Def.SummonUnits.Count : 0) + " parts");
-            tip.Add("Pulse", (Param(tip.Def, "max_health_damage") * 100f).ToString("0") + "% of every other enemy's max health");
-            if (tip.V(ActionStat.DisplaceDistance) > 0f) tip.Add("Pushes everyone", AbilityTip.Metres(tip.V(ActionStat.DisplaceDistance)));
+            tip.Stat("parts", tip.Def.SummonUnits != null ? tip.Def.SummonUnits.Count : 0);
+            tip.Stat("max_health_damage", Param(tip.Def, "max_health_damage"));
+            if (tip.V(ActionStat.DisplaceDistance) > 0f) tip.StatOf("knockback", ActionStat.DisplaceDistance);
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects) { sim.SplitTheMinds(a.Actor, a.Definition, Param(a.Definition, "max_health_damage")); }
@@ -308,8 +309,9 @@ namespace TacticsGame.Core
 
         public override void Describe(AbilityTip tip)
         {
-            tip.Add("Copies", "a random ability from the target's loadout, into your own");
-            tip.Add("Each use", string.Format("+{0}s windup and recovery, +{2}s cooldown, -{1} range", Param(tip.Def, "windup_step").ToString("0.##"), AbilityTip.Metres(Param(tip.Def, "range_step")), Param(tip.Def, "cooldown_step").ToString("0.##")));
+            tip.Stat("step_windup", Param(tip.Def, "windup_step"));
+            tip.Stat("step_cooldown", Param(tip.Def, "cooldown_step"));
+            tip.Stat("step_range", Param(tip.Def, "range_step"));
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -334,9 +336,8 @@ namespace TacticsGame.Core
 
         public override void Describe(AbilityTip tip)
         {
-            tip.Add("At max strain", "cast by itself instead of an Unravel; Unstoppable, strain to 0 over the windup");
             base.Describe(tip);
-            if (tip.V(ActionStat.AreaRadius) > 0f) tip.Add("Wave", AbilityTip.Metres(tip.V(ActionStat.AreaRadius)) + " around you");
+            if (tip.V(ActionStat.AreaRadius) > 0f) tip.StatOf("radius", ActionStat.AreaRadius);
         }
 
         public override void OnWindupStart(BattleSimulation sim, ActionInstance a)
@@ -372,8 +373,7 @@ namespace TacticsGame.Core
 
         public override void Describe(AbilityTip tip)
         {
-            tip.Add("Killzone", AbilityTip.Metres(tip.V(ActionStat.AreaRadius)) + " for " + AbilityTip.Secs(tip.Def.ChannelSeconds) + " (channel)");
-            if (tip.Def.LinkedAction != null) tip.Add("Reaction", tip.Def.LinkedAction.DisplayName + " at any enemy using an ability inside");
+            tip.StatOf("radius", ActionStat.AreaRadius);
         }
 
         public override void Attach(BattleSimulation sim)

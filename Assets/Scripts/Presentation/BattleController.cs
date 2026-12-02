@@ -42,6 +42,8 @@ namespace TacticsGame.Presentation
         /// <summary>The unit about to dodge (the stretch now playing ends in its dodge, or its dodge is being ordered), or
         /// null. DodgeMoment darkens the screen and holds the camera on it.</summary>
         public string DodgingUnitId { get; private set; }
+        /// <summary>The unit whose attack that dodge is from (null: none, or a blast of the world's).</summary>
+        public string DodgeAttackerId { get; private set; }
 
         private void Start() { if (StartOnPlay) StartBattle(); }
 
@@ -111,6 +113,7 @@ namespace TacticsGame.Presentation
                 // A stretch ending in a dodge eases to its stop, the screen darkening on the dodger (DodgeMoment).
                 var dodge = seg.End == SegmentEnd.DecisionNeeded && seg.Decisions != null ? seg.Decisions.Find(d => d.Kind == DecisionKind.DodgeDash) : null;
                 DodgingUnitId = dodge != null ? dodge.UnitId : null;
+                DodgeAttackerId = dodge != null ? dodge.AttackerId : null;
                 Director.PlayUntil(seg.Time, dodge != null ? DodgeEaseSeconds : 0f);   // present that stretch at playbackSpeed
                 yield return new WaitUntil(() => Director.ReachedTarget);
 
@@ -121,6 +124,7 @@ namespace TacticsGame.Presentation
                 Input.RequestDecisions(Sim, seg.Decisions, () => done = true);
                 yield return HoldForOrders(seg, () => done);
                 DodgingUnitId = null;
+                DodgeAttackerId = null;
                 EmbraceProgress = 0f;
                 if (!done) Input.CancelDecisions();   // ended from outside (the dev menu), or taken by Freedom's Embrace: the next segment plays on
             }
@@ -154,7 +158,7 @@ namespace TacticsGame.Presentation
                     yield break;   // the loop drops the orders and plays on
                 }
                 TimeUnbound = Sim.DecisionCreepActive;
-                if (TimeUnbound && canCreep)
+                if (TimeUnbound && canCreep && !Director.InBranch)   // not under a prediction (it plays a branch on the views)
                 {
                     float rate = Sim.DecisionCreepRate;
                     Sim.CreepWhileDeciding(Time.unscaledDeltaTime * rate);

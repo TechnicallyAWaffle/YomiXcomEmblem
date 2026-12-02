@@ -16,9 +16,10 @@ MonoBehaviour:
   DisplayName: Manifested Fortitude
   BehaviorId: self_buff
   Roles: 0
-  Description: Raise your guard by 50% and become UNSTOPPABLE for a duration.
+  Description: Raise your guard and become UNSTOPPABLE for a duration.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 1
   Range: 15

@@ -16,9 +16,12 @@ MonoBehaviour:
   DisplayName: NEUROSIS
   BehaviorId: forsaken_form
   Roles: 0
-  Description: Diverge into an entropic beast
+  Description: Diverge into an entropic beast with different abilities, gaining movement
+    speed and damage reduction. Gain stacks of HYSTERIA while in this form, and gain
+    INSANITY at maximum HYSTERIA.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 1
   Range: 0
@@ -41,7 +44,7 @@ MonoBehaviour:
   StunDuration: 0
   StrainOnTarget: 0
   StrainOnSelf: 0
-  HealthCost: 0
+  HealthCost: 20
   HysteriaOnUse: 0
   UnravelsOverMaxStrain: 0
   PiercesTerrain: 0
@@ -87,10 +90,11 @@ MonoBehaviour:
       Value: 7
     - Stat: 5
       Op: 0
-      Value: 0.5
+      Value: 0.3
     ActionModifiers: []
     Flags: 0
-    ForbidsActions: []
+    ForbidsActions:
+    - block
     AppliesTo: 0
     Look:
       Name: Diverged
@@ -221,13 +225,13 @@ MonoBehaviour:
   - Key: diverge
     Value: 1
   - Key: drain
-    Value: 20
+    Value: 10
   - Key: frenzied_drain
-    Value: 40
+    Value: 30
   - Key: hysteria_every
     Value: 1
   - Key: hysteria_limit
     Value: 10
   - Key: hysteria_damage
-    Value: 1
+    Value: 1.5
   DataVersion: 16

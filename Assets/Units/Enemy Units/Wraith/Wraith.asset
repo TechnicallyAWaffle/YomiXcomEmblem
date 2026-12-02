@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.UnitDefinition
   Id: 
   DisplayName: Wraith
-  MaxHealth: 30
-  BaseDodge: 0.1
+  MaxHealth: 35
+  BaseDodge: 0
   BaseBlock: 0
   MaxStrain: 30
   StrainRecoveryPerSecond: 6
@@ -28,7 +28,7 @@ MonoBehaviour:
   EyeHeight: 1.6
   BodyHeight: 1.8
   BodyRadius: 0.4
-  ReactionSpeed: 0.25
+  ReactionSpeed: 0.5
   BasicAttack: {fileID: 11400000, guid: 8c54b1e6eb1d82040a019a64a31e613f, type: 2}
   Makina: 0
   CannotBlock: 0
@@ -38,6 +38,20 @@ MonoBehaviour:
   CannotDodge: 0
   MapObjective: 0
   StrainPerSecond: 0
+  MakinaWalks: 0
+  AtMaxStrain: 0
+  ProximityAction: {fileID: 0}
+  ProximityRadius: 5
+  LastStandAction: {fileID: 0}
+  StormRadius: 0
+  ReviveAs: {fileID: 0}
+  ReviveShare: 0.5
+  CannotBeRevived: 1
+  WanderRadius: 30
+  NeutralObjective: 0
+  Bodiless: 0
+  CarrierMinCost: 0
+  CarrierCostShare: 0.5
   StrainName: 
   ExcludedEtchings: []
   DivergeAction: {fileID: 0}

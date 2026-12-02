@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -348,6 +349,9 @@ namespace TacticsGame.Presentation
         private void OnGUI()
         {
             UiScale.Begin();
+            // A change queued mid-pass (Defer) lands here, before anything is laid out, so the Layout and Repaint passes that
+            // follow see the same set of controls.
+            if (deferred != null && Event.current.type == UnityEngine.EventType.Layout) { var d = deferred; deferred = null; d(); }
             if (head == null)
             {
                 head = new GUIStyle(GUI.skin.label) { fontSize = 18, fontStyle = FontStyle.Bold };
@@ -380,8 +384,18 @@ namespace TacticsGame.Presentation
             DrawHoverPopup();
         }
 
-        // The hover text of what is under the cursor on the upgrade screen (an ability's details, an Etching's description).
-        private string hoverTip;
+        /// <summary>What a control shows on hover: text (an Etching's description, a ritual...), or an ability's popup, the same
+        /// one the battle shows (AbilityTipPanel), with the member's numbers when there is one. A string converts to one.</summary>
+        private sealed class Hover
+        {
+            public string Text;
+            public ActionDefinition Ability;
+            public RosterMember Member;
+            public static implicit operator Hover(string text) { return string.IsNullOrEmpty(text) ? null : new Hover { Text = text }; }
+        }
+
+        // What is under the cursor on the upgrade and class screens, taken while repainting (TrackTip).
+        private Hover hoverTip;
         private bool hoverReal;   // UiScale.HoverIsReal this pass: off when the GUI event's mouse is stale (touchpads) or the cursor is away
         private GUIStyle popupStyle;
         private const float PopupWidth = 360f;
@@ -413,31 +427,85 @@ namespace TacticsGame.Presentation
             return clicked;
         }
 
+        /// <summary>A label with an ability's popup (or any Hover) on hover.</summary>
+        private void TipLabel(string text, Hover tip, GUIStyle style, params GUILayoutOption[] options)
+        {
+            GUILayout.Label(text, style, options);
+            TrackTip(tip);
+        }
+
+        /// <summary>A button with an ability's popup (or any Hover) on hover.</summary>
+        private bool TipButton(string text, Hover tip, params GUILayoutOption[] options)
+        {
+            bool clicked = GUILayout.Button(text, GUI.skin.button, options);
+            TrackTip(tip);
+            return clicked;
+        }
+
         /// <summary>
         /// The control just drawn shows 'tip' if it is under the cursor right now: only while repainting (when its rect is
         /// final), only when the hover is real (UiScale.HoverIsReal: focused window, the GUI's mouse where the OS cursor is), and
         /// the text is cleared at the start of every pass, so nothing lingers once the cursor leaves.
         /// </summary>
-        private void TrackTip(string tip)
+        private void TrackTip(Hover tip)
         {
-            if (Event.current.type != UnityEngine.EventType.Repaint || string.IsNullOrEmpty(tip) || !hoverReal) return;
+            if (Event.current.type != UnityEngine.EventType.Repaint || tip == null || !hoverReal) return;
             if (GUILayoutUtility.GetLastRect().Contains(Event.current.mousePosition)) hoverTip = tip;
         }
 
-        /// <summary>The hover text in a popup just above the cursor (below it when there is no room above), kept on screen.</summary>
+        /// <summary>The hover popup just above the cursor (below it when there is no room above), kept on screen: an ability's
+        /// popup as the battle draws it (AbilityTipPanel), its Composed and Diverged forms side by side; else the text.</summary>
         private void DrawHoverPopup()
         {
-            if (string.IsNullOrEmpty(hoverTip) || (screen != Screen.Upgrades && screen != Screen.ClassSelect) || !hoverReal) return;
-            var content = new GUIContent(hoverTip);
-            float h = popupStyle.CalcHeight(content, PopupWidth);
+            if (hoverTip == null || (screen != Screen.Upgrades && screen != Screen.ClassSelect) || !hoverReal) return;
             Vector2 mouse = UiScale.CursorGui;
-            float x = Mathf.Clamp(mouse.x - PopupWidth / 2f, 4f, UiScale.Width - PopupWidth - 4f);
-            float y = mouse.y - h - 14f;
-            if (y < 4f) y = Mathf.Min(mouse.y + 24f, UiScale.Height - h - 4f);
-            var rect = new Rect(x, y, PopupWidth, h);
+            if (hoverTip.Ability != null) { DrawAbilityPopup(hoverTip.Ability, hoverTip.Member, mouse); return; }
+            var content = new GUIContent(hoverTip.Text);
+            float h = popupStyle.CalcHeight(content, PopupWidth);
+            var rect = PopupRect(mouse, PopupWidth, h);
             GUI.Box(rect, GUIContent.none);
             GUI.Box(rect, GUIContent.none);   // doubled for a more opaque background with the default skin
             GUI.Box(rect, content, popupStyle);
+        }
+
+        // A popup of w x h by the cursor: centred above it, below it when there is no room above, kept on screen.
+        private static Rect PopupRect(Vector2 mouse, float w, float h)
+        {
+            float x = Mathf.Clamp(mouse.x - w / 2f, 4f, UiScale.Width - w - 4f);
+            float y = mouse.y - h - 14f;
+            if (y < 4f) y = Mathf.Max(4f, Mathf.Min(mouse.y + 24f, UiScale.Height - h - 4f));
+            return new Rect(x, y, w, h);
+        }
+
+        private const float PopupPairGap = 6f;
+
+        /// <summary>An ability's popup by the cursor, with the member's numbers (none: the ability's own). A Forsaken ability
+        /// shows both forms: side by side when they fit across the screen, else one over the other.</summary>
+        private void DrawAbilityPopup(ActionDefinition a, RosterMember m, Vector2 mouse)
+        {
+            var u = m != null ? PreviewFor(m) : null;
+            var popups = new List<TipContent>();
+            if (a.DivergedVersion == null) popups.Add(TipContent.For(a, u));
+            else
+            {
+                popups.Add(TipContent.For(a, u, null, GameText.Get("campaign.form.composed", "Composed")));
+                popups.Add(TipContent.For(a.DivergedVersion, u, null, GameText.Get("campaign.form.diverged", "Diverged")));
+            }
+            int n = popups.Count;
+            bool across = n * AbilityTipPanel.Width + (n - 1) * PopupPairGap <= UiScale.Width - 8f;
+            float maxWidth = across ? (UiScale.Width - 8f - (n - 1) * PopupPairGap) / n : UiScale.Width - 8f;
+            float maxHeight = across ? UiScale.Height - 8f : (UiScale.Height - 8f - (n - 1) * PopupPairGap) / n;
+            var widths = popups.Select(p => AbilityTipPanel.WidthToFit(p, maxHeight, Mathf.Min(AbilityTipPanel.MaxWidth, maxWidth))).ToList();
+            var heights = popups.Select((p, i) => AbilityTipPanel.Height(p, widths[i])).ToList();
+            float totalW = across ? widths.Sum() + (n - 1) * PopupPairGap : widths.Max();
+            float totalH = across ? heights.Max() : heights.Sum() + (n - 1) * PopupPairGap;
+            var area = PopupRect(mouse, totalW, totalH);
+            float x = area.x, y = area.y;
+            for (int i = 0; i < n; i++)
+            {
+                AbilityTipPanel.Draw(new Rect(x, y, widths[i], heights[i]), popups[i]);
+                if (across) x += widths[i] + PopupPairGap; else y += heights[i] + PopupPairGap;
+            }
         }
 
         /// <summary>A panel: centred, or (for preparation) on the left so the map stays in view.</summary>
@@ -539,10 +607,10 @@ namespace TacticsGame.Presentation
                 GUILayout.Space(6f);
                 GUILayout.Label("Starting abilities", head);
                 var start = Config != null ? Config.StartFor(u) : null;
-                if (u.BasicAttack != null) TipLabel(new GUIContent(PairName(u.BasicAttack) + "  (basic attack)", AbilityTip(u.BasicAttack, null)), wrapped);
+                if (u.BasicAttack != null) TipLabel(PairName(u.BasicAttack) + "  (basic attack)", AbilityTip(u.BasicAttack, null), wrapped);
                 if (pendingStart == LoadoutStart.Default && start != null && start.DefaultAbilities.Count > 0)
                 {
-                    foreach (var a in start.DefaultAbilities) if (a != null) TipLabel(new GUIContent(PairName(a), AbilityTip(a, null)), wrapped);
+                    foreach (var a in start.DefaultAbilities) if (a != null) TipLabel(PairName(a), AbilityTip(a, null), wrapped);
                 }
                 else GUILayout.Label(string.Format("{0} of its abilities, at random.", start != null ? start.RandomCount : 3), small);
                 var later = u.Actions.FindAll(a => a != null && a != u.BasicAttack && (pendingStart != LoadoutStart.Default || start == null || !start.DefaultAbilities.Contains(a)));
@@ -550,7 +618,7 @@ namespace TacticsGame.Presentation
                 {
                     GUILayout.Space(6f);
                     GUILayout.Label(pendingStart == LoadoutStart.Default ? "Can unlock later" : "All its abilities", head);
-                    foreach (var a in later) TipLabel(new GUIContent(PairName(a), AbilityTip(a, null)), wrapped);
+                    foreach (var a in later) TipLabel(PairName(a), AbilityTip(a, null), wrapped);
                 }
                 GUILayout.EndScrollView();
                 GUILayout.Space(6f);
@@ -578,52 +646,38 @@ namespace TacticsGame.Presentation
             if (begin) { NewCampaign(pendingStart, new List<UnitDefinition>(pickedClasses)); GUIUtility.ExitGUI(); }
         }
 
+        /// <summary>
+        /// The mission briefing: the mission's title, its objectives (each with what it does; none: defeat every enemy), and
+        /// the enemies it holds (each kind once, with how many in all, reinforcements included); then the buttons.
+        /// </summary>
         private void DrawPreparation()
         {
             var mission = Mission;
             if (mission == null) { GUILayout.Label(GameText.Get("prep.no_mission", "No mission set up."), head); return; }
-            Line(GameText.Format("prep.mission_number", "Mission {0} of {1}", roster.MissionIndex + 1, Campaign.MissionCount), small);
             GUILayout.Label(mission.Title, title);
             if (!string.IsNullOrEmpty(message)) GUILayout.Label(message, small);   // what a dev tool just did
-            if (!string.IsNullOrEmpty(mission.Description)) GUILayout.Label(mission.Description, small);
-            Line(GameText.Format("prep.map", "Map: {0}", mission.Map != null ? mission.Map.Title : GameText.Get("prep.map_scene", "(the scene as it is)")), small);
-            var plan = Campaign.IsBuilt(roster.MissionIndex) && roster.Run != null ? roster.Run.Plan : null;
-            if (plan != null) Line(GameText.Format("prep.points", "Threat: {0} points", plan.Points), small);
             GUILayout.Space(6f);
             scroll = GUILayout.BeginScrollView(scroll);
+            var objectives = mission.Spec.Objectives != null ? mission.Spec.Objectives.FindAll(o => o != null && o.Unit != null) : new List<ObjectiveEntry>();
+            Line(objectives.Count > 1 ? GameText.Get("prep.objectives", "Objectives") : GameText.Get("prep.objective_head", "Objective"), head);
+            if (objectives.Count == 0) Line(GameText.Get("prep.objective_none", "Defeat every enemy."), wrapped);
+            foreach (var o in objectives)
+            {
+                string name = o.Carrier != null ? GameText.Format("prep.objective_carried", "{0}   (carried by a {1})", o.Unit.DisplayName, o.Carrier.DisplayName) : o.Unit.DisplayName;
+                Line(name, wrapped);
+                if (!string.IsNullOrEmpty(o.Unit.Description)) Line(o.Unit.Description, small);
+            }
+            GUILayout.Space(8f);
             Line(GameText.Get("prep.enemies", "Enemies"), head);
+            var counts = new List<KeyValuePair<UnitDefinition, int>>();   // each kind once, in the order they first come
             foreach (var e in mission.Spec.Enemies)
             {
                 if (e == null || e.Unit == null) continue;
-                string arrives = e.ArriveAfter > 0f ? GameText.Format("prep.enemy_drops_in", "   (drops in at {0:0}s)", e.ArriveAfter) : "";
-                Line(GameText.Format("prep.enemy", "{0} x{1}   {2:0} health{3}", e.Unit.DisplayName, Mathf.Max(1, e.Count), e.Unit.MaxHealth, arrives), wrapped);
-                Line(GameText.Format("prep.enemy_abilities", "{0}", string.Join(", ", UnitAbilityNames(e.Unit).ToArray())), small);
+                int i = counts.FindIndex(c => c.Key == e.Unit);
+                if (i < 0) counts.Add(new KeyValuePair<UnitDefinition, int>(e.Unit, Mathf.Max(1, e.Count)));
+                else counts[i] = new KeyValuePair<UnitDefinition, int>(e.Unit, counts[i].Value + Mathf.Max(1, e.Count));
             }
-            if (mission.Spec.Objectives != null && mission.Spec.Objectives.Count > 0)
-            {
-                GUILayout.Space(6f);
-                Line(GameText.Get("prep.objectives", "Objectives"), head);
-                foreach (var o in mission.Spec.Objectives)
-                {
-                    if (o == null || o.Unit == null) continue;
-                    Line(GameText.Format("prep.objective", "{0}   {1:0} health", o.Unit.DisplayName, o.Unit.MaxHealth), wrapped);
-                    if (!string.IsNullOrEmpty(o.Unit.Description)) Line(o.Unit.Description, small);
-                }
-            }
-            GUILayout.Space(6f);
-            Line(GameText.Get("prep.rewards", "Rewards"), head);
-            Line(mission.Spec.Rewards != null && mission.Spec.Rewards.Grasp > 0 ? GameText.Format("prep.rewards_text", "+{0} max Grasp for every squad member, then upgrades", mission.Spec.Rewards.Grasp)
-                                : GameText.Get("prep.rewards_none", "none"), small);
-            GUILayout.Space(6f);
-            Line(GameText.Get("prep.squad", "Your squad"), head);
-            foreach (var m in roster.Members)
-            {
-                var def = Catalog.Unit(m.Class);
-                if (def == null) continue;
-                Line(GameText.Format("prep.member", "{0}   {1}", def.DisplayName, GraspText(m)), wrapped);
-                Line(GameText.Format("prep.member_abilities", "{0}", string.Join(", ", AbilityNames(def, m).ToArray())), small);
-                if (m.Etchings.Count > 0) Line(GameText.Format("prep.member_etchings", "Etchings: {0}", string.Join(", ", EtchingNames(m).ToArray())), small);
-            }
+            foreach (var c in counts) Line(GameText.Format("prep.enemy_count", "{0} x{1}", c.Key.DisplayName, c.Value), wrapped);
             GUILayout.EndScrollView();
             GUILayout.Space(6f);
             bool go = GUILayout.Button(GameText.Get("prep.start", "Start mission"), GUILayout.Height(40f));
@@ -634,39 +688,10 @@ namespace TacticsGame.Presentation
             if (tutorialPrep) { StartTutorial(); GUIUtility.ExitGUI(); }
         }
 
-        private static List<string> UnitAbilityNames(UnitDefinition u)
-        {
-            var names = new List<string>();
-            if (u.BasicAttack != null) names.Add(u.BasicAttack.DisplayName);
-            foreach (var a in u.Actions) if (a != null && a != u.BasicAttack) names.Add(a.DisplayName);
-            return names;
-        }
-
-        /// <summary>"Grasp 140 / 200", or with too much held "Grasp 230 / 200  OVERBURDENED".</summary>
-        private string GraspText(RosterMember m)
-        {
-            int used = Progression.UsedGrasp(m), max = Progression.MaxGrasp(m, Config);
-            return used > max ? GameText.Format("prep.grasp_over", "Grasp {0} / {1}  <color=#FF7A6A>OVERBURDENED</color>", used, max) : GameText.Format("prep.grasp", "Grasp {0} / {1}", used, max);
-        }
-
         /// <summary>A label, unless its GameText line was emptied (hidden).</summary>
         private static void Line(string text, GUIStyle style)
         {
             if (GameText.Shown(text)) GUILayout.Label(text, style);
-        }
-
-        private List<string> AbilityNames(UnitDefinition def, RosterMember m)
-        {
-            var names = new List<string>();
-            foreach (var a in def.Actions) if (a != null && m.Unlocked.Contains(a.Id)) names.Add(a.DisplayName);
-            return names;
-        }
-
-        private List<string> EtchingNames(RosterMember m)
-        {
-            var names = new List<string>();
-            foreach (var s in EtchingStacks.Of(m.Etchings)) { var e = Config != null ? Config.Etching(s.Key.Id) : null; names.Add((e != null ? e.Name : s.Key.Id) + EtchingStacks.Times(s.Value)); }
-            return names;
         }
 
         private void DrawResults()
@@ -796,7 +821,7 @@ namespace TacticsGame.Presentation
             {
                 if (f == null) continue;
                 bool locked = Progression.IsLocked(m, f.Stat);
-                float share = Progression.RitualShare(m, f.Stat);
+                float share = Progression.RitualShare(m, f.Stat, config);
                 float baseValue = StatValue(def, f.Stat);
                 float now = baseValue + share * Progression.StatBase(def, f.Stat, config);
                 string state = locked ? GameText.Get("upgrades.form_locked", "<color=#E6C27F>PERPETUATED</color>")
@@ -849,7 +874,7 @@ namespace TacticsGame.Presentation
                     {
                         Save();
                         message = done.Locks ? GameText.Format("upgrades.msg_perpetuated", "{0} Perpetuated.", f.Name)
-                                : GameText.Format("upgrades.msg_ritual", "{0}: {1} {2:+0;-0}% of base.", r.Name, f.Name, done.Share * 100f);
+                                : GameText.Format("upgrades.msg_ritual", "{0}: {1} {2:+0;-0}% of base.", r.Name, f.Name, done.Share * f.Effectiveness * 100f);
                     }
                     GUIUtility.ExitGUI();
                 }
@@ -861,7 +886,7 @@ namespace TacticsGame.Presentation
         private static string RitualEffect(RitualDefinition r, UnitDefinition def, FormStat f, ProgressionConfig config)
         {
             if (r.Kind == RitualKind.Perpetuate) return GameText.Get("upgrades.ritual_effect_lock", "back to its base value, locked for good");
-            float b = Progression.StatBase(def, f.Stat, config);
+            float b = Progression.RitualStep(def, f.Stat, config);
             float lo = r.MinShare * b, hi = r.MaxShare * b;
             string sign = r.Kind == RitualKind.Lower ? "-" : "+";
             string range = Mathf.Abs(hi - lo) > 1e-4f ? sign + FormValue(f.Stat, lo, true) + GameText.Get("upgrades.ritual_tip_to", " to ") + sign + FormValue(f.Stat, hi, true)
@@ -873,8 +898,8 @@ namespace TacticsGame.Presentation
         {
             var sb = new System.Text.StringBuilder();
             sb.Append(GameText.Format("upgrades.ritual_tip_title", "<b>{0}</b> on {1}", r.Name, f.Name));
-            if (!string.IsNullOrEmpty(r.Description)) sb.Append("\n").Append(r.Description);
-            float b = Progression.StatBase(def, f.Stat, config);
+            if (!string.IsNullOrEmpty(r.Description)) sb.Append("\n").Append(r.DescriptionFor(Progression.Effectiveness(f.Stat, config)));
+            float b = Progression.RitualStep(def, f.Stat, config);
             if (r.Kind != RitualKind.Perpetuate)
             {
                 float lo = r.MinShare * b, hi = r.MaxShare * b;
@@ -935,7 +960,7 @@ namespace TacticsGame.Presentation
             foreach (var a in offered)
             {
                 GUILayout.BeginHorizontal();
-                TipLabel(new GUIContent(PairName(a), AbilityTip(a, m)), wrapped, GUILayout.Width(420f));
+                TipLabel(PairName(a), AbilityTip(a, m), wrapped, GUILayout.Width(420f));
                 string label = price > free ? GameText.Format("upgrades.learn_over", "Learn: {0} Grasp  (over)", price) : GameText.Format("upgrades.learn", "Learn: {0} Grasp", price);
                 var old = GUI.backgroundColor;
                 if (price > free) GUI.backgroundColor = OverColor;
@@ -951,7 +976,7 @@ namespace TacticsGame.Presentation
         {
             GUILayout.Label(GameText.Get("upgrades.held_abilities", "Abilities"), head);
             GUILayout.Label(GameText.Format("upgrades.destroy_hint", "Hold the mouse on an ability or Etching for {0:0.#}s to destroy it: its Grasp is freed, max Grasp -{1}.", config.DestroyHoldSeconds, config.DestroyGraspLoss), small);
-            if (def.BasicAttack != null) TipLabel(new GUIContent(GameText.Format("upgrades.basic_attack", "{0}  (basic attack)", PairName(def.BasicAttack)), AbilityTip(def.BasicAttack, m)), wrapped);
+            if (def.BasicAttack != null) TipLabel(GameText.Format("upgrades.basic_attack", "{0}  (basic attack)", PairName(def.BasicAttack)), AbilityTip(def.BasicAttack, m), wrapped);
             foreach (var a in def.Actions)
             {
                 if (a == null || a == def.BasicAttack || !m.Unlocked.Contains(a.Id)) continue;
@@ -959,8 +984,8 @@ namespace TacticsGame.Presentation
                 string text = use != null ? GameText.Format("upgrades.held_ability", "{0}  <color=#BBBBBB>{1}</color>", PairName(a), use.Grasp) : PairName(a);
                 if (HoldToDestroy("a:" + a.Id, text, AbilityTip(a, m)))
                 {
-                    Progression.DestroyAbility(m, a.Id, config); Save(); message = GameText.Format("upgrades.msg_destroyed", "{0} destroyed.", PairName(a));
-                    GUIUtility.ExitGUI();
+                    var gone = a;
+                    Defer(() => { Progression.DestroyAbility(m, gone.Id, config); Save(); message = GameText.Format("upgrades.msg_destroyed", "{0} destroyed.", PairName(gone)); });
                 }
             }
             GUILayout.Space(8f);
@@ -977,8 +1002,8 @@ namespace TacticsGame.Presentation
                 string text = GameText.Format("upgrades.held_etching", "{0}{1}  <color=#BBBBBB>{2}</color>", e != null ? e.Name : p.Id, where, p.Grasp);
                 if (HoldToDestroy("e:" + i + ":" + p.Id, text, EtchingTip(e, on)))
                 {
-                    Progression.DestroyEtching(m, i, config); Save(); message = GameText.Format("upgrades.msg_destroyed", "{0} destroyed.", e != null ? e.Name : p.Id);
-                    GUIUtility.ExitGUI();
+                    int index = i; string name = e != null ? e.Name : p.Id;
+                    Defer(() => { Progression.DestroyEtching(m, index, config); Save(); message = GameText.Format("upgrades.msg_destroyed", "{0} destroyed.", name); });
                 }
             }
             if (m.Rituals.Count > 0)
@@ -989,7 +1014,7 @@ namespace TacticsGame.Presentation
                 {
                     var rd = config.Ritual(r.Ritual);
                     var f = config.Form(r.Stat);
-                    string what = r.Locks ? GameText.Get("upgrades.ritual_locked", "locked") : string.Format("{0:+0;-0}%", r.Share * 100f);
+                    string what = r.Locks ? GameText.Get("upgrades.ritual_locked", "locked") : string.Format("{0:+0;-0}%", r.Share * Progression.Effectiveness(r.Stat, config) * 100f);
                     string name = rd != null ? rd.Name : r.Ritual, stat = f != null ? f.Name : r.Stat.ToString();
                     GUILayout.Label(r.GraspBonus > 0 ? GameText.Format("upgrades.held_ritual_bonus", "{0} {1}  {2}  <color=#BBBBBB>{3}, +{4} max</color>", name, stat, what, r.Grasp, r.GraspBonus)
                                                      : GameText.Format("upgrades.held_ritual", "{0} {1}  {2}  <color=#BBBBBB>{3}</color>", name, stat, what, r.Grasp), wrapped);
@@ -1001,11 +1026,23 @@ namespace TacticsGame.Presentation
         private string holdKey;
         private float holdStart;
 
+        // A change to what the screen shows, waiting for the start of the next GUI pass (OnGUI).
+        private System.Action deferred;
+
+        /// <summary>
+        /// Run 'change' at the start of the next GUI pass. For a change made during a Layout or Repaint pass (a hold that
+        /// completes while the mouse is still), where GUIUtility.ExitGUI would leave GUILayout's Begin/End calls unmatched.
+        /// </summary>
+        private void Defer(System.Action change)
+        {
+            if (deferred == null) deferred = change;
+        }
+
         /// <summary>
         /// A row that is destroyed by holding the left mouse button on it for DestroyHoldSeconds: it fills red as the hold goes
         /// on, and letting go (or leaving it) stops. True the moment the hold completes.
         /// </summary>
-        private bool HoldToDestroy(string key, string text, string tip)
+        private bool HoldToDestroy(string key, string text, Hover tip)
         {
             GUILayout.Label(text, holdStyle);
             Rect r = GUILayoutUtility.GetLastRect();
@@ -1108,7 +1145,7 @@ namespace TacticsGame.Presentation
             {
                 if (first != null && a.Id == first.Id) continue;
                 GUILayout.BeginHorizontal();
-                if (TipButton(new GUIContent(PairName(a), AbilityTip(a, m)), GUILayout.Width(200f), GUILayout.Height(30f)))
+                if (TipButton(PairName(a), AbilityTip(a, m), GUILayout.Width(200f), GUILayout.Height(30f)))
                 {
                     if (pair && first == null) { firstAbilityId = a.Id; scroll = Vector2.zero; GUIUtility.ExitGUI(); }
                     if (pair) { if (Progression.TakeEtching(roster, m, def, e, Config, first.Id, a.Id)) { Save(); message = GameText.Format("upgrades.msg_linked", "{0} links {1} and {2}.", e.Name, PairName(first), PairName(a)); } }
@@ -1225,63 +1262,15 @@ namespace TacticsGame.Presentation
             return v.ToString("0.#");
         }
 
-        /// <summary>An ability's description, and the Etchings on it.</summary>
-        /// <summary>
-        /// An ability's details for the hover text: its description; its timing, range and costs; what it does (its behavior's
-        /// effect lines, as the battle's ability popup words them); its Transcend; the Etchings on it. The numbers are the
-        /// member's own, its Etchings in.
-        /// </summary>
-        private string AbilityTip(ActionDefinition a, RosterMember m)
-        {
-            // The Forsaken's abilities have a Diverged form: both, one after the other.
-            if (a.DivergedVersion == null) return AbilityTipOne(a, m, null);
-            return AbilityTipOne(a, m, GameText.Get("campaign.form.composed", "Composed")) + "\n\n" + AbilityTipOne(a.DivergedVersion, m, GameText.Get("campaign.form.diverged", "Diverged"));
-        }
+        /// <summary>An ability's hover popup: the battle's popup for it (AbilityTipPanel), its numbers the member's own, its
+        /// Etchings and rituals in (no member: the ability's own numbers).</summary>
+        private Hover AbilityTip(ActionDefinition a, RosterMember m) { return new Hover { Ability = a, Member = m }; }
 
         /// <summary>An ability's name in the campaign's lists: with a Diverged form, both ("Divulge / Devour").</summary>
         public static string PairName(ActionDefinition a)
         {
             if (a == null) return "";
             return a.DivergedVersion != null ? a.DisplayName + " / " + a.DivergedVersion.DisplayName : a.DisplayName;
-        }
-
-        /// <param name="form">The form it is for, after its name (the Forsaken's pairs); null: none.</param>
-        private string AbilityTipOne(ActionDefinition a, RosterMember m, string form)
-        {
-            var sb = new System.Text.StringBuilder();
-            sb.Append("<b>").Append(a.DisplayName).Append("</b>");
-            if (!string.IsNullOrEmpty(form)) sb.Append("  <color=#B9A6E6>(").Append(form).Append(")</color>");
-            if (!string.IsNullOrEmpty(a.Description)) sb.Append("\n").Append(a.Description);
-            var u = m != null ? PreviewFor(m) : null;   // no member (inspecting a class): the ability's own numbers
-            var tip = new TacticsGame.Core.AbilityTip(a, u);
-            var stats = new List<string>();
-            stats.Add("Windup " + TacticsGame.Core.AbilityTip.Secs(tip.V(ActionStat.Windup)));
-            stats.Add("Recovery " + TacticsGame.Core.AbilityTip.Secs(tip.V(ActionStat.Recovery)));
-            if (tip.V(ActionStat.Cooldown) > 0f) stats.Add("Cooldown " + TacticsGame.Core.AbilityTip.Secs(tip.V(ActionStat.Cooldown)));
-            if (a.ChannelSeconds > 0f) stats.Add("Channel " + TacticsGame.Core.AbilityTip.Secs(a.ChannelSeconds));
-            if (a.Targeting != TargetType.Self && a.Targeting != TargetType.None && a.BehaviorId != "dash")
-                stats.Add("Range " + TacticsGame.Core.AbilityTip.Metres(u != null ? u.RangeOf(a) : a.Range));
-            if (Stats.Has(a, ActionStat.AreaRadius)) stats.Add("Radius " + TacticsGame.Core.AbilityTip.Metres(tip.V(ActionStat.AreaRadius)));
-            float strain = tip.V(ActionStat.StrainOnSelf);
-            if (Mathf.Abs(strain) > 0.01f) stats.Add(strain > 0f ? "Strain +" + strain.ToString("0") : "Sheds " + (-strain).ToString("0") + " strain");
-            if (a.HealthCost > 0f) stats.Add("Health -" + tip.V(ActionStat.HealthCost).ToString("0"));
-            sb.Append("\n<color=#BBBBBB>").Append(string.Join("   ", stats.ToArray())).Append("</color>");
-            ActionBehavior.DescribeNumbers(tip, ActionBehaviors.Get(a.BehaviorId));   // numbers only; the rest is Details
-            if (tip.Effect.Count > 0)
-                sb.Append("\n").Append(string.Join("   ", tip.Effect.ConvertAll(c => c.Key + " " + c.Value).ToArray()));
-            if (!string.IsNullOrEmpty(a.Details)) sb.Append("\n").Append(a.Details.Trim());
-            foreach (var g in StatusGlossary.For(a))   // what its statuses do (Tuning & Text > Statuses)
-                if (!StatusDisplay.IsHidden(g.Key)) sb.Append("\n<color=#E6C27F>").Append(StatusDisplay.NameOf(g.Key).ToUpperInvariant()).Append("</color> - ").Append(g.Value);
-            if (a.CanTranscend) sb.Append(string.Format("\nTranscend: +{0:0} strain", a.TranscendStrain));
-            else if (u != null && u.GrantOf(a) != TranscendGrant.None) sb.Append("\n").Append(GrantText(u.GrantedTranscends[a.Id], a, u));
-            if (m != null) foreach (var s in EtchingStacks.Of(m.Etchings))   // no member when a class is being inspected
-            {
-                var p = s.Key;
-                if (p.ActionId != a.Id && p.SecondActionId != a.Id) continue;
-                var e = Config != null ? Config.Etching(p.Id) : null;
-                sb.Append("\n<color=#7FE6D9>Etched: ").Append(e != null ? e.Name + EtchingStacks.Times(s.Value) + " (" + e.Description + ")" : p.Id).Append("</color>");
-            }
-            return sb.ToString();
         }
 
         // The member's unit, built once per member and Etching / unlock count, for the hover text's numbers.

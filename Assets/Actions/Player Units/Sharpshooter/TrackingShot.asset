@@ -17,9 +17,11 @@ MonoBehaviour:
   BehaviorId: basic_attack
   Roles: 0
   Description: Enter intense focus, tracking your target. If you aren't interrupted
-    by damage or crowd control, fire a shot that pierces terrain and 75% block.
+    by damage or crowd control, fire a shot that pierces terrain and most of the
+    target's block.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 2
   Range: 35

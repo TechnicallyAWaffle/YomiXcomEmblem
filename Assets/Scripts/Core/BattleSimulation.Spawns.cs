@@ -16,7 +16,7 @@ namespace TacticsGame.Core
     {
         // ------------------------------------------------------------------ summons
 
-        private struct PendingSpawn { public UnitDefinition Definition; public Team Team; public Vector3 At; public string SummonerId; public string AIStyle; public System.Action<Unit> Arrived; }
+        private struct PendingSpawn { public UnitDefinition Definition; public Team Team; public Vector3 At; public string SummonerId; public string AIStyle; public System.Action<Unit> Arrived, Setup; }
 
         private readonly List<PendingSpawn> spawns = new List<PendingSpawn>();
         private int spawnCounter;
@@ -25,18 +25,24 @@ namespace TacticsGame.Core
         /// aiStyle: played by that AI style (UnitAIs) even on the player's side (Unit.AIControlled); null = its own AIProfile
         /// on the enemy side, the player's orders on theirs.
         /// arrived: run on the new unit once it is on the field (Split The Minds sends its parts dashing out).
-        public void SpawnUnit(UnitDefinition def, Team team, Vector3 at, Unit summoner, string aiStyle = null, System.Action<Unit> arrived = null)
+        /// <param name="setup">Changes made to the unit before it is announced (a storm's Wraith: its health and strain).</param>
+        public void SpawnUnit(UnitDefinition def, Team team, Vector3 at, Unit summoner, string aiStyle = null, System.Action<Unit> arrived = null, System.Action<Unit> setup = null)
         {
             if (def == null) return;
-            spawns.Add(new PendingSpawn { Definition = def, Team = team, At = at, SummonerId = summoner != null ? summoner.Id : null, AIStyle = aiStyle, Arrived = arrived });
+            spawns.Add(new PendingSpawn { Definition = def, Team = team, At = at, SummonerId = summoner != null ? summoner.Id : null, AIStyle = aiStyle, Arrived = arrived, Setup = setup });
         }
 
         /// <summary>Bring a 'def' unit onto 'team' at 'at' right away, between ticks (a scripted battle placing enemies while it
         /// waits for orders): its UnitSpawned event is at the current time.</summary>
         public void SpawnUnitNow(UnitDefinition def, Team team, Vector3 at)
         {
+            Recording(s => s.SpawnUnitNow(def, team, at));
+            try
+            {
             SpawnUnit(def, team, at, null);
             AddSpawns();
+            }
+            finally { EndRecording(); }
         }
 
         // Where a summon's summoner stands (a spot on the map to bring an off-map summon back in from), if it is still here.
@@ -56,6 +62,7 @@ namespace TacticsGame.Core
                 var u = Unit.FromDefinition(s.Definition, id, s.Team, Terrain.OnGround(WalkablePointNear(s.At, SummonerSpot(s))), null, null);
                 u.Position = Terrain.OnGround(FreeSpotNear(u, u.Position, u.Position, false));
                 if (!string.IsNullOrEmpty(s.AIStyle)) { u.AIControlled = true; u.AIProfile = s.AIStyle; u.AI = null; }
+                if (s.Setup != null) s.Setup(u);
                 State.Units.Add(u);
                 AttachBehaviors(u);
                 Emit(EventType.UnitSpawned, s.SummonerId, u.Id, new SpawnInfo { Unit = u.Snapshot(), Definition = s.Definition });

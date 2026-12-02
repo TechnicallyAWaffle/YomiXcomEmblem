@@ -21,8 +21,7 @@ namespace TacticsGame.Core
 
         public override void Describe(AbilityTip tip)
         {
-            tip.Add("Feint", "the target Blocks at once");
-            tip.Add("If it can't", string.Format("+{0:0} strain instead", Param(tip.Def, "strain")));
+            tip.Stat("strain_dealt", Param(tip.Def, "strain"));
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -57,12 +56,15 @@ namespace TacticsGame.Core
             return reason == null;
         }
 
-        protected override void DescribeMovement(AbilityTip tip) { tip.Add("Dash", "to the target, up to " + AbilityTip.Metres(tip.V(ActionStat.Range))); }
+        protected override void DescribeMovement(AbilityTip tip)
+        {
+            tip.StatOf("dash", ActionStat.Range);
+        }
 
         public override void Describe(AbilityTip tip)
         {
             base.Describe(tip);
-            tip.Add("Your NEMESIS", string.Format("lasts {0:0.##}x as long", Param(tip.Def, "nemesis_duration")));
+            tip.Stat("nemesis_duration", Param(tip.Def, "nemesis_duration"));
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -97,8 +99,7 @@ namespace TacticsGame.Core
 
         public override void Describe(AbilityTip tip)
         {
-            tip.Add("COUNTERSIGN", AbilityTip.Secs(Param(tip.Def, "seconds") * (tip.Who != null ? tip.Who.DurationScale(tip.Def) : 1f)));
-            tip.Add("Its next hit on an ally", "you blink in and take it");
+            tip.Stat("status_duration", Param(tip.Def, "seconds") * (tip.Who != null ? tip.Who.DurationScale(tip.Def) : 1f), "Countersign");
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)

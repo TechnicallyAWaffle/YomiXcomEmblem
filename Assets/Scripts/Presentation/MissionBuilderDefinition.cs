@@ -29,6 +29,12 @@ namespace TacticsGame.Presentation
         [Tooltip("A built mission's name: {0} is its number.")]
         public string MissionName = "Mission {0}";
 
+        // Every enemy, objective and map Build Scene (MissionBuilderAssets.Ensure) has put on this asset, so it only adds ones
+        // new to the project: whatever is taken off the pools or the map list stays off.
+        [HideInInspector] public List<UnitDefinition> OfferedUnits = new List<UnitDefinition>();
+        [HideInInspector] public List<MapTemplate> OfferedMaps = new List<MapTemplate>();
+        [HideInInspector] public bool OfferedRecorded;
+
         public MapTemplate Map(string id) { return Maps.Find(m => m != null && m.name == id); }
 
         /// <summary>Make (or keep: the saved one, if it is for this mission) the mission at 'index' and remember it on the run.</summary>
@@ -67,7 +73,9 @@ namespace TacticsGame.Presentation
                 var option = Settings.Objectives.Find(o => o != null && o.UnitId == p.UnitId);
                 var unit = option != null ? option.Unit : catalog != null ? catalog.Unit(p.UnitId) : null;
                 if (unit == null) continue;
-                spec.Objectives.Add(new ObjectiveEntry { Unit = unit, SpawnPoint = p.SpawnPoint, Upgrades = option != null ? new List<UpgradeDefinition>(option.Upgrades) : new List<UpgradeDefinition>() });
+                var carrierOption = !string.IsNullOrEmpty(p.CarrierUnitId) ? Settings.Enemies.Find(o => o != null && o.UnitId == p.CarrierUnitId) : null;
+                var carrier = carrierOption != null ? carrierOption.Unit : !string.IsNullOrEmpty(p.CarrierUnitId) && catalog != null ? catalog.Unit(p.CarrierUnitId) : null;
+                spec.Objectives.Add(new ObjectiveEntry { Unit = unit, SpawnPoint = Mathf.Max(0, p.SpawnPoint), Carrier = carrier, Upgrades = option != null ? new List<UpgradeDefinition>(option.Upgrades) : new List<UpgradeDefinition>() });
                 if (option != null) foreach (var r in option.Rules) if (r != null && !spec.Rules.Exists(x => x.Id == r.Id)) spec.Rules.Add(r);   // one of each condition
             }
             e.Spec = spec;

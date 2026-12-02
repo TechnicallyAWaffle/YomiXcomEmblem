@@ -40,7 +40,7 @@ namespace TacticsGame.Core
                 if (!u.IsAlive || IsVoided(u)) continue;
                 bool self = u == actor, ally = u.Team == actor.Team;
                 if (def.Targeting == TargetType.Enemy && ally) continue;
-                if (def.Targeting == TargetType.Ally && !ally) continue;
+                if (def.Targeting == TargetType.Ally && !AllyTargetable(actor, u)) continue;
                 if (self) continue;   // a cone in front of the user never holds the user
                 if (!IsTargetableBy(u, actor)) continue;
                 Vector3 to = u.Position - actor.Position;

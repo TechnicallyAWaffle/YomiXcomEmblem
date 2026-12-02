@@ -22,7 +22,7 @@ namespace TacticsGame.Core
         public override void Describe(AbilityTip tip)
         {
             base.Describe(tip);
-            if (tip.Def.GuardBreakSeconds > 0f) tip.Add("Breaks guard", "no Block for " + AbilityTip.Secs(tip.Def.GuardBreakSeconds));
+            if (tip.Def.GuardBreakSeconds > 0f) tip.Stat("status_duration", tip.Def.GuardBreakSeconds, "Guard Break");
         }
     }
 
@@ -40,11 +40,15 @@ namespace TacticsGame.Core
         {
             base.Describe(tip);
             float strain = tip.V(ActionStat.StrainOnTarget);
-            if (strain < 0f) tip.Add("Strain relief", (-strain).ToString("0"));
-            else if (strain > 0f) tip.Add("Target strain", "+" + strain.ToString("0"));
+            if (strain < 0f) tip.Stat("strain_relief", -strain);
+            else if (strain > 0f) tip.StatOf("strain_dealt", ActionStat.StrainOnTarget);
             foreach (var s in tip.Def.TargetStatusesOnHit)   // a delayed heal (Unmake The Harm)
-                if (s != null && (s.HealOnExpire > 0f || s.HealMissingOnExpire > 0f))
-                    tip.Add("Heals", string.Format("{0:0} + {1:0}% of missing health, after {2}", s.HealOnExpire, s.HealMissingOnExpire * 100f, AbilityTip.Secs(s.Duration)));
+            {
+                if (s == null || (s.HealOnExpire <= 0f && s.HealMissingOnExpire <= 0f)) continue;
+                if (s.HealOnExpire > 0f) tip.Stat("heal", s.HealOnExpire);
+                if (s.HealMissingOnExpire > 0f) tip.Stat("heal_missing", s.HealMissingOnExpire);
+                tip.Stat("delay", s.Duration);
+            }
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -69,7 +73,10 @@ namespace TacticsGame.Core
     {
         public override bool WeakpointsOnHit(ActionDefinition def) { return false; }
 
-        public override void Describe(AbilityTip tip) { base.Describe(tip); tip.Add("Teleport", "to a point"); }
+        public override void Describe(AbilityTip tip)
+        {
+            base.Describe(tip);
+        }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
         {
@@ -90,7 +97,7 @@ namespace TacticsGame.Core
     {
         protected override void DescribeMovement(AbilityTip tip)
         {
-            if (tip.V(ActionStat.DisplaceDistance) > 0f) tip.Add("Lift", AbilityTip.Metres(tip.V(ActionStat.DisplaceDistance)));
+            if (tip.V(ActionStat.DisplaceDistance) > 0f) tip.StatOf("lift", ActionStat.DisplaceDistance);
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -150,7 +157,6 @@ namespace TacticsGame.Core
         public override void Describe(AbilityTip tip)
         {
             base.Describe(tip);
-            tip.Add("Channel", "up to " + AbilityTip.Secs(tip.Def.ChannelSeconds) + "; damage on you breaks it");
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)

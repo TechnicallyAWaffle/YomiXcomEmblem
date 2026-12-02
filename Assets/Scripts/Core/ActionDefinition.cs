@@ -55,6 +55,8 @@ namespace TacticsGame.Core
         public string Details = "";
         [Tooltip("Changes to the lines its hover popup shows (Windup, Damage, and the lines its behavior words, like Howl or Blink), found by the line's label. New Label empty: the label stays. Text empty: the worked-out value stays; {value} in it stands for that value. Hide: the line is left out.")]
         public List<TipOverride> TipOverrides = new List<TipOverride>();
+        [Tooltip("Up to three stats shown big at the top of its popup, by their label as the popup shows them (Damage, Root Duration, Strikes...). Empty: picked from its numbers by how telling each kind is (StatKinds).")]
+        public List<string> HeadlineStats = new List<string>();
 
         /// <summary>One change to a line of the ability's hover popup (ActionDefinition.TipOverrides).</summary>
         [System.Serializable]
@@ -318,6 +320,8 @@ namespace TacticsGame.Core
         public float TranscendCooldown = -1f;
 
         [Header("Presentation")]
+        [Tooltip("Its button's picture in the order panel: alone in the top row (the basic attack, Dash, the guard, abilities had for now), over a small line of its name for the class's abilities. Empty: the name is shown.")]
+        public Texture2D Icon;
         [Tooltip("Signature move: the cinematic camera always films it, in battle and in replays, and slows time around its impact.")]
         public bool ExtraCinematic = false;
         [Tooltip("How it looks when it lands (and its dome, for an aura). Kind Auto: worked out from the ability (shape, range, heal...).")]

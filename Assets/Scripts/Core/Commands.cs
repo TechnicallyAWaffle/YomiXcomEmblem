@@ -22,8 +22,17 @@ namespace TacticsGame.Core
         public bool Transcend;      // use the ability's Transcended version (ActionDefinition.CanTranscend), for its extra strain
         public bool Aimed;          // ReleaseGrapple: throw toward TargetPos
         public bool NoFocus;        // Wait: a pause, not a Focus (UnitCommand.Idle)
+        public bool Stoppable;      // Wait: the player may stop it early on a friendly unit's turn (BattleSimulation.StopWait)
         public bool FreeAim;        // Action: aimed toward TargetPos with no target; it picks one in a cone as it lands (BattleSimulation.FreeAim.cs)
         public float Facing = float.NaN;   // Action: which way a placed shape runs, in degrees (ActionBehavior.Rotatable: Obstruction's wall); NaN: its own default
+
+        /// <summary>A copy of this order (its waypoints too) that nothing done to this one reaches (BattleSimulation's journal).</summary>
+        public UnitCommand Clone()
+        {
+            var c = (UnitCommand)MemberwiseClone();
+            if (Waypoints != null) c.Waypoints = new List<Vector3>(Waypoints);
+            return c;
+        }
 
         /// <summary>This order, Transcended (ignored for actions that can't be).</summary>
         public UnitCommand Transcended(bool transcend = true) { Transcend = transcend; return this; }
@@ -84,9 +93,9 @@ namespace TacticsGame.Core
             return new UnitCommand { UnitId = unitId, Type = CommandType.Move, TargetPos = pos, Waypoints = waypoints != null && waypoints.Count > 0 ? new List<Vector3>(waypoints) : null };
         }
         /// <summary>Focus: stand still and rest off strain (see BattleSimulation.StartWait).</summary>
-        public static UnitCommand Wait(string unitId, float seconds)
+        public static UnitCommand Wait(string unitId, float seconds, bool stoppable = false)
         {
-            return new UnitCommand { UnitId = unitId, Type = CommandType.Wait, WaitSeconds = seconds };
+            return new UnitCommand { UnitId = unitId, Type = CommandType.Wait, WaitSeconds = seconds, Stoppable = stoppable };
         }
         /// <summary>Hold still for a moment without Focusing (an AI's pause between moves): breaks a run of Focus instead of adding to it.</summary>
         public static UnitCommand Idle(string unitId, float seconds)

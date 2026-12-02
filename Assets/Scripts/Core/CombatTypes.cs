@@ -95,7 +95,6 @@ namespace TacticsGame.Core
         public const string Grasped = "grasped";           // held by Grasp and Impel's grip: it can't act until thrown or let go
         public const string Incessant = "incessant";       // Incessant's recast is open (BattleSimulation.Recasts.cs)
         public const string Dereliction = "dereliction";   // inside the Stellation's Dereliction: slower movement, wearing down
-        public const string ScepterStage = "scepter_stage";   // Scepter Of Tyranny's follow-up window: Stacks is the stage its next use is (1 or 2)
         public const string Hastened = "hastened";       // a burst of action speed (Scepter Of Tyranny, Supersede)
         public const string BeyondThresholds = "beyond_thresholds";   // Cross Beyond Thresholds: faster, and damage or a dash sends it back
         public const string Parrying = "parrying";       // Unsigned Rebuttal's window: no damage, no stun

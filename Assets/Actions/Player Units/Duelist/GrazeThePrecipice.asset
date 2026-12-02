@@ -16,10 +16,10 @@ MonoBehaviour:
   DisplayName: Graze The Precipice
   BehaviorId: graze
   Roles: 0
-  Description: Dash and refresh your ability cooldowns while 4 weakpoints open on
-    you.
+  Description: Dash and refresh your ability cooldowns while weakpoints open on you.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 4
   Range: 7

@@ -6,6 +6,7 @@ Assets/Actions/Brutebeast/Ravage.asset	4e1c135d42cef7a4fb89ead6c967cbd2
 Assets/Actions/Brutebeast/RavageFollowup.asset	7be453fcaf1c722479de305b65060636
 Assets/Actions/Caster/DistortSpace.asset	bcb725a826baaf444a644b7106c5eb75
 Assets/Actions/Caster/KineticBlast.asset	8c0cd4624e5825740b3d5d05d0e053c7
+Assets/Actions/Convergence/Anamnesis.asset	b826d485a017f684b8a4dca68177ac50
 Assets/Actions/Deliverance/CloseTheLoop.asset	b4cfd8297902de8489184623962a0de1
 Assets/Actions/Deliverance/Disassociate.asset	0044e5c817d6f0f40848963052219061
 Assets/Actions/Deliverance/FestivalOfColors.asset	63aa16c36bf3a4449a3413de216163b8
@@ -43,6 +44,7 @@ Assets/Actions/Exemplar/LightThePyre.asset	270a5296cfb543f4ca95547c4097dff9
 Assets/Actions/Exemplar/PiercingRetreat.asset	b94e46c70d6475d40a641155c211a1b3
 Assets/Actions/Exemplar/SparkTheFlame.asset	073bed7de4d2ddb4186a271512162b4d
 Assets/Actions/Exemplar/SplitApartTheSky.asset	16f01df48f795c040a11398d18340579
+Assets/Actions/FifthNotion/BrokenAscension.asset	81b4eff4765627d489b0597d3cdbeadb
 Assets/Actions/Fighter/AMillionCuts.asset	40a540221bfae974f84cfb17a13acdd7
 Assets/Actions/Fighter/BattleTrance.asset	d02dafc6b2de1bd4a82420ff33e94c39
 Assets/Actions/Fighter/EtchingOfVoracity.asset	8d503594631c6304eab71912f968b659
@@ -106,6 +108,8 @@ Assets/Actions/Monarch/DivineJavelin.asset	9a56cf3b198e1444488b6dc5ca7c1f1d
 Assets/Actions/Monarch/HordeOfMemories.asset	9641af4af7b7cf24ab79ef3e78a68927
 Assets/Actions/Monarch/Incineration.asset	a946aed7dcd52d04faa234285bf71deb
 Assets/Actions/Monolith/CrashDown.asset	d743b7348a41f28459be3e018c0ebfdc
+Assets/Actions/Obliterator/Overwrite.asset	d203dc80d5ab168499b050ae808b144c
+Assets/Actions/Obliterator/PurgeMinds.asset	728c09fc8525b1f48831e5e8bcb189e5
 Assets/Actions/Omen/ConvergeRealities.asset	f822671122992ae46993dc73fb7a3cde
 Assets/Actions/Paradigm/Amblivate.asset	9097ce0cdffdf3c47989fd1ba7cc81ac
 Assets/Actions/Paradigm/BanefulDomain.asset	68025a0293196b745a8f5ac620822522
@@ -173,6 +177,8 @@ Assets/Actions/Strategist/Mindmeld.asset	3bfd2e5447764e0bbae757a5ddf01ca6
 Assets/Actions/Strategist/MongeAmperesPerfection.asset	692e0b3768277ed4f9c2b9138d9920e5
 Assets/Actions/Strategist/Obstruction.asset	d85711cf520e28f43b8e0e584cf8fd07
 Assets/Actions/Strategist/PressurePoints.asset	901ba825873633249bef04fc68f6bec9
+Assets/Actions/Strategist/ScepterOfInsanity.asset	d55a0d88521099b469fa8248ceb2cf79
+Assets/Actions/Strategist/ScepterOfNeglect.asset	65359af53dc04bc479e383a05ea51a3e
 Assets/Actions/Strategist/ScepterOfTyranny.asset	754c68e13e66b2044bac1a9266681f57
 Assets/Actions/Strategist/SchalysConvextion.asset	546e7edb723ed434694456987a67bcaf
 Assets/Actions/Strategist/SpatialChrysalis.asset	3673932d60832cb4bba7a81f2761c797
@@ -237,9 +243,11 @@ Assets/Units/Assassin/Assassin.asset	0d44a1eeb31fbf044a97835909eade0d
 Assets/Units/Brutebeast/Brutebeast.asset	dafc72907786a7047b178f9b0053191c
 Assets/Units/Caster/Caster.asset	83cb6da5dfd1a1b4b9abb25a0305e2cf
 Assets/Units/Composition/Composition.asset	040e50f89f31f2f4ab933ba686f3345d
+Assets/Units/Convergence/Convergence.asset	a9a92cb600765ac428eca13ffe12663c
 Assets/Units/Deliverance/Deliverance.asset	56c7ad4f6b00fba49a1d6226515de479
 Assets/Units/Duelist/Duelist.asset	23645dff9ef6fea48a7b5f77ee08fe5d
 Assets/Units/Exemplar/Exemplar.asset	ae325096baf019346b947d358fe96619
+Assets/Units/FifthNotion/FifthNotion.asset	f25ff2504edf3184eacc4c4f041c0b72
 Assets/Units/Fighter/Melee.asset	a9ec52e8845028b418402d54387b46b9
 Assets/Units/Forsaken/Forsaken.asset	eeaf58f7643545b45a845f6f3d7dc2a1
 Assets/Units/Healer/Healer.asset	013132de130d91440a47ad4d7459b743
@@ -249,6 +257,7 @@ Assets/Units/Infinite/Infinite.asset	9ff1515611b21294bb96d0df6b998c08
 Assets/Units/Matriarch/Matriarch.asset	1c1630d06c3ce1341b0febc38013f263
 Assets/Units/Monarch/Monarch.asset	34772a92fcd716444a8e59c7aca4a735
 Assets/Units/Monolith/Monolith.asset	2ddbd1712b9d14a4dbdea3a979318287
+Assets/Units/Obliterator/Obliterator.asset	edf5e2a53036c7e4c8a35631770903da
 Assets/Units/Omen/Omen.asset	21f78fe3b50bcc5498955da80da97dbb
 Assets/Units/Paradigm/Paradigm.asset	29a993e21f7b7e949950208649a1ec08
 Assets/Units/Primavaeran/Primavaeran.asset	ac52d1cc6a76fa3419af737d6105f6c1

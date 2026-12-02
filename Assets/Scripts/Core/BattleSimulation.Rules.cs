@@ -43,8 +43,7 @@ namespace TacticsGame.Core
             else if (target.IsUnstoppable) return;   // nothing but Unravel stops an Unstoppable unit, not even a fall
             if (target.IsStunImmune && !piercesImmunity) return;   // Transcended Block, Brace, a grapple
             if (!piercesImmunity) duration *= Mathf.Max(0f, target.Stat(StatId.StunTaken, 1f));   // Block halves it
-            target.ResumeAction = null;   // a stun mid-dodge drops the remembered action
-            ClearChase(target);           // and a stun ends a chase (a queued ranged order survives it)
+            ClearChase(target);           // a stun ends a chase (a queued ranged order survives it)
             if (target.Phase == UnitPhase.Windup)
             {
                 if (target.ActiveAction == null || (!target.ActiveAction.Definition.InterruptedByStun && !piercesImmunity)) return;
@@ -136,16 +135,31 @@ namespace TacticsGame.Core
             bool moveChanged = Mathf.Abs(newMove - oldMove) > 1e-4f;
             if (!actionChanged && !moveChanged) return;
 
+            var info = new SpeedInfo { ActionSpeed = newAction, MoveSpeed = newMove, WindupEndsAt = -1f, ReadyAt = -1f, ChargeFullAt = -1f };
             if (actionChanged && (u.Phase == UnitPhase.Windup || u.Phase == UnitPhase.Recovery) && u.PhaseEndsAt > Now)
             {
                 float newEnd = Now + (u.PhaseEndsAt - Now) * oldAction / newAction;
                 u.PhaseEndsAt = newEnd;
-                if (u.Phase == UnitPhase.Windup && u.ActiveAction != null) u.ActiveAction.ResolveAt = newEnd;
+                if (u.Phase == UnitPhase.Windup && u.ActiveAction != null)
+                {
+                    u.ActiveAction.ResolveAt = newEnd;
+                    info.WindupEndsAt = newEnd;
+                    var a = u.ActiveAction;
+                    info.ReadyAt = newEnd + (a.IsFree || a.NoRecovery ? 0f : a.Stat(ActionStat.Recovery) * a.RecoveryScale / newAction);
+                }
+                else info.ReadyAt = newEnd;
+            }
+            // A charge: what it built so far stays; the rest builds at the new speed. (A channel runs for its own time.)
+            if (actionChanged && u.Phase == UnitPhase.Charging && u.ActiveAction != null)
+            {
+                u.ActiveAction.ChargeBanked = ChargeSeconds(u, oldAction);
+                u.ActiveAction.ChargeSince = Now;
+                info.ChargeFullAt = ChargeFullAt(u);
             }
 
             if (moveChanged && IsWalking(u)) RestartWalk(u, WalkSpeedOf(u));
 
-            Emit(EventType.SpeedChanged, u.Id, null, new SpeedInfo { ActionSpeed = newAction, MoveSpeed = newMove });
+            Emit(EventType.SpeedChanged, u.Id, null, info);
         }
 
         /// <summary>A walk in progress goes on from here at 'speed' (the view is sent the rest of it).</summary>

@@ -20,13 +20,14 @@ MonoBehaviour:
     then INSANE until Composed again.'
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 1
   Range: 0
   IsRanged: 0
   CannotTargetSelf: 0
   DestinationRange: 0
-  Windup: 0.75
+  Windup: 0.5
   Recovery: 0
   Cooldown: 0
   EnergyCost: 0

@@ -26,6 +26,11 @@ namespace TacticsGame.Presentation
         private readonly Dictionary<UnitView, Shell> shells = new Dictionary<UnitView, Shell>();
         private readonly Dictionary<UnitView, Color> requested = new Dictionary<UnitView, Color>();
         private readonly HashSet<UnitView> pulsing = new HashSet<UnitView>();
+        private readonly HashSet<UnitView> muted = new HashSet<UnitView>();
+
+        /// <summary>A muted unit's wash: dark grey over its body, no outline through walls.</summary>
+        public static readonly Color MutedColor = new Color(0.2f, 0.2f, 0.23f, 1f);
+        public const float MutedAlpha = 0.72f;
         private Shader shader;
 
         /// <summary>Glow strength swings this many times a second on a pulsing highlight.</summary>
@@ -37,7 +42,19 @@ namespace TacticsGame.Presentation
             if (view == null) return;
             if (instance == null) instance = new GameObject("UnitHighlighter").AddComponent<UnitHighlighter>();
             instance.requested[view] = color;   // the latest request this frame wins
+            instance.muted.Remove(view);
             if (pulse) instance.pulsing.Add(view); else instance.pulsing.Remove(view);
+        }
+
+        /// <summary>Grey this unit out for the current frame (the others while a few are spotlit: UnitSpotlight). A colour
+        /// Request the same frame wins.</summary>
+        public static void RequestMuted(UnitView view)
+        {
+            if (view == null) return;
+            if (instance == null) instance = new GameObject("UnitHighlighter").AddComponent<UnitHighlighter>();
+            if (instance.requested.ContainsKey(view)) return;
+            instance.requested[view] = MutedColor;
+            instance.muted.Add(view);
         }
 
         /// <summary>0..1, shared by every pulsing highlight (and anything that wants to pulse in step with them).</summary>
@@ -51,11 +68,13 @@ namespace TacticsGame.Presentation
             {
                 var shell = ShellFor(pair.Key);
                 if (shell == null) continue;
-                SetColor(shell, pair.Value, pulsing.Contains(pair.Key) ? Pulse : -1f);
+                if (muted.Contains(pair.Key)) { shell.Xray.color = new Color(0f, 0f, 0f, 0f); shell.Glow.color = new Color(MutedColor.r, MutedColor.g, MutedColor.b, MutedAlpha); }
+                else SetColor(shell, pair.Value, pulsing.Contains(pair.Key) ? Pulse : -1f);
                 Show(shell, true);
             }
             requested.Clear();
             pulsing.Clear();
+            muted.Clear();
         }
 
         private Shell ShellFor(UnitView view)

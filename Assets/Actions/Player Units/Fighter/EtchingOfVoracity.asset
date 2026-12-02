@@ -20,6 +20,7 @@ MonoBehaviour:
     to reduce your Strain.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 1
   Range: 15
@@ -121,6 +122,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  Icon: {fileID: 2800000, guid: aabaee979d6914a4cb12b978616e270a, type: 3}
   ExtraCinematic: 0
   Visuals:
     Kind: 8

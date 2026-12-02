@@ -40,6 +40,9 @@ namespace TacticsGame.Core
 
         public override bool IgnoresCooldown(BattleSimulation sim, Unit actor, ActionDefinition def, string targetId) { return InChain(actor, def, targetId); }
 
+        public override string FollowupStatusOf(ActionDefinition def) { return ChainStatus(def); }
+        public override bool FollowupStillOpen(BattleSimulation sim, Unit actor, ActionDefinition def, string targetId) { return targetId != null && InChain(actor, def, targetId); }
+
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
         {
             base.OnResolve(sim, a, effects);
@@ -66,13 +69,21 @@ namespace TacticsGame.Core
     /// </summary>
     public class RapidSlicesBehavior : ChainAttackBehavior
     {
+        public override void Describe(AbilityTip tip)
+        {
+            base.Describe(tip);
+            tip.Stat("follow_ups", Param(tip.Def, "followups"));
+            tip.Stat("follow_up_cost", Param(tip.Def, "followup_cost"));
+            tip.Stat("follow_up_window", Param(tip.Def, "followup_window"));
+        }
+
         public override IEnumerable<BehaviorParam> Parameters
         {
             get
             {
                 yield return new BehaviorParam("followups", 4f);
                 yield return new BehaviorParam("followup_cost", 0.5f);
-                yield return new BehaviorParam("followup_window", 1f);   // seconds after recovery ends
+                yield return new BehaviorParam("followup_window", 1.5f);   // seconds after recovery ends
             }
         }
 
@@ -91,6 +102,14 @@ namespace TacticsGame.Core
     /// </summary>
     public class SteadyStrikesBehavior : BasicAttackBehavior
     {
+        public override void Describe(AbilityTip tip)
+        {
+            base.Describe(tip);
+            if (!tip.Def.CanTranscend) return;
+            tip.Stat("transcend_accuracy", Param(tip.Def, "transcend_accuracy"));
+            tip.Stat("transcend_pierce", Param(tip.Def, "transcend_pierce"));
+        }
+
         public override float PreviewAccuracyBonus(ActionDefinition def, bool transcended) { return transcended ? Param(def, "transcend_accuracy") : 0f; }
 
         public const string EmpoweredTag = "steady_empowered";
@@ -129,6 +148,12 @@ namespace TacticsGame.Core
     /// </summary>
     public class FinalCutBehavior : ActionBehavior
     {
+        public override void Describe(AbilityTip tip)
+        {
+            base.Describe(tip);
+            tip.Stat("kill_extends", Param(tip.Def, "kill_extends"));
+        }
+
         public const string PrimaryTag = "final_cut";
 
         public override IEnumerable<BehaviorParam> Parameters { get { yield return new BehaviorParam("kill_extends", 3f); } }
@@ -226,6 +251,12 @@ namespace TacticsGame.Core
     /// </summary>
     public class MesmerizeBehavior : SelfBuffBehavior
     {
+        public override void Describe(AbilityTip tip)
+        {
+            base.Describe(tip);
+            tip.Stat("counter_strikes", CounterStrikes);
+        }
+
         public const int CounterStrikes = 4;
 
         public override void Attach(BattleSimulation sim)
@@ -263,9 +294,8 @@ namespace TacticsGame.Core
 
         public override void Describe(AbilityTip tip)
         {
-            DescribeHit(tip, "Per strike", "Stun per strike", true);
-            tip.Add("Strikes", string.Format("{0:0} over {1}", Param(tip.Def, "strikes"), AbilityTip.Secs(tip.Def.ChannelSeconds)));
-            tip.Add("Once started", "can't be cancelled");
+            DescribeHit(tip, "damage_per_hit", "stun_per_hit");
+            tip.Stat("strikes", Param(tip.Def, "strikes"));
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -332,8 +362,6 @@ namespace TacticsGame.Core
         public override void Describe(AbilityTip tip)
         {
             base.Describe(tip);
-            tip.Add("Blink", "to the target's side");
-            tip.Add("Sight", "not needed");
         }
 
         public override bool CanStart(BattleSimulation sim, Unit actor, UnitCommand cmd, out string reason)

@@ -16,10 +16,11 @@ MonoBehaviour:
   DisplayName: Summation
   BehaviorId: summation
   Roles: 0
-  Description: Dash to an enemy, then reveal 4 weakpoints on them and mark them as
+  Description: Dash to an enemy, then reveal weakpoints on them and mark them as
     FATED.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 2
   Range: 7

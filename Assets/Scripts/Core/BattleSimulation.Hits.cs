@@ -131,6 +131,7 @@ namespace TacticsGame.Core
         /// </summary>
         private void ApplyAttack(AttackEffect atk, Dictionary<string, CombatSnapshot> snapshot)
         {
+            ApplyGrantedTranscend(atk);
             var hit = new HitContext { Source = atk.Source, Definition = atk.Definition, Effect = atk, Target = GetUnit(atk.TargetId) };
             if (hit.Target == null || hit.Target.Phase == UnitPhase.Dead) return;
             if (!ReachTarget(hit)) return;
@@ -330,6 +331,7 @@ namespace TacticsGame.Core
         /// <param name="from">With no attacker (a blast of the world's: Temperance), where it comes from: the dash goes away from it.</param>
         public void RollDodgeAgainst(Unit attacker, Unit target, ActionDefinition def, Vector3? from = null)
         {
+            if (NoDodges) return;   // a prediction: nothing is dodged
             if (target == null || !target.IsAlive || target == attacker || IsVoided(target)) return;
             if (attacker == null ? !from.HasValue : target.Team == attacker.Team || !IsTargetableBy(target, attacker)) return;
             if (target.CannotDodge) return;
@@ -358,6 +360,44 @@ namespace TacticsGame.Core
             Emit(EventType.Miss, src.Id, target.Id, new MissInfo { Reason = "countered", ActionId = hit.Definition.Id });
             Triggers.Fire(new TriggerContext { Type = TriggerType.Countered, Sim = this, Subject = target, Other = src, Action = hit.Definition });
             return true;
+        }
+
+        /// <summary>
+        /// The Transcend an Etching gave an ability (Brute Force, Unwind Their Self, Critical...) goes with every hit of a
+        /// Transcended use of it: those it lands as it resolves, and the later ones too (a channel's, a projectile's, a
+        /// redirect's, a delayed strike's), and those of what it brings with it (its LinkedAction). Its numbers go on top of
+        /// what the hit already carries.
+        /// </summary>
+        private void ApplyGrantedTranscend(AttackEffect atk)
+        {
+            var src = atk.Source;
+            if (src == null || atk.Definition == null || atk.GrantApplied) return;
+            var root = GrantRoot(src, atk.Definition);
+            if (root == null || !src.TranscendedUses.Contains(root.Id)) return;
+            atk.GrantApplied = true;
+            switch (src.GrantOf(root))
+            {
+                case TranscendGrant.BreakWeakpoints:
+                    atk.BreakWeakpoints = Mathf.Max(atk.BreakWeakpoints, Mathf.RoundToInt(src.GrantParam(root, "breaks", 2f)));
+                    break;
+                case TranscendGrant.ExposeWeakpoints:
+                    atk.ExtraWeakpoints = Mathf.Max(atk.ExtraWeakpoints, Mathf.RoundToInt(src.GrantParam(root, "count", 4f)));
+                    atk.ExtraWeakpointSeconds = Mathf.Max(atk.ExtraWeakpointSeconds, src.GrantParam(root, "seconds", 3f));
+                    break;
+                case TranscendGrant.CritChance:
+                    atk.CritChance = Mathf.Max(atk.CritChance, CritChanceFor(src, root, true));
+                    break;
+            }
+        }
+
+        /// <summary>The ability of 'u' whose granted Transcend a hit made with 'def' carries: 'def' itself if it has one, else the
+        /// ability that brings 'def' with it (its LinkedAction: a bullet, a follow-up strike). Null: none.</summary>
+        private static ActionDefinition GrantRoot(Unit u, ActionDefinition def)
+        {
+            if (u.GrantOf(def) != TranscendGrant.None) return def;
+            foreach (var a in u.Actions)
+                if (a != null && a != def && a.LinkedAction == def && u.GrantOf(a) != TranscendGrant.None) return a;
+            return null;
         }
 
         /// <summary>Damage through block (hits don't wear it down), shields, strain and Unravel, the Damage event, and fragile statuses breaking.</summary>
@@ -433,6 +473,8 @@ namespace TacticsGame.Core
             }
             if (def.Displace == DisplaceMode.TowardSource || def.Displace == DisplaceMode.AwayFromSource) DisplaceUnit(target, src, def);
             hit.StunFor = (atk.FlatStun >= 0f ? atk.FlatStun : src.ActionStat(def, ActionStat.StunDuration)) * atk.StunMultiplier * (1f + WeakpointBonus * hit.WeakpointsBroken);
+            // A channeling unit whose shields soaked the hit whole keeps channeling: the shield takes its stun too (ChannelState).
+            if (target.Phase == UnitPhase.Channeling && hit.Shielded > 0f && hit.Dealt <= 1e-4f) hit.StunFor = 0f;
             // Weakpoints the hit opens: the ability's own (when its hits carry them), what its user's Etchings add (on enemies:
             // Gaps In Their Mind), and a granted Transcend's (Unwind Their Self).
             int own = ActionBehaviors.Get(def.BehaviorId).WeakpointsOnHit(def) ? def.WeakpointsOnTarget : 0;
@@ -562,46 +604,13 @@ namespace TacticsGame.Core
         }
 
         /// <summary>
-        /// Dodge dash. Dashing out of a windup cancels it, but the unit remembers the ability and target and retries
-        /// them when the dash ends, keeping the windup progress it had and paying nothing twice (see TryResume).
+        /// Dodge dash. A windup goes on through it, on its own clock: the ability lands when it would have, from wherever the
+        /// dash has taken the unit by then.
         /// </summary>
         private void DodgeTo(Unit unit, Vector3 to)
         {
             if ((to - unit.Position).sqrMagnitude <= 1e-4f) return;
-            var a = unit.ActiveAction;
-            if (unit.Phase == UnitPhase.Windup && a != null)
-            {
-                float left = Mathf.Max(0f, a.ResolveAt - Now);
-                Interrupt(unit, "dodge", false);
-                unit.ResumeAction = a;
-                unit.ResumeWindupLeft = left;
-                unit.Phase = UnitPhase.Recovery;
-                unit.PhaseEndsAt = Now + DodgeDuration;
-            }
-            else if (unit.ResumeAction != null) unit.PhaseEndsAt = Now + DodgeDuration;   // dodging again mid-dodge: retry when this dash lands
             Relocate(unit, to, DodgeDuration, false);
-        }
-
-        /// <summary>The dash after a mid-windup dodge has ended: start the remembered ability again if it is still possible.</summary>
-        private bool TryResume(Unit u)
-        {
-            var r = u.ResumeAction;
-            u.ResumeAction = null;
-            if (r == null) return false;
-            var def = r.Definition;
-            var cmd = new UnitCommand { UnitId = u.Id, Type = CommandType.Action, Action = def, TargetUnitId = r.TargetUnitId, TargetPos = r.TargetPos, SecondTargetId = r.SecondTargetId }
-                .Transcended(r.Transcended);
-            string reason;
-            bool ok = CanUse(u, def, GetUnit(r.TargetUnitId), out reason, false);   // already paid for: skip resource checks
-            if (ok && def.Targeting == TargetType.Position && def.Shape != AreaShape.Line && Vector3.Distance(u.Position, r.TargetPos) > u.ActionStat(def, ActionStat.Range)) { ok = false; reason = "out of range"; }
-            if (ok && !r.Behavior.CanStart(this, u, cmd, out reason)) ok = false;
-            if (!ok)
-            {
-                Emit(EventType.ActionInterrupted, u.Id, null, new InterruptInfo { Reason = "resume failed: " + reason });
-                return false;
-            }
-            StartAction(u, cmd, r.Behavior, u.ResumeWindupLeft);
-            return true;
         }
     }
 }

@@ -16,10 +16,11 @@ MonoBehaviour:
   DisplayName: Savior
   BehaviorId: savior
   Roles: 0
-  Description: Dash to an ally, granting them 50% Block, while you wind up a stomp
-    that damages, stuns and pushes away enemies.
+  Description: Dash to an ally, granting them Block, while you wind up a stomp that
+    damages, stuns and pushes away enemies.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 3
   Range: 8

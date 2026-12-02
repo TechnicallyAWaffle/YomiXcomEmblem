@@ -36,13 +36,13 @@ MonoBehaviour:
   - Key: etch.grant
     Text: 'Transcend (+{0:0} strain): {1}'
   - Key: etch.grant.break_weakpoints
-    Text: breaks up to {0:0} weakpoints on each enemy hit
+    Text: 
   - Key: etch.grant.crit_chance
-    Text: '{0:0}% critical strike chance'
+    Text: 
   - Key: etch.grant.dodge_on_cast
-    Text: +{0:0}% dodge for {1} on cast
+    Text: 
   - Key: etch.grant.expose_weakpoints
-    Text: exposes {0:0} weakpoints on enemies hit for {1}
+    Text: 
   - Key: etch.grant.no_cooldown
     Text: Cooldown {0} -> 0s
   - Key: etch.grant.no_recovery
@@ -50,9 +50,9 @@ MonoBehaviour:
   - Key: etch.grant.quick_windup
     Text: 'Windup: {0} -> {1} | Recovery: {2} -> {3}'
   - Key: etch.grant.shield_on_cast
-    Text: grants {0:0} shield for {1}
+    Text: 
   - Key: etch.grant.unstoppable_windup
-    Text: Unstoppable windup ({0})
+    Text: 
   - Key: etch.pick
     Text: Choose an ability to Etch
   - Key: etch.pick_first
@@ -95,13 +95,13 @@ MonoBehaviour:
   - Key: orders.button.wait_tip
     Text: Wait for {0:0.00}s
   - Key: orders.header.energy
-    Text: '   Energy {0:0}/{1:0}'
+    Text: Energy {0:0}/{1:0}
   - Key: orders.header.move
     Text: Select a destination to move to
   - Key: orders.header.move_carrying
     Text: Select a destination to move to while carrying {1}
   - Key: orders.header.orders
-    Text: '{0} | Health: {1:0}/{2:0}  | Strain: {3:0}/{4:0}{5}'
+    Text: 
   - Key: orders.header.pick_destination
     Text: '{0}: click where {1} goes for {2}'
   - Key: orders.header.pick_second
@@ -256,7 +256,7 @@ MonoBehaviour:
   - Key: status.desc.carapace
     Text: Gain a shield, bonus movement speed, and continually fire barbs
   - Key: status.desc.conjecture_ready
-    Text: Conjecture can be used
+    Text: Conjecture is ready
   - Key: upgrades.cognition_text
     Text: Choose an Etching for {0} Grasp
   - Key: upgrades.destroy_hint
@@ -273,3 +273,147 @@ MonoBehaviour:
   - Key: upgrades.grasp_over
     Text: 'Grasp {0} / {1}   <color=#FF7A6A><b>OVERBURDENED</b>: {2} over, +{3:0.#}
       strain/second while in combat</color>'
+  - Key: upgrades.msg_ritual
+    Text: '{0}: {1} {2:+0;-0}% of base.'
+  - Key: upgrades.ritual_tip_to
+    Text: ' to '
+  - Key: status.rooted
+    Text: Rooted
+  - Key: status.stun_immune
+    Text: Immune
+  - Key: results.victory
+    Text: Victory   <size=14>every member gains +{0} max Grasp</size>
+  - Key: results.defeat_run_over
+    Text: Defeat   <size=14>the run is over</size>
+  - Key: orders.header.move_charging
+    Text: '{0} Select a location to move to while charging ({1:0}% speed)'
+  - Key: etch.compare_summon
+    Text: '{0} {1} for {2}'
+  - Key: upgrades.held_abilities
+    Text: Abilities
+  - Key: upgrades.learn_over
+    Text: 'Learn: {0} Grasp  (overburden)'
+  - Key: upgrades.tab_knowledge
+    Text: 'Knowledge
+
+      <size=11>Abilities</size>'
+  - Key: upgrades.tab_form
+    Text: 'Form
+
+      <size=11>Stats</size>'
+  - Key: status.desc.beyond_thresholds
+    Text: Gains bonus action speed, but taking damage or dashing teleports you back
+      to your initial location
+  - Key: status.desc.clear_and_steady
+    Text: The next ability used has no windup
+  - Key: status.desc.counterpoise
+    Text: Gain 100% Block
+  - Key: status.desc.countersign
+    Text: The next time this unit damages an ally, the Duelist blinks in front of
+      that ally and takes the hit instead
+  - Key: status.desc.crippling_rounds
+    Text: Deal reduced damage, damage applies CRIPPLE to enemies hit
+  - Key: status.desc.decayed
+    Text: Slowed while it stays inside the decay.
+  - Key: status.desc.diverged
+    Text: 'Gain Bonus Movement Speed and Block while draining Strain every second,
+      returning to Composed form upon reaching 0. '
+  - Key: status.desc.evasive
+    Text: Gain bonus Dodge chance
+  - Key: status.desc.exort
+    Text: Sheds Strain per second. Nearby enemies gain Strain per second
+  - Key: status.desc.fated
+    Text: Heavily slowed Action Speed
+  - Key: status.desc.flurry
+    Text: Gain HASTE and Movement Speed, but only basic attack can be used
+  - Key: status.desc.frenzied
+    Text: Gain HASTE while attacking your target
+  - Key: status.desc.guard_broken
+    Text: Cannot Block
+  - Key: status.desc.hastened
+    Text: A burst of Action Speed
+  - Key: status.desc.hidden
+    Text: Cannot be targeted by abilities. Removed upon taking damage
+  - Key: status.desc.howl_slowed
+    Text: The pack has chosen its target
+  - Key: status.desc.hysteria
+    Text: Builds every second in Diverged Form. Each stack inflicts damage overtime,
+      and upon reaching 10 stacks, you are inflicted with INSANITY and Strain drains
+      much faster.
+  - Key: status.desc.insanity
+    Text: Gain Bonus Action Speed and Damage while mindlessly attacking the nearest
+      unit. Cannot distinguish friend from foe
+  - Key: status.desc.intention
+    Text: The next two abilities used have no recovery.
+  - Key: status.desc.madness
+    Text: Gain Bonus Action Speed and Damage while mindlessly attacking the nearest
+      unit.
+  - Key: status.desc.marked
+    Text: Reduces Dodge Chance and incoming abilities gain accuracy
+  - Key: status.desc.measured
+    Text: Slowed and MARKED, reducing Dodge Chance and causing incoming abilities
+      to gain accuracy
+  - Key: status.desc.mental_currents
+    Text: Gain Bonus Dodge Chance and Movement Speed
+  - Key: status.desc.mental_weapon
+    Text: The next single-target damage this unit inflicts fires the stored bullet
+      at the target
+  - Key: status.desc.mesmerized
+    Text: Gain massively increased Dodge Chance. Counter the first attack you dodge
+  - Key: status.desc.monostep
+    Text: Gain a burst of decaying Movement Speed
+  - Key: status.desc.nemesis
+    Text: Takes increased damage from the Duelist. The Duelist parries the next attack
+      you land on them, consuming this effect.
+  - Key: status.desc.paranoia
+    Text: Gaining Strain over time
+  - Key: status.desc.paranoia_relief
+    Text: Sheeding Strain over time
+  - Key: status.desc.parrying
+    Text: Nullify the damage and stun from the next attack that hits you
+  - Key: status.desc.pyre_ready
+    Text: Preparing a powerful blow
+  - Key: status.desc.quelled
+    Text: Greatly reduced Movement Speed
+  - Key: status.desc.quickened
+    Text: Gain Bonus Action Speed
+  - Key: status.desc.perplexity
+    Text: Deliverance can teleport behind this unit instantly
+  - Key: status.desc.ravage_ready
+    Text: Preparing a powerful blow
+  - Key: status.desc.rebuttal
+    Text: The next Parry has no windup or cooldown
+  - Key: status.desc.reduction
+    Text: Reduced Movement Speed and gain Strain over time
+  - Key: status.desc.regeneration_seal
+    Text: Heals over time. Taking damage dispels this effect but stuns the attacker
+  - Key: status.desc.retaliate
+    Text: Gain bonus Dodge Chance and fire a shot at your attacker for each dodge.
+  - Key: status.desc.ruptured
+    Text: When this effect expires, suffer a heavy blow
+  - Key: status.desc.sanctity
+    Text: Attacks are redirected to Sanctity's caster
+  - Key: status.desc.saviors_guard
+    Text: Gain Bonus Block
+  - Key: status.desc.sheltered
+    Text: Attacks are redirected to Sanctity's caster
+  - Key: status.desc.shielded
+    Text: 
+  - Key: status.desc.skyward
+    Text: Gain temporary flight. The next ability used consumes this effect to deal
+      increased damage
+  - Key: status.desc.strange_axis
+    Text: Damage taken is converted to Strain increases instead
+  - Key: status.desc.strife
+    Text: Reduced Movement Speed
+  - Key: status.desc.stutter_block_disable
+    Text: Cannot Block
+  - Key: status.desc.unstoppable
+    Text: Cannot be Stunned or Displaced, except by Unravel
+  - Key: status.desc.withdrawal
+    Text: Reducing Strain over time
+  - Key: status.desc.wrathful_reflection
+    Text: Gains a shield that reflects damage and stun taken while it holds
+  - Key: status.desc.wrath
+    Text: A wrathful rage that grants bonus damage and reduced Strain costs, but
+      disables Block

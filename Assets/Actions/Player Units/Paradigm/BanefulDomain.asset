@@ -17,9 +17,10 @@ MonoBehaviour:
   BehaviorId: baneful_domain
   Roles: 0
   Description: Create a zone that damages enemies inside, more the longer it stays
-    up. Casting this again while the zone is up renews it, for 15 strain.
+    up. Casting this again while the zone is up renews it, for extra strain.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 4
   Range: 17

@@ -16,10 +16,11 @@ MonoBehaviour:
   DisplayName: True Inversion
   BehaviorId: channeled_status
   Roles: 0
-  Description: 'Channel for up to 2 seconds to invert an ally''s mind: while it lasts,
-    any strain they would gain they lose instead. Taking damage breaks your focus.'
+  Description: 'Channel to invert an ally''s mind: while it lasts, any strain they
+    would gain they lose instead. Taking damage breaks your focus.'
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 3
   Range: 10

@@ -17,9 +17,10 @@ MonoBehaviour:
   BehaviorId: area_attack
   Roles: 0
   Description: Unstoppable while it winds up, then emits a huge pulse that damages,
-    stuns and strains every enemy within 15m.
+    stuns and strains every enemy in a wide area.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 1
   Range: 15

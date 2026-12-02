@@ -92,6 +92,9 @@ namespace TacticsGame.Core
         private readonly IStaticOcclusion staticOcclusion;
         private readonly BattleState state;
 
+        /// <summary>Something else that cuts sight between two units (a storm: BattleSimulation.StormSeparates). Null: nothing.</summary>
+        public System.Func<Unit, Unit, bool> Blocks;
+
         public SimVisibility(IStaticOcclusion staticOcclusion, BattleState state)
         {
             this.staticOcclusion = staticOcclusion;
@@ -101,6 +104,7 @@ namespace TacticsGame.Core
         public float GetExposure(Unit attacker, Unit target, bool ignoreTerrain)
         {
             if (ignoreTerrain) return 1f;   // "pierces terrain": ignores static geometry, units and deployables alike
+            if (Blocks != null && Blocks(attacker, target)) return 0f;
             float visible = 0f;
             int total = 0;
             Vector3 eye = attacker.Position + Vector3.up * attacker.EyeHeight;
@@ -120,6 +124,7 @@ namespace TacticsGame.Core
         /// the first visible sample, so it is cheap enough to call every tick.</summary>
         public bool HasLineOfSight(Unit attacker, Unit target)
         {
+            if (Blocks != null && Blocks(attacker, target)) return false;
             Vector3 eye = attacker.Position + Vector3.up * attacker.EyeHeight;
             Vector3 side = SideAxis(attacker, target);
             foreach (float h in HeightFractions)

@@ -15,7 +15,7 @@ MonoBehaviour:
   Id: 
   DisplayName: Sniper
   MaxHealth: 85
-  BaseDodge: 0.15
+  BaseDodge: 0.1
   BaseBlock: 0
   MaxStrain: 50
   StrainRecoveryPerSecond: 6
@@ -28,7 +28,7 @@ MonoBehaviour:
   EyeHeight: 1.6
   BodyHeight: 1.8
   BodyRadius: 0.4
-  ReactionSpeed: 0.25
+  ReactionSpeed: 0.4
   BasicAttack: {fileID: 11400000, guid: 997ef3a7185c894488f9f3dd7d4b926a, type: 2}
   Makina: 0
   CannotBlock: 0

@@ -20,6 +20,7 @@ MonoBehaviour:
     the use of some special abilities.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 1
   Range: 15
@@ -166,6 +167,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  Icon: {fileID: 2800000, guid: 4f89ac5e2369a2645a6d9fb723a51f33, type: 3}
   ExtraCinematic: 0
   Visuals:
     Kind: 8
