@@ -677,7 +677,7 @@ namespace TacticsGame.Presentation
             GUI.color = old;
         }
 
-        /// <summary>Important statuses (StatusLook.Important: Trance, Wrath, Unstoppable) as duration bars in their colour, under
+        /// <summary>Important statuses (the status catalog's Important: Trance, Wrath, Unstoppable) as duration bars in their colour, under
         /// the health and strain bars; their names are in the details panel. One with no timer (Unstoppable lasts a windup)
         /// runs out with the windup, or stays full. Returns where the next line goes.</summary>
         private float DrawImportantStatuses(UnitReadout r, float x, float y, float width)

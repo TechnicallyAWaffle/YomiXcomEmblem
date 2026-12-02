@@ -51,7 +51,8 @@ namespace TacticsGame.Core
     [System.Serializable]
     public class StatusSpec
     {
-        public string Id = "status";
+        [Tooltip("The status it applies, from the status catalog (+ adds a new one).")]
+        [StatusId] public string Id = "status";
         public float Duration = 3f;
         public List<Modifier> Modifiers = new List<Modifier>();
         [Tooltip("Changes to the holder's ability numbers while it lasts (empty Action Id = every ability).")]
@@ -61,8 +62,6 @@ namespace TacticsGame.Core
         public List<string> ForbidsActions = new List<string>();
         [Tooltip("In a list of statuses an ability puts on its target: whom this one lands on.")]
         public StatusTarget AppliesTo = StatusTarget.Any;
-        [Tooltip("How it reads on screen. Left empty, the game's built-in look for this id is used (or a plain one).")]
-        public StatusLook Look = new StatusLook();
         [Tooltip("Health its holder regains per second while it lasts (Regeneration Seal).")]
         public float HealPerSecond;
         [Tooltip("Strain its holder gains per second while it lasts (REDUCTION).")]
@@ -123,29 +122,6 @@ namespace TacticsGame.Core
             return (target.Team == source.Team) == (AppliesTo == StatusTarget.Allies);
         }
     }
-
-    /// <summary>How a status reads on screen (StatusDisplay): only the parts that are set replace the built-in look.</summary>
-    [System.Serializable]
-    public class StatusLook
-    {
-        [Tooltip("HUD name; empty = the built-in one, or made from the id.")]
-        public string Name;
-        [Tooltip("Pops over the unit when it lands, and gives it a ring at the feet; empty = the built-in one, if any.")]
-        public string Word;
-        [Tooltip("Ring and bar colour; transparent = the built-in one.")]
-        public Color Color = new Color(0f, 0f, 0f, 0f);
-        [Tooltip("The duration bar fills toward the end instead of draining (a countdown to something).")]
-        public bool CountsUp;
-        [Tooltip("Never shown (bookkeeping).")]
-        public bool Hidden;
-        [Tooltip("Important: while it lasts, a duration bar under the unit's health and strain bars (Trance, Wrath).")]
-        public bool Important;
-        [Tooltip("What it does, for this ability's popup (its STATUS EFFECTS section). Empty: the description every ability shares for this status (Tuning & Text > Statuses).")]
-        [TextArea(1, 4)] public string Description;
-
-        public bool IsSet { get { return Color.a > 0f || !string.IsNullOrEmpty(Name) || !string.IsNullOrEmpty(Word) || CountsUp || Hidden || Important; } }
-    }
-
 
     public class ActiveMove
     {
@@ -214,7 +190,6 @@ namespace TacticsGame.Core
         public HashSet<string> SpentOnce = new HashSet<string>();
         public List<EtchingNote> Etchings = new List<EtchingNote>();
         public string AIProfile = "";   // how the AI plays this unit (UnitAIs); empty = BasicEnemyAI, "auto" = picked from its abilities
-        public AIProfileDefinition AI;  // a style with tuned numbers, over AIProfile (see AIRouter)
 
         // Runtime state
         public UnitPhase Phase = UnitPhase.Ready;
@@ -570,7 +545,7 @@ namespace TacticsGame.Core
                 Position = position,
                 Actions = actions,
                 Passives = new List<string>(def.Passives),
-                AIProfile = def.AIProfile ?? "", AI = def.AI, IsBoss = def.Boss, Definition = def,
+                AIProfile = def.AIProfile ?? "", IsBoss = def.Boss, Definition = def,
                 GrowthModifiers = unitMods.FindAll(m => !Stats.IsFixed(m.Stat)),
                 GrowthActionModifiers = actionMods,
                 Traits = growth != null ? new List<UnitTrait>(growth.Traits) : new List<UnitTrait>(),
@@ -626,7 +601,7 @@ namespace TacticsGame.Core
                 Strain = Strain, MaxStrain = MaxStrain, StrainRecoveryPerSecond = StrainRecoveryPerSecond, StrainRecoveryDelay = StrainRecoveryDelay, LastStrainGainAt = LastStrainGainAt,
                 ActionSpeed = ActionSpeed, MoveSpeed = MoveSpeed, DashDistance = DashDistance,
                 EyeHeight = EyeHeight, BodyHeight = BodyHeight, BodyRadius = BodyRadius,
-                Position = Position, Actions = CopyOf(Actions), Passives = CopyOf(Passives), AIProfile = AIProfile, AI = AI, AIControlled = AIControlled, IsBoss = IsBoss,
+                Position = Position, Actions = CopyOf(Actions), Passives = CopyOf(Passives), AIProfile = AIProfile, AIControlled = AIControlled, IsBoss = IsBoss,
                 Definition = Definition, Imprinted = Imprinted != null ? new HashSet<string>(Imprinted) : null, IsGhost = IsGhost, StrainName = StrainName, IsMakina = IsMakina, StrainDrift = StrainDrift,
                 GrowthModifiers = CopyOf(GrowthModifiers), GrowthActionModifiers = CopyOf(GrowthActionModifiers), Traits = CopyOf(Traits), Etchings = CopyOf(Etchings),
                 GrantedTranscends = GrantedTranscends != null ? new Dictionary<string, GrantedTranscend>(GrantedTranscends) : null,

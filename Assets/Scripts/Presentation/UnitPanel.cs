@@ -7,7 +7,7 @@ namespace TacticsGame.Presentation
 {
     /// <summary>
     /// Lower left, just above the order panel, while a unit is up for orders: its icon (UnitDefinition.Icon, or its initials
-    /// on a team-coloured tile until there is art) with its health, strain and important statuses (StatusLook.Important)
+    /// on a team-coloured tile until there is art) with its health, strain and important statuses (the status catalog's Important)
     /// above. Hovering the icon lists every Etching the unit has and what each does.
     /// </summary>
     public class UnitPanel : MonoBehaviour

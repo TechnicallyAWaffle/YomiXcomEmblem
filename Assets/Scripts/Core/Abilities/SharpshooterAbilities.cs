@@ -30,6 +30,7 @@ namespace TacticsGame.Core
     /// </summary>
     public class TakeAimBehavior : SelfBuffBehavior
     {
+        public override ActionSection Sections { get { return base.Sections | ActionSection.LinkedAction; } }
         public override void Attach(BattleSimulation sim)
         {
             sim.Triggers.Subscribe(TriggerType.ActionStarted, ctx =>
@@ -51,6 +52,7 @@ namespace TacticsGame.Core
     /// <summary>Retaliate: the "retaliate" status adds dodge and dash distance; every dodge fires its LinkedAction back for free.</summary>
     public class RetaliateBehavior : SelfBuffBehavior
     {
+        public override ActionSection Sections { get { return base.Sections | ActionSection.LinkedAction; } }
         public override void Attach(BattleSimulation sim)
         {
             sim.Triggers.Subscribe(TriggerType.Dodged, ctx =>
@@ -66,6 +68,7 @@ namespace TacticsGame.Core
     /// <summary>Trap: toss a trap at the target point. It arms after TrapArmDelay and applies TargetStatusesOnHit (rooted + marked).</summary>
     public class TrapBehavior : ActionBehavior
     {
+        public override ActionSection Sections { get { return base.Sections | ActionSection.Area | ActionSection.Traps; } }
         public override bool UsesAreaRadius(ActionDefinition def) { return true; }   // what springs it
         public override void Describe(AbilityTip tip) { base.Describe(tip); tip.TargetStatusesTitle = "SPRUNG BY"; }
 

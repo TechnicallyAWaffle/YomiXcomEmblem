@@ -170,6 +170,10 @@ namespace TacticsGame.Core
         /// <summary>Called once per battle for each behavior any unit can use: subscribe reactions/stances to sim.Triggers here.</summary>
         public virtual void Attach(BattleSimulation sim) { }
 
+        /// <summary>The specialist sections of ActionDefinition this behavior reads (the ability Inspector shows them; the common
+        /// ones are always shown, and so is any section an asset has something set in). Subclasses add their own.</summary>
+        public virtual ActionSection Sections { get { return ActionSection.None; } }
+
         /// <summary>Strain the user takes for starting it (negative relieves strain). Behaviors may discount it (Rapid Slices).</summary>
         /// <param name="targetId">The unit it would be aimed at, when known (follow-up discounts depend on it).</param>
         public virtual float StrainCost(BattleSimulation sim, Unit actor, ActionDefinition def, string targetId) { return actor.ActionStat(def, ActionStat.StrainOnSelf); }
@@ -490,6 +494,7 @@ namespace TacticsGame.Core
     /// </summary>
     public class AreaAttackBehavior : ActionBehavior
     {
+        public override ActionSection Sections { get { return base.Sections | ActionSection.Area; } }
         public override bool RollsToHit(ActionDefinition def) { return true; }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -512,6 +517,7 @@ namespace TacticsGame.Core
     /// </summary>
     public class AuraBehavior : ActionBehavior
     {
+        public override ActionSection Sections { get { return base.Sections | ActionSection.Area | ActionSection.Aura; } }
         public override bool UsesAreaRadius(ActionDefinition def) { return true; }   // the dome
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -525,6 +531,7 @@ namespace TacticsGame.Core
     /// <summary>Heal an ally and relocate them (Reconstruct).</summary>
     public class HealDisplaceBehavior : ActionBehavior
     {
+        public override ActionSection Sections { get { return base.Sections | ActionSection.Support; } }
         public override AbilityRole DefaultRoles(ActionDefinition def) { return base.DefaultRoles(def) | AbilityRole.Heal; }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)

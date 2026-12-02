@@ -1,0 +1,880 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68319f6cc3a9e3148a373d74ce91962e, type: 3}
+  m_Name: StatusCatalog
+  m_EditorClassIdentifier: Apotheom.Core::TacticsGame.Core.StatusCatalog
+  Statuses:
+  - Id: apotheosis
+    Name: 
+    Word: 
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    CountsUp: 0
+    Hidden: 1
+    Important: 0
+    Description: 
+  - Id: ascended
+    Name: 
+    Word: 
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: 
+  - Id: avidous_march
+    Name: 
+    Word: 
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    CountsUp: 0
+    Hidden: 1
+    Important: 0
+    Description: 
+  - Id: beckoned
+    Name: beckoned
+    Word: BECKONED
+    Color: {r: 0.75, g: 0.85, b: 1, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Description: 
+  - Id: beyond_thresholds
+    Name: beyond
+    Word: BEYOND THRESHOLDS
+    Color: {r: 0.6, g: 0.8, b: 1, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Description: Gains bonus action speed, but taking damage or dashing teleports
+      you back to your initial location
+  - Id: blocking
+    Name: guard
+    Word: BLOCK
+    Color: {r: 0.55, g: 0.85, b: 1, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: Reduces incoming damage and stun duration by 50%
+  - Id: braced
+    Name: 
+    Word: BRACED
+    Color: {r: 0.4, g: 0.65, b: 1, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: Gains bonus Block and immunity to stun
+  - Id: broken_ascension
+    Name: Broken Ascension
+    Word: ASCENDED
+    Color: {r: 1, g: 0.9, b: 0.55, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Description: Gain HASTE, Maximum Health, Maximum Strain, Cooldown Reduction,
+      and Block
+  - Id: burdened
+    Name: burdened
+    Word: BURDENED
+    Color: {r: 0.85, g: 0.55, b: 1, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Description: 
+  - Id: carapace
+    Name: Carapace
+    Word: CARAPACE
+    Color: {r: 0.55, g: 0.95, b: 0.9, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: Gain a shield, bonus movement speed, and continually fire barbs
+  - Id: chained
+    Name: chained
+    Word: CHAINED
+    Color: {r: 0.75, g: 0.75, b: 0.8, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Description: 
+  - Id: clarity
+    Name: shedding strain
+    Word: CLARITY
+    Color: {r: 0.7, g: 1, b: 0.95, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: 
+  - Id: clear_and_steady
+    Name: Clear and Steady
+    Word: STEADY
+    Color: {r: 0.6, g: 0.9, b: 1, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Description: The next ability used has no windup
+  - Id: clear_mind
+    Name: clear mind
+    Word: CLEAR MIND
+    Color: {r: 0.6, g: 1, b: 0.7, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: 
+  - Id: compiled
+    Name: 
+    Word: 
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: 
+  - Id: conjecture_ready
+    Name: 
+    Word: 
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    CountsUp: 0
+    Hidden: 1
+    Important: 0
+    Description: Conjecture is ready
+  - Id: counterpoise
+    Name: full block
+    Word: COUNTERPOISE
+    Color: {r: 0.55, g: 0.85, b: 1, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: Gain 100% Block
+  - Id: countersign
+    Name: countersign
+    Word: COUNTERSIGN
+    Color: {r: 1, g: 0.85, b: 0.4, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: The next time this unit damages an ally, the Duelist blinks in front
+      of that ally and takes the hit instead
+  - Id: crippled
+    Name: crippled
+    Word: CRIPPLED
+    Color: {r: 0.8, g: 0.45, b: 0.25, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: Walks slower and dodges a shorter distance. Can't use dashes.
+  - Id: crippling_rounds
+    Name: crippling rounds
+    Word: CRIPPLING ROUNDS
+    Color: {r: 1, g: 0.55, b: 0.2, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Description: Deal reduced damage, damage applies CRIPPLE to enemies hit
+  - Id: decayed
+    Name: 
+    Word: 
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: Slowed while it stays inside the decay.
+  - Id: dereliction
+    Name: slowed
+    Word: DERELICTION
+    Color: {r: 0.85, g: 0.5, b: 0.95, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: Walks slower and wears down while it stays inside the Dereliction.
+  - Id: desecrated
+    Name: desecrated
+    Word: DESECRATED
+    Color: {r: 0.85, g: 0.15, b: 0.25, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Description: 
+  - Id: diverged
+    Name: Diverged
+    Word: DIVERGED
+    Color: {r: 0.55, g: 0.2, b: 0.65, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Description: 'Gain Bonus Movement Speed and Block while draining Strain every
+      second, returning to Composed form upon reaching 0. '
+  - Id: equipose
+    Name: equipose
+    Word: EQUIPOSE
+    Color: {r: 0.55, g: 1, b: 0.45, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Description: 
+  - Id: evasive
+    Name: 
+    Word: EVASIVE
+    Color: {r: 0.4, g: 1, b: 0.95, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: Gain bonus Dodge chance
+  - Id: exort
+    Name: Exort
+    Word: EXORT
+    Color: {r: 0.55, g: 0.3, b: 0.7, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: Sheds Strain per second. Nearby enemies gain Strain per second
+  - Id: fated
+    Name: 
+    Word: FATED
+    Color: {r: 0.55, g: 0.15, b: 0.35, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Description: Heavily slowed Action Speed
+  - Id: festival_of_colors
+    Name: festival
+    Word: FESTIVAL OF COLORS
+    Color: {r: 1, g: 0.6, b: 0.9, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Description: Faster actions and walking, and Joyous Dance can be used.
+  - Id: flow
+    Name: flow
+    Word: 
+    Color: {r: 1, g: 0.45, b: 0.35, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: 
+  - Id: flow_state
+    Name: flow state
+    Word: FLOW STATE
+    Color: {r: 0.5, g: 0.9, b: 1, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Description: 
+  - Id: flurry
+    Name: flurry
+    Word: FLURRY
+    Color: {r: 1, g: 0.85, b: 0.3, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Description: Gain HASTE and Movement Speed, but only basic attack can be used
+  - Id: focusing
+    Name: focus
+    Word: 
+    Color: {r: 0.6, g: 1, b: 0.7, a: 1}
+    CountsUp: 1
+    Hidden: 0
+    Important: 0
+    Description: 
+  - Id: fractured
+    Name: unstoppable
+    Word: FRACTURED
+    Color: {r: 1, g: 0.55, b: 0.35, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Description: 
+  - Id: frenzied
+    Name: Frenzied
+    Word: FRENZIED
+    Color: {r: 0.8, g: 0.25, b: 0.3, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: Gain HASTE while attacking your target
+  - Id: frenzy
+    Name: 
+    Word: 
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: 
+  - Id: ghost
+    Name: ghost
+    Word: GHOST
+    Color: {r: 1, g: 0.55, b: 0.3, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: 
+  - Id: grappled
+    Name: held
+    Word: 
+    Color: {r: 0.85, g: 0.6, b: 0.35, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: 
+  - Id: grappling
+    Name: grappling
+    Word: GRAPPLE
+    Color: {r: 0.85, g: 0.6, b: 0.35, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: 
+  - Id: grasped
+    Name: held
+    Word: GRASPED
+    Color: {r: 0.9, g: 0.85, b: 0.6, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: 
+  - Id: guard_broken
+    Name: block down
+    Word: GUARD BROKEN
+    Color: {r: 1, g: 0.5, b: 0.2, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: Cannot Block
+  - Id: hastened
+    Name: hastened
+    Word: HASTENED
+    Color: {r: 1, g: 0.85, b: 0.4, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: A burst of Action Speed
+  - Id: hidden
+    Name: 
+    Word: HIDDEN
+    Color: {r: 0.6, g: 0.65, b: 0.75, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: Cannot be targeted by abilities. Removed upon taking damage
+  - Id: howl_slowed
+    Name: Howled
+    Word: SLOWED
+    Color: {r: 0.55, g: 0.6, b: 0.85, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: The pack has chosen its target
+  - Id: hysteria
+    Name: 
+    Word: 
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: Builds every second in Diverged Form. Each stack inflicts damage
+      overtime, and upon reaching 10 stacks, you are inflicted with INSANITY and
+      Strain drains much faster.
+  - Id: immobilized
+    Name: immobilized
+    Word: IMMOBILIZED
+    Color: {r: 0.8, g: 0.6, b: 0.3, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Description: Can't move or dash.
+  - Id: incessant
+    Name: can re-cast
+    Word: INCESSANT
+    Color: {r: 1, g: 0.75, b: 0.35, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: 
+  - Id: insanity
+    Name: 
+    Word: 
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: Gain Bonus Action Speed and Damage while mindlessly attacking the
+      nearest unit. Cannot distinguish friend from foe
+  - Id: intention
+    Name: Intention
+    Word: INTENTION
+    Color: {r: 1, g: 0.8, b: 0.45, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Description: The next two abilities used have no recovery.
+  - Id: last_attachments
+    Name: attached
+    Word: LAST ATTACHMENTS
+    Color: {r: 0.9, g: 0.8, b: 1, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: 
+  - Id: last_stand
+    Name: 
+    Word: 
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    CountsUp: 0
+    Hidden: 1
+    Important: 0
+    Description: 
+  - Id: linked
+    Name: linked
+    Word: LINKED
+    Color: {r: 0.35, g: 0.9, b: 1, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: 
+  - Id: madness
+    Name: madness
+    Word: MADNESS
+    Color: {r: 1, g: 0.25, b: 0.35, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Description: Gain Bonus Action Speed and Damage while mindlessly attacking the
+      nearest unit.
+  - Id: marked
+    Name: 
+    Word: MARKED
+    Color: {r: 1, g: 0.3, b: 0.85, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: Reduces Dodge Chance and incoming abilities gain accuracy
+  - Id: measured
+    Name: Measured
+    Word: SLOWED
+    Color: {r: 0.55, g: 0.6, b: 0.9, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: Slowed and MARKED, reducing Dodge Chance and causing incoming abilities
+      to gain accuracy
+  - Id: melded
+    Name: melded
+    Word: MELDED
+    Color: {r: 0.3, g: 1, b: 0.9, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Description: 
+  - Id: mental_currents
+    Name: mental currents
+    Word: CURRENTS
+    Color: {r: 0.45, g: 0.95, b: 0.85, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: Gain Bonus Dodge Chance and Movement Speed
+  - Id: mental_weapon
+    Name: mental weapon
+    Word: MENTAL WEAPON
+    Color: {r: 0.55, g: 0.95, b: 1, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Description: The next single-target damage this unit inflicts fires the stored
+      bullet at the target
+  - Id: mesmerized
+    Name: 
+    Word: MESMERIZED
+    Color: {r: 1, g: 0.75, b: 0.95, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: Gain massively increased Dodge Chance. Counter the first attack
+      you dodge
+  - Id: momentum
+    Name: 
+    Word: 
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    CountsUp: 0
+    Hidden: 1
+    Important: 0
+    Description: 
+  - Id: monostep
+    Name: swift
+    Word: MONOSTEP
+    Color: {r: 0.9, g: 0.95, b: 1, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: Gain a burst of decaying Movement Speed
+  - Id: nemesis
+    Name: nemesis
+    Word: NEMESIS
+    Color: {r: 0.95, g: 0.25, b: 0.2, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Description: Takes increased damage from the Duelist. The Duelist parries the
+      next attack you land on them, consuming this effect.
+  - Id: paranoia
+    Name: Paranoia
+    Word: PARANOIA
+    Color: {r: 0.6, g: 0.35, b: 0.75, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: Gaining Strain over time
+  - Id: paranoia_relief
+    Name: Paranoia
+    Word: 
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: Sheeding Strain over time
+  - Id: parrying
+    Name: parrying
+    Word: PARRY
+    Color: {r: 0.9, g: 0.95, b: 1, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Description: Nullify the damage and stun from the next attack that hits you
+  - Id: perplexity
+    Name: perplexity
+    Word: PERPLEXITY
+    Color: {r: 1, g: 0.3, b: 0.85, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Description: Deliverance can teleport behind this unit instantly
+  - Id: pyre_ready
+    Name: 
+    Word: 
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: Preparing a powerful blow
+  - Id: quelled
+    Name: quelled
+    Word: QUELLED
+    Color: {r: 0.45, g: 0.55, b: 0.9, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: Greatly reduced Movement Speed
+  - Id: quickened
+    Name: 
+    Word: QUICKENED
+    Color: {r: 0.45, g: 1, b: 1, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: Gain Bonus Action Speed
+  - Id: rapid_chain
+    Name: 
+    Word: 
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    CountsUp: 0
+    Hidden: 1
+    Important: 0
+    Description: 
+  - Id: ravage_ready
+    Name: follow-up
+    Word: 
+    Color: {r: 1, g: 0.5, b: 0.2, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: Preparing a powerful blow
+  - Id: rebuttal
+    Name: rebuttal
+    Word: REBUTTAL
+    Color: {r: 0.9, g: 0.95, b: 1, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: The next Parry has no windup or cooldown
+  - Id: reduction
+    Name: reduction
+    Word: REDUCTION
+    Color: {r: 0.55, g: 0.75, b: 0.3, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Description: Reduced Movement Speed and gain Strain over time
+  - Id: regeneration_seal
+    Name: regeneration seal
+    Word: SEALED
+    Color: {r: 0.45, g: 1, b: 0.5, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: Heals over time. Taking damage dispels this effect but stuns the
+      attacker
+  - Id: retaliate
+    Name: 
+    Word: REDRESS
+    Color: {r: 1, g: 0.6, b: 0.2, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Description: Gain bonus Dodge Chance and fire a shot at your attacker for each
+      dodge.
+  - Id: revenge
+    Name: revenge
+    Word: REVENGE
+    Color: {r: 1, g: 0.25, b: 0.2, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Description: 
+  - Id: revenge_primed
+    Name: 
+    Word: 
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    CountsUp: 0
+    Hidden: 1
+    Important: 0
+    Description: 
+  - Id: rooted
+    Name: 
+    Word: ROOTED
+    Color: {r: 0.65, g: 0.45, b: 0.25, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: Can't move or dash.
+  - Id: ruptured
+    Name: ruptured
+    Word: RUPTURED
+    Color: {r: 1, g: 0.45, b: 0.35, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Description: When this effect expires, suffer a heavy blow
+  - Id: sanctity
+    Name: sanctity
+    Word: SANCTITY
+    Color: {r: 1, g: 0.9, b: 0.5, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: Attacks are redirected to Sanctity's caster
+  - Id: saviors_guard
+    Name: guarded
+    Word: GUARDED
+    Color: {r: 0.95, g: 0.85, b: 0.55, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: Gain Bonus Block
+  - Id: see_before_itself
+    Name: foreseen
+    Word: SEE BEFORE ITSELF
+    Color: {r: 0.7, g: 0.85, b: 1, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Description: 
+  - Id: sheltered
+    Name: sheltered
+    Word: SHELTERED
+    Color: {r: 1, g: 0.9, b: 0.5, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: Attacks are redirected to Sanctity's caster
+  - Id: shielded
+    Name: shielded
+    Word: SHIELDED
+    Color: {r: 0.7, g: 0.9, b: 1, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: 
+  - Id: simplicity
+    Name: Simplicity
+    Word: HASTE
+    Color: {r: 0.6, g: 0.85, b: 0.95, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: Faster actions and shedding strain, but only its basic attack can
+      be used.
+  - Id: skyward
+    Name: skyward
+    Word: SKYWARD
+    Color: {r: 0.6, g: 0.9, b: 1, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: Gain temporary flight. The next ability used consumes this effect
+      to deal increased damage
+  - Id: slowed
+    Name: 
+    Word: SLOWED
+    Color: {r: 0.45, g: 0.5, b: 0.85, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: Its actions are slower.
+  - Id: splinter
+    Name: splinter
+    Word: SPLINTER
+    Color: {r: 0.85, g: 0.75, b: 1, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: 
+  - Id: splitting
+    Name: 
+    Word: 
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    CountsUp: 0
+    Hidden: 1
+    Important: 0
+    Description: 
+  - Id: strange_axis
+    Name: Strange Axis
+    Word: AXIS
+    Color: {r: 0.75, g: 0.55, b: 1, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: Damage taken is converted to Strain increases instead
+  - Id: strife
+    Name: slowed
+    Word: STRIFE
+    Color: {r: 0.55, g: 1, b: 0.45, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: Reduced Movement Speed
+  - Id: stutter_block_disable
+    Name: 
+    Word: 
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: Cannot Block
+  - Id: take_aim
+    Name: taking aim
+    Word: TAKING AIM
+    Color: {r: 1, g: 0.3, b: 0.25, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: Snipes the next enemy that acts in sight.
+  - Id: time_slowed
+    Name: time slowed
+    Word: TIME SLOWED
+    Color: {r: 0.55, g: 0.6, b: 1, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: Its actions are slower while it stays inside the Chronosphere.
+  - Id: trance
+    Name: 
+    Word: TRANCE
+    Color: {r: 0.75, g: 0.35, b: 1, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Description: Final Cut can be used.
+  - Id: true_inversion
+    Name: true inversion
+    Word: TRUE INVERSION
+    Color: {r: 0.4, g: 1, b: 0.85, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Description: Strain it would gain, it loses instead.
+  - Id: unkillable
+    Name: unkillable
+    Word: UNKILLABLE
+    Color: {r: 1, g: 0.9, b: 0.5, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Description: Health can't fall below 1.
+  - Id: unmake
+    Name: unmake
+    Word: UNMAKE
+    Color: {r: 0.75, g: 0.2, b: 0.9, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: 
+  - Id: unmaking_harm
+    Name: Unmaking the Harm
+    Word: MENDING
+    Color: {r: 0.5, g: 1, b: 0.65, a: 1}
+    CountsUp: 1
+    Hidden: 0
+    Important: 0
+    Description: Heals when it runs out, more the more health is missing then.
+  - Id: unstoppable
+    Name: unstoppable
+    Word: UNSTOPPABLE
+    Color: {r: 1, g: 0.35, b: 0.35, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Description: Cannot be Stunned or Displaced, except by Unravel
+  - Id: unstoppable_stride
+    Name: unstoppable
+    Word: UNSTOPPABLE
+    Color: {r: 1, g: 0.35, b: 0.35, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Description: 
+  - Id: voided
+    Name: voided
+    Word: VOIDED
+    Color: {r: 0.6, g: 0.45, b: 1, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Description: 
+  - Id: withdrawal
+    Name: Withdrawal
+    Word: WITHDRAWN
+    Color: {r: 0.45, g: 0.45, b: 0.6, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: Reducing Strain over time
+  - Id: withering
+    Name: withering
+    Word: WITHERING
+    Color: {r: 0.55, g: 0.75, b: 0.3, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: Slowed while the decay is channeled into it.
+  - Id: wrath
+    Name: 
+    Word: WRATH
+    Color: {r: 1, g: 0.2, b: 0.15, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Description: A wrathful rage that grants bonus damage and reduced Strain costs,
+      but disables Block
+  - Id: wrathful_reflection
+    Name: Wrathful Reflection
+    Word: REFLECTION
+    Color: {r: 1, g: 0.45, b: 0.3, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Description: Gains a shield that reflects damage and stun taken while it holds

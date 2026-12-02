@@ -14,6 +14,7 @@ namespace TacticsGame.Core
     /// </summary>
     public class SummonMakinaBehavior : ActionBehavior
     {
+        public override ActionSection Sections { get { return base.Sections | ActionSection.Summon; } }
         public override IEnumerable<BehaviorParam> Parameters { get { yield return new BehaviorParam("spawn_ahead", 0f); } }
 
         public override bool RollsToHit(ActionDefinition def) { return false; }

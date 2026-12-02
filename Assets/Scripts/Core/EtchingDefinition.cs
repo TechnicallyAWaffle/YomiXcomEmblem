@@ -24,7 +24,7 @@ namespace TacticsGame.Core
         [Tooltip("Unit scope: an empty Action Id changes every ability. One Ability: the Action Id is ignored; it goes on the picked ability.")]
         public List<ActionModifier> ActionModifiers = new List<ActionModifier>();
         [Tooltip("A rule of its own (EtchingTraits): closing_windup, compiled. Empty: none.")]
-        public string Trait = "";
+        [TraitId] public string Trait = "";
         [Tooltip("The Trait's numbers, by key (any left out keep EtchingTraits' default).")]
         public List<BehaviorParam> Params = new List<BehaviorParam>();
         [Tooltip("One Ability: gives that ability a Transcend (it must have none of its own), for GrantStrain extra strain.")]
@@ -36,7 +36,7 @@ namespace TacticsGame.Core
         [Tooltip("One Ability: changes used instead of Action Modifiers when the ability has none of the numbers they change (Imprinted Memory: no strain cost, so it sheds strain instead).")]
         public List<ActionModifier> FallbackActionModifiers = new List<ActionModifier>();
         [Tooltip("Abilities the unit loses, by behavior id (Witless: block; Dance Between Their Rage: dash).")]
-        public List<string> RemovesBehaviors = new List<string>();
+        [BehaviorId] public List<string> RemovesBehaviors = new List<string>();
 
         // ---- making one in code (the defaults in ProgressionConfig.DefaultEtchings; Build Scene saves them as assets)
 

@@ -192,21 +192,31 @@ static partial class Program
             Check(d.HasStatus(StatusIds.Rebuttal) && free == !transcend, "Unsigned Rebuttal" + (transcend ? " Transcended" : "") + ": parried; the follow-up " + (free ? "is usable at once" : "waits on its cooldown (" + why + ")"));
         }
 
-        // --- Status descriptions: every ability that puts a status on someone says what it does.
+        // --- Status descriptions and looks come from the status catalog, the same whichever ability applies the status.
+        //     (Whether every squad status has a description is a content check: Tools > Combat Test > Validate Content.)
         {
-            var all = new[] { squad.Sharpshooter, squad.Melee, squad.Tank, squad.Paradigm, squad.Strategist, squad.Duelist }.SelectMany(c => c.Actions).Where(a => a != null).Distinct().ToList();
-            var missing = new List<string>();
-            foreach (var a in all)
-                foreach (var specs in StatusGlossary.SpecLists(a))
-                    if (specs != null)
-                        foreach (var s in specs)
-                            if (s != null && !(s.Look != null && s.Look.Hidden) && !TacticsGame.Presentation.StatusDisplay.IsHidden(s.Id) && string.IsNullOrEmpty(StatusGlossary.Describe(s.Id, s))) missing.Add(a.Id + ":" + s.Id);
-            Check(missing.Count == 0, "Status descriptions: every squad ability's statuses have one (missing: " + string.Join(", ", missing.Distinct()) + ")");
-            var c = StatusGlossary.For(squad.Duelist.Actions.First(a => a.Id == "countersign"));
-            var t = StatusGlossary.For(squad.Duelist.Actions.First(a => a.Id == "contempt"));
-            Check(c.Any(x => x.Key == StatusIds.Countersign) && t.Any(x => x.Key == StatusIds.Immobilized), "Status descriptions: Countersign (applied in code) and Contempt list theirs");
-            var own = new StatusSpec { Id = StatusIds.Crippled, Look = new StatusLook { Description = "Custom." } };
-            Check(StatusGlossary.Describe(StatusIds.Crippled, own) == "Custom." && StatusGlossary.Describe(StatusIds.Crippled).StartsWith("Walks slower"), "Status descriptions: an ability's own wording replaces the shared one for it only");
+            var catalog = FixtureCatalog(
+                new StatusCatalog.Entry { Id = StatusIds.Countersign, Description = "Countersign text." },
+                new StatusCatalog.Entry { Id = StatusIds.Immobilized, Description = "Can't move or dash." },
+                new StatusCatalog.Entry { Id = StatusIds.Crippled, Name = "crippled!", Word = "CRIPPLED", Color = new Color(1f, 0f, 0f, 1f), Important = true, Description = "Walks slower." },
+                new StatusCatalog.Entry { Id = "secret", Hidden = true, Description = "Not for the player." });
+            StatusCatalog.Use(catalog);
+            try
+            {
+                var c = StatusGlossary.For(squad.Duelist.Actions.First(a => a.Id == "countersign"));
+                var t = StatusGlossary.For(squad.Duelist.Actions.First(a => a.Id == "contempt"));
+                Check(c.Any(x => x.Key == StatusIds.Countersign && x.Value == "Countersign text.") && t.Any(x => x.Key == StatusIds.Immobilized),
+                      "Status descriptions: Countersign (applied in code) and Contempt list theirs, from the catalog");
+                Check(StatusGlossary.Describe(StatusIds.Crippled) == "Walks slower." && StatusGlossary.Describe("not_in_catalog") == null,
+                      "Status descriptions: the catalog's text; a status it lacks has none");
+                TacticsGame.Presentation.StatusDisplay.Look look;
+                bool has = TacticsGame.Presentation.StatusDisplay.TryGet(StatusIds.Crippled, out look);
+                Check(has && look.Word == "CRIPPLED" && look.Important && look.Color == new Color(1f, 0f, 0f, 1f) && TacticsGame.Presentation.StatusDisplay.NameOf(StatusIds.Crippled) == "crippled!"
+                      && !TacticsGame.Presentation.StatusDisplay.TryGet("not_in_catalog", out look) && TacticsGame.Presentation.StatusDisplay.NameOf("not_in_catalog") == "not in catalog"
+                      && TacticsGame.Presentation.StatusDisplay.IsHidden("secret") && TacticsGame.Presentation.StatusDisplay.IsHidden("rapid_slices_chain") && !TacticsGame.Presentation.StatusDisplay.IsHidden(StatusIds.Crippled),
+                      "Status looks: the catalog's word, colour, name and bars; an unknown id gets a made-up name; hidden and chain windows stay hidden");
+            }
+            finally { StatusCatalog.Use(null); }
         }
     }
 }

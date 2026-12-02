@@ -48,6 +48,7 @@ namespace TacticsGame.Core
     /// </summary>
     public class SummonBehavior : FlyingBehavior
     {
+        public override ActionSection Sections { get { return base.Sections | ActionSection.Summon; } }
         public override IEnumerable<BehaviorParam> Parameters { get { yield return new BehaviorParam("spread", 2.5f); } }
 
         public override void Describe(AbilityTip tip)

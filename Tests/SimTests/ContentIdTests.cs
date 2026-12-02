@@ -25,7 +25,9 @@ static partial class Program
                 var b2 = ActionBehaviors.Get("no_such_behavior_xyz");
                 Check(b1 == ActionBehaviors.Get("basic_attack") && b2 == b1, "an unknown behavior id plays as basic_attack");
                 Check(ActionBehaviors.Get(null) == b1 && ActionBehaviors.Get("") == b1, "null or empty behavior id: basic_attack, silently");
-                Check(UnitAIs.Get("no_such_style_xyz") == null && UnitAIs.Get("no_such_style_xyz") == null, "an unknown AI style gives no AI (the basic one plays)");
+                var router = new AIRouter();
+                var lost = Dummy("lost", Team.Enemy, 0, 0); lost.AIProfile = "no_such_style_xyz";
+                Check(router.For(lost) is BasicEnemyAI && router.For(lost) is BasicEnemyAI && new AIRouter().For(lost) is BasicEnemyAI, "an unknown AI style plays as the basic AI");
                 Check(errors.Count == 2 && errors[0].Contains("no_such_behavior_xyz") && errors[1].Contains("no_such_style_xyz"),
                       "each unknown id is reported exactly once (" + errors.Count + ": " + string.Join(" | ", errors) + ")");
             }
@@ -51,12 +53,11 @@ static partial class Program
             var badSummonAI = actions.Where(a => !string.IsNullOrEmpty(a.SummonAIStyle) && !UnitAIs.Has(a.SummonAIStyle)).Select(a => a.Id + ":" + a.SummonAIStyle).ToList();
             var badPassives = defs.SelectMany(d => (d.Passives ?? new List<string>()).Where(p => !ContentIds.Passives.Contains(p)).Select(p => d.DisplayName + ":" + p)).ToList();
             var badAI = defs.Where(d => !string.IsNullOrEmpty(d.AIProfile) && !UnitAIs.Has(d.AIProfile)).Select(d => d.DisplayName + ":" + d.AIProfile).ToList();
-            var badAIAsset = defs.Where(d => d.AI != null && !string.IsNullOrEmpty(d.AI.Style) && !UnitAIs.Has(d.AI.Style)).Select(d => d.DisplayName + ":" + d.AI.Style).ToList();
             Check(actions.Count > 100, "the squad and enemies have " + actions.Count + " abilities to check");
             Check(badBehaviors.Count == 0, "every ability's BehaviorId is registered" + (badBehaviors.Count > 0 ? ": " + string.Join(", ", badBehaviors) : ""));
             Check(badSummonAI.Count == 0, "every SummonAIStyle is a style" + (badSummonAI.Count > 0 ? ": " + string.Join(", ", badSummonAI) : ""));
             Check(badPassives.Count == 0, "every passive id is in ContentIds.Passives" + (badPassives.Count > 0 ? ": " + string.Join(", ", badPassives) : ""));
-            Check(badAI.Count == 0 && badAIAsset.Count == 0, "every AIProfile and AI asset style is a style" + (badAI.Count + badAIAsset.Count > 0 ? ": " + string.Join(", ", badAI.Concat(badAIAsset)) : ""));
+            Check(badAI.Count == 0, "every AIProfile is a style" + (badAI.Count > 0 ? ": " + string.Join(", ", badAI) : ""));
         }
     }
 }

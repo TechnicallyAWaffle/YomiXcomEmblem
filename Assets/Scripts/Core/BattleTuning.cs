@@ -29,7 +29,7 @@ namespace TacticsGame.Core
         /// <summary>The BattleSimulation fields that can be tuned, in declaration order.</summary>
         public static List<FieldInfo> TunableFields() { return TunableFields(typeof(BattleSimulation)); }
 
-        /// <summary>Any type's tunable fields (public float, int and bool instance fields), in declaration order, base class first: an AI style's numbers.</summary>
+        /// <summary>Any type's tunable fields (public float, int and bool instance fields), in declaration order, base class first.</summary>
         public static List<FieldInfo> TunableFields(System.Type type)
         {
             return type.GetFields(BindingFlags.Public | BindingFlags.Instance)

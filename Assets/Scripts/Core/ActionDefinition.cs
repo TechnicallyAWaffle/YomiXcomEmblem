@@ -43,8 +43,8 @@ namespace TacticsGame.Core
     {
         public string Id = "basic_attack";
         public string DisplayName = "Attack";
-        [Tooltip("See ActionBehaviors: basic_attack, self_buff, area_attack, heal_displace, snipe, take_aim, retaliate, trap, rapid_slices, steady_strikes, final_cut, block, dash, bash, phantom_strike, mesmerize, stutter, lance, subjugate, fatebreak, status_spell, teleport, levitate, blink, flowing_death, repel, charged_heal, charge, chain_attack, leap, arrival, aura, aerial_slam, feint, contempt, countersign, reflect_shield, wall, composition.")]
-        public string BehaviorId = "basic_attack";
+        [Tooltip("The rules it plays by beyond its numbers (ActionBehaviors). It decides which specialist sections below apply.")]
+        [BehaviorId] public string BehaviorId = "basic_attack";
         [Tooltip("What the AI uses it for. Nothing ticked: worked out from its behavior and numbers (see AbilityRole).")]
         public AbilityRole Roles = AbilityRole.None;
         [Tooltip("Player-facing text shown when hovering the ability in the orders panel.")]
@@ -195,7 +195,7 @@ namespace TacticsGame.Core
         public List<StatusSpec> RandomStatusesOnHit = new List<StatusSpec>();
         [Min(0)] public int SummonCount = 0;
         [Tooltip("Summons on the player's side are played by this AI style (UnitAIs: seek_strike chases the nearest enemy with its basic attack) instead of being ordered by the player. Empty: the player orders them.")]
-        public string SummonAIStyle = "";
+        [AIStyle] public string SummonAIStyle = "";
 
         [Header("Guard break")]
         [Tooltip("Above 0: when it lands, the target's Block comes down and can't be used for this many seconds (Stutter).")]

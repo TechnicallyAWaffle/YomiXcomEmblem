@@ -118,6 +118,7 @@ namespace TacticsGame.Core
     /// </summary>
     public class AerialSlamBehavior : ActionBehavior
     {
+        public override ActionSection Sections { get { return base.Sections | ActionSection.AerialSlam; } }
         protected override void DescribeMovement(AbilityTip tip)
         {
             if (tip.V(ActionStat.DisplaceDistance) > 0f) tip.StatOf("slam_height", ActionStat.DisplaceDistance);

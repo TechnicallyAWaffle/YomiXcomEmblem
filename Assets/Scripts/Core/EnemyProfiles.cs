@@ -6,8 +6,8 @@ namespace TacticsGame.Core
     /// <summary>
     /// AI styles by id. A style is a BasicEnemyAI subclass that keeps the shared tactics (reacting to incoming attacks,
     /// resting off strain, picking safe spots) and changes what the unit goes for, finding its abilities by role
-    /// (AbilityRole), so it plays any kit that has them. A unit picks its style by its AIProfile string, or by its AI asset
-    /// (AIProfileDefinition: a style plus tuned numbers). "auto" picks the style from the unit's abilities (StyleFor), so a
+    /// (AbilityRole), so it plays any kit that has them. A unit picks its style by its AIProfile string. "auto" picks the
+    /// style from the unit's abilities (StyleFor), so a
     /// new enemy needs no AI code. Styles keep no memory between decisions, so one instance serves every unit using it.
     /// </summary>
     public static class UnitAIs
@@ -42,13 +42,11 @@ namespace TacticsGame.Core
             { MatriarchAI.Style, () => new MatriarchAI() },
         };
 
-        private static readonly Dictionary<string, IUnitAI> shared = new Dictionary<string, IUnitAI>();
-
         /// <summary>The style ids there are (for editors), "" being the basic AI.</summary>
         public static IEnumerable<string> Styles { get { return styles.Keys; } }
 
-        /// <summary>Add a style: 'make' builds one (an asset's tuning is applied to its own instance).</summary>
-        public static void Register(string id, System.Func<IUnitAI> make) { styles[id] = make; shared.Remove(id); }
+        /// <summary>Add a style: 'make' builds one (each battle makes its own: AIRouter).</summary>
+        public static void Register(string id, System.Func<IUnitAI> make) { styles[id] = make; }
         public static void Register(string id, IUnitAI ai) { Register(id, () => ai); }
 
         /// <summary>A new instance of a style (null for an unknown one).</summary>
@@ -56,16 +54,6 @@ namespace TacticsGame.Core
         {
             System.Func<IUnitAI> make;
             return styles.TryGetValue(id ?? "", out make) ? make() : null;
-        }
-
-        /// <summary>The shared instance of style 'id', or null (none, empty, or unknown: an unknown one is reported once).</summary>
-        public static IUnitAI Get(string id)
-        {
-            if (string.IsNullOrEmpty(id)) return null;
-            IUnitAI ai;
-            if (!shared.TryGetValue(id, out ai) && styles.ContainsKey(id)) shared[id] = ai = Create(id);
-            if (ai == null) ReportUnknown(id);
-            return ai;
         }
 
         /// <summary>Is 'id' a style ("" and "auto" included)?</summary>
@@ -99,8 +87,9 @@ namespace TacticsGame.Core
     }
 
     /// <summary>
-    /// The default enemy AI: each unit is played by its AI asset (a style with tuned numbers), else its AIProfile style
-    /// ("auto" picks one from its abilities), else BasicEnemyAI.
+    /// The default enemy AI: each unit is played by its AIProfile style ("auto" picks one from its abilities), else
+    /// BasicEnemyAI. Each router (one per battle: a fork makes a fresh one) makes its own instance of each style, so no
+    /// battle shares an AI with another; AIs keep their state in the battle (BattleSimulation.Memory).
     /// </summary>
     public class AIRouter : IUnitAI, IDropPreference, IHazardEvader
     {
@@ -117,8 +106,7 @@ namespace TacticsGame.Core
         }
 
         private readonly BasicEnemyAI fallback = new BasicEnemyAI();
-        // One AI per asset and style ("auto" can pick differently for different kits), built once with the asset's numbers.
-        private readonly Dictionary<KeyValuePair<AIProfileDefinition, string>, IUnitAI> tuned = new Dictionary<KeyValuePair<AIProfileDefinition, string>, IUnitAI>();
+        private readonly Dictionary<string, IUnitAI> byStyle = new Dictionary<string, IUnitAI>();   // this battle's instances
 
         public UnitCommand Decide(BattleSimulation sim, Unit unit)
         {
@@ -128,23 +116,16 @@ namespace TacticsGame.Core
         /// <summary>The AI playing 'unit'.</summary>
         public IUnitAI For(Unit unit)
         {
-            var asset = unit.AI;
-            if (asset != null)
-            {
-                string style = asset.Style == UnitAIs.Auto ? UnitAIs.StyleFor(unit) : asset.Style ?? "";
-                var key = new KeyValuePair<AIProfileDefinition, string>(asset, style);
-                IUnitAI ai;
-                if (!tuned.TryGetValue(key, out ai))
-                {
-                    ai = UnitAIs.Create(style);
-                    if (ai == null) { UnitAIs.ReportUnknown(style); ai = new BasicEnemyAI(); }
-                    asset.ApplyTo(ai);
-                    tuned[key] = ai;
-                }
-                return ai;
-            }
             string id = unit.AIProfile == UnitAIs.Auto ? UnitAIs.StyleFor(unit) : unit.AIProfile;
-            return UnitAIs.Get(id) ?? fallback;
+            if (string.IsNullOrEmpty(id)) return fallback;
+            IUnitAI ai;
+            if (!byStyle.TryGetValue(id, out ai))
+            {
+                ai = UnitAIs.Create(id);
+                if (ai == null) UnitAIs.ReportUnknown(id);
+                byStyle[id] = ai;
+            }
+            return ai ?? fallback;
         }
     }
 

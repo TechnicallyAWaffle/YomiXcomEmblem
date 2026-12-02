@@ -98,12 +98,10 @@ namespace TacticsGame.Core
         [Tooltip("The universal Dash (shared asset; key G). Every unit has it alongside Block.")]
         public ActionDefinition Dash;
         public List<ActionDefinition> Actions = new List<ActionDefinition>();
-        [Tooltip("Passive ids, see Core.Passives (e.g. strain_relief_on_dodge).")]
-        public List<string> Passives = new List<string>();
-        [Tooltip("How the AI plays this unit: a UnitAIs profile (sniper, assassin, skirmisher, healer). Empty = the general BasicEnemyAI.")]
-        public string AIProfile = "";
-        [Tooltip("How the AI plays it, as data: a style and its tuned numbers. Overrides AIProfile when set.")]
-        public AIProfileDefinition AI;
+        [Tooltip("Its always-on traits (Passives, ContentIds.Passives).")]
+        [PassiveId] public List<string> Passives = new List<string>();
+        [Tooltip("How the AI plays this unit: a style (UnitAIs), or auto to pick one from its abilities. Empty: the general BasicEnemyAI.")]
+        [AIStyle] public string AIProfile = "";
         [Tooltip("A boss: while any boss is in the battle, defeating every boss wins it, whatever else is left on the field (endless reinforcements).")]
         public bool Boss;
         public GameObject ViewPrefab;

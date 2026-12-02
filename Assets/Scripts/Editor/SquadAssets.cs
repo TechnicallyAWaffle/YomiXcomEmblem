@@ -715,8 +715,7 @@ public static class SquadAssets
             a.Damage = 0f; a.StunDuration = 0f; a.StrainOnSelf = 15f;
             a.TargetStatusesOnHit = new List<StatusSpec>
             {
-                new StatusSpec { Id = UnmakingHarm, Duration = 2f, AppliesTo = StatusTarget.Allies, HealOnExpire = 15f, HealMissingOnExpire = 0.3f,
-                                 Look = new StatusLook { Name = "Unmaking the Harm", Word = "MENDING", Color = new Color(0.5f, 1f, 0.65f), CountsUp = true } },
+                new StatusSpec { Id = UnmakingHarm, Duration = 2f, AppliesTo = StatusTarget.Allies, HealOnExpire = 15f, HealMissingOnExpire = 0.3f },
             };
         });
         Grant(paradigm, null, seal, inversion, trammels, centuries, recollections, unmake);
@@ -949,8 +948,7 @@ public static class SquadAssets
             a.Damage = 0f; a.StunDuration = 0f;
             a.TargetStatusesOnHit = new List<StatusSpec>
             {
-                new StatusSpec { Id = StatusIds.WrathfulReflection, Duration = 3f, Shield = 35f, ReflectShare = 0.5f, ReflectDelay = 0.25f, AppliesTo = StatusTarget.Allies,
-                                 Look = new StatusLook { Name = "Wrathful Reflection", Word = "REFLECTION", Color = new Color(1f, 0.45f, 0.3f) } },
+                new StatusSpec { Id = StatusIds.WrathfulReflection, Duration = 3f, Shield = 35f, ReflectShare = 0.5f, ReflectDelay = 0.25f, AppliesTo = StatusTarget.Allies },
             };
         });
         var axis = Action(c, "StrangeAxis", a =>
@@ -963,8 +961,7 @@ public static class SquadAssets
             a.Shape = AreaShape.Circle; a.AreaRadius = 6f; a.AuraSeconds = 2.5f; a.AuraAtTarget = true;
             a.AuraStatuses = new List<StatusSpec>
             {
-                new StatusSpec { Id = StatusIds.StrangeAxis, Duration = 2.5f, DamageAsStrain = 0.75f, AppliesTo = StatusTarget.Any,
-                                 Look = new StatusLook { Name = "Strange Axis", Word = "AXIS", Color = new Color(0.75f, 0.55f, 1f) } },
+                new StatusSpec { Id = StatusIds.StrangeAxis, Duration = 2.5f, DamageAsStrain = 0.75f, AppliesTo = StatusTarget.Any },
             };
         });
         var obstruction = Action(c, "Obstruction", a =>
@@ -1198,8 +1195,7 @@ public static class SquadAssets
         });
         // The next ability within 4s has no windup (a status its next ability spends: StatusFlags.SpentOnAbility).
         var steady = Action(c, "ClearAndSteady", a =>
-            SelfBuff(a, "clear_and_steady", "Clear and Steady", "self_buff", windup: 0.5f, recovery: 0f, cooldown: 10f, NextAbilities(StatusIds.ClearAndSteady, 4f, 1, ActionStat.Windup,
-                new StatusLook { Name = "Clear and Steady", Word = "STEADY", Color = new Color(0.6f, 0.9f, 1f), Important = true })));
+            SelfBuff(a, "clear_and_steady", "Clear and Steady", "self_buff", windup: 0.5f, recovery: 0f, cooldown: 10f, NextAbilities(StatusIds.ClearAndSteady, 4f, 1, ActionStat.Windup)));
         var feint = Action(c, "Feint", a =>
         {
             // A feint: the target Blocks at once, or takes 25 strain if it can't act or can't Block (FeintBehavior).
@@ -1210,8 +1206,7 @@ public static class SquadAssets
             a.Params = new List<BehaviorParam> { new BehaviorParam("strain", 25f) };
         });
         var intention = Action(c, "ThirdIntention", a =>
-            SelfBuff(a, "third_intention", "Third Intention", "self_buff", windup: 0.7f, recovery: 0.1f, cooldown: 14f, NextAbilities(StatusIds.Intention, 2f, 2, ActionStat.Recovery,
-                new StatusLook { Name = "Intention", Word = "INTENTION", Color = new Color(1f, 0.8f, 0.45f), Important = true })));
+            SelfBuff(a, "third_intention", "Third Intention", "self_buff", windup: 0.7f, recovery: 0.1f, cooldown: 14f, NextAbilities(StatusIds.Intention, 2f, 2, ActionStat.Recovery)));
         var breakthrough = Action(c, "Breakthrough", a =>
         {
             Attack(a, "breakthrough", "Breakthrough", "area_attack", range: 6f, windup: 0.6f, recovery: 0.4f, damage: 17f, accuracy: 1f, stun: 0.5f, strain: 0f, heavy: true, melee: true);
@@ -1253,7 +1248,7 @@ public static class SquadAssets
         {
             Attack(a, "opening_theorem", "Opening Theorem", "opening_theorem", range: 6f, windup: 0.3f, recovery: 0.3f, damage: 9f, accuracy: 1f, stun: 0.3f, strain: 5f, heavy: true, melee: true);
             a.Cooldown = 7f;
-            a.SelfStatuses = new List<StatusSpec> { new StatusSpec { Id = StatusIds.ConjectureReady, Duration = 0.3f + 1.5f, Look = new StatusLook { Hidden = true } } };   // its recovery, then 1.5s
+            a.SelfStatuses = new List<StatusSpec> { new StatusSpec { Id = StatusIds.ConjectureReady, Duration = 0.3f + 1.5f } };   // its recovery, then 1.5s
             a.FollowUps = new List<ActionDefinition> { conjecture };
             a.Params = new List<BehaviorParam> { new BehaviorParam("bound_height", 2f), new BehaviorParam("bound_range", 3f), new BehaviorParam("bound_seconds", 0.35f) };
         });
@@ -1362,7 +1357,7 @@ public static class SquadAssets
             a.TargetStatusesOnHit = new List<StatusSpec>
             {
                 new StatusSpec { Id = StatusIds.Marked, Duration = 2f, AppliesTo = StatusTarget.Enemies }.Add(StatId.IncomingAccuracy, 0.25f).Add(StatId.Dodge, -0.25f),
-                new StatusSpec { Id = StatusIds.Measured, Duration = 2f, AppliesTo = StatusTarget.Enemies, Look = new StatusLook { Name = "Measured", Word = "SLOWED", Color = new Color(0.55f, 0.6f, 0.9f) } }.Mult(StatId.MoveSpeed, 0.25f),
+                new StatusSpec { Id = StatusIds.Measured, Duration = 2f, AppliesTo = StatusTarget.Enemies }.Mult(StatId.MoveSpeed, 0.25f),
             };
             a.DivergedVersion = unleash;
         });
@@ -1407,7 +1402,7 @@ public static class SquadAssets
             a.Targeting = TargetType.Self; a.IsRanged = false; a.Range = 0f;
             a.Windup = 0.5f; a.Recovery = 0.1f; a.Cooldown = 7f; a.Damage = 0f; a.StunDuration = 0f;
             a.Shape = AreaShape.Circle; a.AreaRadius = 5f; a.AuraSeconds = 3f; a.AuraStrainPerSecond = 10f;   // enemies inside gain strain
-            a.SelfStatuses = new List<StatusSpec> { new StatusSpec { Id = "exort", Duration = 3f, StrainPerSecond = -10f, Look = new StatusLook { Name = "Exort", Word = "EXORT", Color = new Color(0.55f, 0.3f, 0.7f) } } };
+            a.SelfStatuses = new List<StatusSpec> { new StatusSpec { Id = "exort", Duration = 3f, StrainPerSecond = -10f } };
             a.Form = FormLock.Diverged;
         });
         var paranoia = Action(c, "Paranoia", a =>
@@ -1419,9 +1414,9 @@ public static class SquadAssets
             a.TargetStatusesOnHit = new List<StatusSpec>
             {
                 new StatusSpec { Id = StatusIds.Crippled, Duration = 1.5f, AppliesTo = StatusTarget.Enemies }.Mult(StatId.MoveSpeed, 0.5f).Mult(StatId.DashDistance, 0.5f).With(StatusFlags.NoDash),
-                new StatusSpec { Id = "paranoia", Duration = 1.5f, AppliesTo = StatusTarget.Enemies, StrainPerSecond = 20f, Look = new StatusLook { Name = "Paranoia", Word = "PARANOIA", Color = new Color(0.6f, 0.35f, 0.75f) } },
+                new StatusSpec { Id = "paranoia", Duration = 1.5f, AppliesTo = StatusTarget.Enemies, StrainPerSecond = 20f },
             };
-            a.SelfStatuses = new List<StatusSpec> { new StatusSpec { Id = "paranoia_relief", Duration = 1.5f, StrainPerSecond = -20f, Look = new StatusLook { Name = "Paranoia" } } };
+            a.SelfStatuses = new List<StatusSpec> { new StatusSpec { Id = "paranoia_relief", Duration = 1.5f, StrainPerSecond = -20f } };
             a.DivergedVersion = exort;
         });
         // Controlled Burst / Howling End.
@@ -1468,7 +1463,7 @@ public static class SquadAssets
             a.Windup = 0.4f; a.Recovery = 0f; a.Cooldown = 7f; a.Damage = 0f; a.StunDuration = 0f;
             a.ChannelSeconds = 3f;
             a.Params = new List<BehaviorParam> { new BehaviorParam("weakpoints", 4f) };
-            a.SelfStatuses = new List<StatusSpec> { new StatusSpec { Id = "withdrawal", Duration = 3f, StrainPerSecond = -50f, Look = new StatusLook { Name = "Withdrawal", Word = "WITHDRAWN", Color = new Color(0.45f, 0.45f, 0.6f) } } };   // -5 every 0.1s
+            a.SelfStatuses = new List<StatusSpec> { new StatusSpec { Id = "withdrawal", Duration = 3f, StrainPerSecond = -50f } };   // -5 every 0.1s
             a.Form = FormLock.Diverged;
         });
         var madnessSpills = Action(c, "MadnessSpillsForth", a =>
@@ -1477,7 +1472,7 @@ public static class SquadAssets
             a.Targeting = TargetType.Self; a.IsRanged = false; a.Range = 15f;
             a.Windup = 0.9f; a.Recovery = 0f; a.Cooldown = 8f; a.Damage = 0f; a.StunDuration = 0f;
             a.Params = new List<BehaviorParam> { new BehaviorParam("hysteria", 5f), new BehaviorParam("strikes", 3f) };
-            a.SelfStatuses = new List<StatusSpec> { new StatusSpec { Id = StatusIds.Frenzied, Duration = 10f, Look = new StatusLook { Name = "Frenzied", Word = "FRENZIED", Color = new Color(0.8f, 0.25f, 0.3f) } }.Mult(StatId.ActionSpeed, 2f) };   // +100%, until the strikes are done
+            a.SelfStatuses = new List<StatusSpec> { new StatusSpec { Id = StatusIds.Frenzied, Duration = 10f }.Mult(StatId.ActionSpeed, 2f) };   // +100%, until the strikes are done
             a.Form = FormLock.Diverged;
         });
         var feast = Action(c, "Feast", a =>
@@ -1541,7 +1536,7 @@ public static class SquadAssets
             a.Windup = 0.3f; a.Recovery = 0f; a.Cooldown = 10f; a.Damage = 0f; a.StunDuration = 0f;
             a.SelfStatuses = new List<StatusSpec>
             {
-                new StatusSpec { Id = "simplicity", Duration = 3f, StrainPerSecond = -20f, Look = new StatusLook { Name = "Simplicity", Word = "HASTE", Color = new Color(0.6f, 0.85f, 0.95f) } }
+                new StatusSpec { Id = "simplicity", Duration = 3f, StrainPerSecond = -20f }
                     .Mult(StatId.ActionSpeed, 1.5f).With(StatusFlags.BasicAttackOnly),
             };
             a.Form = FormLock.Composed;
@@ -1567,7 +1562,7 @@ public static class SquadAssets
             a.SelfStatusesDuringWindup = new List<StatusSpec> { unstoppable };
             a.SelfStatuses = new List<StatusSpec>
             {
-                new StatusSpec { Id = StatusIds.Diverged, Duration = 100000f, Look = new StatusLook { Name = "Diverged", Word = "DIVERGED", Color = new Color(0.55f, 0.2f, 0.65f), Important = true } }
+                new StatusSpec { Id = StatusIds.Diverged, Duration = 100000f }
                     .Add(StatId.MoveSpeed, 5f).Add(StatId.Block, 0.3f),
             };
             a.Params = new List<BehaviorParam>
@@ -1676,7 +1671,6 @@ public static class SquadAssets
             var boon = new StatusSpec
             {
                 Id = BrokenAscensionBehavior.StatusId, Duration = 100000f,
-                Look = new StatusLook { Name = "Broken Ascension", Word = "ASCENDED", Color = new Color(1f, 0.9f, 0.55f), Important = true },
             }.Mult(StatId.ActionSpeed, 1.5f);   // a status's action speed speeds its walking too
             boon.ActionModifiers.Add(new ActionModifier("", ActionStat.Cooldown, ModOp.Multiply, 0.5f));
             a.SelfStatuses = new List<StatusSpec> { boon };
@@ -1790,7 +1784,7 @@ public static class SquadAssets
             a.Impact = ImpactType.Light; a.Damage = 0f; a.StunDuration = 0f;
             a.AuraStatuses = new List<StatusSpec>
             {
-                new StatusSpec { Id = HowlSlowed, Duration = 2f, AppliesTo = StatusTarget.Enemies, Look = new StatusLook { Name = "Howled", Word = "SLOWED", Color = new Color(0.55f, 0.6f, 0.85f) } }.Mult(StatId.MoveSpeed, 0.5f),
+                new StatusSpec { Id = HowlSlowed, Duration = 2f, AppliesTo = StatusTarget.Enemies }.Mult(StatId.MoveSpeed, 0.5f),
             };
             a.TargetStatusesOnHit = new List<StatusSpec>
             {
@@ -1836,7 +1830,7 @@ public static class SquadAssets
             a.SelfStatuses = new List<StatusSpec>
             {
                 new StatusSpec { Id = StatusIds.Shielded, Duration = 3f, Shield = 35f },
-                new StatusSpec { Id = "carapace", Duration = 3f, Look = new StatusLook { Name = "Carapace", Word = "CARAPACE", Color = new Color(0.55f, 0.95f, 0.9f) } }.Mult(StatId.MoveSpeed, 1.5f),
+                new StatusSpec { Id = "carapace", Duration = 3f }.Mult(StatId.MoveSpeed, 1.5f),
             };
             a.LinkedAction = needles;   // its barbs are Needlestorm's
             a.Params = new List<BehaviorParam> { new BehaviorParam("every", 0.4f), new BehaviorParam("seconds", 3f) };
@@ -2106,7 +2100,7 @@ public static class SquadAssets
     /// <summary>A follow-up's opening (SelfStatusesOnHit): through 'recovery' and ChainWindow after, never shown.</summary>
     private static StatusSpec ChainOpen(string id, float recovery)
     {
-        return new StatusSpec { Id = id, Duration = recovery + ChainWindow, Look = new StatusLook { Hidden = true } };
+        return new StatusSpec { Id = id, Duration = recovery + ChainWindow };
     }
 
     // ------------------------------------------------------------------ Exemplar
@@ -3008,11 +3002,11 @@ public static class SquadAssets
 
     /// <summary>A status the holder's next 'uses' abilities spend within 'seconds' (StatusFlags.SpentOnAbility), taking 'stat' to
     /// nothing on each (Clear and Steady: Windup; Third Intention: Recovery).</summary>
-    private static StatusSpec NextAbilities(string id, float seconds, int uses, ActionStat stat, StatusLook look)
+    private static StatusSpec NextAbilities(string id, float seconds, int uses, ActionStat stat)
     {
         return new StatusSpec
         {
-            Id = id, Duration = seconds, Uses = uses, Flags = StatusFlags.SpentOnAbility, Look = look,
+            Id = id, Duration = seconds, Uses = uses, Flags = StatusFlags.SpentOnAbility,
             ActionModifiers = new List<ActionModifier> { new ActionModifier("", stat, ModOp.Multiply, 0f) },
         };
     }

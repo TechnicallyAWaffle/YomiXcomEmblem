@@ -80,10 +80,6 @@ namespace TacticsGame.Presentation
             if (IsReplay) { UiDeclutter.Set(false); Paused = false; }   // out of a replay: the UI it hid comes back, and a pause there ends
             IsReplay = false;
             unitRegistry = registry;
-            // Status looks set on this battle's abilities (StatusSpec.Look) replace the built-in ones.
-            var actions = new List<ActionDefinition>();
-            if (timeline != null && timeline.InitialState != null) foreach (var u in timeline.InitialState.Units) actions.AddRange(u.Actions);
-            StatusDisplay.Register(actions);
             ResetPlayback();
         }
 

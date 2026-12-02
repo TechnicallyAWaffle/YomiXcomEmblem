@@ -27,6 +27,14 @@ static partial class Program
         return probeStrike = a;
     }
 
+    /// <summary>A status catalog of just these entries (the game's is an asset the tests can't load).</summary>
+    static StatusCatalog FixtureCatalog(params StatusCatalog.Entry[] entries)
+    {
+        var c = Fake.Make<StatusCatalog>();
+        c.Statuses = new List<StatusCatalog.Entry>(entries);
+        return c;
+    }
+
     /// <summary>The Strategist (the in-memory squad's) with ProbeStrike added to its class abilities. A copy: the shared
     /// squad is left as it is.</summary>
     static UnitDefinition StrategistWithProbe()

@@ -107,6 +107,7 @@ namespace TacticsGame.Core
     /// </summary>
     public class ChargedHealBehavior : ActionBehavior
     {
+        public override ActionSection Sections { get { return base.Sections | ActionSection.Charge | ActionSection.Support; } }
         public override AbilityRole DefaultRoles(ActionDefinition def) { return base.DefaultRoles(def) | AbilityRole.Heal; }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -126,6 +127,7 @@ namespace TacticsGame.Core
     /// </summary>
     public class ChargeBehavior : ActionBehavior
     {
+        public override ActionSection Sections { get { return base.Sections | ActionSection.Charge; } }
         public override bool MovesTargets(ActionDefinition def) { return true; }
 
         public override AbilityRole DefaultRoles(ActionDefinition def) { return base.DefaultRoles(def) | AbilityRole.Rush; }

@@ -471,9 +471,9 @@ Everything here is a deletion, guarded by the golden timelines. Energy is 0 and 
 13. ~~Verify~~ **Done 2026-12-01:** Validate Content 0 problems, Unity recompiles clean, golden hashes unchanged by D1, D2, D3–D6, D11 and D12. Was: run **Validate Content**, the full suite and a Unity recompile. Update `DesignPrinciples.md` if anything it names is gone.
 
 **Phase 3: Data identity**
-14. S4: one AI configuration path.
-15. S1: `StatusCatalog` (Q4); `StatusDisplay` becomes an instance.
-16. S2: behavior-aware ability inspector, validation, and dropdowns for id fields.
+14. ~~S4: one AI configuration path.~~ **Done 2026-12-01 (decided: the style string).** `AIProfileDefinition` (no assets used it), the `AI` fields and the AI Profiles tab are gone; `AIProfile`/`SummonAIStyle` are dropdowns; `AIRouter` makes its own AI instances per battle (the static shared ones are gone; the golden hashes didn't change, so no AI kept hidden state).
+15. ~~S1: `StatusCatalog`~~ **Done 2026-12-01 (decided: everything in the catalog asset).** `Assets/Resources/StatusCatalog.asset` holds all 106 statuses' looks and descriptions, migrated from the code tables, your 56 GameText description edits and the 18 per-ability looks with **zero differences** from what was shown before. The code tables, `StatusLook`, `StatusDisplay.Register` and the GameText status lines are gone; `StatusDisplay` is a read-only view of the catalog (no per-battle state), so it stays static. The Statuses tab edits the catalog.
+16. ~~S2~~ **Done 2026-12-01.** Behaviors declare the specialist sections they read (`ActionBehavior.Sections`); the ability Inspector and the Tuning window show the common sections, the behavior's, and any section the asset has set (an ability hides 11 of 12 specialist sections on average; "Show every section" shows all). Id fields are dropdowns (behavior, AI style, passive, trait, status: + adds a new status to the catalog, as decided). Validate Content errors on status ids missing from the catalog.
 
 **Phase 4: Simulation inputs as data (C4 + C3, first half)**
 17. Structured `BattleRules` and a `BattleTuning` migration (moves data only, Q10); explicit `BattleSetup`; remove `CopySettings` reflection; fold in the S10 tuning statics.

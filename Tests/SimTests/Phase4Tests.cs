@@ -67,22 +67,6 @@ static partial class Program
                 "Auto style: each enemy type gets its own style back; a blink + melee kit plays the assassin, a charged heal the healer, a plain shooter the basic AI" + (wrong.Count > 0 ? " (" + string.Join(", ", wrong) + ")" : ""));
         }
 
-        // --- An AI profile asset: its style, with its numbers on its own instance (the shared one keeps the defaults).
-        {
-            var profile = Fake.Make<AIProfileDefinition>();
-            profile.Style = "sniper"; profile.Tuning = new List<BattleTuning.Entry>();
-            profile.Set("KeepDistance", 20f); profile.Set("HighStrain", 0.9f); profile.Set("NoSuchNumber", 3f);
-            var def = Fake.Make<UnitDefinition>(); def.DisplayName = "Tuned"; def.Actions.AddRange(enemies.Sniper.Actions); def.BasicAttack = enemies.Sniper.BasicAttack; def.AI = profile;
-            var router = new AIRouter();
-            var ai = router.For(U(def, "t", Team.Enemy, 0, 0)) as SniperAI;
-            var plain = router.For(U(enemies.Sniper, "p", Team.Enemy, 0, 0)) as SniperAI;
-            Check(ai != null && ai.KeepDistance == 20f && Math.Abs(ai.HighStrain - 0.9f) < 1e-6f && plain != null && plain != ai && plain.KeepDistance == 9f,
-                "AI profiles: a sniper profile keeps 20m from brawlers and rests at 90% strain; the plain Sniper keeps its 9m");
-            profile.Style = UnitAIs.Auto;
-            var autoAi = new AIRouter().For(U(def, "t2", Team.Enemy, 0, 0)) as SniperAI;
-            Check(autoAi != null && autoAi.KeepDistance == 20f, "AI profiles: an auto profile picks the sniper for a sniper kit, with its numbers");
-        }
-
         // --- Battles with every enemy on "auto" play out exactly like their hand-given styles.
         {
             int same = 0, total = 6;

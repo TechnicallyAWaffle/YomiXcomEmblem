@@ -9,6 +9,7 @@ namespace TacticsGame.Core
     /// <summary>Stutter: a near-instant jolt that breaks the target's windup or charge. No damage, no hit roll; costs the user strain.</summary>
     public class StutterBehavior : ActionBehavior
     {
+        public override ActionSection Sections { get { return base.Sections | ActionSection.GuardBreak; } }
         public override bool RollsToHit(ActionDefinition def) { return false; }   // no hit roll, no damage: it just interrupts
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -150,6 +151,7 @@ namespace TacticsGame.Core
     /// </summary>
     public class ChanneledStatusBehavior : ActionBehavior
     {
+        public override ActionSection Sections { get { return base.Sections | ActionSection.Channel; } }
         public override bool WeakpointsOnHit(ActionDefinition def) { return false; }
 
         public override bool RollsToHit(ActionDefinition def) { return false; }

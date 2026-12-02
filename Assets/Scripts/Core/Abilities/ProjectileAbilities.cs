@@ -14,6 +14,7 @@ namespace TacticsGame.Core
     /// </summary>
     public abstract class ProjectileBehavior : ActionBehavior
     {
+        public override ActionSection Sections { get { return base.Sections | ActionSection.Projectiles; } }
         public override bool IsHitscan(ActionDefinition def) { return false; }   // it flies: its projectiles meet bodies on their own
 
         public override IEnumerable<BehaviorParam> Parameters

@@ -138,7 +138,7 @@ static partial class Program
             var p = Etched(squad.Sharpshooter, "p", Team.Player, 0, 0, "instinct_overtakes_methods");
             float plainDodge = U(squad.Sharpshooter, "y", Team.Player, 0, 0).EffectiveDodge();
             var shot = A(p, "snipe");   // a long windup to dodge out of
-            var target = Dummy("t", Team.Enemy, 0, 14, 1000f); target.AIProfile = "idle"; target.AI = null;
+            var target = Dummy("t", Team.Enemy, 0, 14, 1000f); target.AIProfile = "idle";
             var shooter = U(gunner, "g", Team.Enemy, 9, 0);
             foreach (var ga in shooter.Actions) shooter.GrowthActionModifiers.Add(new ActionModifier(ga.Id, ActionStat.StunDuration, ModOp.Multiply, 0f));   // dodged shots land anyway now: no stun to cut the snipe
             var st = new BattleState(); st.Units.AddRange(new[] { p, target, shooter });

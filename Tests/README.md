@@ -43,6 +43,6 @@ Core reports content mistakes through `CoreLog.Error`, which `Program.Main` poin
 
 ### Notes
 
-- Tests still mostly use `SquadAssets`' in-memory content, not the shipped `.asset` files (audit C1). New tests should build their own small fixtures: see `TestFixtures.cs` (`ProbeStrike`, `StrategistWithProbe`) and the helpers `Dummy`, `DSim`, `AISim`.
+- Tests still mostly use `SquadAssets`' in-memory content, not the shipped `.asset` files (audit C1). New tests should build their own small fixtures: see `TestFixtures.cs` (`ProbeStrike`, `StrategistWithProbe`, `FixtureCatalog`: the status catalog asset can't be loaded outside Unity, so a test that needs looks or descriptions sets one with `StatusCatalog.Use`) and the helpers `Dummy`, `DSim`, `AISim`.
 - Unity native calls (`Quaternion.AngleAxis` and similar) throw outside Unity, so Core code must use plain math.
 - Build output (`bin/`, `obj/`) is git-ignored.

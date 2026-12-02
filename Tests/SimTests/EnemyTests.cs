@@ -35,7 +35,7 @@ static partial class Program
         {
             var st = new BattleState(); st.Units.AddRange(new[] { U(enemies.Sniper, "s", Team.Enemy, 0, 0), Dummy("p", Team.Player, 0, 12) });
             var sim = new BattleSimulation(st, 60);
-            Check(sim.EnemyAI is AIRouter && sim.GetUnit("s").AIProfile == "sniper" && UnitAIs.Get("sniper") is SniperAI, "the default enemy AI routes by AIProfile (sniper -> SniperAI)");
+            Check(sim.EnemyAI is AIRouter && sim.GetUnit("s").AIProfile == "sniper" && ((AIRouter)sim.EnemyAI).For(sim.GetUnit("s")) is SniperAI, "the default enemy AI routes by AIProfile (sniper -> SniperAI)");
         }
 
         // --- Sniper: marks first, and only ever snipes a marked target.
