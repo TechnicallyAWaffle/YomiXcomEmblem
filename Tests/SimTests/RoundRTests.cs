@@ -14,7 +14,7 @@ static partial class Program
     {
         Console.WriteLine("\nRound R: Etchings per mission, Suffer's ratio, Stutter's guard break, straight lines, ten new Etchings");
         var fighter = squad.Melee; var ss = squad.Sharpshooter; var para = squad.Paradigm;
-        var defaults = ProgressionConfig.DefaultEtchings();
+        var defaults = TestEtchings.All();
         Func<string, EtchingDefinition> E = id => defaults.First(e => e.Id == id);
 
 

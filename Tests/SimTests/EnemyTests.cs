@@ -7,7 +7,7 @@ using EventType = TacticsGame.Core.EventType;
 
 static partial class Program
 {
-    static SquadAssets.Enemies enemies;
+    static TestKits.Enemies enemies;
 
     class StandStill : IUnitAI { public UnitCommand Decide(BattleSimulation sim, Unit unit) { return UnitCommand.Wait(unit.Id, 0.5f); } }
 

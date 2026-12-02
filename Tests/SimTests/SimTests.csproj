@@ -22,13 +22,13 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="$(RepoRoot)Assets/Scripts/Core/**/*.cs" />
-    <!-- SquadAssets: the in-memory squad most rounds still use (see ArchitectureAudit.md C1: to be replaced by test fixtures). -->
-    <Compile Include="$(RepoRoot)Assets/Scripts/Editor/SquadAssets.cs" />
     <!-- Presentation files with no GUI, for the battle-log tests. -->
     <Compile Include="$(RepoRoot)Assets/Scripts/Presentation/BattleLogText.cs" />
     <Compile Include="$(RepoRoot)Assets/Scripts/Presentation/StatusDisplay.cs" />
     <Compile Include="$(RepoRoot)Assets/Scripts/Presentation/PassiveDisplay.cs" />
     <Compile Include="*.cs" />
+    <!-- The tests' own kits (TestKits, TestEtchings): frozen fixtures, not the shipped assets. -->
+    <Compile Include="Fixtures/*.cs" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="UnityEngine.CoreModule"><HintPath>$(UnityManagedDir)/UnityEngine.CoreModule.dll</HintPath></Reference>

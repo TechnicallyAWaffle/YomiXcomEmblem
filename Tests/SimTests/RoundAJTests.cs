@@ -79,7 +79,7 @@ static partial class Program
         }
 
         // --- Eye For Weakness: where it can go, what it gives.
-        var config = Fake.Make<ProgressionConfig>(); config.FillDefaultEtchings();
+        var config = Fake.Make<ProgressionConfig>(); config.Etchings = TestEtchings.All();
         var eye = config.Etching("eye_for_weakness");
         var probe = U(squad.Melee, "x", Team.Player, 0, 0);
         Check(eye != null && eye.Scope == EtchingScope.OneAbility && eye.CanEtch(A(probe, "slash")) && !eye.CanEtch(probe.Actions.First(a => a.BehaviorId == "block")) && !eye.CanEtch(A(probe, "steady_strikes")),

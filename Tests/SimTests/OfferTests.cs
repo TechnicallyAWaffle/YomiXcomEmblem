@@ -13,7 +13,7 @@ static partial class Program
         var catalog = Fake.Make<ContentCatalog>();
         catalog.Units = classes.ToList();
         var config = TestProgression(classes);
-        config.Etchings = ProgressionConfig.DefaultEtchings(); config.EtchingsOffered = 6;
+        config.Etchings = TestEtchings.All(); config.EtchingsOffered = 6;
         config.AbilitiesOffered = 2;
         var roster = Progression.NewCampaign(classes, config, LoadoutStart.Default, 77);
         Progression.BeginUpgrades(roster, config, catalog);

@@ -117,7 +117,5 @@ namespace TacticsGame.Core
         public RuntimeAnimatorController DivergedAnimations;
         [Tooltip("Portrait in the battle's unit panel (lower left). Empty: the unit's initials on a coloured tile.")]
         public Texture2D Icon;
-        [HideInInspector] public List<string> GrantedActions = new List<string>();   // new abilities SquadAssets already handed this unit once (SquadAssets.Grant)
-        [HideInInspector] public int DataVersion;   // which SquadAssets data revision this asset was last written with
     }
 }

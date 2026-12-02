@@ -11,7 +11,7 @@ static partial class Program
     {
         Console.WriteLine("\nRound AM: windups carry their user's real range and radius (what the view telegraphs)");
 
-        var config = Fake.Make<ProgressionConfig>(); config.FillDefaultEtchings();
+        var config = Fake.Make<ProgressionConfig>(); config.Etchings = TestEtchings.All();
         Func<string, Unit> etched = actionId =>
         {
             var member = new RosterMember { Etchings = new List<EtchingPick> { new EtchingPick { Id = "etching_of_complexity", ActionId = actionId } } };

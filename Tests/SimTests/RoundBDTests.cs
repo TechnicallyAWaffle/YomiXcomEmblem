@@ -10,7 +10,7 @@ static partial class Program
     static void RoundBDTests()
     {
         Console.WriteLine("\nRound BD: Etchings on domes and summons, Stride's range and radius");
-        var config = Fake.Make<ProgressionConfig>(); config.FillDefaultEtchings();
+        var config = Fake.Make<ProgressionConfig>(); config.Etchings = TestEtchings.All();
         Func<UnitDefinition, string, string, string, Unit> etched = (def, id, etching, on) =>
         {
             var member = new RosterMember { Etchings = new List<EtchingPick> { new EtchingPick { Id = etching, ActionId = on ?? "" } } };

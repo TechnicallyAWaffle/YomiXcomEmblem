@@ -21,7 +21,7 @@ static partial class Program
         // --- A unit's record, turned back into a unit, equals its Snapshot on every public field (so a field added to one
         //     and not the other shows up here).
         {
-            var config = Fake.Make<ProgressionConfig>(); config.FillDefaultEtchings();
+            var config = Fake.Make<ProgressionConfig>(); config.Etchings = TestEtchings.All();
             var member = new RosterMember { Etchings = new List<EtchingPick> { new EtchingPick { Id = "incessant", ActionId = "probe_strike", GrantsFollowup = true } } };
             var u = Unit.FromDefinition(StrategistWithProbe(), "s", Team.Player, new Vector3(1, 0, 2), null, Progression.Growth(member, config, StrategistWithProbe()));
             u.Strain = 12f; u.ReactionSpeed = 0.07f; u.Imprinted.Add("x"); u.AIControlled = true;

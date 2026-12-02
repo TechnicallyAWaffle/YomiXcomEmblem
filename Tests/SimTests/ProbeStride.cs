@@ -9,7 +9,7 @@ static partial class Program
 {
     static void ProbeStride()
     {
-        var config = Fake.Make<ProgressionConfig>(); config.FillDefaultEtchings();
+        var config = Fake.Make<ProgressionConfig>(); config.Etchings = TestEtchings.All();
         foreach (var etching in new[] { "etching_of_complexity", "minds_reach" })
         {
             var e = config.Etching(etching);

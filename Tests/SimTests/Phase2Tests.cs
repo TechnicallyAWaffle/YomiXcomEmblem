@@ -31,14 +31,14 @@ static partial class Program
 
         // --- Every ability that had a hand-made look in CombatVfx now carries it as data.
         {
-            foreach (var a in all) if (a.Id == "rifle_shot") SquadAssets.ApplyVisuals(a);   // Build Scene does this for the rifle it makes (the harness makes its own)
+            foreach (var a in all) if (a.Id == "rifle_shot") TestKits.ApplyVisuals(a);   // Build Scene does this for the rifle it makes (the harness makes its own)
             var auto = all.Where(a => a.Visuals == null || !a.Visuals.IsSet).Select(a => a.Id).ToList();
             var snipe = all.First(a => a.Id == "tracking_shot");
             Check(auto.Count == 0 && snipe.Visuals.Kind == VfxKind.Tracer && snipe.Visuals.Pierce && Math.Abs(snipe.Visuals.Width - 0.13f) < 1e-5f,
                 "Visuals: all " + all.Count + " abilities have a look as data" + (auto.Count > 0 ? " (missing: " + string.Join(", ", auto) + ")" : ""));
             var custom = all.First(a => a.Id == "slash");
             custom.Visuals = new ActionVisuals(VfxKind.Beam, Color.green, 0.5f);
-            SquadAssets.ApplyVisuals(custom);
+            TestKits.ApplyVisuals(custom);
             Check(custom.Visuals.Kind == VfxKind.Beam && custom.Visuals.Color == Color.green, "Visuals: a look already set is never overwritten");
             custom.Visuals = new ActionVisuals(VfxKind.Slash, new Color(0.95f, 0.95f, 1f), 0.1f);
         }

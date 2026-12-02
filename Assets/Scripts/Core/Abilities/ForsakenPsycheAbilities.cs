@@ -21,7 +21,7 @@ namespace TacticsGame.Core
         public float PsycheHysteria;         // Wretched Visions: HYSTERIA building toward its next stack
     }
 
-    // The Forsaken's second set of abilities (SquadAssets.CreateForsaken). Pairs swap with the form (DivergedVersion);
+    // The Forsaken's second set of abilities. Pairs swap with the form (DivergedVersion);
     // the others are one form's only (ActionDefinition.Form). The rules that run between casts (Berserk's rampages,
     // Madness Spills Forth's strikes, Miserable Cacophony's auto-cast, Wretched Visions' charge) are in
     // ForsakenPsyche.Tick, called from ForsakenRules.Tick.

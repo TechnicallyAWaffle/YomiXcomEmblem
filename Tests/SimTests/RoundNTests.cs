@@ -22,7 +22,7 @@ static partial class Program
         var catalog = Fake.Make<ContentCatalog>();
         catalog.Units = classes.ToList();
         var config = TestProgression(classes);
-        config.Etchings = ProgressionConfig.DefaultEtchings(); config.EtchingsOffered = 6;
+        config.Etchings = TestEtchings.All(); config.EtchingsOffered = 6;
         Func<string, EtchingDefinition> E = config.Etching;
         var fighter = squad.Melee;
         var block = fighter.Universal;

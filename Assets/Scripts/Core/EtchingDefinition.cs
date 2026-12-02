@@ -38,7 +38,7 @@ namespace TacticsGame.Core
         [Tooltip("Abilities the unit loses, by behavior id (Witless: block; Dance Between Their Rage: dash).")]
         [BehaviorId] public List<string> RemovesBehaviors = new List<string>();
 
-        // ---- making one in code (the defaults in ProgressionConfig.DefaultEtchings; Build Scene saves them as assets)
+        // ---- making one in code (the sim tests' fixtures: Tests/SimTests/Fixtures/TestEtchings.cs)
 
         /// <summary>How a new instance is made: ScriptableObject.CreateInstance in Unity. Code run outside Unity (tests) swaps it.</summary>
         public static System.Func<EtchingDefinition> Allocate = () => CreateInstance<EtchingDefinition>();

@@ -65,7 +65,7 @@ static partial class Program
                 var l = sim.GetUnit(leader0);
                 if (book.Packs[0].Mood == PackMood.Prowl) minLeader = Mathf.Min(minLeader, Flat2(l.Position, p.Position));
                 fatedSeen |= p.HasStatus(StatusIds.Fated);
-                slowSeen |= p.HasStatus(SquadAssets.HowlSlowed);
+                slowSeen |= p.HasStatus(TestKits.HowlSlowed);
                 frenzy |= sim.State.Units.Any(u => u.HasStatus(PackAI.FrenzyStatus));
             });
             int howls = Ev(sim, EventType.ActionStarted).Count(e => ((ActionStartedInfo)e.Payload).ActionId == "howling_lament");

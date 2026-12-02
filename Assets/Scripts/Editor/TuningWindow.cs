@@ -20,7 +20,7 @@ using TacticsGame.Presentation;
 ///     and show at once, in Play mode too. An ability's own tooltip lines are changed on the ability (Abilities > Details:
 ///     Tooltip lines, ActionDefinition.TipOverrides).
 /// Search narrows any tab by name; the Text / Numbers filter narrows Details. Edits go through Undo and mark the assets
-/// dirty: Save writes them to disk. SquadAssets never overwrites a field edited here (it only creates assets that are missing).
+/// dirty: Save writes them to disk. The assets are the only source of content: nothing in code writes them over.
 /// </summary>
 public class TuningWindow : EditorWindow
 {

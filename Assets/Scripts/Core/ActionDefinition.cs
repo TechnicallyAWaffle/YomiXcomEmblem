@@ -335,7 +335,6 @@ namespace TacticsGame.Core
         [Tooltip("Numbers its behavior has of its own (Rapid Slices' follow-up discount, Bash's wall bonus...), by key; any left out keep the behavior's default. The Tuning & Text window lists them.")]
         public List<BehaviorParam> Params = new List<BehaviorParam>();
 
-        [HideInInspector] public int DataVersion;   // which SquadAssets data revision this asset was last written with
 
         /// <summary>RequiredStatus split on '|' (empty if none): the actor needs any one of them.</summary>
         public string[] RequiredStatuses()

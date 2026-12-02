@@ -2,7 +2,7 @@
 
 ## SimTests: headless simulation tests
 
-A .NET console app that compiles `Assets/Scripts/Core/**` (plus `Editor/SquadAssets.cs` and three Presentation files with no GUI in them) against `UnityEngine.CoreModule.dll`. It runs battles without Unity.
+A .NET console app that compiles `Assets/Scripts/Core/**` (plus three Presentation files with no GUI in them) and its own fixtures (`Fixtures/`) against `UnityEngine.CoreModule.dll`. It runs battles without Unity.
 
 **Requirements:** .NET SDK 8 or newer, and a Unity 6000.3 Editor install (for `UnityEngine.CoreModule.dll`).
 If your Editor isn't at `E:/Program Files/Unity/Hub/Editor/6000.3.20f1`, set `UNITY_MANAGED_DIR` to its `Editor/Data/Managed/UnityEngine` folder.
@@ -51,6 +51,27 @@ A unit's record turned back into a unit equals its `Snapshot()` on every public 
 
 ### Notes
 
-- Tests still mostly use `SquadAssets`' in-memory content, not the shipped `.asset` files (audit C1). New tests should build their own small fixtures: see `TestFixtures.cs` (`ProbeStrike`, `StrategistWithProbe`, `FixtureCatalog`: the status catalog asset can't be loaded outside Unity, so a test that needs looks or descriptions sets one with `StatusCatalog.Use`) and the helpers `Dummy`, `DSim`, `AISim`.
+- These tests never load the shipped `.asset` files. Their content is their own:
+  - `Fixtures/TestKits.cs`: the squad and enemy kits, built in memory. It's a frozen copy of the content as it was when the tests were written, not the shipped content, so tuning an asset never changes these tests. Don't add new content here: new content is made as assets, and checked by the content tests below.
+  - `Fixtures/TestEtchings.cs`: the Etchings, built in code. `Fixtures/FixtureAssets.cs`: the asset cache `TestKits` uses.
+  - New tests should build their own small fixtures: see `TestFixtures.cs` (`ProbeStrike`, `StrategistWithProbe`, `FixtureCatalog`: the status catalog asset can't be loaded outside Unity, so a test that needs looks or descriptions sets one with `StatusCatalog.Use`) and the helpers `Dummy`, `DSim`, `AISim`.
 - Unity native calls (`Quaternion.AngleAxis` and similar) throw outside Unity, so Core code must use plain math.
 - Build output (`bin/`, `obj/`) is git-ignored.
+
+## Content tests: the real assets, in Unity
+
+EditMode tests in `Assets/Tests/EditMode` (assembly `Apotheom.ContentTests`). They load the shipped assets with `AssetDatabase` and run short battles on them without a scene: flat ground, straight-line paths, the project's `BattleTuning` rules. Any `Debug.LogError` during a test fails it, as does an exception or a battle that stops moving.
+
+- `EveryAssetPassesValidateContent`: the checks behind Tools > Combat Test > Validate Content (`Core/ContentChecks.cs`) find no errors.
+- `ClassListsAgree`: every class and squad member a campaign names is in the content catalog, and the Progression config's class starts match the campaign's classes.
+- `Ability <class> / <id>`: the class uses the ability once against a standing dummy (or on itself, an ally, a point or two units), and it must start. What it needs first (a required status, the Diverged form) is given as the battle starts (`ContentKit.Prepare`).
+- `Mission <campaign> #n`: the mission is set out as the launcher sets it (the starting squad, enemies, objectives, later waves, Temperance, mission rules) and played AI against AI to an outcome or 150 seconds. The result is logged.
+- `Etching <id>`: each class that can take it takes it, on each ability it allows, and uses that ability once (a unit Etching: a short battle).
+
+Run them from Window > General > Test Runner (EditMode), or with the Editor open:
+
+```powershell
+unity command test run --filter TacticsGame.ContentTests
+```
+
+All 200 take about 30 seconds.

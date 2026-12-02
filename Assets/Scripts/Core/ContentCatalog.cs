@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace TacticsGame.Core
 {
-    /// <summary>Every class a save can name, so ids resolve to assets (Resources/ContentCatalog, made by Build Scene).</summary>
+    /// <summary>Every class a save can name, so ids resolve to assets (Resources/ContentCatalog: add a new unit asset to it).</summary>
     [CreateAssetMenu(menuName = "TacticsGame/Content Catalog")]
     public class ContentCatalog : ScriptableObject
     {

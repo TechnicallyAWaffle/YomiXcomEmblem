@@ -11,7 +11,7 @@ static partial class Program
     {
         var p = Fake.Make<ProgressionConfig>();
         p.Classes = new List<ClassStart>();
-        p.FillDefaultEtchings(); p.EtchingsOffered = 6;
+        p.Etchings = TestEtchings.All(); p.EtchingsOffered = 6;
         // Fake.Make skips field initializers: the Grasp numbers as the config has them.
         p.OverburdenStrainShare = 0.1f; p.DestroyHoldSeconds = 2f; p.DestroyGraspLoss = 10;
         p.AbilityGrasp = 10; p.AbilityGraspStep = 10; p.EtchingGrasp = 20; p.EtchingGraspStep = 10;

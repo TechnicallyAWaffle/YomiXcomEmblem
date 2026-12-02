@@ -37,8 +37,8 @@ static partial class Program
         // --- Every id the code-made content uses is registered.
         {
             var defs = new List<UnitDefinition>();
-            foreach (var f in typeof(SquadAssets.Squad).GetFields()) defs.Add((UnitDefinition)f.GetValue(squad));
-            foreach (var f in typeof(SquadAssets.Enemies).GetFields()) defs.Add((UnitDefinition)f.GetValue(enemies));
+            foreach (var f in typeof(TestKits.Squad).GetFields()) defs.Add((UnitDefinition)f.GetValue(squad));
+            foreach (var f in typeof(TestKits.Enemies).GetFields()) defs.Add((UnitDefinition)f.GetValue(enemies));
             defs = defs.Where(d => d != null).ToList();
             var actions = new HashSet<ActionDefinition>();
             void Take(ActionDefinition a) { if (a != null && actions.Add(a)) { Take(a.LinkedAction); Take(a.DivergedVersion); foreach (var x in a.FollowUps ?? new List<ActionDefinition>()) Take(x); foreach (var x in a.LinkedAbilities ?? new List<ActionDefinition>()) Take(x); if (a.SummonUnit != null && !defs.Contains(a.SummonUnit)) defs.Add(a.SummonUnit); } }

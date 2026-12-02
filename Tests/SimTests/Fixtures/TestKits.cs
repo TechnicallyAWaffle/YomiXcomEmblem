@@ -3,20 +3,16 @@ using UnityEngine;
 using TacticsGame.Core;
 
 /// <summary>
-/// Creates any missing squad, enemy and universal assets (abilities under Assets/Actions, units under Assets/Units, wherever
-/// those folders have been moved to). The assets are the source of truth: this only writes an asset that doesn't exist
-/// yet (from the init code below), and fills a description or a look that is still empty. Change an existing ability by
-/// editing its asset (Inspector, or Tools > Combat Test > Tuning &amp; Text), never here. Delete an asset to regenerate it.
-/// (To be retired with the tests' move to their own fixtures: ArchitectureAudit.md, Phase 8.)
+/// The sim tests' kits: the squad, the enemies and the universal abilities, built in memory (FixtureAssets stands in for
+/// the asset store). A frozen fixture, not the shipped content: the numbers are what the tests were written against, and
+/// the shipped assets are checked by the Unity content tests (Assets/Tests/EditMode). Never copy numbers from here into
+/// an asset, or the other way, to make a test pass. (Moved from the game's Editor/SquadAssets.cs in Phase 8.)
 /// </summary>
-public static class SquadAssets
+public static class TestKits
 {
     public struct Squad { public UnitDefinition Sharpshooter, Melee, Tank, Paradigm, Strategist, Duelist, Forsaken; }
     public struct Enemies { public UnitDefinition Sniper, Assassin, Skirmisher, Healer, Caster, Brutebeast, Wraith, Monarch, Zola, Primavaeran, Exemplar, Deliverance, Syne, Alio, Revl, Wex, Howler, Matriarch, Omen, FifthNotion, Obliterator, Convergence; }
 
-    /// <summary>The data revision new assets are stamped with (ActionDefinition / UnitDefinition.DataVersion). Frozen at 16;
-    /// the old per-version patches were removed once every asset in use was at 15 or later. The field goes in Phase 8.</summary>
-    public const int DataVersion = 16;
 
     /// <summary>How long the universal Block guards for, in seconds.</summary>
     public const float BlockSeconds = 1f;
@@ -987,7 +983,7 @@ public static class SquadAssets
         });
         Grant(strategist, null, monolithCall, hedronCall, convextion, gift, perfection, mindmeld, displacement);   // an asset made before them gets them too
         Grant(strategist, null, reflection, axis, obstruction);
-        if (!strategist.Passives.Contains(StrategistPassives.ConscienceFlows)) { strategist.Passives.Add(StrategistPassives.ConscienceFlows); CombatTestSceneBuilder.MarkDirty(strategist); }
+        if (!strategist.Passives.Contains(StrategistPassives.ConscienceFlows)) { strategist.Passives.Add(StrategistPassives.ConscienceFlows); FixtureAssets.MarkDirty(strategist); }
         return strategist;
     }
 
@@ -2404,13 +2400,13 @@ public static class SquadAssets
 
     /// <summary>The folder name a class's abilities (under Assets/Actions) and unit (under Assets/Units) are in: the Fighter's
     /// were moved from Melee to Fighter. Folders may sit anywhere below those (Actions/Player Units/Tank): the builder finds them
-    /// by name (CombatTestSceneBuilder.GetOrCreate).</summary>
+    /// by name (FixtureAssets.GetOrCreate).</summary>
     private static string ActionFolder(string cls) { return cls == "Melee" ? "Fighter" : cls; }
 
     private static ActionDefinition Action(string cls, string file, System.Action<ActionDefinition> init)
     {
         string key = QualifiedClasses.Contains(cls) ? cls + "/" + file : file;
-        var a = CombatTestSceneBuilder.GetOrCreate<ActionDefinition>("Assets/Actions/" + ActionFolder(cls) + "/" + file + ".asset", x => { init(x); ApplyWeakpoints(x); x.DataVersion = DataVersion; });
+        var a = FixtureAssets.GetOrCreate<ActionDefinition>("Assets/Actions/" + ActionFolder(cls) + "/" + file + ".asset", x => { init(x); ApplyWeakpoints(x); });
         ApplyDescription(a, key);
         ApplyVisuals(a);
         return a;
@@ -2454,7 +2450,7 @@ public static class SquadAssets
         if (u == null) return;
         if (u.Makina)   // no Block, no Dash
         {
-            if (u.Universal != null || u.Dash != null) { u.Universal = null; u.Dash = null; CombatTestSceneBuilder.MarkDirty(u); }
+            if (u.Universal != null || u.Dash != null) { u.Universal = null; u.Dash = null; FixtureAssets.MarkDirty(u); }
             return;
         }
         var block = UniversalBlock();
@@ -2465,7 +2461,7 @@ public static class SquadAssets
         if (u.Universal == block && u.Dash == dash) return;
         u.Universal = block;
         u.Dash = dash;
-        CombatTestSceneBuilder.MarkDirty(u);
+        FixtureAssets.MarkDirty(u);
     }
 
     /// <summary>Fills in the hover text for an ability if it has none yet (text edited in the Inspector is never overwritten).</summary>
@@ -2475,7 +2471,7 @@ public static class SquadAssets
         if (a == null || !Descriptions.TryGetValue(key, out text) || a.Description == text) return;
         if (!string.IsNullOrEmpty(a.Description)) return;
         a.Description = text;
-        CombatTestSceneBuilder.MarkDirty(a);
+        FixtureAssets.MarkDirty(a);
     }
 
     private static readonly Dictionary<string, string> Descriptions = new Dictionary<string, string>
@@ -2748,7 +2744,7 @@ public static class SquadAssets
         ActionVisuals v;
         if (a == null || (a.Visuals != null && a.Visuals.IsSet) || !Visuals.TryGetValue(a.Id ?? "", out v)) return;
         a.Visuals = new ActionVisuals(v.Kind, v.Color, v.Width, v.Pierce);
-        CombatTestSceneBuilder.MarkDirty(a);
+        FixtureAssets.MarkDirty(a);
     }
 
     // Per-ability looks (by ActionDefinition.Id): what each one's Visuals starts as.
@@ -2961,30 +2957,25 @@ public static class SquadAssets
     /// <summary>Unstoppable for a windup (SelfStatusesDuringWindup: its Duration is ignored): no stun or interrupt but Unravel.</summary>
     private static StatusSpec UnstoppableWindup() { return new StatusSpec { Id = StatusIds.Unstoppable, Duration = 0f }.With(StatusFlags.Unstoppable); }
 
-    /// <summary>A patch helper: change the status 'id' in a list of status specs, if it is there.</summary>
-    /// <summary>
-    /// New abilities for a class, added after DataVersion froze: each is put on the unit once, the first time this runs
-    /// with it (after 'after' if it has that one, else at the end), and remembered in UnitDefinition.GrantedActions, so
-    /// one removed in the Inspector stays removed.
-    /// </summary>
+    // The abilities each unit has been granted (by id), so a second Create grants nothing again.
+    private static readonly Dictionary<UnitDefinition, HashSet<string>> granted = new Dictionary<UnitDefinition, HashSet<string>>();
+
+    /// <summary>More abilities for a class: each is put on the unit once (after 'after' if it has that one, else at the end).</summary>
     private static void Grant(UnitDefinition u, ActionDefinition after, params ActionDefinition[] actions)
     {
-        if (u.GrantedActions == null) u.GrantedActions = new List<string>();
-        bool changed = false;
+        HashSet<string> ids;
+        if (!granted.TryGetValue(u, out ids)) granted[u] = ids = new HashSet<string>();
         int at = after != null ? u.Actions.IndexOf(after) : -1;
         foreach (var a in actions)
         {
-            if (a == null || u.GrantedActions.Contains(a.Id)) continue;
-            u.GrantedActions.Add(a.Id);
+            if (a == null || !ids.Add(a.Id)) continue;
             if (!u.Actions.Contains(a)) { if (at >= 0) u.Actions.Insert(++at, a); else u.Actions.Add(a); }
-            changed = true;
         }
-        if (changed) CombatTestSceneBuilder.MarkDirty(u);
     }
 
     private static UnitDefinition Unit(string cls, System.Action<UnitDefinition> init)
     {
-        var u = CombatTestSceneBuilder.GetOrCreate<UnitDefinition>("Assets/Units/" + ActionFolder(cls) + "/" + cls + ".asset", x => { init(x); x.DataVersion = DataVersion; });
+        var u = FixtureAssets.GetOrCreate<UnitDefinition>("Assets/Units/" + ActionFolder(cls) + "/" + cls + ".asset", x => { init(x); });
         EnsureUniversal(u);
         return u;
     }

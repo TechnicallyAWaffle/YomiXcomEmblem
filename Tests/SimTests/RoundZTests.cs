@@ -11,7 +11,7 @@ static partial class Program
     static Unit Etched(UnitDefinition def, string id, Team team, float x, float z, params string[] picks)
     {
         var config = Fake.Make<ProgressionConfig>();
-        config.Etchings = ProgressionConfig.DefaultEtchings();
+        config.Etchings = TestEtchings.All();
         var m = new RosterMember { Id = id };
         foreach (var p in picks)
         {
@@ -31,7 +31,7 @@ static partial class Program
 
         // --- Flow State: a granted Transcend; Transcended, +75% dodge for 2s from the cast.
         {
-            var cfg = ProgressionConfig.DefaultEtchings();
+            var cfg = TestEtchings.All();
             var flow = cfg.First(e => e.Id == "flow_state");
             bool etchable = flow.CanEtch(A(plainFighter, "slash")) && !flow.CanEtch(A(plainFighter, "dash"));
             var f = Etched(squad.Melee, "f", Team.Player, 0, 0, "flow_state:slash"); f.BaseDodge = 0.1f;
@@ -195,7 +195,7 @@ static partial class Program
                 if (idLine != null && guidLine != null && asset.Contains("guid: " + guidLine.Substring(6).Trim() + ",")) inPool.Add(idLine.Substring(6).Trim());
             }
             var missing = ids.Where(id => !inPool.Contains(id)).ToList();
-            var defaults = ProgressionConfig.DefaultEtchings().Select(e => e.Id).ToList();
+            var defaults = TestEtchings.All().Select(e => e.Id).ToList();
             Check(missing.Count == 0 && ids.All(defaults.Contains), "Progression asset: all 8 new Etchings present" + (missing.Count > 0 ? " (missing " + string.Join(", ", missing) + ")" : ""));
         }
     }

@@ -29,11 +29,6 @@ namespace TacticsGame.Presentation
         [Tooltip("A built mission's name: {0} is its number.")]
         public string MissionName = "Mission {0}";
 
-        // Every enemy, objective and map Build Scene (MissionBuilderAssets.Ensure) has put on this asset, so it only adds ones
-        // new to the project: whatever is taken off the pools or the map list stays off.
-        [HideInInspector] public List<UnitDefinition> OfferedUnits = new List<UnitDefinition>();
-        [HideInInspector] public List<MapTemplate> OfferedMaps = new List<MapTemplate>();
-        [HideInInspector] public bool OfferedRecorded;
 
         public MapTemplate Map(string id) { return Maps.Find(m => m != null && m.name == id); }
 

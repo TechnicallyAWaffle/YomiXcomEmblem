@@ -57,7 +57,7 @@ static partial class Program
 
         // --- Incessant: for 1.5s after the etched ability ends, it can be cast again on the same target for +25 strain,
         //     ignoring its cooldown.
-        var config = Fake.Make<ProgressionConfig>(); config.FillDefaultEtchings();
+        var config = Fake.Make<ProgressionConfig>(); config.Etchings = TestEtchings.All();
         var incessant = config.Etching("incessant");
         {
             var probe = U(StrategistWithProbe(), "x", Team.Player, 0, 0);

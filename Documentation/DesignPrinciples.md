@@ -34,7 +34,7 @@ Passives, Etching traits, boss parts and class-wide rules are **`RuleModule`s** 
 
 ## 4. Content and data
 
-- **Assets are the single source of truth** for content and tuning. Code never writes default values over existing assets. New content is new assets.
+- **Assets are the single source of truth** for content and tuning. Code never writes default values over existing assets. New content is new assets, made in the Editor: no code creates or fills content (Build Scene only wires the scene from existing assets and reports anything missing).
 - **Inspector values are user edits.** Migration scripts only *move* data into a new shape; they never reset or overwrite values. Every migration's asset diff is reviewed before commit.
 - **String ids are the storage format** (save-friendly, diff-friendly), but every id field is **validated** (`Tools > Validate Content`) and, where a registry exists, chosen from a dropdown. Unknown ids log an error; they never silently become something else.
 - **One status, one identity:** a status's look and description live once, in the status catalog, keyed by id. Abilities set only how it's applied (duration, modifiers, flags).
@@ -67,9 +67,10 @@ Passives, Etching traits, boss parts and class-wide rules are **`RuleModule`s** 
 
 ## 6. Tests
 
-- Sim tests live in the repo (`/Tests/SimTests`) and build **their own small fixtures**. They don't depend on shipped content.
+- Sim tests live in the repo (`/Tests/SimTests`) and build **their own fixtures** (`Fixtures/`). They don't depend on shipped content. The frozen kits in `Fixtures/TestKits.cs` are never a place for new content.
 - **Golden determinism tests** guard every structural change. Re-blessing a hash is a deliberate act, done after reviewing why it changed.
-- Content tests (Unity EditMode) load the **real assets** and run smoke battles.
+- Content tests (Unity EditMode, `Assets/Tests/EditMode`) load the **real assets**: Validate Content, the class lists, and smoke battles for every ability, mission and Etching. New content should pass them before it's committed.
+- Content checks live in Core (`ContentChecks`) so the Editor menu and the tests run the same ones.
 
 ## 7. Simplicity rules
 

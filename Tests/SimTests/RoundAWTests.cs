@@ -80,7 +80,7 @@ static partial class Program
                 "Shield: the first hit is soaked up whole; the second breaks it and half gets through (" + second.Amount.ToString("0.0") + " of " + raw.ToString("0.0") + ")");
         }
 
-        var config = Fake.Make<ProgressionConfig>(); config.FillDefaultEtchings();
+        var config = Fake.Make<ProgressionConfig>(); config.Etchings = TestEtchings.All();
         Func<UnitDefinition, string, string, string, string, Unit> etched = (def, id, etching, on, second) =>
         {
             var member = new RosterMember { Etchings = new List<EtchingPick> { new EtchingPick { Id = etching, ActionId = on ?? "", SecondActionId = second ?? "", GrantsTranscend = on != null && config.Etching(etching).Grant != TranscendGrant.None, GrantsFollowup = on != null && config.Etching(etching).GrantsFollowup != FollowupGrant.None } } };

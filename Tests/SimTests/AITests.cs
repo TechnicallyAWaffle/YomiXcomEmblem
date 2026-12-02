@@ -22,7 +22,7 @@ static partial class Program
             var blocks = Ev(sim, EventType.ActionStarted).Where(x => x.ActorId == "e" && ((ActionStartedInfo)x.Payload).ActionId == "block").Select(x => x.SimTime).ToList();
             Check(blocks.Count > 0, "the Fighter blocks the heavy strike (" + blocks.Count + " blocks)");
             if (blocks.Count > 0)
-                Check(blocks[0] <= hitAt && blocks[0] >= hitAt - SquadAssets.BlockSeconds, "the guard is up when it lands (block at " + blocks[0].ToString("0.00") + "s, hit at " + hitAt.ToString("0.00") + "s)");
+                Check(blocks[0] <= hitAt && blocks[0] >= hitAt - TestKits.BlockSeconds, "the guard is up when it lands (block at " + blocks[0].ToString("0.00") + "s, hit at " + hitAt.ToString("0.00") + "s)");
         }
 
         // --- Dash: a Sharpshooter about to be struck in melee dashes out of reach and the strike whiffs.

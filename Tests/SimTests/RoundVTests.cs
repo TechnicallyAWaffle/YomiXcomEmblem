@@ -164,7 +164,7 @@ static partial class Program
                 bool open = false; int n = 0;
                 Run(sim, u =>
                 {
-                    if (n == 1) open = u.HasStatus(SquadAssets.PyreReady);
+                    if (n == 1) open = u.HasStatus(TestKits.PyreReady);
                     return n++ == 0 ? UnitCommand.UseAction(u.Id, A(u, "spark_the_flame"), "t") : UnitCommand.Wait(u.Id, 0.3f);
                 }, 3);
                 return open;

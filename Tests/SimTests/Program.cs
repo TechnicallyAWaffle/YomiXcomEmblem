@@ -7,22 +7,6 @@ using UnityEngine;
 using TacticsGame.Core;
 using EventType = TacticsGame.Core.EventType;
 
-// Stub of the editor builder so SquadAssets.cs (the real asset data) can be compiled outside Unity.
-public static class CombatTestSceneBuilder
-{
-    internal static void MarkDirty(UnityEngine.Object o) { }
-    // Like the AssetDatabase: one object per path, init only when it is first created.
-    static readonly Dictionary<string, ScriptableObject> assets = new Dictionary<string, ScriptableObject>();
-    internal static T GetOrCreate<T>(string path, Action<T> init) where T : ScriptableObject
-    {
-        ScriptableObject existing;
-        if (assets.TryGetValue(path, out existing)) return (T)existing;
-        var o = Fake.Make<T>();
-        init(o);
-        assets[path] = o;
-        return o;
-    }
-}
 
 static class Fake
 {
@@ -110,7 +94,7 @@ static partial class Program
 
     static bool diag;
     static ActionDefinition rifle, heavy;
-    static SquadAssets.Squad squad;
+    static TestKits.Squad squad;
     static UnitDefinition gunner, brawler;
 
     static void Main()
@@ -123,8 +107,8 @@ static partial class Program
         heavy.Id = "heavy_strike"; heavy.Range = 1.8f; heavy.IsRanged = false; heavy.Windup = 0.9f; heavy.Recovery = 0.7f; heavy.Impact = ImpactType.Heavy; heavy.Damage = 28f; heavy.BaseAccuracy = 1f; heavy.StunDuration = 0.8f; heavy.StrainOnTarget = 25f;
         gunner = Fake.Make<UnitDefinition>(); gunner.DisplayName = "Gunner"; gunner.MaxHealth = 80f; gunner.BaseDodge = 0.15f; gunner.Actions.Add(rifle);
         brawler = Fake.Make<UnitDefinition>(); brawler.DisplayName = "Brawler"; brawler.MaxHealth = 130f; brawler.BaseDodge = 0.05f; brawler.BaseBlock = 0.2f; brawler.MoveSpeed = 5f; brawler.Actions.Add(heavy);
-        squad = SquadAssets.Create(null, rifle);
-        enemies = SquadAssets.CreateEnemies(null);
+        squad = TestKits.Create(null, rifle);
+        enemies = TestKits.CreateEnemies(null);
         if (Environment.GetEnvironmentVariable("ONLY") == "enemy60") { EnemyTests(); EnemyBattles(60); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
         if (Environment.GetEnvironmentVariable("ONLY") == "enemy") { EnemyTests(); EnemyBattles(40); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
 

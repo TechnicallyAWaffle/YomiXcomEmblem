@@ -29,7 +29,7 @@ static partial class Program
                   "Scepter: Tyranny, Neglect and Insanity are the Strategist's, the later two only linked");
         }
 
-        var config = Fake.Make<ProgressionConfig>(); config.FillDefaultEtchings();
+        var config = Fake.Make<ProgressionConfig>(); config.Etchings = TestEtchings.All();
         Func<string, string, Unit> etched = (etching, id) =>
         {
             var e = config.Etching(etching);

@@ -186,7 +186,7 @@ static partial class Program
 
         // --- An Etching on an ability carries to its other form; and the three Unravel / past-max Etchings are never offered.
         {
-            var config = Fake.Make<ProgressionConfig>(); config.FillDefaultEtchings();
+            var config = Fake.Make<ProgressionConfig>(); config.Etchings = TestEtchings.All();
             var m = new RosterMember { Class = "Forsaken" };
             bool none = new[] { "suffer_beyond_your_limits", "untethered_to_sanity", "desecrate_your_being" }.All(id => { var e = config.Etching(id); return e != null && !Progression.CanBeEtched(m, fd, e); });
             Check(none, "Etchings: Suffer Beyond Your Limits, Untethered To Sanity and Desecrate Your Being aren't offered to the Forsaken");

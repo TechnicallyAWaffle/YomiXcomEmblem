@@ -178,7 +178,7 @@ static partial class Program
             Check(Math.Abs(start.Windup - slash.Windup * 0.7f) < 0.01f, "Perception for Violence: slash at a stunned enemy winds up " + start.Windup.ToString("0.000") + "s (x0.7)");
         }
         {   // Burst of Cognition / Processing Proxies are plain ability multipliers; the Etching list has all five.
-            var defaults = ProgressionConfig.DefaultEtchings();
+            var defaults = TestEtchings.All();
             bool all = new[] { "burst_of_cognition", "processing_proxies", "revenge_maxim", "suffer_beyond_your_limits", "perception_for_violence" }.All(id => defaults.Any(e => e.Id == id));
             var burst = defaults.First(e => e.Id == "burst_of_cognition");
             var g = new UnitGrowth(); g.ActionModifiers.Add(new ActionModifier(slash.Id, ActionStat.Windup, ModOp.Multiply, 0.7f)); g.ActionModifiers.Add(new ActionModifier(slash.Id, ActionStat.Recovery, ModOp.Multiply, 0.7f));

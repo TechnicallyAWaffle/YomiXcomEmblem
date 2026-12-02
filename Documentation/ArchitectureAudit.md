@@ -551,7 +551,17 @@ Everything here is a deletion, guarded by the golden timelines. Energy is 0 and 
     - **Still IMGUI:** `ControlsLegend`, `DevMenu`, `ReplayControls`, `TutorialRunner`'s popups, and the editor windows.
 
 **Phase 8: Content pipeline**
-27. EditMode content tests on real assets; tests use their own fixtures; retire the `SquadAssets` init code, `ProgressionConfig.DefaultEtchings` and the `DataVersion` fields (Q3).
+27. ~~EditMode content tests on real assets; tests use their own fixtures; retire the `SquadAssets` init code, `ProgressionConfig.DefaultEtchings` and the `DataVersion` fields (Q3).~~ **Done 2026-12-02.**
+    - **Fixtures:** `SquadAssets.cs` moved to `Tests/SimTests/Fixtures/TestKits.cs` as a frozen test kit (it builds the kits in memory; nothing in Unity runs it). `DefaultEtchings` moved to `Fixtures/TestEtchings.cs`, and the old `CombatTestSceneBuilder` stub to `Fixtures/FixtureAssets.cs`. The tests and their golden timelines are unchanged.
+    - **Retired:** the `DataVersion` fields, `UnitDefinition.GrantedActions`, `ProgressionConfig.FillDefaultEtchings`/`DefaultEtchings`/`Offered*`, the `Offered*` ledgers on `CampaignDefinition` and `MissionBuilderDefinition`, and the Editor content generators (`TutorialAssets`, `EtchingAssets`, `MissionBuilderAssets`, `BuiltAssets.txt`).
+    - **Build Scene** (`CombatTestSceneBuilder`) no longer creates content. It wires the scene from the existing assets (the campaign, tutorial, catalog, maps, materials) and logs an error naming anything missing. New abilities, units and Etchings are made as assets in the Editor.
+    - **Content checks:** the checks behind Validate Content moved to `Core/ContentChecks.cs` (asset lists in, problems out), plus a new class-list check: every class and squad member a campaign names is in the content catalog, and the Progression config's class starts match the campaign's classes. `Editor/ContentValidator.cs` is now the menu and the asset loading.
+    - **EditMode content tests** (`Assets/Tests/EditMode`, assembly `Apotheom.ContentTests`, 200 tests, about 30 seconds):
+      - Validate Content finds no errors, and the class lists agree.
+      - Each class uses each ability once against a standing dummy: it must start, with no error and nothing stuck. What an ability needs first (a required status, the Diverged form) is given as the battle starts.
+      - Each campaign mission is set out as the launcher sets it and played AI against AI to an outcome or 150 seconds.
+      - Each Etching is taken by each class it can go on, on each ability it allows, and the ability is used once.
+      - Run them from the Test Runner (EditMode) or with `unity command test run --filter TacticsGame.ContentTests`.
 
 ---
 

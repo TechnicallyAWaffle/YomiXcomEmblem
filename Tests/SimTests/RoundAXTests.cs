@@ -76,7 +76,7 @@ static partial class Program
         }
         {
             // Senses of Closure (faster windups up close) reads the target: not when the ability is aimed freely.
-            var config = Fake.Make<ProgressionConfig>(); config.FillDefaultEtchings();
+            var config = Fake.Make<ProgressionConfig>(); config.Etchings = TestEtchings.All();
             var member = new RosterMember { Etchings = new List<EtchingPick> { new EtchingPick { Id = "senses_of_closure" } } };
             var e = config.Etching("senses_of_closure");
             if (e == null) e = config.Etchings.First(x => x.Trait == EtchingTraits.ClosingWindup);
