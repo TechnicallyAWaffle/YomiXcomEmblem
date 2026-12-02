@@ -102,6 +102,8 @@ namespace TacticsGame.Core
         /// melee units crowding one target fan out around it instead of piling onto the same spot. 'walk' checks
         /// candidates with a path (move orders); otherwise with ClampDash (dashes and shoves).
         /// </summary>
+        private static float Flat(Vector3 a, Vector3 b) { a.y = b.y = 0f; return Vector3.Distance(a, b); }
+
         public Vector3 FreeSpotNear(Unit unit, Vector3 desired, Vector3 from, bool walk)
         {
             if (IsSpotFree(unit, desired)) return desired;

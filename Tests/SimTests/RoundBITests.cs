@@ -35,12 +35,12 @@ static partial class Program
             Unit f;
             var sim = DivergedSim(out f, Dummy("e", Team.Enemy, 0, 40f, 5000f));
             f.MaxHealth = f.Health = 5000f;
-            sim.AddHysteria(f, 19);
+            ForsakenRules.AddHysteria(sim, f, 19);
             bool before = !f.HasStatus(StatusIds.Insanity);
-            sim.AddHysteria(f, 1);
+            ForsakenRules.AddHysteria(sim, f, 1);
             int at = f.GetStatus(StatusIds.Hysteria).Stacks;
             RunTo(sim, sim.Now + 2.5f, u => UnitCommand.Idle(u.Id, 0.1f));
-            sim.AddHysteria(f, 3);
+            ForsakenRules.AddHysteria(sim, f, 3);
             Check(before && at == 20 && f.HasStatus(StatusIds.Insanity) && f.GetStatus(StatusIds.Hysteria).Stacks == at, "HYSTERIA: INSANITY at 20, not 19, and no more stacks after (" + at + " -> " + f.GetStatus(StatusIds.Hysteria).Stacks + ")");
         }
 
@@ -75,7 +75,7 @@ static partial class Program
             var div = f.Definition.DivergeAction;
             var rules = (FormShiftBehavior)ActionBehaviors.Get(div.BehaviorId);
             f.Strain = 60f;
-            sim.AddHysteria(f, 20);
+            ForsakenRules.AddHysteria(sim, f, 20);
             f.Statuses.RemoveAll(s => s.Id == StatusIds.Insanity);
             float s0 = f.Strain;
             sim.State.Units.Find(u => u.Id == "f").Phase = UnitPhase.Stunned;   // can't act: SHATTERED MIND waits, so no INSANITY yet
@@ -93,7 +93,7 @@ static partial class Program
             var flick = A(s, "flickershots");
             RunTo(sim, 0.4f, ThenIdle(UnitCommand.UseAction("s", flick, "e")));
             bool open = s.GetStatus("flickershots_chain") != null && s.LastActionId == "flickershots";
-            if (voided) sim.BeginVoid(e, 3f, e);
+            if (voided) sim.Voids.Begin(e, 3f, e);
             else sim.ApplyStatus(e, new StatusEffect { Id = "test_hidden", SourceId = "e", ExpiresAt = sim.Now + 3f, Flags = StatusFlags.Untargetable }, e);
             RunTo(sim, sim.Now + 0.1f, u => UnitCommand.Idle(u.Id, 0.1f));
             bool closed = s.GetStatus("flickershots_chain") == null && s.LastActionId == null;
@@ -134,7 +134,7 @@ static partial class Program
                 "Etchings: one on Overcompute also halves " + div.DisplayName + "'s cooldown and gives it the Transcend");
             var known = u.KnownActions().Select(a => a.Id).ToList();
             var sim = DSim(U(fd, "f2", Team.Player, 0, 0), Dummy("e", Team.Enemy, 0, 40f, 5000f));
-            var f2 = sim.GetUnit("f2"); sim.SetForm(f2, true);
+            var f2 = sim.GetUnit("f2"); ForsakenRules.SetForm(sim, f2, true);
             Check(f2.KnownActions().Any(a => a.Id == "overcompute") && f2.KnownActions().Any(a => a.Id == div.Id), "KnownActions: while Diverged, the Composed forms are still known (for the Etchings list)");
         }
     }

@@ -42,10 +42,10 @@ static partial class Program
         {
             var st = new BattleState(); st.Units.AddRange(new[] { U(squad.Melee, "f", Team.Player, 0, 0), Dummy("e", Team.Enemy, 0, 10) });
             var sim = new BattleSimulation(st, 3, enemyAI: new WaitAI());
-            sim.ScheduleDrop(enemies.Wraith, Team.Enemy, 30f);
+            sim.Reinforcements.ScheduleDrop(enemies.Wraith, Team.Enemy, 30f);
             sim.RunUntilDecision(5f);
             sim.DevKillTeam(Team.Enemy);
-            Check(sim.Outcome == BattleOutcome.PlayerVictory && sim.PendingDrops == 0, "Win Battle: won at once, the pending reinforcement called off");
+            Check(sim.Outcome == BattleOutcome.PlayerVictory && sim.Reinforcements.Pending.Count == 0, "Win Battle: won at once, the pending reinforcement called off");
         }
     }
 }

@@ -55,7 +55,7 @@ static partial class Program
         {
             var sim = DSim(U(squad.Duelist, "d", Team.Player, 0, 0), Dummy("e", Team.Enemy, 0, 5f, 5000f));
             var d = sim.GetUnit("d"); var e = sim.GetUnit("e");
-            if (weak) sim.AddWeakpoints(e, 1, d.Position - e.Position, 30f);   // on the side the Duelist comes from
+            if (weak) sim.Weakpoints.Add(e, 1, d.Position - e.Position, 30f);   // on the side the Duelist comes from
             RunTo(sim, 0.9f, ThenIdle(UnitCommand.UseAction("d", A(d, "a_duet"), "e")));
             float readyAt; bool cooling = d.CooldownReadyAt.TryGetValue("a_duet", out readyAt) && readyAt > sim.Now;
             bool struck = EvAF(sim, EventType.Damage).Any(x => x.TargetId == "e" && ((DamageInfo)x.Payload).ActionId == "a_duet");

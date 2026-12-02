@@ -48,52 +48,60 @@ MonoBehaviour:
     AreaReactionMax: 1.5
     ProjectileReactionMin: 1
     ProjectileReactionMax: 2
-    GrappleHeadbuttSeconds: 0.5
-    GrappleThrowWindup: 0.35
-    GrappleThrowDistance: 4
-    GrappleThrowStun: 0.5
-    DropHeight: 7
-    DropSeconds: 1.2
-    MeleeDropDistance: 4
-    RangedDropClearance: 10
-    RandomDropClearance: 5
-    TemperanceBlastEvery: 1
-    TemperanceBlastDelay: 0.75
-    TemperanceBlastRadius: 9
-    TemperanceBlastSpread: 10
-    TemperanceBlastDamage: 20
-    TemperanceBlastStun: 1
-    TemperanceWarningSeconds: 15
-    TemperanceExecuteThreshold: 0.15
-    TemperanceExecuteGrowth: 0.01
-    TemperanceExecuteWindup: 1
-    TetherYankSeconds: 0.15
-    WeakpointSeconds: 1.5
-    WeakpointBonus: 0.3
-    WeakpointArc: 45
-    FreedomsEmbraceSeconds: 20
-    FreedomsEmbraceStun: 1.5
-    FreedomsEmbraceUnstoppable: 1
-    DecisionCreepRate: 0.01
-    SquadHuntBias: 1.25
-    FreedomsEmbraceResetAfter: 0.5
-    SplitSpread: 2.5
-    SplitRiseHeight: 6
-    PartScatterDistance: 20
-    PartScatterSeconds: 0.5
-    PathRangeBonus: 0.75
-    SeeEvery: 5
-    SeeMax: 3
-    PlightStrain: 0.5
-    PlightCooldown: 0.5
-    RevlSpeed: 0.7
-    WexBlockStrain: 0.25
-    WexAuraRadius: 15
-    WexAuraBlock: 0.5
-    AscensionHealth: 0.3
-    AscensionHeight: 8
-    AscensionSeconds: 2.5
-    NemesisSeconds: 5
-    NemesisDamageBonus: 0.3
-    UnravelResistanceScale: 0.5
+    Grapples:
+      HeadbuttSeconds: 0.5
+      ThrowWindup: 0.35
+      ThrowDistance: 4
+      ThrowStun: 0.5
+    Reinforcements:
+      DropHeight: 7
+      DropSeconds: 1.2
+      MeleeDropDistance: 4
+      RangedDropClearance: 10
+      RandomDropClearance: 5
+    Temperance:
+      BlastEvery: 1
+      BlastDelay: 0.75
+      BlastRadius: 9
+      BlastSpread: 10
+      BlastDamage: 20
+      BlastStun: 1
+      WarningSeconds: 15
+      ExecuteThreshold: 0.15
+      ExecuteGrowth: 0.01
+      ExecuteWindup: 1
+    Tethers:
+      YankSeconds: 0.15
+    Weakpoints:
+      Seconds: 1.5
+      Bonus: 0.3
+      Arc: 45
+    Deliverance:
+      FreedomsEmbraceSeconds: 20
+      FreedomsEmbraceStun: 1.5
+      FreedomsEmbraceUnstoppable: 1
+      DecisionCreepRate: 0.01
+      SquadHuntBias: 1.25
+      FreedomsEmbraceResetAfter: 0.5
+      SplitSpread: 2.5
+      SplitRiseHeight: 6
+      PartScatterDistance: 20
+      PartScatterSeconds: 0.5
+      UnravelResistanceScale: 0.5
+    DeliveranceParts:
+      PathRangeBonus: 0.75
+      SeeEvery: 5
+      SeeMax: 3
+      PlightStrain: 0.5
+      PlightCooldown: 0.5
+      RevlSpeed: 0.7
+      WexBlockStrain: 0.25
+      WexAuraRadius: 15
+      WexAuraBlock: 0.5
+    Passives:
+      AscensionHealth: 0.3
+      AscensionHeight: 8
+      AscensionSeconds: 2.5
+      NemesisSeconds: 5
+      NemesisDamageBonus: 0.3
   Overrides: []

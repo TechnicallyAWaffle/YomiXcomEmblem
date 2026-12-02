@@ -44,6 +44,16 @@ namespace TacticsGame.Core
         }
 
         /// <summary>A unit pays health for something it did (Suffer Beyond Your Limits): a self-inflicted Damage event; it can die of it.</summary>
+        /// <summary>Heal 'u' by 'amount' (up to its max), shown as a Heal.</summary>
+        public void RestoreHealth(Unit u, float amount)
+        {
+            if (u == null || !u.IsAlive || amount <= 0f) return;
+            float heal = Mathf.Min(amount, u.MaxHealth - u.Health);
+            if (heal <= 1e-4f) return;
+            u.Health += heal;
+            Emit(EventType.Heal, u.Id, u.Id, heal);
+        }
+
         public void LoseHealth(Unit u, float amount, string actionId)
         {
             if (u == null || !u.IsAlive || amount <= 0f) return;
@@ -127,7 +137,7 @@ namespace TacticsGame.Core
         public bool SlamToGround(Unit target, Unit source, float speed, float damageMult)
         {
             if (!IsAirborne(target) || !CanDisplace(target, source)) return false;
-            if (target.HeldById != null) ReleaseHeld(target);
+            if (target.HeldById != null) Grapples.ReleaseHeld(target);
             ClearHover(target);
             target.RemoveState<LiftState>();
             if (target.IsJumping) { target.JumpEnd = -1f; if (target.Phase == UnitPhase.Moving) EndMove(target, false); }

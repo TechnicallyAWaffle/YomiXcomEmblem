@@ -252,7 +252,7 @@ namespace TacticsGame.Core
         private void AscensionPasses(Unit dead, Unit killer)
         {
             if (dead == null || !ascended.Remove(dead.Id)) return;
-            HastenTemperance(null, fifthHasten);
+            Temperance.Hasten(null, fifthHasten);
             if (killer != null && killer.IsAlive && killer != dead) BeginBrokenAscension(killer);
         }
     }

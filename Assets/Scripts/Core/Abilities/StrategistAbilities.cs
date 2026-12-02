@@ -92,7 +92,7 @@ namespace TacticsGame.Core
                         Id = StatusIds.Hastened, SourceId = actor.Id, ExpiresAt = sim.Now + Param(def, "haste_seconds") * actor.DurationScale(def),
                         Modifiers = new List<Modifier> { Modifier.Mult(StatId.ActionSpeed, Param(def, "haste")) },
                     }, actor);
-                    sim.AddWeakpoints(target, Mathf.RoundToInt(Param(def, "haste_weakpoints")), target.Position - actor.Position, def.WeakpointSeconds, actor);
+                    sim.Weakpoints.Add(target, Mathf.RoundToInt(Param(def, "haste_weakpoints")), target.Position - actor.Position, def.WeakpointSeconds, actor);
                     break;
                 default:
                 {
@@ -141,7 +141,7 @@ namespace TacticsGame.Core
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
         {
             var target = sim.GetUnit(a.TargetUnitId);
-            a.Steps = target != null && sim.InReach(a.Actor, a.Definition, target) && sim.BeginVoid(target, float.MaxValue, a.Actor) ? 1 : 0;
+            a.Steps = target != null && sim.InReach(a.Actor, a.Definition, target) && sim.Voids.Begin(target, float.MaxValue, a.Actor) ? 1 : 0;
         }
 
         public override bool OnChannelTick(BattleSimulation sim, ActionInstance a)
@@ -153,7 +153,7 @@ namespace TacticsGame.Core
         public override void OnChannelEnd(BattleSimulation sim, ActionInstance a, bool broken)
         {
             var target = sim.GetUnit(a.TargetUnitId);
-            if (a.Steps > 0 && target != null && sim.IsVoided(target)) sim.EndVoid(target, a.Stat(ActionStat.StunDuration), a.Actor);
+            if (a.Steps > 0 && target != null && sim.IsVoided(target)) sim.Voids.End(target, a.Stat(ActionStat.StunDuration), a.Actor);
         }
     }
 
@@ -179,13 +179,13 @@ namespace TacticsGame.Core
         {
             sim.Triggers.Subscribe(TriggerType.DamageTaken, ctx =>
             {
-                if (ctx.Subject != null && ctx.Amount > 0f && ctx.Other != ctx.Subject && ctx.Subject.GetState<ThresholdState>() != null) sim.ReturnAcrossThreshold(ctx.Subject);
+                if (ctx.Subject != null && ctx.Amount > 0f && ctx.Other != ctx.Subject && ctx.Subject.GetState<ThresholdState>() != null) sim.Voids.ReturnAcrossThreshold(ctx.Subject);
             });
             sim.Triggers.Subscribe(TriggerType.ActionStarted, ctx =>
             {
                 if (ctx.Subject == null || ctx.Action == null || ctx.Subject.GetState<ThresholdState>() == null) return;
                 var b = ActionBehaviors.Get(ctx.Action.BehaviorId);
-                if (b != null && b.Dashes) sim.ReturnAcrossThreshold(ctx.Subject);
+                if (b != null && b.Dashes) sim.Voids.ReturnAcrossThreshold(ctx.Subject);
             });
         }
 
@@ -279,7 +279,7 @@ namespace TacticsGame.Core
             if (SecondProblem(sim, actor, def, first, second) != null || !sim.SwapUnits(first, second, actor)) return;
             foreach (var u in new[] { first, second })
             {
-                if (u.Team != actor.Team) { if (u != actor) sim.AddTargetWeakpoints(actor, u, def); }
+                if (u.Team != actor.Team) { if (u != actor) sim.Weakpoints.AddOnTarget(actor, u, def); }
                 foreach (var spec in def.TargetStatusesOnHit)
                     if (spec != null && spec.AppliesToUnit(actor, u)) sim.ApplyStatus(u, spec.Create(sim.Now, actor.Id, null, actor.DurationScale(def)), actor);
             }
@@ -364,7 +364,7 @@ namespace TacticsGame.Core
             sim.PushUnit(first, sim.Paths.ClampDash(a1, to1), BattleSimulation.DisplaceDuration, actor);
             sim.PushUnit(second, sim.Paths.ClampDash(a2, to2), BattleSimulation.DisplaceDuration, actor);
             foreach (var u in new[] { first, second })
-                if (u.Team != actor.Team) sim.AddTargetWeakpoints(actor, u, def);
+                if (u.Team != actor.Team) sim.Weakpoints.AddOnTarget(actor, u, def);
             sim.EmitFx(actor, first, "displacement", def, second.Position, a.Transcended ? 1f : 0f, a1);
         }
     }

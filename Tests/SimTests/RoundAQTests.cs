@@ -57,8 +57,8 @@ static partial class Program
             {
                 var sim = DSim(etched("brute_force", "f"), Dummy("e", Team.Enemy, 0, 1.5f, 5000f));
                 var f = sim.GetUnit("f"); var e = sim.GetUnit("e");
-                sim.AddWeakpoints(e, 1, Vector3.forward, 30f); sim.AddWeakpoints(e, 2, Vector3.forward, 30f);   // three, none facing the Fighter... or maybe one at random
-                e.Weakpoints.RemoveAll(w => sim.WeakpointFacing(e, f.Position) == w);
+                sim.Weakpoints.Add(e, 1, Vector3.forward, 30f); sim.Weakpoints.Add(e, 2, Vector3.forward, 30f);   // three, none facing the Fighter... or maybe one at random
+                e.Weakpoints.RemoveAll(w => sim.Weakpoints.Facing(e, f.Position) == w);
                 int before = e.Weakpoints.Count;
                 float cost = sim.StrainCostOf(f, A(f, "slash"), "e", transcend);
                 RunTo(sim, 0.5f, Script(UnitCommand.UseAction("f", A(f, "slash"), "e").Transcended(transcend)));

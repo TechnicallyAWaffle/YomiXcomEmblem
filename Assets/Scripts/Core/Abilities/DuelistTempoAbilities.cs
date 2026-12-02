@@ -77,7 +77,7 @@ namespace TacticsGame.Core
             foreach (var spec in def.TargetStatusesOnHit)
                 if (spec != null && spec.AppliesToUnit(actor, target))
                     effects.Add(new ApplyStatusEffect { Source = actor, TargetId = target.Id, Status = spec.Create(sim.Now, actor.Id, null, scale) });
-            if (target.Team != actor.Team) sim.AddTargetWeakpoints(actor, target, def);
+            if (target.Team != actor.Team) sim.Weakpoints.AddOnTarget(actor, target, def);
             sim.EmitFx(actor, target, "contempt", def, target.Position);
         }
     }
@@ -85,7 +85,7 @@ namespace TacticsGame.Core
     /// <summary>
     /// Countersign (countersign): COUNTERSIGN on an enemy within Range for 'seconds' (3). The next time it would damage one
     /// of the Duelist's allies, the Duelist blinks in front of that ally and the hit is the Duelist's instead
-    /// (BattleSimulation.InterceptCountersigned). Against the Duelist's NEMESIS the redirected hit meets the parry Karranos
+    /// (Countersign.Intercept). Against the Duelist's NEMESIS the redirected hit meets the parry Karranos
     /// Sigil gives (it is parried, and the NEMESIS mark is spent). No roll.
     /// </summary>
     public class CountersignBehavior : ActionBehavior
@@ -112,50 +112,28 @@ namespace TacticsGame.Core
         }
     }
 
-    public partial class BattleSimulation
+    /// <summary>COUNTERSIGN's rule (CountersignBehavior puts the mark on; DuelistModule runs this as hits are aimed).</summary>
+    public static class Countersign
     {
-        /// <summary>
-        /// Feint: 'u' Blocks right now if it can act (standing, walking, or waiting out a recovery) and its Block can be used
-        /// (the shared Block, or what takes its slot: Unsigned Rebuttal). What it was doing (a walk, a chase, a queued order)
-        /// is dropped. False: it couldn't.
-        /// </summary>
-        public bool ForceBlock(Unit u)
-        {
-            if (u == null || !u.IsAlive || u.Grapple != null || u.IsLifted) return false;
-            bool free = u.Phase == UnitPhase.Ready || u.Phase == UnitPhase.Moving || (u.Phase == UnitPhase.Recovery && u.Waiting);
-            if (!free) return false;
-            ActionDefinition block = null;
-            foreach (var a in u.Actions)
-                if (a != null && (a.BehaviorId == "block" || ActionBehaviors.Get(a.BehaviorId).TakesBlockSlot)) { block = a; break; }
-            string why;
-            if (block == null || !CanAfford(u, block, out why)) return false;
-            if (u.Phase == UnitPhase.Moving) EndMove(u, false);
-            if (u.Phase == UnitPhase.Recovery) EndRecoveryNow(u);
-            ClearChase(u);
-            ClearQueued(u, null);
-            queues.Remove(u.Id);
-            return TryStartCommand(u, UnitCommand.UseAction(u.Id, block, u.Id), out why);
-        }
-
         /// <summary>
         /// Countersign: 'src' is about to hit 'target' with damage. If 'src' carries a COUNTERSIGN from a Duelist on 'target's
         /// side (not 'target' itself), the Duelist blinks in front of 'target', between it and 'src', the mark is spent, and
         /// the Duelist is who the hit reaches. Null: nobody stepped in.
         /// </summary>
-        internal Unit InterceptCountersigned(Unit src, Unit target, ActionDefinition def, AttackEffect atk)
+        internal static Unit Intercept(BattleSimulation sim, Unit src, Unit target, ActionDefinition def, AttackEffect atk)
         {
             if (src == null || target == null || src.Team == target.Team) return null;
-            if (atk.Tag == ReflectedTag || (atk.FlatDamage < 0f && def.Damage <= 0f && def.MissingHealthDamage <= 0f)) return null;
+            if (atk.Tag == BattleSimulation.ReflectedTag || (atk.FlatDamage < 0f && def.Damage <= 0f && def.MissingHealthDamage <= 0f)) return null;
             var mark = src.GetStatus(StatusIds.Countersign);
             if (mark == null) return null;
-            var duelist = GetUnit(mark.SourceId);
+            var duelist = sim.GetUnit(mark.SourceId);
             if (duelist == null || !duelist.IsAlive || duelist == target || duelist.Team != target.Team || duelist.HasStatus(StatusIds.Voided)) return null;
-            RemoveStatus(src, StatusIds.Countersign);
+            sim.RemoveStatus(src, StatusIds.Countersign);
             Vector3 toward = src.Position - target.Position; toward.y = 0f;
             toward = toward.sqrMagnitude > 1e-6f ? toward.normalized : Vector3.forward;
             Vector3 from = duelist.Position;
-            TeleportUnit(duelist, target.Position + toward * (target.BodyRadius + duelist.BodyRadius + StandingGap), duelist);
-            EmitFx(duelist, src, "countersign_blink", mark.FromAction ?? def, duelist.Position, 0f, from);
+            sim.TeleportUnit(duelist, target.Position + toward * (target.BodyRadius + duelist.BodyRadius + BattleSimulation.StandingGap), duelist);
+            sim.EmitFx(duelist, src, "countersign_blink", mark.FromAction ?? def, duelist.Position, 0f, from);
             return duelist;
         }
     }

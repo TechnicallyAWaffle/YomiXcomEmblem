@@ -126,7 +126,7 @@ static partial class Program
                 int seed = s;
                 battles.Add(() => SmokeBattle(seed, all.Skip(seed * 4).Take(4).Select(d => new KeyValuePair<UnitDefinition, Team>(d, Team.Enemy)), 90f));
                 battles.Add(() => SmokeBattle(10 + seed, new[] { new KeyValuePair<UnitDefinition, Team>(enemies.Deliverance, Team.Rogue) }, 100f,
-                    sim => sim.StartReinforcementWaves(new[] { enemies.Brutebeast, enemies.Assassin, enemies.Caster }, Team.Enemy, 3f, 8f, 2, 4)));
+                    sim => sim.Reinforcements.StartWaves(new[] { enemies.Brutebeast, enemies.Assassin, enemies.Caster }, Team.Enemy, 3f, 8f, 2, 4)));
                 battles.Add(() => SmokeBattle(20 + seed, new[] { enemies.Syne, enemies.Alio, enemies.Revl, enemies.Wex }.Select(d => new KeyValuePair<UnitDefinition, Team>(d, Team.Rogue)), 100f));
             }
             battles.Add(() => SmokeBattle(40, all.Select(d => new KeyValuePair<UnitDefinition, Team>(d, Team.Enemy)), 60f));
@@ -151,9 +151,9 @@ static partial class Program
             var sim = DSim(U(enemies.Deliverance, "d", Team.Rogue, 0, 0), U(squad.Melee, "f", Team.Player, 0, 8), Dummy("e1", Team.Enemy, 10, 0), Dummy("e2", Team.Enemy, -10, 0));
             var e2 = sim.GetUnit("e2");
             sim.ApplyStatus(e2, new StatusEffect { Id = StatusIds.Unstoppable, SourceId = "e2", ExpiresAt = float.MaxValue, Flags = StatusFlags.Unstoppable }, e2);
-            sim.UnleashFreedomsEmbrace(sim.GetUnit("d"));
+            DeliverancePassives.UnleashFreedomsEmbrace(sim, sim.GetUnit("d"));
             bool all = new[] { "f", "e1", "e2" }.All(id => sim.GetUnit(id).Phase == UnitPhase.Stunned);
-            Check(all && sim.GetUnit("d").Phase != UnitPhase.Stunned && Math.Abs(sim.Rules.FreedomsEmbraceResetAfter - 0.5f) < 1e-4f,
+            Check(all && sim.GetUnit("d").Phase != UnitPhase.Stunned && Math.Abs(sim.Rules.Deliverance.FreedomsEmbraceResetAfter - 0.5f) < 1e-4f,
                 "Freedom's Embrace: the squad, both enemies (one Unstoppable) stunned; Deliverance free; orders under 0.5s don't reset its clock");
         }
 
@@ -177,13 +177,13 @@ static partial class Program
                 stunned = new[] { "f", "t", "e1" }.All(id => Ev(sim, EventType.Stun).Any(x => x.TargetId == id && Math.Abs(x.SimTime - start.SimTime) < 1e-3f && ((StunInfo)x.Payload).Duration >= windup - 0.05f));
             }
             var rise = Ev(sim, EventType.Lift).Where(x => x.ActorId == "d" && ((LiftInfo)x.Payload).Hover).Select(x => (LiftInfo)x.Payload).FirstOrDefault();
-            bool rose = rise.To.y - rise.From.y >= sim.Rules.SplitRiseHeight - 0.01f && Math.Abs(rise.RiseSeconds - windup) < 0.1f;
+            bool rose = rise.To.y - rise.From.y >= sim.Rules.Deliverance.SplitRiseHeight - 0.01f && Math.Abs(rise.RiseSeconds - windup) < 0.1f;
             var parts = sim.State.Units.Where(u => u.Team == Team.Enemy && u.IsAlive && new[] { enemies.Syne, enemies.Alio, enemies.Revl, enemies.Wex }.Contains(u.Definition)).ToList();
             var dist = parts.Select(p => FlatD(p.Position, Vector3.zero)).ToList();
             bool landed = parts.All(p => Math.Abs(p.Position.y) < 0.1f);
             Check(stunned && windup > 1f, "Split The Minds: the squad and the enemy are stunned for the whole " + windup.ToString("0.0") + "s windup");
             Check(rose, "Split The Minds: Deliverance rises " + (rise.To.y - rise.From.y).ToString("0.#") + "m over " + rise.RiseSeconds.ToString("0.0") + "s");
-            Check(parts.Count == 4 && landed && dist.All(x => x >= sim.Rules.PartScatterDistance - 0.05f), "Split The Minds: the parts land and dash out to " + string.Join(", ", dist.Select(x => x.ToString("0.#") + "m")));
+            Check(parts.Count == 4 && landed && dist.All(x => x >= sim.Rules.Deliverance.PartScatterDistance - 0.05f), "Split The Minds: the parts land and dash out to " + string.Join(", ", dist.Select(x => x.ToString("0.#") + "m")));
         }
 
         // --- Enemies would rather fight the squad than Deliverance's side: 20% by distance.
@@ -211,8 +211,8 @@ static partial class Program
                 var sim = DScript(null, wex, f);
                 wex = sim.GetUnit("w"); f = sim.GetUnit("f");
                 var imprint = A(wex, "imprint_upon_itself");
-                sim.Imprint(wex, f, imprint, 0f, 0f, 0f, 0f, slash);
-                for (int i = 1; i < copies; i++) { sim.Imprint(wex, f, imprint, 0f, 0f, 0f, 0f, others[i]); }
+                DeliveranceParts.Imprint(sim, wex, f, imprint, 0f, 0f, 0f, 0f, slash);
+                for (int i = 1; i < copies; i++) { DeliveranceParts.Imprint(sim, wex, f, imprint, 0f, 0f, 0f, 0f, others[i]); }
                 var cmd = new WexAI().Decide(sim, wex);
                 return cmd != null && cmd.Action != null ? cmd.Action.Id : cmd != null ? cmd.Type.ToString() : "null";
             };
@@ -244,7 +244,7 @@ static partial class Program
                 var imprint = A(wex, "imprint_upon_itself");
                 var copies = new List<ActionDefinition> { longShot };
                 if (withShort) copies.Add(shortHit);
-                foreach (var c in copies) { sim.Imprint(wex, t, imprint, 0f, 0f, 0f, 0f, c); }
+                foreach (var c in copies) { DeliveranceParts.Imprint(sim, wex, t, imprint, 0f, 0f, 0f, 0f, c); }
                 for (int i = copies.Count; i < 5; i++) wex.Imprinted.Add("pad" + i);   // past Imprint-first
                 t.Actions = new List<ActionDefinition>();   // nothing new to copy
                 var cmd = new WexAI().Decide(sim, wex);

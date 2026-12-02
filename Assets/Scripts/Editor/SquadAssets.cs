@@ -398,7 +398,7 @@ public static class SquadAssets
             Attack(a, "subjugate_headbutt", "Headbutt", "basic_attack", range: 2.2f, windup: 0f, recovery: 0f, damage: 10f, accuracy: 1f, stun: 0f, strain: 5f, melee: true));
         var subjugate = Action(c, "Subjugate", a =>
         {
-            // The grab (a Heavy hit for no damage); Damage is the throw's. Headbutts and the throw: BattleSimulation.StartGrapple.
+            // The grab (a Heavy hit for no damage); Damage is the throw's. Headbutts and the throw: GrappleSystem.Start.
             Attack(a, "subjugate", "Subjugate", "subjugate", range: 1.8f, windup: 0.9f, recovery: 0.5f, damage: 15f, accuracy: 1f, stun: 2.5f, strain: 10f, heavy: true, melee: true);
             a.Cooldown = 8f;
             a.LinkedAction = headbutt;
@@ -1804,7 +1804,7 @@ public static class SquadAssets
 
     /// <summary>
     /// The Matriarch: a floating jellyfish that keeps its distance (MatriarchAI). Needlestorm (volley) sends out homing
-    /// barbs, projectiles (BattleSimulation.Projectiles.cs); Carapace (volley_stream) shields it and keeps barbs coming,
+    /// barbs, projectiles (ProjectileSystem); Carapace (volley_stream) shields it and keeps barbs coming,
     /// Needlestorm's (its LinkedAction); Captivate (reel) stuns a target and drags it in for a heavy blow. Captivate starts
     /// the battle on cooldown.
     /// </summary>

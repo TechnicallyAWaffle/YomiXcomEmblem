@@ -489,7 +489,17 @@ Everything here is a deletion, guarded by the golden timelines. Energy is 0 and 
 21. ~~S5: flat `Unit` fields → `ControlState`s~~ **Done 2026-12-02 for the Forsaken's psyche:** the 10 Berserk/Frenzy/Cacophony/Hysteria/form fields moved into `PsycheState` (`Unit.Psyche`, created on first use). Still flat, and moving with their subsystems in Phase 6: `HomeTeam`/`SwayedFrom` (sway) and `StormDownUntil` (Temperance).
 
 **Phase 6: Simulation structure (C3, second half)**
-22. Extract subsystems: Temperance → Reinforcements → Projectiles → Tethers/Grapple.
+*Decisions (2026-12-02):* callers go through the subsystem (`sim.Temperance.Start(...)`), with no facades on the sim; `BattleRules` is split into a group per subsystem, with a one-time migration that keeps every BattleTuning value and the replay format raised to 2 (older replays are refused); and after the four subsystems, every content partial becomes an ordinary class.
+
+22. ~~Extract subsystems~~ **Done 2026-12-02.** `Core/Systems/`: `TemperanceSystem`, `ReinforcementSystem`, `ProjectileSystem`, `TetherSystem` and `GrappleSystem`, then the generic mechanics that had been content partials: `VoidSystem` (VOIDED, Cross Beyond Thresholds), `WeakpointSystem`, `WallSystem` (Obstruction) and `MeldSystem` (Stitch). Each one ticks at the same place in the tick as before.
+   - **Rules split:** `BattleRules` keeps the 35 core numbers flat and adds 8 `RuleSettings` groups (Grapples, Reinforcements, Temperance, Tethers, Weakpoints, Deliverance, DeliveranceParts, Passives). The BattleTuning asset was migrated value for value (48 values moved), and `BattleRecord.CurrentFormat` is now 2. The Tuning window draws the groups nested.
+   - **Content partials:** all 10 are now ordinary classes.
+     - Static classes taking the sim: `Passives.Ascend`, `StrategistPassives`, `Countersign`, `ForsakenRules`, `ForsakenPsyche`, `DeliverancePassives` (Split The Minds, Freedom's Embrace), and `DeliveranceParts` (Imprint, ghosts, the parts' tick).
+     - Generic helpers moved into the core: `ForceAction`, `ForceBlock`, `ForceStart`, `FreeToAct`, `DropOrders`, `StunAllBut`, `HoldsOn`/`BackToOne`, `CreepWhileDeciding`, `WhenSettled`, `RestoreHealth`, `SwapUnits`, `NextSerial`.
+     - Makina is a core unit kind, so its file became the core partial `BattleSimulation.Makina.cs`.
+   - **New hook points**, each placed where the old call was: `Inviolable` (Split The Minds: no stun, void or weakpoint break), `HitIntercepting` (COUNTERSIGN), `TimersExpired` (the Forsaken's form tick), `CostsPaid` (Devour's HYSTERIA), `HoldingOn` (Split The Minds at death) and `PassivesTick` (Deliverance's parts).
+   - **Results:** golden hashes unchanged throughout, and the full suite passes (new round `ONLY=sys`: rules clone deep, missing groups get defaults, forks get their own subsystems).
+   - **Correction to S5/21:** `StormDownUntil` belongs to the map objectives' storms, not Temperance. It, `HomeTeam` (INSANITY, sway) and `SwayedFrom` are still flat `Unit` fields; no subsystem was extracted that owns them.
 
 **Phase 7: Input and presentation**
 23. S8: Input System action maps (Battle-Orders, Replay, Camera, UI, Dev) with rebinding support; remove legacy `Input.*`.

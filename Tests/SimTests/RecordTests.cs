@@ -35,8 +35,8 @@ static partial class Program
         {
             var sim = AISim(8, U(squad.Tank, "P_tk", Team.Player, 0, -6), U(squad.Forsaken, "P_f", Team.Player, 4, -8),
                                U(enemies.Brutebeast, "E_b", Team.Enemy, 0, 6), U(enemies.Caster, "E_c", Team.Enemy, 5, 8));
-            sim.StartTemperance(30f);
-            sim.ScheduleDrop(enemies.Wraith, Team.Enemy, 4f);
+            sim.Temperance.Start(30f);
+            sim.Reinforcements.ScheduleDrop(enemies.Wraith, Team.Enemy, 4f);
             var pick = new System.Random(81);
             var log = new List<Action<BattleSimulation>>();
             for (int guard = 0; guard < 600 && sim.Now < 10f && sim.Outcome == BattleOutcome.InProgress; guard++)

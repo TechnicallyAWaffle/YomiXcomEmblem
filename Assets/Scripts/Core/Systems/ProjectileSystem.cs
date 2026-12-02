@@ -127,29 +127,31 @@ namespace TacticsGame.Core
         private static void Norm(ref Vector3 d) { float m = d.magnitude; d = m > 1e-5f ? d / m : Vector3.forward; }
     }
 
+    /// <summary>A projectile in flight (ProjectileSystem). Enemies' evasion reads them (BattleSimulation.Evasion).</summary>
+    internal sealed class Projectile
+    {
+        public Unit Owner;
+        public ActionDefinition Definition;
+        public ProjectileSpec Spec;
+        public string TargetId, Tag;
+        public Vector3 Position, Direction;
+        public float Speed, Born;
+        public ProjectilePath Path;
+        public HashSet<string> Dodged = new HashSet<string>();   // who has rolled their dodge against it (DodgeLead before it touches them)
+    }
+
     /// <summary>
-    /// BattleSimulation: projectiles and emitters, for any ability (enemy or squad) that fires things that fly.
-    /// A projectile (LaunchProjectile) is a point moving through the world each tick: it speeds up (Accel, up to MaxSpeed),
+    /// Projectiles and emitters, owned by the battle (BattleSimulation.Projectiles), for any ability (enemy or squad) that fires
+    /// things that fly. A projectile (Launch) is a point moving through the world each tick: it speeds up (Accel, up to MaxSpeed),
     /// steers (Homing, after HomingDelay, turning faster the longer it steers), and lands its ability's hit, through the
     /// full hit pipeline (dodge, block, shields, stun), on the first enemy of its owner whose body it touches. Striking the
-    /// ground or running out of Lifetime spends it; a homing one also fizzles on cover and terrain (CoverBlocks). Its flight is recorded in a ProjectilePath for the view.
+    /// ground or running out of Lifetime spends it; a homing one also fizzles on cover and terrain (BattleSimulation.CoverBlocks).
+    /// Its flight is recorded in a ProjectilePath for the view.
     /// An emitter (StartEmitter) calls back every few seconds for a while, for its owner, as long as the owner lives: a
     /// volley spread over time (Needlestorm), or a stream that goes on while the owner does other things (Carapace).
     /// </summary>
-    public partial class BattleSimulation
+    public sealed class ProjectileSystem
     {
-        private class Projectile
-        {
-            public Unit Owner;
-            public ActionDefinition Definition;
-            public ProjectileSpec Spec;
-            public string TargetId, Tag;
-            public Vector3 Position, Direction;
-            public float Speed, Born;
-            public ProjectilePath Path;
-            public HashSet<string> Dodged = new HashSet<string>();   // who has rolled their dodge against it (DodgeLead before it touches them)
-        }
-
         private class Emitter
         {
             public Unit Owner;
@@ -159,34 +161,31 @@ namespace TacticsGame.Core
             public System.Action<BattleSimulation, Unit, ActionDefinition> Fire;
         }
 
+        private const float TickLength = BattleSimulation.TickLength;
+        private readonly BattleSimulation sim;
         private readonly List<Projectile> projectiles = new List<Projectile>();
-        private readonly IStaticOcclusion staticOcclusion;
-
-        /// <summary>Does the segment a-b run into cover or terrain: the level's static geometry, or a cover piece or wall
-        /// (State.Occluders)? Bodies don't count.</summary>
-        public bool CoverBlocks(Vector3 a, Vector3 b)
-        {
-            if (staticOcclusion != null && staticOcclusion.IsBlocked(a, b)) return true;
-            foreach (var o in State.Occluders)
-                if (OcclusionMath.SegmentHitsCylinder(a, b, o.Position, o.Radius, o.Height)) return true;
-            return false;
-        }
         private readonly List<Emitter> emitters = new List<Emitter>();
         private int projectileCounter;
 
         /// <summary>Projectile flights are recorded every this many ticks (and where they end).</summary>
-        public const int ProjectileSampleTicks = 2;
+        public const int SampleTicks = 2;
+
+        internal ProjectileSystem(BattleSimulation sim) { this.sim = sim; }
+
+        /// <summary>The projectiles in flight now.</summary>
+        internal IReadOnlyList<Projectile> Flying { get { return projectiles; } }
 
         /// <summary>Fire a projectile for 'owner' from 'from' along 'direction'. Its hit is 'def' (damage, impact, stun,
         /// statuses), tagged 'tag'. targetId: the unit it homes on with ProjectileHoming.Target.</summary>
-        public void LaunchProjectile(Unit owner, ActionDefinition def, Vector3 from, Vector3 direction, ProjectileSpec spec, string targetId = null, string tag = null)
+        public void Launch(Unit owner, ActionDefinition def, Vector3 from, Vector3 direction, ProjectileSpec spec, string targetId = null, string tag = null)
         {
             if (owner == null || def == null || spec == null) return;
             if (direction.sqrMagnitude < 1e-8f) direction = Vector3.forward;
+            float now = sim.Now;
             var p = new Projectile
             {
                 Owner = owner, Definition = def, Spec = spec, TargetId = targetId, Tag = tag,
-                Position = from, Direction = direction.normalized, Speed = Mathf.Max(0.1f, spec.Speed), Born = Now,
+                Position = from, Direction = direction.normalized, Speed = Mathf.Max(0.1f, spec.Speed), Born = now,
                 Path = new ProjectilePath
                 {
                     Id = ++projectileCounter, OwnerId = owner.Id, ActionId = def.Id, TargetId = targetId,
@@ -194,9 +193,9 @@ namespace TacticsGame.Core
                     HomingDelay = spec.HomingDelay, TurnRate = spec.TurnRate, TurnGrowth = spec.TurnGrowth,
                 },
             };
-            p.Path.Times.Add(Now); p.Path.Points.Add(from);
+            p.Path.Times.Add(now); p.Path.Points.Add(from);
             projectiles.Add(p);
-            Emit(EventType.ProjectileLaunched, owner.Id, targetId, p.Path);
+            sim.Emit(EventType.ProjectileLaunched, owner.Id, targetId, p.Path);
         }
 
         /// <summary>Call 'fire' for 'owner' every 'every' seconds, starting now: 'shots' times (above 0), or until 'seconds'
@@ -204,10 +203,11 @@ namespace TacticsGame.Core
         public void StartEmitter(Unit owner, ActionDefinition def, float every, int shots, float seconds, System.Action<BattleSimulation, Unit, ActionDefinition> fire)
         {
             if (owner == null || fire == null) return;
+            float now = sim.Now;
             emitters.Add(new Emitter
             {
-                Owner = owner, Definition = def, Every = shots > 0 && every <= 0f ? 0f : Mathf.Max(TickLength, every), NextAt = Now,   // a burst: all of them at once (Vipers)
-                Left = shots > 0 ? shots : -1, EndsAt = shots > 0 ? float.MaxValue : Now + seconds, Fire = fire,
+                Owner = owner, Definition = def, Every = shots > 0 && every <= 0f ? 0f : Mathf.Max(TickLength, every), NextAt = now,   // a burst: all of them at once (Vipers)
+                Left = shots > 0 ? shots : -1, EndsAt = shots > 0 ? float.MaxValue : now + seconds, Fire = fire,
             });
         }
 
@@ -218,29 +218,37 @@ namespace TacticsGame.Core
             return false;
         }
 
+        /// <summary>Every tick, after everyone has moved: emitters fire, then what flies meets the bodies where they are now.</summary>
+        internal void Tick()
+        {
+            TickEmitters();
+            TickProjectiles();
+        }
+
         private void TickEmitters()
         {
             for (int i = emitters.Count - 1; i >= 0; i--)
             {
                 var e = emitters[i];
                 if (!e.Owner.IsAlive) { emitters.RemoveAt(i); continue; }
-                while (Now + 1e-4f >= e.NextAt && Now <= e.EndsAt + 1e-4f && e.Left != 0)
+                while (sim.Now + 1e-4f >= e.NextAt && sim.Now <= e.EndsAt + 1e-4f && e.Left != 0)
                 {
-                    e.Fire(this, e.Owner, e.Definition);
+                    e.Fire(sim, e.Owner, e.Definition);
                     e.NextAt += e.Every;
                     if (e.Left > 0) e.Left--;
                 }
-                if (e.Left == 0 || Now > e.EndsAt + 1e-4f) emitters.RemoveAt(i);
+                if (e.Left == 0 || sim.Now > e.EndsAt + 1e-4f) emitters.RemoveAt(i);
             }
         }
 
         private void TickProjectiles()
         {
+            float now = sim.Now;
             for (int i = projectiles.Count - 1; i >= 0; i--)
             {
                 var p = projectiles[i];
-                float age = Now - p.Born;
-                if (age >= p.Spec.Lifetime) { EndProjectile(i, null); continue; }
+                float age = now - p.Born;
+                if (age >= p.Spec.Lifetime) { End(i, null); continue; }
                 Steer(p, age);
                 p.Speed = Mathf.Min(Mathf.Max(p.Spec.MaxSpeed, p.Spec.Speed), p.Speed + p.Spec.Accel * TickLength);
                 Vector3 from = p.Position, to = from + p.Direction * (p.Speed * TickLength);
@@ -253,36 +261,36 @@ namespace TacticsGame.Core
                     Vector3 q = Vector3.Lerp(from, to, s / (float)steps);
                     p.Position = q;
                     hit = Touching(p, q);
-                    if (hit == null && age > 0.05f && IsInsideGround(Terrain, q)) grounded = true;
+                    if (hit == null && age > 0.05f && IsInsideGround(sim.Terrain, q)) grounded = true;
                 }
                 if (hit != null)
                 {
-                    StrikeNow(new AttackEffect
+                    sim.StrikeNow(new AttackEffect
                     {
                         Source = p.Owner, TargetId = hit.Id, Definition = p.Definition, IgnoreRange = true, IgnoreCover = true, Tag = p.Tag,
                     }, true);
-                    EndProjectile(i, hit.Id);
+                    End(i, hit.Id);
                     continue;
                 }
-                if (grounded) { EndProjectile(i, null); continue; }
+                if (grounded) { End(i, null); continue; }
                 RollDodgesAhead(p);
                 // A homing one fizzles on cover and terrain it flies into (not in its first moment, leaving its owner's cover).
-                if (p.Spec.Homing != ProjectileHoming.None && age > 0.1f && CoverBlocks(from, p.Position)) { p.Position = from; EndProjectile(i, null); continue; }
-                if (IsStep(ProjectileSampleTicks)) { p.Path.Times.Add(Now); p.Path.Points.Add(p.Position); }
+                if (p.Spec.Homing != ProjectileHoming.None && age > 0.1f && sim.CoverBlocks(from, p.Position)) { p.Position = from; End(i, null); continue; }
+                if (sim.IsStep(SampleTicks)) { p.Path.Times.Add(now); p.Path.Points.Add(p.Position); }
             }
         }
 
         /// <summary>Whoever it will touch within DodgeLead, flying on as it is, rolls a dodge against it (once each).</summary>
         private void RollDodgesAhead(Projectile p)
         {
-            float ahead = p.Speed * Rules.DodgeLead;
+            float ahead = p.Speed * sim.Rules.DodgeLead;
             int steps = Mathf.Max(1, Mathf.CeilToInt(ahead / 0.25f));
             for (int s = 1; s <= steps; s++)
             {
                 var u = Touching(p, p.Position + p.Direction * (ahead * s / steps));
                 if (u == null || p.Dodged.Contains(u.Id)) continue;
                 p.Dodged.Add(u.Id);
-                RollDodgeAgainst(p.Owner, u, p.Definition);
+                sim.RollDodgeAgainst(p.Owner, u, p.Definition);
                 return;   // it ends on the first body it touches
             }
         }
@@ -296,7 +304,7 @@ namespace TacticsGame.Core
         {
             var spec = p.Spec;
             if (spec.Homing == ProjectileHoming.None || age < spec.HomingDelay) return;
-            Unit target = spec.Homing == ProjectileHoming.Target ? GetUnit(p.TargetId) : null;
+            Unit target = spec.Homing == ProjectileHoming.Target ? sim.GetUnit(p.TargetId) : null;
             if (target == null || !target.IsAlive) target = spec.Homing == ProjectileHoming.ClosestEnemy ? ClosestEnemyTo(p.Owner, p.Position) : null;
             if (target == null) return;
             Vector3 want = target.Position + Vector3.up * (target.BodyHeight * 0.55f) - p.Position;
@@ -311,7 +319,7 @@ namespace TacticsGame.Core
         {
             Unit best = null;
             float bestD = float.MaxValue;
-            foreach (var u in EnemiesOf(owner))
+            foreach (var u in sim.EnemiesOf(owner))
             {
                 if (!Reachable(u)) continue;
                 float d = (u.Position + Vector3.up * (u.BodyHeight * 0.5f) - point).sqrMagnitude;
@@ -320,12 +328,12 @@ namespace TacticsGame.Core
             return best;
         }
 
-        private bool Reachable(Unit u) { return !IsVoided(u) && !u.HasStatus(StatusIds.Melded); }
+        private bool Reachable(Unit u) { return !sim.IsVoided(u) && !u.HasStatus(StatusIds.Melded); }
 
         /// <summary>The enemy whose body 'q' touches (a vertical capsule from its feet to its height), or null.</summary>
         private Unit Touching(Projectile p, Vector3 q)
         {
-            foreach (var u in EnemiesOf(p.Owner))
+            foreach (var u in sim.EnemiesOf(p.Owner))
             {
                 if (!Reachable(u)) continue;
                 float dx = q.x - u.Position.x, dz = q.z - u.Position.z;
@@ -337,14 +345,15 @@ namespace TacticsGame.Core
             return null;
         }
 
-        private void EndProjectile(int index, string hitId)
+        private void End(int index, string hitId)
         {
             var p = projectiles[index];
             projectiles.RemoveAt(index);
-            p.Path.Times.Add(Now); p.Path.Points.Add(p.Position);
-            p.Path.EndsAt = Now;
+            float now = sim.Now;
+            p.Path.Times.Add(now); p.Path.Points.Add(p.Position);
+            p.Path.EndsAt = now;
             p.Path.HitId = hitId;
-            Emit(EventType.ProjectileEnded, p.Owner.Id, hitId, p.Path);
+            sim.Emit(EventType.ProjectileEnded, p.Owner.Id, hitId, p.Path);
         }
     }
 }

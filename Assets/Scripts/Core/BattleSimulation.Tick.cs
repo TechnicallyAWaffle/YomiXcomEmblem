@@ -18,11 +18,10 @@ namespace TacticsGame.Core
             AdvanceGlides();
             TickSweeps();     // after glides: a thrown unit's front is where it has flown to
             AdvanceMovement();
-            TickGrapples();   // after movement, so the held unit is carried to where the grappler walked
-            TickWalls();      // after movement: who is inside a wall now (Obstruction)
-            TickTethers();    // after everyone has moved: chains pulled past their length snap
-            TickEmitters();     // volleys and streams firing (BattleSimulation.Projectiles.cs)
-            TickProjectiles();  // after everyone has moved: what flies meets the bodies where they are now
+            Grapples.Tick();   // after movement, so the held unit is carried to where the grappler walked
+            Walls.Tick();     // after movement: who is inside a wall now (Obstruction)
+            Tethers.Tick();    // after everyone has moved: chains pulled past their length snap
+            Projectiles.Tick();   // volleys and streams firing, then what flies meets the bodies where they are now
             TickOutOfRangeOrders();
             TickCharges();
             TickAuras();
@@ -34,20 +33,19 @@ namespace TacticsGame.Core
             ResolveDueActions();
             ProcessDeaths();
             ExpireTimers();
-            TickForsaken();   // Entropy at max: NEUROSIS; Diverged: Entropy draining, HYSTERIA building, REGRESSION at 0
+            Hooks.TimersExpired.Run(this, this);   // the Forsaken's form (NEUROSIS at max Entropy; Diverged: draining, HYSTERIA, REGRESSION at 0)
             RecoverStrain();
             TickHealOverTime();
             TickBlasts();
-            TickTemperance();   // Temperance's arrival, explosions and executions
-            TickDrops();   // reinforcements arriving (EnemyEntry.ArriveAfter)
-            TickReinforcementWaves();   // endless random reinforcements (StartReinforcementWaves)
-            TickMelds();   // Stitch
-            TickWeakpoints();
-            TickVoids();     // VOIDED units coming back, Cross Beyond Thresholds' mark
+            Temperance.Tick();   // Temperance's arrival, explosions and executions
+            Reinforcements.Tick();   // reinforcements arriving (EnemyEntry.ArriveAfter), then endless waves (StartWaves)
+            Melds.Tick();   // Stitch
+            Weakpoints.Tick();
+            Voids.Tick();     // VOIDED units coming back, Cross Beyond Thresholds' mark
             TickCompelled(); // Beckon's walks running out
             TickMakina();    // a Makina at max strain breaks
             TickSettled();   // what waits for a unit to land (Close The Loop on a dodger)
-            TickParts();     // Deliverance's parts: SEE BEFORE ITSELF, EQUIPOSE at max strain, Wex's aura
+            Hooks.PassivesTick.Run(this, this);   // passives that act each tick (Deliverance's parts: SEE BEFORE ITSELF, EQUIPOSE, Wex's aura)
             TickWatchers();  // AIs that keep watch between decisions (a pack noticing an opening)
             TickEvasion();   // enemies noticing area attacks and projectiles on them, and waking to get out of the way
             TickShields();   // last of the rules: what a unit's shields came to this tick, for the health bars
@@ -169,7 +167,7 @@ namespace TacticsGame.Core
             }
         }
 
-        private void EndMove(Unit u, bool settle = true)
+        internal void EndMove(Unit u, bool settle = true)
         {
             u.Move = null;
             ClearChase(u);   // cancelled, rooted or dashed out of a chase: it is over
@@ -218,7 +216,7 @@ namespace TacticsGame.Core
                 // Freely aimed: its target is whoever is in its cone now; with nobody there it does nothing (but still recovers).
                 bool lands = !a.FreeAimed || ResolveFreeAim(a);
                 if (lands) a.Behavior.OnResolve(this, a, effects);
-                if (lands && a.Definition.WeakpointsOnTarget > 0 && !a.Behavior.WeakpointsOnHit(a.Definition)) AddTargetWeakpoints(a.Actor, GetUnit(a.TargetUnitId), a.Definition);
+                if (lands && a.Definition.WeakpointsOnTarget > 0 && !a.Behavior.WeakpointsOnHit(a.Definition)) Weakpoints.AddOnTarget(a.Actor, GetUnit(a.TargetUnitId), a.Definition);
                 // The actor's damage statuses (Wrath) count as of now: baked in before anything below can take them away.
                 float dealt = a.Actor.DamageDealtMult();
                 for (int i = first; i < effects.Count; i++)
@@ -311,6 +309,25 @@ namespace TacticsGame.Core
             else After(u, left, act);
         }
 
+        /// <summary>
+        /// ProcessDeaths asks first: does 'u' (at 0 health or less) hold on? Unkillable: back to 1. A last-stand ability
+        /// instead of death (ANAMNESIS). Or a rule keeps it at 1 (the HoldingOn hook: Split The Minds starting its next phase).
+        /// </summary>
+        private bool HoldsOn(Unit u)
+        {
+            if (u.HasFlag(StatusFlags.Unkillable)) { BackToOne(u); return true; }
+            if (LastStand(u)) return true;   // a last-stand ability instead of death (ANAMNESIS)
+            return Hooks.HoldingOn.Count > 0 && Hooks.HoldingOn.Run(this, new UnitCheck { Unit = u }).Result;
+        }
+
+        /// <summary>'u' holds at 1 health (the bar shows it).</summary>
+        internal void BackToOne(Unit u)
+        {
+            float back = 1f - u.Health;
+            u.Health = 1f;
+            if (back > 0f) Emit(EventType.Heal, u.Id, u.Id, back);   // the bar shows it holding at 1
+        }
+
         private void ProcessDeaths()
         {
             foreach (var u in State.Units.ToArray())
@@ -332,7 +349,7 @@ namespace TacticsGame.Core
                 u.GlideEnd = -1f;
                 u.JumpEnd = -1f;
                 u.FallLandAt = -1f;
-                pendingDashes.RemoveAll(d => d.UnitId == u.Id);
+                DropDodgeDecision(u);
                 queues.Remove(u.Id);
                 Emit(EventType.Death, u.LastAttackerId, u.Id, new DeathInfo { Team = u.Team });
                 Triggers.Fire(new TriggerContext { Type = TriggerType.Killed, Sim = this, Subject = u, Other = GetUnit(u.LastAttackerId), Action = u.LastHitAction, Tag = u.LastHitTag });
@@ -341,12 +358,12 @@ namespace TacticsGame.Core
 
             bool playersAlive = State.Units.Any(u => (u.Team == Team.Player || u.HomeTeam == Team.Player) && u.IsAlive && !u.AIControlled && !u.IsMakina);   // AI-played summons and Makina don't hold the field for a fallen squad; an INSANE squad member still does
             // With a boss in the fight, beating the bosses wins it (the endless reinforcements don't count); else every foe must fall.
-            bool bossFight = State.Units.Any(u => u.IsBoss) || drops.Exists(d => d.Definition.Boss) || spawns.Exists(s => s.Definition.Boss);
+            bool bossFight = State.Units.Any(u => u.IsBoss) || Reinforcements.Pending.Any(d => d.Definition.Boss) || spawns.Exists(s => s.Definition.Boss);
             bool enemiesAlive = bossFight
-                ? State.Units.Any(u => u.IsBoss && u.IsAlive) || drops.Exists(d => d.Definition.Boss) || spawns.Exists(s => s.Definition.Boss)   // a boss's next phase on its way
+                ? State.Units.Any(u => u.IsBoss && u.IsAlive) || Reinforcements.Pending.Any(d => d.Definition.Boss) || spawns.Exists(s => s.Definition.Boss)   // a boss's next phase on its way
                 : State.Units.Any(u => u.Team != Team.Player && u.HomeTeam != Team.Player && u.IsAlive && !u.IsMapObjective)   // map objectives (the Omen) don't count
-                  || (!State.Units.Any(u => u.Team != Team.Player) && drops.Exists(d => d.Team != Team.Player))   // every foe down wins, reinforcements still to come or not; with none fielded yet, wait for them
-                  || (AwaitReinforcements && drops.Exists(d => d.Team != Team.Player && !d.Anywhere))   // ... unless the encounter says to fight them all
+                  || (!State.Units.Any(u => u.Team != Team.Player) && Reinforcements.Pending.Any(d => d.Team != Team.Player))   // every foe down wins, reinforcements still to come or not; with none fielded yet, wait for them
+                  || (AwaitReinforcements && Reinforcements.Pending.Any(d => d.Team != Team.Player && !d.Anywhere))   // ... unless the encounter says to fight them all
                   || spawns.Exists(s => s.Team != Team.Player && !s.Definition.MapObjective);   // one rising this very tick (a storm's Wraith)
             if (playersAlive && (enemiesAlive || HoldVictory)) return;   // a scripted battle goes on with no enemies left
             Outcome = !playersAlive && !enemiesAlive ? BattleOutcome.Draw

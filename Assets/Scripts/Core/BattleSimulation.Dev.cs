@@ -18,7 +18,7 @@ namespace TacticsGame.Core
             try
             {
             if (Outcome != BattleOutcome.InProgress) return;
-            drops.RemoveAll(d => d.Team == team);   // reinforcements still on their way don't come (so Win Battle wins)
+            Reinforcements.CancelDrops(d => d.Team == team);   // reinforcements still on their way don't come (so Win Battle wins)
             foreach (var u in State.Units.Where(x => x.Team == team && x.IsAlive).ToList()) DevKill(u);
             ProcessDeaths();
             }

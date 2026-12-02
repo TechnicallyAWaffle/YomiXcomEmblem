@@ -14,7 +14,7 @@ namespace TacticsGame.Core
     public class BattleRecord
     {
         /// <summary>The layout of this class. Bump it when a change means older records can't be read.</summary>
-        public const int CurrentFormat = 1;
+        public const int CurrentFormat = 2;   // 2: BattleRules grouped per subsystem (Phase 6)
 
         public int FormatVersion = CurrentFormat;
         public string GameVersion;    // Application.version of the build that played it

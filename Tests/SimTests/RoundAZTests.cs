@@ -39,8 +39,8 @@ static partial class Program
             var d = sim.GetUnit("d"); var e1 = sim.GetUnit("e1"); var e2 = sim.GetUnit("e2");
             e1.MaxHealth = e1.Health = 5000f;
             var blade = A(d, "finite_blade");
-            sim.AddWeakpoints(e1, 1, e1.Position - d.Position, 5f, d);
-            int broke = sim.BreakWeakpoints(e1, 1, d);
+            sim.Weakpoints.Add(e1, 1, e1.Position - d.Position, 5f, d);
+            int broke = sim.Weakpoints.Break(e1, 1, d);
             var mark = e1.GetStatus(StatusIds.Nemesis);
             Check(broke == 1 && mark != null && mark.SourceId == "d" && Mathf.Abs(mark.ExpiresAt - sim.Now - 5f) < 0.05f, "Karranos Sigil: breaking a weakpoint makes that enemy the Duelist's NEMESIS for 5s");
 
@@ -56,8 +56,8 @@ static partial class Program
             var again = StrikeFrom(sim, "e1", "d", A(e1, "slash"));
             Check(again.Amount > 1f, "Karranos Sigil: its next attack lands as usual");
 
-            sim.AddWeakpoints(e1, 1, e1.Position - d.Position, 5f, d); sim.BreakWeakpoints(e1, 1, d);
-            sim.AddWeakpoints(e2, 1, e2.Position - d.Position, 5f, d); sim.BreakWeakpoints(e2, 1, d);
+            sim.Weakpoints.Add(e1, 1, e1.Position - d.Position, 5f, d); sim.Weakpoints.Break(e1, 1, d);
+            sim.Weakpoints.Add(e2, 1, e2.Position - d.Position, 5f, d); sim.Weakpoints.Break(e2, 1, d);
             Check(!e1.HasStatus(StatusIds.Nemesis) && e2.HasStatus(StatusIds.Nemesis), "Karranos Sigil: only one NEMESIS: a new one takes it off the last");
         }
 
@@ -65,7 +65,7 @@ static partial class Program
         {
             var sim = DSim(U(squad.Duelist, "d", Team.Player, 0, 0), Dummy("e", Team.Enemy, 0, 6f, 5000f));
             var d = sim.GetUnit("d"); var e = sim.GetUnit("e");
-            sim.AddWeakpoints(e, 1, e.Position - d.Position, 5f, d); sim.BreakWeakpoints(e, 1, d);
+            sim.Weakpoints.Add(e, 1, e.Position - d.Position, 5f, d); sim.Weakpoints.Break(e, 1, d);
             RunTo(sim, 0.16f, Script(UnitCommand.UseAction("d", A(d, "vindication"), "d")));
             var haste = d.GetStatus(StatusIds.Hastened);
             Check(d.Position.z > 6.5f && Mathf.Abs(d.Position.x) < 0.3f, "Vindication: blinks to the far side of its NEMESIS (" + d.Position + ")");
@@ -80,7 +80,7 @@ static partial class Program
 
             var sim3 = DSim(U(squad.Duelist, "d", Team.Player, 0, 0), Dummy("e", Team.Enemy, 0, 14f, 5000f));
             var d3 = sim3.GetUnit("d"); var e3 = sim3.GetUnit("e");
-            sim3.AddWeakpoints(e3, 1, e3.Position - d3.Position, 5f, d3); sim3.BreakWeakpoints(e3, 1, d3);
+            sim3.Weakpoints.Add(e3, 1, e3.Position - d3.Position, 5f, d3); sim3.Weakpoints.Break(e3, 1, d3);
             RunTo(sim3, 0.16f, Script(UnitCommand.UseAction("d", A(d3, "vindication"), "d")));
             Check(d3.Position.magnitude < 0.05f, "Vindication: a NEMESIS beyond 11m is out of reach");
         }
@@ -89,7 +89,7 @@ static partial class Program
         {
             var sim = DSim(U(squad.Duelist, "d", Team.Player, 0, 0), Dummy("n", Team.Enemy, 3f, 0, 5000f), Dummy("o", Team.Enemy, 0, 3f, 5000f), Dummy("far", Team.Enemy, 0, -12f, 5000f));
             var d = sim.GetUnit("d"); var n = sim.GetUnit("n"); var o = sim.GetUnit("o"); var far = sim.GetUnit("far");
-            sim.AddWeakpoints(n, 1, n.Position - d.Position, 5f, d); sim.BreakWeakpoints(n, 1, d);
+            sim.Weakpoints.Add(n, 1, n.Position - d.Position, 5f, d); sim.Weakpoints.Break(n, 1, d);
             float speed = o.EffectiveMoveSpeed();
             RunTo(sim, 0.9f, Script(UnitCommand.UseAction("d", A(d, "quell_the_uproar"), "d")));
             Check(o.HasStatus(StatusIds.Quelled) && n.HasStatus(StatusIds.Quelled) && Mathf.Abs(o.EffectiveMoveSpeed() - speed * 0.25f) < 0.01f && !far.HasStatus(StatusIds.Quelled),

@@ -5,7 +5,7 @@ using TacticsGame.Core;
 namespace TacticsGame.Presentation
 {
     /// <summary>
-    /// Projectiles (BattleSimulation.Projectiles.cs) as CombatVfx draws them, from their ProjectilePath: the simulation fills
+    /// Projectiles (ProjectileSystem) as CombatVfx draws them, from their ProjectilePath: the simulation fills
     /// each one's flight in as it goes, so a projectile is drawn where it is at the playback clock, scrubbing included.
     ///   In flight: a bright head and a streak trailing ProjectileTrail seconds behind it (the ability's Visuals colour).
     ///   Ending:    a burst where it hit someone, a puff of grit where it struck the ground.
@@ -156,7 +156,7 @@ namespace TacticsGame.Presentation
             float now = Clock;
             var state = Director.Timeline != null ? Director.Timeline.InitialState : null;
             var terrain = state != null ? state.Terrain : null;
-            System.Func<Vector3, bool> solid = q => BattleSimulation.IsInsideGround(terrain, q);
+            System.Func<Vector3, bool> solid = q => ProjectileSystem.IsInsideGround(terrain, q);
             foreach (var path in flying.Values)
             {
                 Vector3 p, dir;

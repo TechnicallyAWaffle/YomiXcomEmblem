@@ -105,8 +105,8 @@ static partial class Program
             string why;
             Check(!sim.CanUse(d, conj, null, out why), "Conjecture: closed until Opening Theorem lands (" + why + ")");
             sim.ApplyStatus(d, new StatusEffect { Id = StatusIds.ConjectureReady, SourceId = d.Id, ExpiresAt = 10f }, d);
-            sim.AddWeakpoints(e, 3, Vector3.forward, 30f);
-            sim.AddWeakpoints(w, 1, Vector3.forward, 30f);
+            sim.Weakpoints.Add(e, 3, Vector3.forward, 30f);
+            sim.Weakpoints.Add(w, 1, Vector3.forward, 30f);
             RunTo(sim, 1.5f, ThenIdle(UnitCommand.UseActionAt("d", conj, new Vector3(0, 0, 9f))));
             var slashes = EvAF(sim, EventType.Damage).Where(x => x.TargetId == "e" && ((DamageInfo)x.Payload).ActionId == "conjecture").Select(x => x.SimTime).ToList();
             bool spaced = slashes.Count == 3 && Mathf.Abs(slashes[1] - slashes[0] - 0.2f) < 0.02f && Mathf.Abs(slashes[2] - slashes[1] - 0.2f) < 0.02f;

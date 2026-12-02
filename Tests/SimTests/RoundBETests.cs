@@ -17,7 +17,7 @@ static partial class Program
             return p;
         };
         var flat = new TerrainMap();
-        Func<Vector3, bool> solidFlat = q => BattleSimulation.IsInsideGround(flat, q);
+        Func<Vector3, bool> solidFlat = q => ProjectileSystem.IsInsideGround(flat, q);
 
         // Straight: on until it falls apart (2s at 10 m/s from 0.1s: about 19m more), in a straight line.
         {
@@ -32,7 +32,7 @@ static partial class Program
             var walled = new TerrainMap();
             walled.Blocks.Add(new TerrainBlock { Id = "w", MinX = -2f, MinZ = 6f, MaxX = 2f, MaxZ = 7f, Height = 3f });
             var pts = new List<Vector3>();
-            path(ProjectileHoming.None).Predict(0.1f, null, q => BattleSimulation.IsInsideGround(walled, q), pts);
+            path(ProjectileHoming.None).Predict(0.1f, null, q => ProjectileSystem.IsInsideGround(walled, q), pts);
             var last = pts.Last();
             Check(last.z > 5.9f && last.z < 6.6f, "Course: ends where it meets a wall (z " + last.z.ToString("0.0") + ")");
         }

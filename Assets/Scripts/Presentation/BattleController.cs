@@ -27,7 +27,7 @@ namespace TacticsGame.Presentation
         /// <summary>Freedom's Embrace (a living unit with the freedoms_embrace passive): how far the order clock has run, 0..1,
         /// while the world is held for orders (0 otherwise). The screen distortion follows it.</summary>
         public float EmbraceProgress { get; private set; }
-        /// <summary>Phase two (unbound_time): time creeps on while orders are given, at Sim.DecisionCreepRate.</summary>
+        /// <summary>Phase two (unbound_time): time creeps on while orders are given, at Rules.Deliverance.DecisionCreepRate.</summary>
         public bool TimeUnbound { get; private set; }
         public event System.Action<BattleOutcome> OnBattleFinished;
         /// <summary>A battle's simulation was just made, before it runs a single tick (a tutorial sets its rules here).</summary>
@@ -108,7 +108,7 @@ namespace TacticsGame.Presentation
         }
 
         // Freedom's Embrace: real seconds its order clock has run. Plain moves that run for less than
-        // Sim.FreedomsEmbraceResetAfter before the next call for orders leave it running. Any other order starts it again the
+        // Rules.Deliverance.FreedomsEmbraceResetAfter before the next call for orders leave it running. Any other order starts it again the
         // moment it is given, however short (an ability, Block or a Dash whose targeting was just finished); so does a longer
         // move, or the clock running out. onlyMoves: every squad order given in the last hold was a Move.
         private float embraceClock;
@@ -130,7 +130,7 @@ namespace TacticsGame.Presentation
             {
                 float ordersAt = Sim.Now;
                 SimSegmentResult seg = Sim.RunUntilDecision();   // instant: no waiting on animation
-                if (!onlyMoves || seg.Time - ordersAt >= Sim.Rules.FreedomsEmbraceResetAfter) embraceClock = 0f;
+                if (!onlyMoves || seg.Time - ordersAt >= Sim.Rules.Deliverance.FreedomsEmbraceResetAfter) embraceClock = 0f;
                 onlyMoves = true;
 
                 // A stretch ending in a dodge eases to its stop, the screen darkening on the dodger (DodgeMoment).
@@ -159,9 +159,9 @@ namespace TacticsGame.Presentation
 
         /// <summary>
         /// The world held for orders until they are in. With Freedom's Embrace on the field the hold has a real-time clock
-        /// (Sim.FreedomsEmbraceSeconds), carried over from the last hold when the orders since were
-        /// only moves that ran under Sim.FreedomsEmbraceResetAfter: when it runs out, the orders are dropped and the boss takes the moment
-        /// (UnleashFreedomsEmbrace). With time unbound (phase two) it isn't held at all: it creeps on at Sim.DecisionCreepRate
+        /// (Rules.Deliverance.FreedomsEmbraceSeconds), carried over from the last hold when the orders since were
+        /// only moves that ran under Rules.Deliverance.FreedomsEmbraceResetAfter: when it runs out, the orders are dropped and the boss takes the moment
+        /// (UnleashFreedomsEmbrace). With time unbound (phase two) it isn't held at all: it creeps on at Rules.Deliverance.DecisionCreepRate
         /// (a flat share of normal speed), played as it goes, while every decision is an order (a dodge's direction still holds it).
         /// </summary>
         private IEnumerator HoldForOrders(SimSegmentResult seg, System.Func<bool> done)
@@ -171,19 +171,19 @@ namespace TacticsGame.Presentation
             {
                 yield return null;
                 if (Director.Paused) continue;   // a tutorial popup being read stops every clock
-                var embrace = Sim.FreedomsEmbraceHolder();
+                var embrace = DeliverancePassives.FreedomsEmbraceHolder(Sim);
                 if (embrace != null) embraceClock += Time.unscaledDeltaTime;
-                EmbraceProgress = embrace != null ? Mathf.Clamp01(embraceClock / Mathf.Max(0.1f, Sim.Rules.FreedomsEmbraceSeconds)) : 0f;
-                if (embrace != null && embraceClock >= Sim.Rules.FreedomsEmbraceSeconds && !done())
+                EmbraceProgress = embrace != null ? Mathf.Clamp01(embraceClock / Mathf.Max(0.1f, Sim.Rules.Deliverance.FreedomsEmbraceSeconds)) : 0f;
+                if (embrace != null && embraceClock >= Sim.Rules.Deliverance.FreedomsEmbraceSeconds && !done())
                 {
                     embraceClock = 0f;
-                    Sim.UnleashFreedomsEmbrace(embrace);
+                    DeliverancePassives.UnleashFreedomsEmbrace(Sim, embrace);
                     yield break;   // the loop drops the orders and plays on
                 }
-                TimeUnbound = Sim.DecisionCreepActive;
+                TimeUnbound = DeliverancePassives.DecisionCreepActive(Sim);
                 if (TimeUnbound && canCreep && !Director.InBranch)   // not under a prediction (it plays a branch on the views)
                 {
-                    float rate = Sim.Rules.DecisionCreepRate;
+                    float rate = Sim.Rules.Deliverance.DecisionCreepRate;
                     Sim.CreepWhileDeciding(Time.unscaledDeltaTime * rate);
                     Director.CreepTo(Sim.Now, rate);
                 }

@@ -66,7 +66,7 @@ static partial class Program
             var devour = A(f, "devour");
             RunTo(sim, sim.Now + 0.05f, u => u.Id == "f" ? UnitCommand.UseAction("f", devour, "e") : UnitCommand.Idle(u.Id, 0.1f));
             bool winding = f.Phase == UnitPhase.Windup;
-            sim.AddHysteria(f, 30);
+            ForsakenRules.AddHysteria(sim, f, 30);
             float at = sim.Now;
             bool waited = true;
             float shatterAt = -1f, insaneAt = -1f; bool unstoppable = false;

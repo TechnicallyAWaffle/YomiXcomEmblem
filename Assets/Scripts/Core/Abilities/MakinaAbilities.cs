@@ -240,7 +240,7 @@ namespace TacticsGame.Core
             float gone = Mathf.Max(BattleSimulation.TickLength, Param(def, "void_seconds") * owner.DurationScale(def));
             sim.ApplyStatus(e, new StatusEffect { Id = StatusIds.Apotheosis, SourceId = owner.Id, ExpiresAt = sim.Now + pull + gone + 0.3f }, owner);
             sim.PushUnit(e, owner.Position, pull, owner);   // violently pulled into it
-            sim.VoidAfter(e, pull, gone, owner);
+            sim.Voids.After(e, pull, gone, owner);
             sim.EmitFx(owner, e, "apotheosis", def, owner.Position);
             sim.After(e, pull + gone, () => Toss(sim, owner, def, e));
         }
@@ -248,7 +248,7 @@ namespace TacticsGame.Core
         /// <summary>Out of the void and thrown clear, in a random direction, taking the hit.</summary>
         private static void Toss(BattleSimulation sim, Unit owner, ActionDefinition def, Unit e)
         {
-            sim.EndVoid(e);
+            sim.Voids.End(e);
             if (!e.IsAlive) return;
             float ang = sim.RandomValue() * Mathf.PI * 2f;
             Vector3 dir = new Vector3(Mathf.Cos(ang), 0f, Mathf.Sin(ang));

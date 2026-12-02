@@ -56,7 +56,7 @@ static partial class Program
         {
             var sim = DSim(U(squad.Melee, "f", Team.Player, 0, 0), Dummy("e", Team.Enemy, 0, 1.5f, 5000f), Dummy("g", Team.Enemy, 3f, 1.5f, 5000f));
             var slash = A(sim.GetUnit("f"), "slash");
-            sim.AddWeakpoints(sim.GetUnit("e"), 3, Vector3.forward, 30f, sim.GetUnit("f"));
+            sim.Weakpoints.Add(sim.GetUnit("e"), 3, Vector3.forward, 30f, sim.GetUnit("f"));
             var plain = StrikeFrom(sim, "f", "g", slash);
             sim.StrikeNow(new AttackEffect { Source = sim.GetUnit("f"), TargetId = "e", Definition = slash, Unerring = true, IgnoreRange = true, BreakWeakpoints = 3 });
             var broke = (DamageInfo)EvAF(sim, EventType.Damage).Last(x => x.TargetId == "e").Payload;

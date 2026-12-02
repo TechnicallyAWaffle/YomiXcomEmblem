@@ -435,7 +435,7 @@ namespace TacticsGame.Core
                 var pool = new List<UnitDefinition>();
                 foreach (var e in spec.Enemies) if (e != null && e.Unit != null && !e.Unit.Boss && !pool.Contains(e.Unit)) pool.Add(e.Unit);
                 if (pool.Count == 0) return;
-                sim.StartReinforcementWaves(pool, Team.Enemy, rule.Param("after", 20f), rule.Param("every", 12f), Mathf.RoundToInt(rule.Param("per_wave", 2f)), Mathf.RoundToInt(rule.Param("max_up", 6f)));
+                sim.Reinforcements.StartWaves(pool, Team.Enemy, rule.Param("after", 20f), rule.Param("every", 12f), Mathf.RoundToInt(rule.Param("per_wave", 2f)), Mathf.RoundToInt(rule.Param("max_up", 6f)));
             }
         }
     }

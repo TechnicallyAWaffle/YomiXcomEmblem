@@ -4,17 +4,6 @@ using UnityEngine;
 namespace TacticsGame.Core
 {
     /// <summary>
-    /// The Strategist's always-on rule, as a passive any unit can carry:
-    ///   conscience_flows_into_a_shell - a targeted ability used on a Makina goes on half its cooldown (MakinaCooldownScale).
-    /// </summary>
-    public static class StrategistPassives
-    {
-        public const string ConscienceFlows = "conscience_flows_into_a_shell";
-        /// <summary>What a targeted ability's cooldown is scaled by when its target is a Makina.</summary>
-        public const float MakinaCooldownRefund = 0.5f;
-    }
-
-    /// <summary>
     /// BattleSimulation: Makina (UnitDefinition.Makina). Constructs the player orders like any squad unit, but they can't
     /// move (TryStartCommand, StartChase), have no Block or Dash (Unit.FromDefinition), only Wait (StartWait: no Clear Mind),
     /// gain StrainPerSecond always (TickHealOverTime) and break the moment they reach max strain (TickMakina). They are
@@ -36,13 +25,6 @@ namespace TacticsGame.Core
             TickProximityGrants();   // the Obliterator's Overwrite for the squad units near it
             TickStorms();            // storms coming up, blown away and reforming
             TickFifthNotion();       // the beam that starts BROKEN ASCENSION
-        }
-
-        /// <summary>Conscience Flows Into A Shell: a targeted ability used on a Makina by a unit with the passive goes on half its
-        /// cooldown. 1 otherwise.</summary>
-        internal static float MakinaCooldownScale(Unit unit, Unit target)
-        {
-            return target != null && target.IsMakina && target != unit && unit.Passives.Contains(StrategistPassives.ConscienceFlows) ? StrategistPassives.MakinaCooldownRefund : 1f;
         }
 
         /// <summary>

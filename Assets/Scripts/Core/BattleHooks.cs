@@ -88,6 +88,15 @@ namespace TacticsGame.Core
     /// <summary>An ability's cooldown as it is paid: Scale multiplies it.</summary>
     public class CooldownScaling { public Unit Unit; public ActionDefinition Def; public Unit Target; public float Scale = 1f; }
 
+    /// <summary>A hit about to reach its target: a rule may have another unit step in and take it (By).</summary>
+    public class Intercepting { public Unit Source; public Unit Target; public ActionDefinition Def; public AttackEffect Effect; public Unit By; }
+
+    /// <summary>An ability's costs just paid as it starts (its on-windup self statuses still to come).</summary>
+    public class PaidCosts { public Unit Unit; public ActionDefinition Def; }
+
+    /// <summary>A question about one unit that rules may answer yes to (Result).</summary>
+    public class UnitCheck { public Unit Unit; public bool Result; }
+
     /// <summary>Every hook point the battle runs (see Hook). Rule modules add to them; the core only runs them.</summary>
     public class BattleHooks
     {
@@ -108,7 +117,13 @@ namespace TacticsGame.Core
         public readonly Hook<Unit> WalkStarting = new Hook<Unit>();     // a new walk (or chase) is about to start
         public readonly Hook<Unit> UnitArriving = new Hook<Unit>();     // a unit takes the field (a summon arriving; units already there when a module attaches are its own to see to)
         public readonly Hook<BattleSimulation> Tick = new Hook<BattleSimulation>();   // the end of every tick
+        public readonly Hook<BattleSimulation> TimersExpired = new Hook<BattleSimulation>();   // each tick, once timers ran out and before strain recovers
+        public readonly Hook<PaidCosts> CostsPaid = new Hook<PaidCosts>();   // an ability's costs are paid as it starts
         public readonly Hook<Unit> DevKilling = new Hook<Unit>();      // the dev menu kills a unit outright
         public readonly Hook<Unit> TranscendedGuardRaised = new Hook<Unit>();   // a Transcended Block goes up
+        public readonly Hook<Intercepting> HitIntercepting = new Hook<Intercepting>();   // a hit is about to reach its target (COUNTERSIGN)
+        public readonly Hook<UnitCheck> Inviolable = new Hook<UnitCheck>();
+        public readonly Hook<UnitCheck> HoldingOn = new Hook<UnitCheck>();   // a unit at 0 health: does a rule keep it at 1 (Split The Minds)?
+        public readonly Hook<BattleSimulation> PassivesTick = new Hook<BattleSimulation>();   // each tick, after units settle, before the AI watches (Deliverance's parts)   // nothing may stun, void or break it open now (Split The Minds)
     }
 }

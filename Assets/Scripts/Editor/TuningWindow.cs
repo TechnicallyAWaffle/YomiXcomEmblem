@@ -574,20 +574,39 @@ public class TuningWindow : EditorWindow
             return;
         }
         EditorGUILayout.HelpBox("Every battle plays by these numbers. A value that differs from BattleRules' default shows the default beside it, with Reset.", MessageType.None);
-        var defaults = new BattleRules();
         var so = new SerializedObject(tuning);
-        var rules = so.FindProperty("Rules");
-        var end = rules.GetEndProperty();
-        var p = rules.Copy();
-        bool enter = true;
         EditorGUI.BeginChangeCheck();
+        DrawRuleFields(so.FindProperty("Rules"), new BattleRules(), tuning.Rules);
+        if (EditorGUI.EndChangeCheck()) so.ApplyModifiedProperties();
+    }
+
+    /// <summary>The numbers under 'parent' (BattleRules, or one of its groups: GrappleRules...), each with its default and
+    /// Reset when it differs; a group is drawn under its name, its numbers indented.</summary>
+    private void DrawRuleFields(SerializedProperty parent, object defaults, object current)
+    {
+        var type = defaults.GetType();
+        var end = parent.GetEndProperty();
+        var p = parent.Copy();
+        bool enter = true;
         while (p.NextVisible(enter) && !SerializedProperty.EqualContents(p, end))
         {
             enter = false;
-            var field = typeof(BattleRules).GetField(p.name);
-            if (field == null || !MatchesField(field)) continue;
+            var field = type.GetField(p.name);
+            if (field == null) continue;
+            if (typeof(RuleSettings).IsAssignableFrom(field.FieldType))
+            {
+                var groupDefaults = field.GetValue(defaults);
+                var groupCurrent = field.GetValue(current) ?? groupDefaults;
+                EditorGUILayout.Space(6f);
+                EditorGUILayout.LabelField(ObjectNames.NicifyVariableName(p.name), EditorStyles.boldLabel);
+                EditorGUI.indentLevel++;
+                DrawRuleFields(p.Copy(), groupDefaults, groupCurrent);
+                EditorGUI.indentLevel--;
+                continue;
+            }
+            if (!MatchesField(field)) continue;
             object def = field.GetValue(defaults);
-            bool differs = !Equals(def, field.GetValue(tuning.Rules));
+            bool differs = !Equals(def, field.GetValue(current));
             EditorGUILayout.BeginHorizontal();
             EditorGUILayout.PropertyField(p, new GUIContent(ObjectNames.NicifyVariableName(p.name), p.tooltip), GUILayout.MinWidth(320f));
             if (differs)
@@ -603,7 +622,6 @@ public class TuningWindow : EditorWindow
             else GUILayout.Space(138f);
             EditorGUILayout.EndHorizontal();
         }
-        if (EditorGUI.EndChangeCheck()) so.ApplyModifiedProperties();
     }
 
     private bool MatchesField(System.Reflection.FieldInfo f)

@@ -78,7 +78,7 @@ namespace TacticsGame.Core
         public bool CarryOverWounds = false;
         [Tooltip("The battle is only won once every reinforcement (Enemies with Arrive After) has arrived and fallen; off: beating everyone on the field wins, whatever is still to come.")]
         public bool AwaitReinforcements = false;
-        [Tooltip("Temperance, the ship that comes over the map: whether it comes, and when (BattleSimulation.Temperance.cs).")]
+        [Tooltip("Temperance, the ship that comes over the map: whether it comes, and when (TemperanceSystem).")]
         public TemperanceSettings Temperance = new TemperanceSettings();
     }
 
@@ -204,7 +204,7 @@ namespace TacticsGame.Core
     public class EnemySlot
     {
         public UnitDefinition Definition;
-        public float ArriveAfter;   // 0: on the field at the start; otherwise dropped in then (BattleSimulation.ScheduleDrop)
+        public float ArriveAfter;   // 0: on the field at the start; otherwise dropped in then (ReinforcementSystem.ScheduleDrop)
         public Team Side = Team.Enemy;   // EnemyEntry.Side
     }
 

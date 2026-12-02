@@ -169,9 +169,9 @@ namespace TacticsGame.Core
         private bool ReachTarget(HitContext hit)
         {
             var src = hit.Source; var def = hit.Definition; var atk = hit.Effect;
-            // COUNTERSIGN: the Duelist who marked the attacker blinks in front of its ally and takes the hit (Karranos Sigil's
-            // parry meets it, against its NEMESIS: that rule runs as the hit is aimed, after this).
-            var signer = InterceptCountersigned(src, hit.Target, def, atk);
+            // Someone steps in and takes the hit (the HitIntercepting hook: COUNTERSIGN's Duelist blinking in front of its ally;
+            // Karranos Sigil's parry meets it, against its NEMESIS: that rule runs as the hit is aimed, after this).
+            var signer = Hooks.HitIntercepting.Count > 0 ? Hooks.HitIntercepting.Run(this, new Intercepting { Source = src, Target = hit.Target, Def = def, Effect = atk }).By : null;
             if (signer != null)
             {
                 Emit(EventType.HitRedirected, signer.Id, hit.Target.Id, new RedirectInfo { ActionId = def.Id, AttackerId = src.Id });
@@ -327,6 +327,12 @@ namespace TacticsGame.Core
         /// (rooted, a state that keeps it where it is), and not with a counter stance up (that answers the hit as it lands).
         /// </summary>
         /// <param name="from">With no attacker (a blast of the world's: Temperance), where it comes from: the dash goes away from it.</param>
+        /// <summary>A miss for a behavior that checks its own target (out of reach, hidden): the Miss event.</summary>
+        public void EmitMiss(Unit source, Unit target, string reason, ActionDefinition def)
+        {
+            Emit(EventType.Miss, source != null ? source.Id : null, target != null ? target.Id : null, new MissInfo { Reason = reason, ActionId = def != null ? def.Id : null });
+        }
+
         public void RollDodgeAgainst(Unit attacker, Unit target, ActionDefinition def, Vector3? from = null)
         {
             if (NoDodges) return;   // a prediction: nothing is dodged
@@ -405,7 +411,7 @@ namespace TacticsGame.Core
             // A Transcended Block (NegatesDamage) stops all of it, pierce or not: no damage, no strain, no wear on block.
             hit.Negated = target.HasFlag(StatusFlags.NegatesDamage);
             RunHitRules(HitStage.Damage, hit);
-            BreakWeakpointsOnHit(hit);
+            Weakpoints.BreakOnHit(hit);
             // A critical strike: CritDamage more. No roll at all for an ability that can't crit, so other battles' draws don't move.
             float crit = atk.CritChance >= 0f ? atk.CritChance : CritChanceFor(src, def, false);
             if (crit > 0f && !hit.Negated && rng.NextDouble() < crit)
@@ -470,15 +476,15 @@ namespace TacticsGame.Core
                 if (pick != null && pick.AppliesToUnit(src, target)) ApplyStatus(target, pick.Create(Now, src.Id, null, src.DurationScale(def)), src);
             }
             if (def.Displace == DisplaceMode.TowardSource || def.Displace == DisplaceMode.AwayFromSource) DisplaceUnit(target, src, def);
-            hit.StunFor = (atk.FlatStun >= 0f ? atk.FlatStun : src.ActionStat(def, ActionStat.StunDuration)) * atk.StunMultiplier * (1f + Rules.WeakpointBonus * hit.WeakpointsBroken);
+            hit.StunFor = (atk.FlatStun >= 0f ? atk.FlatStun : src.ActionStat(def, ActionStat.StunDuration)) * atk.StunMultiplier * (1f + Rules.Weakpoints.Bonus * hit.WeakpointsBroken);
             // A channeling unit whose shields soaked the hit whole keeps channeling: the shield takes its stun too (ChannelState).
             if (target.Phase == UnitPhase.Channeling && hit.Shielded > 0f && hit.Dealt <= 1e-4f) hit.StunFor = 0f;
             // Weakpoints the hit opens: the ability's own (when its hits carry them), what its user's Etchings add (on enemies:
             // Gaps In Their Mind), and a granted Transcend's (Unwind Their Self).
             int own = ActionBehaviors.Get(def.BehaviorId).WeakpointsOnHit(def) ? def.WeakpointsOnTarget : 0;
             int etched = target.Team != src.Team ? Mathf.Max(0, Mathf.RoundToInt(src.ActionStat(def, ActionStat.Weakpoints)) - def.WeakpointsOnTarget) : 0;
-            if (own + etched > 0) AddTargetWeakpoints(src, target, def, own + etched);
-            if (atk.ExtraWeakpoints > 0 && target.Team != src.Team && target != src) AddWeakpoints(target, atk.ExtraWeakpoints, target.Position - src.Position, atk.ExtraWeakpointSeconds, src);
+            if (own + etched > 0) Weakpoints.AddOnTarget(src, target, def, own + etched);
+            if (atk.ExtraWeakpoints > 0 && target.Team != src.Team && target != src) Weakpoints.Add(target, atk.ExtraWeakpoints, target.Position - src.Position, atk.ExtraWeakpointSeconds, src);
             bool willStun = hit.WillStun;
             if (atk.HasPush) Relocate(target, atk.PushTo, DisplaceDuration, true, src);
             else if (!MovesWhatItHits(def)) GuardKnockback(hit);
@@ -489,7 +495,7 @@ namespace TacticsGame.Core
             if (target.Phase == UnitPhase.Windup && target.ActiveAction != null && !unstoppable &&
                 (hit.Impact == ImpactType.Heavy || target.ActiveAction.Definition.InterruptedByDamage))
                 Interrupt(target, hit.Impact == ImpactType.Heavy ? "heavy impact" : "damage", !willStun);
-            if (hit.Shattered) Shatter(target);   // its last weakpoint broke: nothing it gave itself holds what it was doing
+            if (hit.Shattered) Weakpoints.Shatter(target);   // its last weakpoint broke: nothing it gave itself holds what it was doing
         }
 
         /// <summary>Does 'def' move what it hits by itself (a pull, a knockback, a line push)? Its own move is all a Block gets.</summary>

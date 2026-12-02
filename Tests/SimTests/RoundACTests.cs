@@ -55,7 +55,7 @@ static partial class Program
         {
             var d = U(enemies.Deliverance, "d", Team.Rogue, 0, 0); d.Health = 5f;
             var sim = DSim(d, U(squad.Melee, "f", Team.Player, 0, 1.6f), Dummy("e1", Team.Enemy, 12, 0), Dummy("e2", Team.Enemy, -12, 0));
-            sim.StartReinforcementWaves(new[] { enemies.Brutebeast }, Team.Enemy, 50f, 5f, 2, 6);
+            sim.Reinforcements.StartWaves(new[] { enemies.Brutebeast }, Team.Enemy, 50f, 5f, 2, 6);
             d = sim.GetUnit("d");
             int n = 0;
             float splitAt = -1f; bool stoodAtOne = false, unstoppable = false; float stunAfterUnravel = -1f;
@@ -76,9 +76,9 @@ static partial class Program
             bool partsWhole = sim.State.Units.Where(u => partDefs.Contains(u.Definition)).All(u => u.Health >= u.MaxHealth - 0.01f);
             bool enemiesHit = sim.State.Units.Where(u => u.Team == Team.Enemy && !partDefs.Contains(u.Definition)).All(u => u.IsAlive && Math.Abs(u.Health - 0.25f * u.MaxHealth) < 0.01f);
             Check(stoodAtOne && unstoppable && stunAfterUnravel == 0f, "Split The Minds: the killing blow leaves it at 1 health, Unkillable and Unstoppable; an Unravel doesn't stop the windup");
-            Check(!sim.GetUnit("d").IsAlive && parts.SequenceEqual(new[] { "Alio", "Revl", "Syne", "Wex" }) && noRogueLeft && partsWhole && enemiesHit && !sim.WavesRunning && sim.Outcome == BattleOutcome.InProgress,
+            Check(!sim.GetUnit("d").IsAlive && parts.SequenceEqual(new[] { "Alio", "Revl", "Syne", "Wex" }) && noRogueLeft && partsWhole && enemiesHit && !sim.Reinforcements.WavesRunning && sim.Outcome == BattleOutcome.InProgress,
                 "Split The Minds: " + string.Join(", ", parts) + " take its place on the enemies' side (none left on Deliverance's own, the pulse spares them); the pulse took 75% of every reinforcement's maximum health; waves stopped; the fight goes on");
-            Check(sim.DecisionCreepActive && sim.FreedomsEmbraceHolder() == null, "Phase two: time creeps while orders are given; Freedom's Embrace's clock is gone with phase one");
+            Check(DeliverancePassives.DecisionCreepActive(sim) && DeliverancePassives.FreedomsEmbraceHolder(sim) == null, "Phase two: time creeps while orders are given; Freedom's Embrace's clock is gone with phase one");
         }
 
         // --- Praa's Hatred: 10 a hit; past the 2nd follow-up, Heavy and 20.
@@ -197,8 +197,8 @@ static partial class Program
             var d = U(enemies.Deliverance, "d", Team.Rogue, 0, 0);
             var sim = DSim(d, U(squad.Melee, "f", Team.Player, 0, 8), U(squad.Sharpshooter, "s", Team.Player, 4, 8));
             var seg = sim.RunUntilDecision(30f);
-            var holder = sim.FreedomsEmbraceHolder();
-            sim.UnleashFreedomsEmbrace(holder);
+            var holder = DeliverancePassives.FreedomsEmbraceHolder(sim);
+            DeliverancePassives.UnleashFreedomsEmbrace(sim, holder);
             bool stunned = sim.GetUnit("f").Phase == UnitPhase.Stunned && sim.GetUnit("s").Phase == UnitPhase.Stunned;
             bool unstoppable = sim.GetUnit("d").IsUnstoppable;
             var seg2 = sim.RunUntilDecision(0.2f);
@@ -218,14 +218,14 @@ static partial class Program
             bool syneActed = Ev(sim, EventType.ActionStarted).Any(x => x.ActorId == "s" && x.SimTime > t0) || Ev(sim, EventType.MoveStarted).Any(x => x.ActorId == "s" && x.SimTime > t0);
             bool fIdle = !Ev(sim, EventType.ActionStarted).Any(x => x.ActorId == "f" && x.SimTime > t0) && !Ev(sim, EventType.MoveStarted).Any(x => x.ActorId == "f" && x.SimTime > t0);   // it may be hit, or dodge: it starts nothing itself
             Check(sim.Now - t0 >= 9.9f && fIdle, "Time creep: " + (sim.Now - t0).ToString("0.0") + "s passed while deciding; Syne acted: " + syneActed);
-            Check(syneActed && Math.Abs(sim.Rules.DecisionCreepRate - 0.01f) < 1e-6f, "Time creep: a flat 1% of speed; the boss acts through it");
+            Check(syneActed && Math.Abs(sim.Rules.Deliverance.DecisionCreepRate - 0.01f) < 1e-6f, "Time creep: a flat 1% of speed; the boss acts through it");
         }
 
         // --- Endless waves: random drops on a timer, never past the cap.
         {
             var sim = DSim(Dummy("p", Team.Player, 0, -10, 5000f), U(enemies.Syne, "boss", Team.Rogue, 0, 30));
             sim.HoldVictory = true;
-            sim.StartReinforcementWaves(new[] { enemies.Brutebeast, enemies.Caster }, Team.Enemy, 1f, 2f, 2, 5);
+            sim.Reinforcements.StartWaves(new[] { enemies.Brutebeast, enemies.Caster }, Team.Enemy, 1f, 2f, 2, 5);
             int most = 0;
             Run(sim, u => { most = Math.Max(most, sim.State.Units.Count(x => x.Team == Team.Enemy && x.IsAlive)); return UnitCommand.Wait(u.Id, 0.25f); }, 60);
             int spawned = Ev(sim, EventType.DropStarted).Count();
@@ -244,7 +244,7 @@ static partial class Program
                     for (int i = 0; i < 4; i++) units.Add(U(cls[i], "p" + i, Team.Player, -4.5f + 3f * i, -8f));
                     var st = new BattleState(); st.Units.AddRange(units);
                     var sim = new BattleSimulation(st, 60 + seed);
-                    sim.StartReinforcementWaves(new[] { enemies.Brutebeast, enemies.Assassin, enemies.Caster }, Team.Enemy, 3f, 8f, 2, 4);
+                    sim.Reinforcements.StartWaves(new[] { enemies.Brutebeast, enemies.Assassin, enemies.Caster }, Team.Enemy, 3f, 8f, 2, 4);
                     var rng = new System.Random(seed);
                     for (int i = 0; i < 400 && sim.Outcome == BattleOutcome.InProgress && sim.Now < 120f; i++)
                     {

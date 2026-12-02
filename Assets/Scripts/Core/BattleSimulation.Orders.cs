@@ -108,7 +108,7 @@ namespace TacticsGame.Core
                     var ai = unit.AIControlled && unit.Team == Team.Player ? AllyAI : HoldEnemies ? heldAI : EnemyAI;
                     cmd = (charging ? null : EvadeHazards(unit, ai))   // out of an area or a projectile's way first (BattleSimulation.Evasion)
                           ?? ai.Decide(this, unit) ?? (charging ? UnitCommand.ContinueCharge(unit.Id, 0.25f) : UnitCommand.Idle(unit.Id, 0.5f));
-                    cmd = FlankWeakpoint(unit, cmd) ?? cmd;   // a weakpoint on its target, on another side: dash round to it first
+                    cmd = Weakpoints.Flank(unit, cmd) ?? cmd;   // a weakpoint on its target, on another side: dash round to it first
                 }
 
                 if (cmd == null)
@@ -139,7 +139,104 @@ namespace TacticsGame.Core
             u.LastAttackerId = u.Id; u.LastHitAction = null; u.LastHitTag = "vanish";
         }
 
-        private bool TryStartCommand(Unit unit, UnitCommand cmd, out string reason)
+        /// <summary>Is 'u' free to start something of its own: standing ready or walking (not winding up, recovering,
+        /// stunned, held, in the air, channeling or folded away)?</summary>
+        public bool FreeToAct(Unit u)
+        {
+            return (u.Phase == UnitPhase.Ready || u.Phase == UnitPhase.Moving) && u.HeldById == null && !u.IsLifted && u.Grapple == null
+                   && u.GlideEnd < 0f && u.FallLandAt < 0f && !IsVoided(u);
+        }
+
+        /// <summary>Start 'cmd' for 'u' at once, as its own rules cast it (a walk is cut short; queued orders dropped).</summary>
+        internal void ForceStart(Unit u, UnitCommand cmd)
+        {
+            if (u.Phase == UnitPhase.Moving) EndMove(u, false);
+            ClearChase(u);
+            DropOrders(u);
+            StartAction(u, cmd, ActionBehaviors.Get(cmd.Action.BehaviorId));
+        }
+
+        /// <summary>Every order 'u' had waiting is dropped (its plan and its queue).</summary>
+        internal void DropOrders(Unit u)
+        {
+            ClearQueued(u, null);
+            DropQueue(u);
+        }
+
+        /// <summary>The orders queued up for 'u' are dropped (its plan as it stands is kept).</summary>
+        internal void DropQueue(Unit u) { queues.Remove(u.Id); }
+
+        /// <summary>
+        /// Start 'def' on 'u' now, whatever it was doing (a windup, a charge, a channel, a walk, a recovery, a stun; up in the
+        /// air it is set down), paying nothing: a scripted move (Split The Minds).
+        /// </summary>
+        public void ForceAction(Unit u, ActionDefinition def, string targetId)
+        {
+            if (u == null || !u.IsAlive || def == null) return;
+            if (u.Phase == UnitPhase.Windup || u.Phase == UnitPhase.Charging) Interrupt(u, "overtaken", false);
+            if (u.Phase == UnitPhase.Channeling) EndChannel(u, "overtaken", false);
+            if (u.Phase == UnitPhase.Moving) HaltWalk(u);
+            ClearChase(u); ClearQueued(u, null);
+            if (u.Grapple != null) Grapples.End(u);
+            if (u.HeldById != null) Grapples.ReleaseHeld(u);
+            ClearHover(u);
+            u.RemoveState<LiftState>();
+            if (u.IsJumping) { u.Position = u.JumpTo; u.JumpEnd = -1f; }
+            if (u.FallLandAt >= 0f || u.GlideEnd >= 0f) { u.Position = Terrain.OnGround(u.GlideEnd >= 0f ? u.GlideTo : u.Position); u.FallLandAt = -1f; u.GlideEnd = -1f; }
+            DropDodgeDecision(u);
+            u.Phase = UnitPhase.Ready;
+            var behavior = ActionBehaviors.Get(def.BehaviorId);
+            StartAction(u, UnitCommand.UseAction(u.Id, def, targetId), behavior, WindupOf(u, def));   // a "resumed" start: no costs
+        }
+
+        private float creepCarry;
+
+        /// <summary>
+        /// Run the world on for 'simSeconds' while the player's orders are still being given: everyone else carries on (the
+        /// AI decides as usual), the squad's units waiting for orders stand where they are, and a dodge one of them makes is
+        /// dashed for them (away from the attacker). Their orders, once given, start where the world is then.
+        /// </summary>
+        public void CreepWhileDeciding(float simSeconds)
+        {
+            Recording(BattleCall.Number(BattleCallKind.CreepWhileDeciding, simSeconds));
+            try
+            {
+            if (Outcome != BattleOutcome.InProgress || simSeconds <= 0f) return;
+            creepCarry += simSeconds;
+            while (creepCarry >= TickLength && Outcome == BattleOutcome.InProgress)
+            {
+                creepCarry -= TickLength;
+                ProcessReadyUnits(true);
+                Step();
+            }
+            }
+            finally { EndRecording(); }
+        }
+
+        /// <summary>
+        /// Feint: 'u' Blocks right now if it can act (standing, walking, or waiting out a recovery) and its Block can be used
+        /// (the shared Block, or what takes its slot: Unsigned Rebuttal). What it was doing (a walk, a chase, a queued order)
+        /// is dropped. False: it couldn't.
+        /// </summary>
+        public bool ForceBlock(Unit u)
+        {
+            if (u == null || !u.IsAlive || u.Grapple != null || u.IsLifted) return false;
+            bool free = u.Phase == UnitPhase.Ready || u.Phase == UnitPhase.Moving || (u.Phase == UnitPhase.Recovery && u.Waiting);
+            if (!free) return false;
+            ActionDefinition block = null;
+            foreach (var a in u.Actions)
+                if (a != null && (a.BehaviorId == "block" || ActionBehaviors.Get(a.BehaviorId).TakesBlockSlot)) { block = a; break; }
+            string why;
+            if (block == null || !CanAfford(u, block, out why)) return false;
+            if (u.Phase == UnitPhase.Moving) EndMove(u, false);
+            if (u.Phase == UnitPhase.Recovery) EndRecoveryNow(u);
+            ClearChase(u);
+            ClearQueued(u, null);
+            queues.Remove(u.Id);
+            return TryStartCommand(u, UnitCommand.UseAction(u.Id, block, u.Id), out why);
+        }
+
+        internal bool TryStartCommand(Unit unit, UnitCommand cmd, out string reason)
         {
             reason = null;
             // Charging can't be cancelled: the only orders are keep charging, walk on charging (slowed) and release.
@@ -153,9 +250,9 @@ namespace TacticsGame.Core
             {
                 Vector3? aim = cmd.Type == CommandType.ReleaseGrapple && cmd.Aimed ? cmd.TargetPos : (Vector3?)null;
                 // The grab ran out on a player's unit and it was asked which way to throw: whatever the order, it throws now.
-                if (unit.Grapple.AwaitingThrow) { StartThrow(unit, aim); return true; }
-                if (cmd.Type == CommandType.HoldGrapple || cmd.Type == CommandType.Wait) { HoldGrapple(unit); return true; }
-                if (cmd.Type == CommandType.ReleaseGrapple) { StartThrow(unit, aim); return true; }
+                if (unit.Grapple.AwaitingThrow) { Grapples.StartThrow(unit, aim); return true; }
+                if (cmd.Type == CommandType.HoldGrapple || cmd.Type == CommandType.Wait) { Grapples.Hold(unit); return true; }
+                if (cmd.Type == CommandType.ReleaseGrapple) { Grapples.StartThrow(unit, aim); return true; }
                 if (cmd.Type != CommandType.Move) { reason = "grappling: move, keep headbutting or throw"; return false; }
             }
             else if (cmd.Type == CommandType.HoldGrapple || cmd.Type == CommandType.ReleaseGrapple) { reason = "not grappling"; return false; }
@@ -266,7 +363,7 @@ namespace TacticsGame.Core
         /// <summary>A Wait order, shown to the player as Focus: back-to-back ones add up toward FocusDelay (see TickFocus).</summary>
         private void StartWait(Unit unit, float seconds, bool stoppable = false)
         {
-            if (unit.Grapple != null) { HoldGrapple(unit); return; }   // no focusing with someone in your grip
+            if (unit.Grapple != null) { Grapples.Hold(unit); return; }   // no focusing with someone in your grip
             for (int i = unit.Statuses.Count - 1; i >= 0; i--)
                 if (i < unit.Statuses.Count && unit.Statuses[i].Has(StatusFlags.EndsOnFocus)) RemoveStatus(unit, unit.Statuses[i].Id);   // Focusing starts a staged follow-up over
             if (unit.FocusSince < 0f && !unit.IsMakina && (unit.Definition == null || !unit.Definition.CannotFocus))   // a Makina (or a unit that can't Focus) only waits: no Clear Mind
@@ -288,7 +385,7 @@ namespace TacticsGame.Core
         /// </summary>
         private void StartIdle(Unit unit, float seconds)
         {
-            if (unit.Grapple != null) { HoldGrapple(unit); return; }
+            if (unit.Grapple != null) { Grapples.Hold(unit); return; }
             if (unit.FocusSince >= 0f) BreakFocus(unit, false);
             unit.Waiting = true;
             unit.Idling = true;

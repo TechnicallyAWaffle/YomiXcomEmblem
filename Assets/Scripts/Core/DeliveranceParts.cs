@@ -6,13 +6,13 @@ namespace TacticsGame.Core
 {
     /// <summary>
     /// Deliverance's four parts (phase two). Each starts with one ability, Imprint Upon Itself (copy a random ability from a
-    /// squad unit's loadout, BattleSimulation.Imprint), and a passive of its own. A passive's changes to ability numbers apply only to
+    /// squad unit's loadout, Imprint), and a passive of its own. A passive's changes to ability numbers apply only to
     /// the abilities the part has imprinted (ImprintModifiers), except where it names an ability outright (Wex's Block).
     ///   path_to_victory (Syne)           - imprinted abilities get PathRangeBonus (+75%) range; a stack of SEE BEFORE ITSELF
     ///                                      every SeeEvery (5s), up to SeeMax (3); with any, Dodge is 100%, and a dodge spends one.
     ///   plight_upon_structure (Alio)     - imprinted abilities cost PlightStrain (50%) of their strain and have PlightCooldown
     ///                                      (50%) of their cooldown; one that costs strain can be Transcended into a ghost that
-    ///                                      casts it again (BattleSimulation.SummonGhost).
+    ///                                      casts it again (SummonGhost).
     ///   singleminded_perfection (Revl)   - imprinted abilities wind up and recover RevlSpeed (70%) as long; at max strain it
     ///                                      never Unravels: it casts EQUIPOSE at once (behavior equipose).
     ///   last_attachments (Wex)           - its Block and Transcended Block cost WexBlockStrain (25%) of their strain; allies
@@ -50,12 +50,6 @@ namespace TacticsGame.Core
                 else sim.SetStacks(u, s, s.Stacks - 1);
             });
         }
-    }
-
-    public partial class BattleSimulation
-    {
-        // ------------------------------------------------------------------ the parts' numbers (tunable)
-
 
         // ------------------------------------------------------------------ Imprint Upon Itself
 
@@ -65,14 +59,14 @@ namespace TacticsGame.Core
         /// shorter and longer to come back: 'imprint''s windup, recovery and cooldown grow by its steps, its range shrinks by
         /// 'range_step'. False if there is nothing new to copy.
         /// </summary>
-        public bool Imprint(Unit u, Unit from, ActionDefinition imprint, float windupStep, float recoveryStep, float rangeStep, float cooldownStep = 0f, ActionDefinition copy = null)
+        public static bool Imprint(BattleSimulation sim, Unit u, Unit from, ActionDefinition imprint, float windupStep, float recoveryStep, float rangeStep, float cooldownStep = 0f, ActionDefinition copy = null)
         {
-            var def = copy ?? RandomImprintable(u, from);
+            var def = copy ?? RandomImprintable(sim, u, from);
             if (u == null || def == null || !CanImprint(u, def)) return false;
             u.Actions = new List<ActionDefinition>(u.Actions) { def };   // its own list (the opening snapshot keeps the old one)
             u.Imprinted = new HashSet<string>(u.Imprinted) { def.Id };
             var mods = new List<ActionModifier>(u.GrowthActionModifiers);
-            mods.AddRange(ImprintModifiers(u, def.Id));
+            mods.AddRange(ImprintModifiers(sim, u, def.Id));
             if (imprint != null)
             {
                 mods.Add(new ActionModifier(imprint.Id, ActionStat.Windup, ModOp.Add, windupStep));
@@ -81,46 +75,46 @@ namespace TacticsGame.Core
                 mods.Add(new ActionModifier(imprint.Id, ActionStat.Cooldown, ModOp.Add, cooldownStep));
             }
             u.GrowthActionModifiers = mods;
-            AttachBehaviors(u);
-            EmitFx(u, from, "imprint", def, u.Position, 0f, from.Position);
+            sim.AttachBehaviors(u);
+            sim.EmitFx(u, from, "imprint", def, u.Position, 0f, from.Position);
             return true;
         }
 
         /// <summary>Has 'u' room for 'def' (not already its own, by asset or id)?</summary>
-        public bool CanImprint(Unit u, ActionDefinition def)
+        public static bool CanImprint(Unit u, ActionDefinition def)
         {
-            return def != null && DeliveranceParts.Copyable(def) && !u.Actions.Exists(a => a == def || (a != null && a.Id == def.Id));
+            return def != null && Copyable(def) && !u.Actions.Exists(a => a == def || (a != null && a.Id == def.Id));
         }
 
         /// <summary>Does 'from' have anything in its loadout 'u' could copy?</summary>
-        public bool HasImprintable(Unit u, Unit from)
+        public static bool HasImprintable(Unit u, Unit from)
         {
             return u != null && from != null && from.Actions.Exists(a => CanImprint(u, a));
         }
 
         /// <summary>One of the abilities in 'from''s loadout that 'u' could copy, at random (the battle's seeded draw); null if none.</summary>
-        private ActionDefinition RandomImprintable(Unit u, Unit from)
+        private static ActionDefinition RandomImprintable(BattleSimulation sim, Unit u, Unit from)
         {
             if (u == null || from == null) return null;
             var options = from.Actions.FindAll(a => CanImprint(u, a));
-            return options.Count > 0 ? options[Mathf.Min(options.Count - 1, (int)(RandomValue() * options.Count))] : null;
+            return options.Count > 0 ? options[Mathf.Min(options.Count - 1, (int)(sim.RandomValue() * options.Count))] : null;
         }
 
         /// <summary>What 'u''s passives change on an ability it imprinted ('actionId'): the copy-only modifiers.</summary>
-        public List<ActionModifier> ImprintModifiers(Unit u, string actionId)
+        public static List<ActionModifier> ImprintModifiers(BattleSimulation sim, Unit u, string actionId)
         {
             var list = new List<ActionModifier>();
-            if (u.Passives.Contains(DeliveranceParts.PathToVictory)) list.Add(new ActionModifier(actionId, ActionStat.Range, ModOp.Multiply, 1f + Rules.PathRangeBonus));
-            if (u.Passives.Contains(DeliveranceParts.PlightUponStructure))
+            if (u.Passives.Contains(PathToVictory)) list.Add(new ActionModifier(actionId, ActionStat.Range, ModOp.Multiply, 1f + sim.Rules.DeliveranceParts.PathRangeBonus));
+            if (u.Passives.Contains(PlightUponStructure))
             {
-                list.Add(new ActionModifier(actionId, ActionStat.StrainOnSelf, ModOp.Multiply, Rules.PlightStrain));
-                list.Add(new ActionModifier(actionId, ActionStat.TranscendStrain, ModOp.Multiply, Rules.PlightStrain));
-                list.Add(new ActionModifier(actionId, ActionStat.Cooldown, ModOp.Multiply, Rules.PlightCooldown));
+                list.Add(new ActionModifier(actionId, ActionStat.StrainOnSelf, ModOp.Multiply, sim.Rules.DeliveranceParts.PlightStrain));
+                list.Add(new ActionModifier(actionId, ActionStat.TranscendStrain, ModOp.Multiply, sim.Rules.DeliveranceParts.PlightStrain));
+                list.Add(new ActionModifier(actionId, ActionStat.Cooldown, ModOp.Multiply, sim.Rules.DeliveranceParts.PlightCooldown));
             }
-            if (u.Passives.Contains(DeliveranceParts.SingleMindedPerfection))
+            if (u.Passives.Contains(SingleMindedPerfection))
             {
-                list.Add(new ActionModifier(actionId, ActionStat.Windup, ModOp.Multiply, Rules.RevlSpeed));
-                list.Add(new ActionModifier(actionId, ActionStat.Recovery, ModOp.Multiply, Rules.RevlSpeed));
+                list.Add(new ActionModifier(actionId, ActionStat.Windup, ModOp.Multiply, sim.Rules.DeliveranceParts.RevlSpeed));
+                list.Add(new ActionModifier(actionId, ActionStat.Recovery, ModOp.Multiply, sim.Rules.DeliveranceParts.RevlSpeed));
             }
             return list;
         }
@@ -128,18 +122,16 @@ namespace TacticsGame.Core
 
         // ------------------------------------------------------------------ Alio's ghosts
 
-        private int ghostCounter;
-
         /// <summary>
         /// Plight Upon Structure, Transcended: a ghost of 'u' (1 health) appears beside it and casts 'cmd''s ability again, at
         /// a different target where there is one, for free; it is gone once its recovery ends (ProcessReadyUnits).
         /// </summary>
-        public Unit SummonGhost(Unit u, UnitCommand cmd)
+        public static Unit SummonGhost(BattleSimulation sim, Unit u, UnitCommand cmd)
         {
             var def = cmd.Action;
             if (u == null || def == null) return null;
             var g = u.Snapshot();
-            g.Id = u.Id + "_ghost_" + (++ghostCounter);
+            g.Id = u.Id + "_ghost_" + sim.NextSerial("ghost");
             g.DisplayName = u.DisplayName + " (ghost)";
             g.Health = g.MaxHealth = 1f;
             g.Strain = 0f;
@@ -148,33 +140,33 @@ namespace TacticsGame.Core
             g.Statuses = new List<StatusEffect>();
             g.CooldownReadyAt = new Dictionary<string, float>();
             g.Phase = UnitPhase.Ready; g.ActiveAction = null; g.Move = null; g.Chase = g.Queued = null; g.GlideEnd = -1f;
-            float ang = RandomValue() * Mathf.PI * 2f;
-            g.Position = Terrain.OnGround(FreeSpotNear(g, WalkablePointNear(u.Position + new Vector3(Mathf.Cos(ang), 0f, Mathf.Sin(ang)) * 1.6f, u.Position), u.Position, false));
-            State.Units.Add(g);
-            AttachBehaviors(g);
-            Emit(EventType.UnitSpawned, u.Id, g.Id, new SpawnInfo { Unit = g.Snapshot(), Definition = u.Definition });
-            ApplyStatus(g, new StatusEffect { Id = StatusIds.Ghost, SourceId = u.Id, ExpiresAt = float.MaxValue }, u);
+            float ang = sim.RandomValue() * Mathf.PI * 2f;
+            g.Position = sim.Terrain.OnGround(sim.FreeSpotNear(g, sim.WalkablePointNear(u.Position + new Vector3(Mathf.Cos(ang), 0f, Mathf.Sin(ang)) * 1.6f, u.Position), u.Position, false));
+            sim.State.Units.Add(g);
+            sim.AttachBehaviors(g);
+            sim.Emit(EventType.UnitSpawned, u.Id, g.Id, new SpawnInfo { Unit = g.Snapshot(), Definition = u.Definition });
+            sim.ApplyStatus(g, new StatusEffect { Id = StatusIds.Ghost, SourceId = u.Id, ExpiresAt = float.MaxValue }, u);
 
-            var again = GhostCommand(g, cmd);
+            var again = GhostCommand(sim, g, cmd);
             var behavior = ActionBehaviors.Get(def.BehaviorId);
             string why;
-            if (!behavior.CanStart(this, g, again, out why)) again = new UnitCommand { Type = cmd.Type, UnitId = g.Id, Action = def, TargetUnitId = cmd.TargetUnitId, TargetPos = cmd.TargetPos };
-            StartAction(g, again, behavior, WindupOf(g, def));   // a "resumed" start: the ghost pays nothing
+            if (!behavior.CanStart(sim, g, again, out why)) again = new UnitCommand { Type = cmd.Type, UnitId = g.Id, Action = def, TargetUnitId = cmd.TargetUnitId, TargetPos = cmd.TargetPos };
+            sim.StartAction(g, again, behavior, sim.WindupOf(g, def));   // a "resumed" start: the ghost pays nothing
             return g;
         }
 
         /// <summary>The ghost's cast: at another unit than 'cmd''s (or its point moved to another enemy) where it can be.</summary>
-        private UnitCommand GhostCommand(Unit g, UnitCommand cmd)
+        private static UnitCommand GhostCommand(BattleSimulation sim, Unit g, UnitCommand cmd)
         {
             var def = cmd.Action;
             var c = new UnitCommand { Type = CommandType.Action, UnitId = g.Id, Action = def, TargetUnitId = cmd.TargetUnitId, TargetPos = cmd.TargetPos };
             string why;
             if (def.Targeting == TargetType.Self) { c.TargetUnitId = g.Id; c.TargetPos = g.Position; return c; }
-            var pool = def.Targeting == TargetType.Ally ? State.Units.Where(o => o.IsAlive && o.Team == g.Team && o != g).ToList() : EnemiesOf(g).ToList();
-            var other = pool.Where(o => o.Id != cmd.TargetUnitId && CanUse(g, def, o, out why, false)).OrderBy(o => Vector3.Distance(o.Position, g.Position)).FirstOrDefault();
+            var pool = def.Targeting == TargetType.Ally ? sim.State.Units.Where(o => o.IsAlive && o.Team == g.Team && o != g).ToList() : sim.EnemiesOf(g).ToList();
+            var other = pool.Where(o => o.Id != cmd.TargetUnitId && sim.CanUse(g, def, o, out why, false)).OrderBy(o => Vector3.Distance(o.Position, g.Position)).FirstOrDefault();
             if (def.Targeting == TargetType.Position)
             {
-                var near = EnemiesOf(g).Where(o => o.Id != cmd.TargetUnitId).OrderBy(o => Vector3.Distance(o.Position, cmd.TargetPos)).FirstOrDefault();
+                var near = sim.EnemiesOf(g).Where(o => o.Id != cmd.TargetUnitId).OrderBy(o => Vector3.Distance(o.Position, cmd.TargetPos)).FirstOrDefault();
                 if (near != null && Vector3.Distance(near.Position, g.Position) <= g.ActionStat(def, ActionStat.Range) + 0.5f) c.TargetPos = near.Position;
                 return c;
             }
@@ -184,87 +176,88 @@ namespace TacticsGame.Core
 
         // ------------------------------------------------------------------ each tick: SEE BEFORE ITSELF, EQUIPOSE, Wex's aura
 
-        private void TickParts()
+        /// <summary>The PassivesTick hook: SEE BEFORE ITSELF building, EQUIPOSE at max strain, Wex's aura.</summary>
+        internal static void Tick(BattleSimulation sim)
         {
-            bool auraStep = IsStep(RateTicks);   // attachments refresh with the rate step
-            foreach (var u in State.Units.ToArray())
+            bool auraStep = sim.IsStep(BattleSimulation.RateTicks);   // attachments refresh with the rate step
+            foreach (var u in sim.State.Units.ToArray())
             {
                 if (!u.IsAlive || u.Passives.Count == 0) continue;
-                if (u.Passives.Contains(DeliveranceParts.PathToVictory)) TickSeeBeforeItself(u);
-                if (u.Passives.Contains(DeliveranceParts.SingleMindedPerfection) && u.Strain >= u.MaxStrain - 1e-3f) CastEquipose(u);
-                if (u.Passives.Contains(DeliveranceParts.LastAttachments))
+                if (u.Passives.Contains(PathToVictory)) TickSeeBeforeItself(sim, u);
+                if (u.Passives.Contains(SingleMindedPerfection) && u.Strain >= u.MaxStrain - 1e-3f) CastEquipose(sim, u);
+                if (u.Passives.Contains(LastAttachments))
                 {
-                    if (auraStep) TickAttachments(u);
+                    if (auraStep) TickAttachments(sim, u);
                 }
             }
-            if (auraStep) DropStaleAttachments();
+            if (auraStep) DropStaleAttachments(sim);
         }
 
-        private void TickSeeBeforeItself(Unit u)
+        private static void TickSeeBeforeItself(BattleSimulation sim, Unit u)
         {
             float next;
-            if (!u.Timers.TryGetValue(DeliveranceParts.SeeBeforeItself, out next)) { u.Timers[DeliveranceParts.SeeBeforeItself] = Now + Rules.SeeEvery; return; }
-            if (Now + 1e-4f < next) return;
-            u.Timers[DeliveranceParts.SeeBeforeItself] = Now + Rules.SeeEvery;
-            var s = u.GetStatus(DeliveranceParts.SeeBeforeItself);
+            if (!u.Timers.TryGetValue(SeeBeforeItself, out next)) { u.Timers[SeeBeforeItself] = sim.Now + sim.Rules.DeliveranceParts.SeeEvery; return; }
+            if (sim.Now + 1e-4f < next) return;
+            u.Timers[SeeBeforeItself] = sim.Now + sim.Rules.DeliveranceParts.SeeEvery;
+            var s = u.GetStatus(SeeBeforeItself);
             if (s == null)
             {
-                s = new StatusEffect { Id = DeliveranceParts.SeeBeforeItself, SourceId = u.Id, ExpiresAt = float.MaxValue, Modifiers = new List<Modifier> { Modifier.Add(StatId.Dodge, 1f) } };
-                ApplyStatus(u, s, u);
-                SetStacks(u, s, 1);
+                s = new StatusEffect { Id = SeeBeforeItself, SourceId = u.Id, ExpiresAt = float.MaxValue, Modifiers = new List<Modifier> { Modifier.Add(StatId.Dodge, 1f) } };
+                sim.ApplyStatus(u, s, u);
+                sim.SetStacks(u, s, 1);
             }
-            else if (s.Stacks < Rules.SeeMax) SetStacks(u, s, s.Stacks + 1);
+            else if (s.Stacks < sim.Rules.DeliveranceParts.SeeMax) sim.SetStacks(u, s, s.Stacks + 1);
         }
 
         /// <summary>Singleminded Perfection: EQUIPOSE now (its Equipose ability), unless it is already under way.</summary>
-        internal bool CastEquipose(Unit u)
+        internal static bool CastEquipose(BattleSimulation sim, Unit u)
         {
             if (u.ActiveAction != null && u.ActiveAction.Definition.BehaviorId == "equipose") return true;
             var def = u.Actions.FirstOrDefault(a => a != null && a.BehaviorId == "equipose");
             if (def == null) return false;
-            ForceAction(u, def, u.Id);
+            sim.ForceAction(u, def, u.Id);
             return true;
         }
 
         /// <summary>Last Attachments: its Block (and Transcended Block) costs WexBlockStrain of the strain, once per battle set up.</summary>
-        internal void CheapenGuard(Unit u)
+        internal static void CheapenGuard(BattleSimulation sim, Unit u)
         {
-            u.SpentOnce.Add(DeliveranceParts.LastAttachments);
+            u.SpentOnce.Add(LastAttachments);
             var mods = new List<ActionModifier>(u.GrowthActionModifiers);
             foreach (var a in u.Actions)
             {
                 if (a == null || a.BehaviorId != "block") continue;
-                mods.Add(new ActionModifier(a.Id, ActionStat.StrainOnSelf, ModOp.Multiply, Rules.WexBlockStrain));
-                mods.Add(new ActionModifier(a.Id, ActionStat.TranscendStrain, ModOp.Multiply, Rules.WexBlockStrain));
+                mods.Add(new ActionModifier(a.Id, ActionStat.StrainOnSelf, ModOp.Multiply, sim.Rules.DeliveranceParts.WexBlockStrain));
+                mods.Add(new ActionModifier(a.Id, ActionStat.TranscendStrain, ModOp.Multiply, sim.Rules.DeliveranceParts.WexBlockStrain));
             }
             u.GrowthActionModifiers = mods;
         }
 
         /// <summary>Allies within WexAuraRadius of 'wex' have its Block (+WexAuraBlock, not worn down by hits).</summary>
-        private void TickAttachments(Unit wex)
+        private static void TickAttachments(BattleSimulation sim, Unit wex)
         {
-            foreach (var o in State.Units)
+            foreach (var o in sim.State.Units)
             {
                 if (!o.IsAlive || o == wex || o.Team != wex.Team) continue;
                 Vector3 d = o.Position - wex.Position; d.y = 0f;
-                if (d.magnitude > Rules.WexAuraRadius || o.HasStatus(DeliveranceParts.AttachmentsStatus)) continue;
-                ApplyStatus(o, new StatusEffect
+                if (d.magnitude > sim.Rules.DeliveranceParts.WexAuraRadius || o.HasStatus(AttachmentsStatus)) continue;
+                sim.ApplyStatus(o, new StatusEffect
                 {
-                    Id = DeliveranceParts.AttachmentsStatus, SourceId = wex.Id, ExpiresAt = float.MaxValue, Flags = StatusFlags.KeepsBlock,
-                    Modifiers = new List<Modifier> { Modifier.Add(StatId.Block, Rules.WexAuraBlock) },
+                    Id = AttachmentsStatus, SourceId = wex.Id, ExpiresAt = float.MaxValue, Flags = StatusFlags.KeepsBlock,
+                    Modifiers = new List<Modifier> { Modifier.Add(StatId.Block, sim.Rules.DeliveranceParts.WexAuraBlock) },
                 }, wex);
             }
         }
 
         /// <summary>The aura comes off whoever is out of reach of every living Wex (or whose Wex is gone).</summary>
-        private void DropStaleAttachments()
+        private static void DropStaleAttachments(BattleSimulation sim)
         {
-            foreach (var o in State.Units)
+            foreach (var o in sim.State.Units)
             {
-                if (!o.IsAlive || !o.HasStatus(DeliveranceParts.AttachmentsStatus)) continue;
-                bool held = State.Units.Any(w => w.IsAlive && w != o && w.Team == o.Team && w.Passives.Contains(DeliveranceParts.LastAttachments) &&
-                                                 Vector3.Distance(new Vector3(w.Position.x, 0f, w.Position.z), new Vector3(o.Position.x, 0f, o.Position.z)) <= Rules.WexAuraRadius);
-                if (!held) RemoveStatus(o, DeliveranceParts.AttachmentsStatus);
+                if (!o.IsAlive || !o.HasStatus(AttachmentsStatus)) continue;
+                bool held = sim.State.Units.Any(w => w.IsAlive && w != o && w.Team == o.Team && w.Passives.Contains(LastAttachments) &&
+                                                 Vector3.Distance(new Vector3(w.Position.x, 0f, w.Position.z), new Vector3(o.Position.x, 0f, o.Position.z)) <= sim.Rules.DeliveranceParts.WexAuraRadius);
+                if (!held) sim.RemoveStatus(o, AttachmentsStatus);
             }
         }
     }

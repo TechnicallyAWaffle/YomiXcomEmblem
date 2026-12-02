@@ -7,7 +7,7 @@ namespace TacticsGame.Core
     /// <summary>BattleSimulation: Interrupts, stuns, strain, focus and speed changes, and emitting events.</summary>
     public partial class BattleSimulation
     {
-        private void Interrupt(Unit u, string reason, bool emitReady = true)
+        internal void Interrupt(Unit u, string reason, bool emitReady = true)
         {
             var a = u.ActiveAction;
             if (a == null) return;
@@ -34,10 +34,10 @@ namespace TacticsGame.Core
         /// </summary>
         /// <param name="piercesImmunity">Unravel and falls: lands even on a stun-immune (blocking) unit, and always breaks a windup.</param>
         /// <param name="unravel">It is an Unravel: it lands whatever the unit is immune to, Unstoppable included.</param>
-        private void ApplyStun(Unit target, float duration, Unit source, bool piercesImmunity = false, bool unravel = false)
+        internal void ApplyStun(Unit target, float duration, Unit source, bool piercesImmunity = false, bool unravel = false)
         {
             if (target.Phase == UnitPhase.Dead) return;
-            if (IsSplitting(target)) return;   // Split The Minds: nothing stops it, not even an Unravel
+            if (IsInviolable(target)) return;   // nothing stops it, not even an Unravel (Split The Minds)
             BreakJump(target, source);    // stunned mid-jump: it falls (and that fall's own stun lands first)
             if (unravel) piercesImmunity = true;
             else if (target.IsUnstoppable) return;   // nothing but Unravel stops an Unstoppable unit, not even a fall
@@ -173,9 +173,20 @@ namespace TacticsGame.Core
             Emit(EventType.MoveStarted, u.Id, null, new MoveInfo { Path = rest, Speed = speed, Fly = u.Move.Flying });
         }
 
-        private void Emit(EventType type, string actorId, string targetId, object payload = null)
+        internal void Emit(EventType type, string actorId, string targetId, object payload = null)
         {
             Timeline.AddEvent(new TimelineEvent(Now, actorId, targetId, type, payload));
+        }
+
+        /// <summary>Stun every living unit but 'u' for 'seconds', whatever it is immune to (Unstoppable too): Freedom's Embrace
+        /// and Split The Minds. A unit still dropping in from the sky is left to land.</summary>
+        internal void StunAllBut(Unit u, float seconds)
+        {
+            foreach (var o in State.Units.ToArray())
+            {
+                if (o == u || !o.IsAlive || o.GetState<DropState>() != null) continue;
+                ApplyStun(o, seconds, u, true, true);
+            }
         }
     }
 }

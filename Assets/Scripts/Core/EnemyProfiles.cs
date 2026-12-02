@@ -102,7 +102,7 @@ namespace TacticsGame.Core
         public Unit DropNear(BattleSimulation sim, Unit unit)
         {
             var pref = For(unit) as IDropPreference;
-            return pref != null ? pref.DropNear(sim, unit) : sim.DefaultDropTarget(unit);
+            return pref != null ? pref.DropNear(sim, unit) : sim.Reinforcements.DefaultDropTarget(unit);
         }
 
         private readonly BasicEnemyAI fallback = new BasicEnemyAI();

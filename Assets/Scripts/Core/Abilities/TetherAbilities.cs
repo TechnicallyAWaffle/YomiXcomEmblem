@@ -5,7 +5,7 @@ namespace TacticsGame.Core
 {
     /// <summary>
     /// A chain thrown onto an enemy (You.): no hit roll and no damage on its own; it holds the target to its user
-    /// (BattleSimulation.AttachTether) for 'duration' (3s) with 'max_length' (5m) of slack. Once they are further apart than
+    /// (TetherSystem.Attach) for 'duration' (3s) with 'max_length' (5m) of slack. Once they are further apart than
     /// that for 'snap_delay' (0.1s), however it happened, the chain snaps: the target is dragged back to 'yank_to' (0.5) of
     /// the length, and takes the ability's damage and stun (a hit that can't miss or be dodged). 'snaps' (1) snaps, then
     /// the chain is spent.
@@ -49,7 +49,7 @@ namespace TacticsGame.Core
                 sim.EmitMiss(actor, target, "out_of_range", a.Definition);
                 return;
             }
-            sim.AttachTether(target, actor, a.Definition, Param(a.Definition, "max_length"), Param(a.Definition, "snap_delay"),
+            sim.Tethers.Attach(target, actor, a.Definition, Param(a.Definition, "max_length"), Param(a.Definition, "snap_delay"),
                 Param(a.Definition, "duration") * actor.DurationScale(a.Definition), Mathf.RoundToInt(Param(a.Definition, "snaps")), Param(a.Definition, "yank_to"));
         }
     }

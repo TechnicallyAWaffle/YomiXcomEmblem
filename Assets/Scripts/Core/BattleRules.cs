@@ -7,8 +7,9 @@ namespace TacticsGame.Core
     /// isn't on an ability or a unit. A battle is made with one (BattleSimulation.Rules) and never changes it; the game's live
     /// on the BattleTuning asset (Assets/Resources/BattleTuning.asset), edited in Tools > Combat Test > Tuning &amp; Text >
     /// Battle Rules. The values written here are the defaults (a fresh asset, and the tests).
-    /// Flat for now, grouped by headers; Phase 6 of the architecture refactor gives each subsystem its own settings.
-    /// A renamed field keeps its tuned value with [FormerlySerializedAs].
+    /// The core simulation's own numbers are fields here; each subsystem and content rule set has its own settings class
+    /// (Grapples, Reinforcements, Temperance...). A renamed field keeps its tuned value with [FormerlySerializedAs]; moving
+    /// one into another class needs a migration of the asset (Unity can't follow a field across classes).
     /// </summary>
     [System.Serializable]
     public class BattleRules
@@ -93,46 +94,105 @@ namespace TacticsGame.Core
         /// <summary>Reaction roll ranges, as multiples of the unit's ReactionSpeed: area attacks, then projectiles.</summary>
         public float AreaReactionMin = 0.5f, AreaReactionMax = 1.5f, ProjectileReactionMin = 1f, ProjectileReactionMax = 2f;
 
-        // Holding someone: a headbutt (the Subjugate's LinkedAction) every GrappleHeadbuttSeconds while the grab's stun lasts,
-        // then (or when the holder lets go early) a GrappleThrowWindup windup and a throw GrappleThrowDistance onward that
-        // deals the Subjugate's own damage and stuns for GrappleThrowStun.
-        [Header("Grapples")]
-        public float GrappleHeadbuttSeconds = 0.5f;
-        public float GrappleThrowWindup = 0.35f;
-        public float GrappleThrowDistance = 4f;
-        public float GrappleThrowStun = 0.5f;
+        // ---- each subsystem's and rule set's own
 
-        [Header("Reinforcements")]
+        public GrappleRules Grapples = new GrappleRules();
+        public ReinforcementRules Reinforcements = new ReinforcementRules();
+        public TemperanceRules Temperance = new TemperanceRules();
+        public TetherRules Tethers = new TetherRules();
+        public WeakpointRules Weakpoints = new WeakpointRules();
+        public DeliveranceRules Deliverance = new DeliveranceRules();
+        public DeliverancePartRules DeliveranceParts = new DeliverancePartRules();
+        public PassiveRules Passives = new PassiveRules();
+
+        /// <summary>A copy (a fork, a record) that later edits to this one don't reach.</summary>
+        public BattleRules Clone()
+        {
+            var c = (BattleRules)MemberwiseClone();
+            c.Grapples = Copy(Grapples);
+            c.Reinforcements = Copy(Reinforcements);
+            c.Temperance = Copy(Temperance);
+            c.Tethers = Copy(Tethers);
+            c.Weakpoints = Copy(Weakpoints);
+            c.Deliverance = Copy(Deliverance);
+            c.DeliveranceParts = Copy(DeliveranceParts);
+            c.Passives = Copy(Passives);
+            return c;
+        }
+
+        // A group missing from old data comes back as its defaults.
+        private static T Copy<T>(T rules) where T : RuleSettings, new() { return rules != null ? (T)rules.Clone() : new T(); }
+    }
+
+    /// <summary>A group of battle rule numbers (one subsystem's or rule set's: BattleRules). Only plain numbers and switches.</summary>
+    [System.Serializable]
+    public abstract class RuleSettings
+    {
+        public RuleSettings Clone() { return (RuleSettings)MemberwiseClone(); }
+    }
+
+    /// <summary>Holding someone (GrappleSystem): a headbutt (the Subjugate's LinkedAction) every HeadbuttSeconds while the
+    /// grab's stun lasts, then (or when the holder lets go early) a ThrowWindup windup and a throw ThrowDistance onward that
+    /// deals the Subjugate's own damage and stuns for ThrowStun.</summary>
+    [System.Serializable]
+    public class GrappleRules : RuleSettings
+    {
+        public float HeadbuttSeconds = 0.5f;
+        public float ThrowWindup = 0.35f;
+        public float ThrowDistance = 4f;
+        public float ThrowStun = 0.5f;
+    }
+
+    /// <summary>Reinforcements dropping in (ReinforcementSystem).</summary>
+    [System.Serializable]
+    public class ReinforcementRules : RuleSettings
+    {
         public float DropHeight = 7f;
         public float DropSeconds = 1.2f;
         public float MeleeDropDistance = 4f;
         public float RangedDropClearance = 10f;
         /// <summary>Clearance from every unit a random drop looks for (it takes the clearest spot it finds).</summary>
         public float RandomDropClearance = 5f;
+    }
 
-        [Header("Temperance")]
-        public float TemperanceBlastEvery = 1f, TemperanceBlastDelay = 0.75f, TemperanceBlastRadius = 9f, TemperanceBlastSpread = 10f;
-        public float TemperanceBlastDamage = 20f, TemperanceBlastStun = 1f;
+    /// <summary>Temperance, the ship over the map (TemperanceSystem): its explosions and executions.</summary>
+    [System.Serializable]
+    public class TemperanceRules : RuleSettings
+    {
+        public float BlastEvery = 1f, BlastDelay = 0.75f, BlastRadius = 9f, BlastSpread = 10f;
+        public float BlastDamage = 20f, BlastStun = 1f;
         /// <summary>Seconds before it arrives that the warning (the screen brightening, TEMPERANCE APPROACHES) starts.</summary>
-        public float TemperanceWarningSeconds = 15f;
+        public float WarningSeconds = 15f;
         /// <summary>Execution threshold: this share of max health at arrival, plus this much more every second after.</summary>
-        public float TemperanceExecuteThreshold = 0.15f, TemperanceExecuteGrowth = 0.01f;
-        public float TemperanceExecuteWindup = 1f;
+        public float ExecuteThreshold = 0.15f, ExecuteGrowth = 0.01f;
+        public float ExecuteWindup = 1f;
+    }
 
+    /// <summary>Chains between units (TetherSystem).</summary>
+    [System.Serializable]
+    public class TetherRules : RuleSettings
+    {
         /// <summary>Seconds a snapped chain takes to drag its unit back.</summary>
-        [Header("Tethers")]
-        public float TetherYankSeconds = 0.15f;
+        public float YankSeconds = 0.15f;
+    }
 
+    /// <summary>Weakpoints (BattleSimulation.Weakpoints).</summary>
+    [System.Serializable]
+    public class WeakpointRules : RuleSettings
+    {
         /// <summary>How long one lasts when its ability doesn't say (ActionDefinition.WeakpointSeconds).</summary>
-        [Header("Weakpoints")]
-        public float WeakpointSeconds = 1.5f;
+        public float Seconds = 1.5f;
         /// <summary>How much harder a hit that breaks one lands, per weakpoint broken: damage and stun (0.3: +30%).</summary>
-        public float WeakpointBonus = 0.3f;
+        public float Bonus = 0.3f;
         /// <summary>A hit breaks the weakpoint whose side it comes from: within this many degrees of it (45: a quarter each).</summary>
-        public float WeakpointArc = 45f;
+        public float Arc = 45f;
+    }
 
+    /// <summary>Deliverance, the final boss (Deliverance.cs).</summary>
+    [System.Serializable]
+    public class DeliveranceRules : RuleSettings
+    {
         /// <summary>Freedom's Embrace: real-time seconds the player has to give orders before Deliverance takes the moment.</summary>
-        [Header("Deliverance")]
         public float FreedomsEmbraceSeconds = 20f;
         /// <summary>Freedom's Embrace: how long it stuns the squad, and how long its user is Unstoppable.</summary>
         public float FreedomsEmbraceStun = 1.5f, FreedomsEmbraceUnstoppable = 1f;
@@ -149,24 +209,29 @@ namespace TacticsGame.Core
         /// <summary>Split The Minds: as each part appears it dashes its own way out (ScatterLanes), at least PartScatterDistance
         /// from the body where there is the room, over PartScatterSeconds. The pulse's shove takes as long.</summary>
         public float PartScatterDistance = 20f, PartScatterSeconds = 0.5f;
+        /// <summary>unravel_resistance: an Unravel stuns it for this share as long.</summary>
+        public float UnravelResistanceScale = 0.5f;
+    }
 
-        [Header("Deliverance's parts")]
+    /// <summary>Deliverance's parts (DeliveranceParts: Syne, Alio, Revl, Wex).</summary>
+    [System.Serializable]
+    public class DeliverancePartRules : RuleSettings
+    {
         public float PathRangeBonus = 0.75f, SeeEvery = 5f;
         public int SeeMax = 3;
         public float PlightStrain = 0.5f, PlightCooldown = 0.5f;
         public float RevlSpeed = 0.7f;
         public float WexBlockStrain = 0.25f, WexAuraRadius = 15f, WexAuraBlock = 0.5f;
+    }
 
+    /// <summary>The classes' passives (Passives).</summary>
+    [System.Serializable]
+    public class PassiveRules : RuleSettings
+    {
         /// <summary>Ascension (the Monarch): the share of max health it triggers below, how high it flies, and how long it stays
         /// up there (Unstoppable, flying about) before it glides back down.</summary>
-        [Header("Passives")]
         public float AscensionHealth = 0.3f, AscensionHeight = 8f, AscensionSeconds = 2.5f;
         /// <summary>Karranos Sigil (the Duelist): how long NEMESIS lasts, and how much more damage the Duelist deals its NEMESIS.</summary>
         public float NemesisSeconds = 5f, NemesisDamageBonus = 0.3f;
-        /// <summary>unravel_resistance (Deliverance): an Unravel stuns it for this share as long.</summary>
-        public float UnravelResistanceScale = 0.5f;
-
-        /// <summary>A copy (a fork, a record) that later edits to this one don't reach.</summary>
-        public BattleRules Clone() { return (BattleRules)MemberwiseClone(); }
     }
 }

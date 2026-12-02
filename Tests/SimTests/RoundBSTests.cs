@@ -49,8 +49,8 @@ static partial class Program
                                   U(squad.Tank, "P_tk", Team.Player, 2, -8), U(squad.Duelist, "P_du", Team.Player, 6, -8.5f),
                                   U(enemies.Caster, "E_c", Team.Enemy, -5, 10), U(enemies.Brutebeast, "E_b", Team.Enemy, 2, 8),
                                   U(enemies.Assassin, "E_a", Team.Enemy, 5, 10), U(enemies.Sniper, "E_s", Team.Enemy, 0, 14));
-            sim.StartTemperance(40f);
-            sim.ScheduleDrop(enemies.Wraith, Team.Enemy, 6f);
+            sim.Temperance.Start(40f);
+            sim.Reinforcements.ScheduleDrop(enemies.Wraith, Team.Enemy, 6f);
             var pick = new System.Random(seed * 31);
             var log = new List<Action<BattleSimulation>>();
             int guard = 0;

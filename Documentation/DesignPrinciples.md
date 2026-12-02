@@ -16,8 +16,8 @@ Where existing code breaks a rule, it's migrated when it's next touched, or in t
 - **Everything that enters the sim from outside is a data record** (a command record with its tick). There are no closures in the journal. Prediction (`Fork`) and saved replays use the same records.
 - **A battle is fully described by** `BattleRecord { FormatVersion, GameVersion, ContentHash, Seed, Setup, Commands }`. The timeline is derived output.
 - Views **never** read the live sim during playback. They rebuild their state from timeline events and `OnPlaybackReset`. Only order input queries the live sim, at decision points.
-- Battle rule numbers live in **structured `[Serializable]` settings classes** (`BattleRules`), not in public fields read by reflection. Renamed fields keep their data with `[FormerlySerializedAs]`.
-- Self-contained mechanics (Temperance, reinforcements, projectiles...) are **owned subsystem classes** that the sim holds. They don't share private fields through `partial class BattleSimulation`.
+- Battle rule numbers live in **structured `[Serializable]` settings classes** (`BattleRules`, with one `RuleSettings` group per subsystem or content set: `Rules.Temperance.BlastEvery`), not in public fields read by reflection. Renamed fields keep their data with `[FormerlySerializedAs]`; a reshaped group is moved by a migration that keeps every value, and raises `BattleRecord.CurrentFormat`.
+- Self-contained mechanics (Temperance, reinforcements, projectiles, tethers, grapples, voids, weakpoints, walls, melds) are **owned subsystem classes** in `Core/Systems/`: `sim.Temperance.Start(...)`, no facade methods on the sim. Each takes the sim in an `internal` constructor, keeps its own state, and has an `internal Tick()` the sim calls at a fixed place in the tick. `partial class BattleSimulation` is for the core only (`BattleSimulation*.cs`); content never is one.
 - Collections in snapshots and initial state are **never shared** with live state.
 
 ## 3. Adding combat rules: four mechanisms only
@@ -29,7 +29,7 @@ Where existing code breaks a rule, it's migrated when it's next touched, or in t
 | A rule that changes a value while it is worked out (hit chance, damage, strain cost, dash reach, stun...) | A **staged hook pipeline**: `HitRule`/`HitStage` for hits, a `Hook<T>` on `BattleSimulation.Hooks` for everything else. Add a new hook point only to replace inline checks that already exist. |
 | Per-unit state a mechanic keeps | A **`ControlState`** subclass on `Unit.States`, never a new flat field on `Unit`. |
 
-Passives, Etching traits, boss parts and class-wide rules are **`RuleModule`s** (`Attach(sim)`, stateless; per-tick work goes on `Hooks.Tick`), listed once in `RuleModules.All`, whose order is part of the rules.
+Passives, Etching traits, boss parts and class-wide rules are **`RuleModule`s** (`Attach(sim)`, stateless; per-tick work goes on a tick hook: `Hooks.Tick`, or `TimersExpired`/`PassivesTick` where the rule has always run earlier in the tick), listed once in `RuleModules.All`, whose order is part of the rules. Their code is static classes taking the sim (`ForsakenRules`, `DeliveranceParts`, `Countersign`) that use its `internal` API. Questions any rule may answer yes to are `Hook<UnitCheck>` points (`Inviolable`, `HoldingOn`), asked through one sim method (`IsInviolable`).
 **The core sim calls hooks; it never names specific content** (no class, boss, Etching or passive names in core sim code).
 
 ## 4. Content and data

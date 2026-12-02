@@ -52,7 +52,7 @@ namespace TacticsGame.Core
         AbilityFx,             // a look an ability asks for that no other event carries (a rift, an unmaking shot); payload FxInfo
         DropStarted,           // target (a reinforcement) drops in from the sky; payload DropInfo. A Dash with Fall if it is knocked out of it
         Weakpoints,            // actor's weakpoints changed; payload WeakpointsInfo (all it has now, and what a hit just broke)
-        ProjectileLaunched,    // actor fired a projectile (BattleSimulation.Projectiles.cs); payload its ProjectilePath, which fills in as it flies
+        ProjectileLaunched,    // actor fired a projectile (ProjectileSystem); payload its ProjectilePath, which fills in as it flies
         ProjectileEnded,       // that projectile hit target (none: it struck the ground or ran out); payload the same ProjectilePath
         ShieldChanged,         // actor's shields changed (gained, soaked damage, ran out); payload float: all the shield it has now
         WallRaised,            // actor raised a wall (Obstruction); payload WallInfo
@@ -160,7 +160,7 @@ namespace TacticsGame.Core
     // Unit: the newcomer as it arrives (for its view); Definition: what it is (its model).
     public struct SpawnInfo { public Unit Unit; public UnitDefinition Definition; }
     public struct BlastInfo { public string Id; public string ActionId; public Vector3 Center; public float Radius; public float At; }
-    /// <summary>Temperance (BattleSimulation.Temperance.cs): when it comes (or came), and the execution threshold from then on:
+    /// <summary>Temperance (TemperanceSystem): when it comes (or came), and the execution threshold from then on:
     /// ThresholdStart of max health at ArrivesAt, ThresholdPerSecond more each second after, up to all of it.</summary>
     public struct TemperanceInfo { public float StartedAt; public float ArrivesAt; public float WarningSeconds; public float ThresholdStart; public float ThresholdPerSecond; }
     public struct ExecutionInfo { public float At; }

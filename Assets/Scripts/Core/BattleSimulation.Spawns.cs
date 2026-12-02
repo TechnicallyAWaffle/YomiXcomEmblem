@@ -63,10 +63,7 @@ namespace TacticsGame.Core
                 u.Position = Terrain.OnGround(FreeSpotNear(u, u.Position, u.Position, false));
                 if (!string.IsNullOrEmpty(s.AIStyle)) { u.AIControlled = true; u.AIProfile = s.AIStyle; }
                 if (s.Setup != null) s.Setup(u);
-                State.Units.Add(u);
-                AttachBehaviors(u);
-                Emit(EventType.UnitSpawned, s.SummonerId, u.Id, new SpawnInfo { Unit = u.Snapshot(), Definition = s.Definition });
-                Arrive(u);
+                EnterField(u, s.SummonerId, s.Definition);
                 if (s.Arrived != null) arrivals.Add(new KeyValuePair<Unit, System.Action<Unit>>(u, s.Arrived));
             }
             spawns.Clear();
@@ -75,11 +72,27 @@ namespace TacticsGame.Core
 
         // ------------------------------------------------------------------ delayed blasts
 
-        // World: nobody's (Temperance's): it hits every unit in it for Damage and Stun; ActionId names it.
+        // World: nobody's (Temperance's, PlaceWorldBlast): it hits every unit in it for Damage and Stun; ActionId names it.
         private class Blast { public string Id; public Unit Source; public ActionDefinition Definition; public Vector3 Center; public float Radius, At; public bool DodgesRolled; public bool World; public float Damage, Stun; public string ActionId; }
 
         private readonly List<Blast> blasts = new List<Blast>();
         private int blastCounter;
+
+        /// <summary>A blast that is nobody's (a world blast: Temperance's), named 'actionId': 'delay' seconds from now it hits
+        /// every unit within 'radius' of 'center' for 'damage' (less Block) and 'stun'. It can be dodged like any blast.</summary>
+        internal void PlaceWorldBlast(string actionId, Vector3 center, float radius, float delay, float damage, float stun)
+        {
+            var b = new Blast { Id = "blast_" + (++blastCounter), World = true, ActionId = actionId, Center = center, Radius = radius, At = Now + delay, Damage = damage, Stun = stun };
+            blasts.Add(b);
+            Emit(EventType.BlastPending, null, null, new BlastInfo { Id = b.Id, ActionId = b.ActionId, Center = b.Center, Radius = b.Radius, At = b.At });
+        }
+
+        /// <summary>A world blast lands on 'u': its damage less Block (none through a Transcended Block), and its stun.</summary>
+        private void WorldBlastHits(Blast b, Unit u)
+        {
+            if (!u.HasFlag(StatusFlags.NegatesDamage)) DealTickDamage(null, u, b.Damage * (1f - u.EffectiveBlock()), null, b.ActionId);
+            if (u.IsAlive) StunUnit(u, b.Stun, null);
+        }
 
         /// <summary>An explosion of 'radius' at 'center' that goes off 'delay' seconds from now, hitting its owner's enemies there
         /// with 'def' (its damage and stun; no cover, no range check).</summary>

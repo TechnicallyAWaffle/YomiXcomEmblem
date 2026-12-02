@@ -133,7 +133,7 @@ static partial class Program
                 var p0 = U(gunner, "p", Team.Player, 0, 0); p0.MaxHealth = p0.Health = 5000f;
                 var sim = DSim(p0, Dummy("e", Team.Enemy, 0, 6f, 1f));
                 sim.AwaitReinforcements = wait; sim.HoldVictory = false;   // a test sim holds victory: here the rules decide
-                sim.ScheduleDrop(gunner, Team.Enemy, 8f);
+                sim.Reinforcements.ScheduleDrop(gunner, Team.Enemy, 8f);
                 RunTo(sim, 4f, u => u.Id == "p" && sim.GetUnit("e").IsAlive ? UnitCommand.UseAction("p", u.Actions[0], "e") : UnitCommand.Idle(u.Id, 0.2f));
                 bool deadEarly = !sim.GetUnit("e").IsAlive;
                 if (!wait) Check(deadEarly && sim.Outcome == BattleOutcome.PlayerVictory, "Reinforcements: without waiting, the first wave down wins at once (" + sim.Outcome + ", dead " + deadEarly + ", " + string.Join(" ", Ev(sim, EventType.ActionResolved).Select(x => x.ActorId + "@" + x.SimTime.ToString("0.0"))) + ")");
@@ -161,7 +161,7 @@ static partial class Program
             MissionRules.BeginAll(sim, spec);
             RunTo(sim, 3.5f, u => UnitCommand.Idle(u.Id, 0.2f));
             int dropped = sim.State.Units.Count(u => u.Id != "p" && u.Id != "e");
-            Check(sim.WavesRunning && dropped > 0, "Rules: an objective's reinforcements start waves of the mission's enemies (" + sim.State.Units.Count + " units by 3.5s)");
+            Check(sim.Reinforcements.WavesRunning && dropped > 0, "Rules: an objective's reinforcements start waves of the mission's enemies (" + sim.State.Units.Count + " units by 3.5s)");
         }
 
         // ================================================================== Grasp

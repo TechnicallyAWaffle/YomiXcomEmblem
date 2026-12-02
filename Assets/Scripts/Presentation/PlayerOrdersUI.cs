@@ -230,7 +230,7 @@ namespace TacticsGame.Presentation
             if (unit.Grapple != null)
             {
                 // Holding someone: keep headbutting, throw, or move (carrying them). Nothing else.
-                bool awaiting = sim.AwaitingThrow(unit);
+                bool awaiting = sim.Grapples.AwaitingThrow(unit);
                 if (mode == Mode.Grapple && !awaiting && (key == KeyCode.Alpha1 || key == KeyCode.Keypad1)) { GrappleHold(unit); return true; }
                 if (mode == Mode.Grapple && (key == KeyCode.Alpha2 || key == KeyCode.Keypad2)) { GrappleThrow(unit); return true; }
                 if (key == KeyCode.F && !awaiting) { mode = Mode.PickMove; selected = null; message = null; return true; }
@@ -958,7 +958,7 @@ namespace TacticsGame.Presentation
                 Vector3 d = at.Value - unit.Position; d.y = 0f;
                 if (d.sqrMagnitude > 1e-4f) return d.normalized;
             }
-            return sim.GrappleFacing(unit);
+            return sim.Grapples.Facing(unit);
         }
 
         /// <summary>
@@ -1335,10 +1335,10 @@ namespace TacticsGame.Presentation
                     var held = unit.Grapple != null ? sim.GetUnit(unit.Grapple.TargetId) : null;
                     if (held == null) break;
                     Highlight(held, InvalidTargetColor, true);
-                    // It swings round to the side it is thrown toward (the cursor), then flies GrappleThrowDistance that way.
+                    // It swings round to the side it is thrown toward (the cursor), then flies Grapples.ThrowDistance that way.
                     Vector3 dir = ThrowDirection(unit);
-                    Vector3 throwFrom = unit.Position + dir * BattleSimulation.CarryOffset(unit, held);
-                    Vector3 throwTo = sim.Paths.ClampDash(throwFrom, throwFrom + dir * sim.ThrowReach(unit));
+                    Vector3 throwFrom = unit.Position + dir * GrappleSystem.CarryOffset(unit, held);
+                    Vector3 throwTo = sim.Paths.ClampDash(throwFrom, throwFrom + dir * sim.Grapples.ThrowReach(unit));
                     markers.Segment(throwFrom, throwTo, InvalidTargetColor, 0.06f);
                     markers.Circle(throwTo, held.BodyRadius, InvalidTargetColor, 0.05f);
                     break;
@@ -2226,10 +2226,10 @@ namespace TacticsGame.Presentation
             var holdRect = new Rect(x, y, 220f, 28f);
             var throwRect = new Rect(x + 230f, y, 170f, 28f);
             var moveRect = new Rect(x + 410f, y, 200f, 28f);
-            bool headbutts = sim.HoldHeadbutts(unit);   // Subjugate headbutts; Grasp and Impel just holds
+            bool headbutts = sim.Grapples.HoldHeadbutts(unit);   // Subjugate headbutts; Grasp and Impel just holds
             SetTip(holdRect, headbutts ? GameText.Get("orders.popup.grapple_headbutt", "Keep headbutting") : GameText.Get("orders.popup.grapple_hold", "Keep holding"),
                 headbutts ? GameText.Get("orders.popup.grapple_headbutt_tip", "Stand and keep hold: headbutt again, then choose again.") : GameText.Get("orders.popup.grapple_hold_tip", "Stand and keep hold a moment, then choose again."));
-            bool awaiting = sim.AwaitingThrow(unit);
+            bool awaiting = sim.Grapples.AwaitingThrow(unit);
             SetTip(throwRect, GameText.Get("orders.popup.grapple_throw", "Throw now"), GameText.Get("orders.popup.grapple_throw_tip", "Wind up the throw and hurl them toward the cursor (or click the ground to throw that way)."));
             SetTip(moveRect, GameText.Get("orders.button.move", "Move"), headbutts ? GameText.Get("orders.popup.grapple_move_headbutt_tip", "Walk somewhere, carrying them. You keep headbutting on the way.") : GameText.Get("orders.popup.grapple_move_tip", "Walk somewhere, carrying them."));
             var old = GUI.backgroundColor;
@@ -2238,7 +2238,7 @@ namespace TacticsGame.Presentation
             bool hold = GUI.Button(holdRect, "1  " + (headbutts ? GameText.Get("orders.popup.grapple_headbutt", "Keep headbutting") : GameText.Get("orders.popup.grapple_hold", "Keep holding")));
             GUI.backgroundColor = old;
             GUI.enabled = true;
-            var throwDef = sim.ThrowActionOf(unit);   // a throw of its own (Impel) goes by its name
+            var throwDef = sim.Grapples.ThrowActionOf(unit);   // a throw of its own (Impel) goes by its name
             bool toss = GUI.Button(throwRect, "2  " + (throwDef != null && unit.Grapple != null && throwDef != unit.Grapple.Definition ? throwDef.DisplayName : GameText.Get("orders.popup.grapple_throw_button", "Throw")));
             GUI.enabled = !awaiting;
             bool move = GUI.Button(moveRect, GameText.Get("orders.popup.grapple_move", "F  Move (carrying)"));

@@ -49,7 +49,7 @@ static partial class Program
             var e = Dummy("e", Team.Enemy, 0, 1.4f, 5000f);
             var sim = DSim(d, e);
             e = sim.GetUnit("e"); d = sim.GetUnit("d");
-            sim.AddWeakpoints(e, 4, Vector3.forward, 30f);
+            sim.Weakpoints.Add(e, 4, Vector3.forward, 30f);
             RunTo(sim, 1.6f, Script(new UnitCommand { UnitId = "d", Type = CommandType.Action, Action = gouge, TargetPos = new Vector3(0, 0, 9f), Transcend = true }));
             int broke = Ev(sim, EventType.Damage).Where(x => x.ActorId == "d" && x.TargetId == "e").Select(x => ((DamageInfo)x.Payload).WeakpointsBroken).DefaultIfEmpty(0).Max();
             Check(broke == 3, "Brute Force on Gouge, Transcended: " + broke + " weakpoints broken (its own 1 + 2)");

@@ -104,9 +104,39 @@ namespace TacticsGame.Core
 
         private long tick;
         private readonly System.Random rng;
+        /// <summary>The battle's one random stream (subsystems draw from it in tick order, like the rest of the sim).</summary>
+        internal System.Random Rng { get { return rng; } }
+
+        /// <summary>Temperance, the ship over the map (TemperanceSystem).</summary>
+        public readonly TemperanceSystem Temperance;
+        /// <summary>Reinforcements dropping in, and endless waves (ReinforcementSystem).</summary>
+        public readonly ReinforcementSystem Reinforcements;
+        /// <summary>Projectiles in flight and emitters firing them (ProjectileSystem).</summary>
+        public readonly ProjectileSystem Projectiles;
+        /// <summary>Chains between units (TetherSystem).</summary>
+        public readonly TetherSystem Tethers;
+        /// <summary>Grabs and holds: Subjugate, Grasp and Impel (GrappleSystem).</summary>
+        public readonly GrappleSystem Grapples;
+        /// <summary>VOIDED units and Cross Beyond Thresholds (VoidSystem).</summary>
+        public readonly VoidSystem Voids;
+        /// <summary>Weakpoints opened on units and broken by hits (WeakpointSystem).</summary>
+        public readonly WeakpointSystem Weakpoints;
+        /// <summary>Walls raised on the field for a while (Obstruction: WallSystem).</summary>
+        public readonly WallSystem Walls;
+        /// <summary>Stitch's meld: units inside lifted ones (MeldSystem).</summary>
+        public readonly MeldSystem Melds;
         private readonly Dictionary<string, Queue<UnitCommand>> queues = new Dictionary<string, Queue<UnitCommand>>();
         private bool playerTurnOpen;   // true while the sim is paused on a player unit's turn (move-cancel window)
         private int deployCounter;
+        private readonly Dictionary<string, int> serials = new Dictionary<string, int>();
+
+        /// <summary>The next of a numbered kind of thing in this battle (1, 2, ...): for ids rules make up ("ghost").</summary>
+        internal int NextSerial(string kind)
+        {
+            int n; serials.TryGetValue(kind, out n);
+            serials[kind] = ++n;
+            return n;
+        }
         private int trapCounter;
 
 
@@ -114,6 +144,17 @@ namespace TacticsGame.Core
 
 
         public TerrainMap Terrain { get { return State.Terrain; } }
+        private readonly IStaticOcclusion staticOcclusion;
+
+        /// <summary>Does the segment a-b run into cover or terrain: the level's static geometry, or a cover piece or wall
+        /// (State.Occluders)? Bodies don't count.</summary>
+        public bool CoverBlocks(Vector3 a, Vector3 b)
+        {
+            if (staticOcclusion != null && staticOcclusion.IsBlocked(a, b)) return true;
+            foreach (var o in State.Occluders)
+                if (OcclusionMath.SegmentHitsCylinder(a, b, o.Position, o.Radius, o.Height)) return true;
+            return false;
+        }
         private TerrainPaths terrainPaths;
 
         private readonly List<DecisionRequest> pendingDashes = new List<DecisionRequest>();
@@ -131,6 +172,15 @@ namespace TacticsGame.Core
                                 IPathService paths = null, IUnitAI enemyAI = null, BattleRules rules = null)
         {
             Rules = rules != null ? rules.Clone() : new BattleRules();
+            Temperance = new TemperanceSystem(this);
+            Reinforcements = new ReinforcementSystem(this);
+            Projectiles = new ProjectileSystem(this);
+            Tethers = new TetherSystem(this);
+            Grapples = new GrappleSystem(this);
+            Voids = new VoidSystem(this);
+            Weakpoints = new WeakpointSystem(this);
+            Walls = new WallSystem(this);
+            Melds = new MeldSystem(this);
             Timeline = new BattleTimeline { InitialState = start.Clone() };
             State = start.Clone();
             if (State.Terrain == null) State.Terrain = Timeline.InitialState.Terrain = new TerrainMap();
@@ -158,7 +208,7 @@ namespace TacticsGame.Core
 
         /// <summary>The behaviors a unit's abilities use subscribe their reactions once per battle (a summon's too, on arrival),
         /// and it takes the statuses it comes onto the field with (UnitDefinition.StartingStatuses).</summary>
-        private void AttachBehaviors(Unit u)
+        internal void AttachBehaviors(Unit u)
         {
             if (u.Definition != null && u.Definition.StartingStatuses != null)
                 foreach (var spec in u.Definition.StartingStatuses) if (spec != null) ApplyStatus(u, spec.Create(Now, u.Id, null), u);
@@ -179,6 +229,16 @@ namespace TacticsGame.Core
             if (attached.Add(b)) b.Attach(this);
         }
 
+        /// <summary>A new unit takes the field mid-battle (a summon, a reinforcement): it joins the battle, its behaviors attach,
+        /// UnitSpawned (credited to 'byId', if anyone's), and it arrives (Arrive).</summary>
+        internal void EnterField(Unit u, string byId, UnitDefinition def)
+        {
+            State.Units.Add(u);
+            AttachBehaviors(u);
+            Emit(EventType.UnitSpawned, byId, u.Id, new SpawnInfo { Unit = u.Snapshot(), Definition = def });
+            Arrive(u);
+        }
+
         /// <summary>A unit takes the field (the start, or a summon arriving): abilities that start on cooldown go on it, and its
         /// always-on domes go up.</summary>
         private void Arrive(Unit u)
@@ -191,6 +251,15 @@ namespace TacticsGame.Core
         // ------------------------------------------------------------------ public API
 
         public Unit GetUnit(string id) { return id == null ? null : State.GetUnit(id); }
+
+        /// <summary>Is 'u' out of the world (VOIDED: VoidSystem)? Nothing reaches it and it does nothing.</summary>
+        public bool IsVoided(Unit u) { return u != null && u.GetState<VoidState>() != null; }
+
+        /// <summary>May nothing stun, void or break open 'u' right now (the Inviolable hook: Split The Minds)?</summary>
+        public bool IsInviolable(Unit u) { return u != null && Hooks.Inviolable.Count > 0 && Hooks.Inviolable.Run(this, new UnitCheck { Unit = u }).Result; }
+
+        /// <summary>A dodge decision 'u' was to be asked for is dropped (it can't dash now).</summary>
+        internal void DropDodgeDecision(Unit u) { pendingDashes.RemoveAll(d => d.UnitId == u.Id); }
 
         /// <summary>Appends an order to the unit's queue. Works for busy units too: queued orders start, in order,
         /// the moment the unit is ready. A queued order that turns out invalid clears the rest of that queue.</summary>

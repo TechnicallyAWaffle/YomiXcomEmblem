@@ -26,6 +26,7 @@ namespace TacticsGame.Core
             new ForsakenModule(),
             new StrategistModule(),
             new DeliverancePassivesModule(),
+            new DuelistModule(),
         };
     }
 
@@ -87,24 +88,25 @@ namespace TacticsGame.Core
                 if (c.Cmd.Transcend && c.Unit.Passives.Contains(DeliveranceParts.PlightUponStructure) && c.Unit.Imprinted.Contains(c.Def.Id)
                     && s.StrainCostOf(c.Unit, c.Def, c.Cmd.TargetUnitId) > 0f) { c.Ghost = true; c.Transcend = false; }
             });
-            h.AbilityStarted.Add((s, c) => { if (c.Ghost) s.SummonGhost(c.Unit, c.Cmd); });
+            h.AbilityStarted.Add((s, c) => { if (c.Ghost) DeliveranceParts.SummonGhost(s, c.Unit, c.Cmd); });
             // Single-Minded Perfection (Revl): never Unravels; EQUIPOSE instead.
             h.UnravelPrevent.Add((s, c) =>
             {
-                if (!c.Prevented && c.Target.Passives.Contains(DeliveranceParts.SingleMindedPerfection) && s.CastEquipose(c.Target)) c.Prevented = true;
+                if (!c.Prevented && c.Target.Passives.Contains(DeliveranceParts.SingleMindedPerfection) && DeliveranceParts.CastEquipose(s, c.Target)) c.Prevented = true;
             });
             // Last Attachments (Wex): its guard is cheaper from the moment it is on the field.
+            h.PassivesTick.Add((s, _) => DeliveranceParts.Tick(s));
             h.UnitArriving.Add(LastAttachments);
             foreach (var u in sim.State.Units) LastAttachments(sim, u);   // the ones already there
         }
 
         private static void LastAttachments(BattleSimulation s, Unit u)
         {
-            if (u.Passives.Contains(DeliveranceParts.LastAttachments) && !u.SpentOnce.Contains(DeliveranceParts.LastAttachments)) s.CheapenGuard(u);
+            if (u.Passives.Contains(DeliveranceParts.LastAttachments) && !u.SpentOnce.Contains(DeliveranceParts.LastAttachments)) DeliveranceParts.CheapenGuard(s, u);
         }
     }
 
-    /// <summary>The Forsaken's rules (ForsakenRules: Entropy Beast).</summary>
+    /// <summary>The Forsaken's rules (ForsakenRules: Entropy Beast, its forms; ForsakenPsyche: its abilities between casts).</summary>
     public class ForsakenModule : RuleModule
     {
         public override void Attach(BattleSimulation sim)
@@ -116,6 +118,8 @@ namespace TacticsGame.Core
                 if (ForsakenRules.CapsEntropy(c.Unit, c.Def)) c.PastMaxAllowed = true; // Composed: Block and Dash may
             });
             h.CanUnravel.Add((s, c) => { if (c.Target.Passives.Contains(ForsakenRules.EntropyBeast)) c.Unravels = false; });   // it turns Diverged instead
+            h.TimersExpired.Add((s, _) => ForsakenRules.Tick(s));   // NEUROSIS, HYSTERIA, REGRESSION (and its abilities between casts)
+            h.CostsPaid.Add((s, c) => { if (c.Def.HysteriaOnUse > 0) ForsakenRules.AddHysteria(s, c.Unit, c.Def.HysteriaOnUse); });   // Devour
         }
     }
 
@@ -124,7 +128,16 @@ namespace TacticsGame.Core
     {
         public override void Attach(BattleSimulation sim)
         {
-            sim.Hooks.CooldownScale.Add((s, c) => c.Scale *= BattleSimulation.MakinaCooldownScale(c.Unit, c.Target));
+            sim.Hooks.CooldownScale.Add((s, c) => c.Scale *= StrategistPassives.CooldownScale(c.Unit, c.Target));
+        }
+    }
+
+    /// <summary>The Duelist's rules (Countersign: a marked attacker's hit goes to the Duelist instead).</summary>
+    public class DuelistModule : RuleModule
+    {
+        public override void Attach(BattleSimulation sim)
+        {
+            sim.Hooks.HitIntercepting.Add((s, c) => { if (c.By == null) c.By = Countersign.Intercept(s, c.Source, c.Target, c.Def, c.Effect); });
         }
     }
 
@@ -134,9 +147,11 @@ namespace TacticsGame.Core
         public override void Attach(BattleSimulation sim)
         {
             sim.Hooks.DevKilling.Add((s, u) => u.SpentOnce.Add(DeliverancePassives.SplitTheMinds));   // no next phase after a dev kill
+            sim.Hooks.Inviolable.Add((s, c) => { if (!c.Result && DeliverancePassives.IsSplitting(c.Unit)) c.Result = true; });
+            sim.Hooks.HoldingOn.Add((s, c) => { if (!c.Result && DeliverancePassives.SplitAtDeath(s, c.Unit)) c.Result = true; });   // its next phase starts   // Split The Minds: nothing stops it
             sim.Hooks.UnravelScale.Add((s, c) =>
             {
-                if (c.Target.Passives.Contains(DeliverancePassives.UnravelResistance)) c.Scale *= Mathf.Clamp01(s.Rules.UnravelResistanceScale);
+                if (c.Target.Passives.Contains(DeliverancePassives.UnravelResistance)) c.Scale *= Mathf.Clamp01(s.Rules.Deliverance.UnravelResistanceScale);
             });
         }
     }

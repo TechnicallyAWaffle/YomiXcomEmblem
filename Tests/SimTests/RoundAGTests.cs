@@ -77,7 +77,7 @@ static partial class Program
                 string why;
                 var imprint = A(a, "imprint_upon_itself");
                 bool ready = imprint.BehaviorId == "imprint" && ActionBehaviors.Get("imprint").CanStart(sim, a, UnitCommand.UseAction("a", imprint, "f"), out why);
-                sim.Imprint(a, f, imprint, 0f, 0f, 0f, 0.25f);
+                DeliveranceParts.Imprint(sim, a, f, imprint, 0f, 0f, 0f, 0.25f);
                 var got = a.Imprinted.FirstOrDefault();
                 if (got != null) seen.Add(got);
                 fromLoadout &= ready && got != null && f.Actions.Any(x => x.Id == got && DeliveranceParts.Copyable(x));

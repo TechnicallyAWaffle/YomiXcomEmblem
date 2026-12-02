@@ -184,7 +184,7 @@ namespace TacticsGame.Core
         /// <summary>True if it may be used now although it is on cooldown (a chain's follow-ups). targetId null = on anyone.</summary>
         public virtual bool IgnoresCooldown(BattleSimulation sim, Unit actor, ActionDefinition def, string targetId) { return false; }
 
-        /// <summary>A grab's hold (BattleSimulation.TickGrapples): what it strikes the held unit with every GrappleHeadbuttSeconds
+        /// <summary>A grab's hold (GrappleSystem.Tick): what it strikes the held unit with every Grapples.HeadbuttSeconds
         /// (Subjugate's headbutt: its LinkedAction), or null for a hold that only holds.</summary>
         public virtual ActionDefinition GrappleHeadbutt(ActionDefinition def) { return def.LinkedAction; }
 

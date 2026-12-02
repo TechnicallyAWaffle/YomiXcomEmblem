@@ -37,13 +37,13 @@ namespace TacticsGame.Core
         public IReadOnlyList<BattleCall> Journal { get { return journal; } }
 
         /// <summary>Note 'call' (the same call, as data, for a fork to make) if this is a call from outside; pair with EndRecording.</summary>
-        private void Recording(BattleCall call)
+        internal void Recording(BattleCall call)
         {
             if (journalDepth == 0 && !replayingJournal) journal.Add(call);
             journalDepth++;
         }
 
-        private void EndRecording() { journalDepth--; }
+        internal void EndRecording() { journalDepth--; }
 
         /// <summary>
         /// A separate simulation that is this battle as it stands now: built from the timeline's first state with the same seed,

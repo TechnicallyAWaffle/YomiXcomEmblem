@@ -153,13 +153,13 @@ namespace TacticsGame.Presentation
         private void ScheduleReinforcements(BattleSimulation sim)
         {
             Controller.OnSimCreated -= ScheduleReinforcements;
-            foreach (var e in later) sim.ScheduleDrop(e.Definition, e.Side, e.ArriveAfter);
+            foreach (var e in later) sim.Reinforcements.ScheduleDrop(e.Definition, e.Side, e.ArriveAfter);
             var waves = spec != null ? spec.Waves : null;   // endless reinforcements (the final encounter)
             if (waves != null && waves.Pool != null && waves.Pool.Count > 0)
-                sim.StartReinforcementWaves(waves.Pool, Team.Enemy, waves.FirstAfter, waves.Every, waves.PerWave, waves.MaxUp);
+                sim.Reinforcements.StartWaves(waves.Pool, Team.Enemy, waves.FirstAfter, waves.Every, waves.PerWave, waves.MaxUp);
             var map = Maps != null ? Maps.Current : null;
             if (map != null) { sim.State.Terrain.AreaMax = map.GroundSize / 2f; sim.State.Terrain.AreaMin = -map.GroundSize / 2f; }
-            if (spec != null && spec.Temperance != null && spec.Temperance.Enabled) sim.StartTemperance(spec.Temperance.ArriveAfter);
+            if (spec != null && spec.Temperance != null && spec.Temperance.Enabled) sim.Temperance.Start(spec.Temperance.ArriveAfter);
             if (spec != null) sim.AwaitReinforcements = spec.AwaitReinforcements;
             MissionRules.BeginAll(sim, spec);   // the conditions its objectives bring (reinforcements, ...)
         }

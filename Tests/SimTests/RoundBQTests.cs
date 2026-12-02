@@ -113,7 +113,7 @@ static partial class Program
             var m = U(enemies.Monarch, "m", Team.Enemy, 0, 15); var b = U(enemies.Brutebeast, "b", Team.Enemy, 5, 15);
             var p = U(squad.Tank, "p", Team.Player, 0, 0); p.MaxHealth = p.Health = 5000f;
             var sim = DSim(m, b, p);
-            sim.StartTemperance(60f);
+            sim.Temperance.Start(60f);
             var asc = enemies.FifthNotion.Actions[0];
             sim.StartFifthNotion(enemies.Monarch, asc, 3f, 15f);
             m = sim.GetUnit("m");
@@ -127,12 +127,12 @@ static partial class Program
                          && m.HasStatus(BrokenAscensionBehavior.StatusId) && sim.State.ExtraActions.Contains(asc);
             Check(notYet && struck, "Fifth Notion: the Monarch is struck by the beam at 3s and casts BROKEN ASCENSION, UNSTOPPABLE");
             Check(boons, "BROKEN ASCENSION: +150 max health (" + baseHealth + " -> " + m.MaxHealth + "), +100 max strain (" + baseStrain + " -> " + m.MaxStrain + "), walking x1.5, from its action speed alone (" + (m.EffectiveMoveSpeed() / baseMove).ToString("0.00") + ", status " + m.HasStatus(BrokenAscensionBehavior.StatusId) + ", known " + sim.State.ExtraActions.Contains(asc) + "), for the battle");
-            float arrives = sim.TemperanceArrivesAt;
+            float arrives = sim.Temperance.ArrivesAt;
             m.LastAttackerId = "p"; m.Health = 0f;
             RunTo(sim, sim.Now + 0.1f, waitAll);
             p = sim.GetUnit("p");
-            Check(!m.IsAlive && Math.Abs(arrives - sim.TemperanceArrivesAt - 15f) < 0.01f && p.ActiveAction != null && p.ActiveAction.Definition == asc,
-                "Its death: Temperance 15s sooner (" + (arrives - sim.TemperanceArrivesAt).ToString("0") + "s), and its killer is struck and casts it");
+            Check(!m.IsAlive && Math.Abs(arrives - sim.Temperance.ArrivesAt - 15f) < 0.01f && p.ActiveAction != null && p.ActiveAction.Definition == asc,
+                "Its death: Temperance 15s sooner (" + (arrives - sim.Temperance.ArrivesAt).ToString("0") + "s), and its killer is struck and casts it");
         }
 
         // --- The builder: Fifth Notion only with an enemy of 5+ points, costing 2 + half of it, the carrier on the field from the start.

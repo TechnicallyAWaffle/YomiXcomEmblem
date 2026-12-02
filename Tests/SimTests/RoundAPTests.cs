@@ -114,7 +114,7 @@ static partial class Program
             var sim = DSim(U(squad.Duelist, "d", Team.Player, 0, 0), Dummy("e", Team.Enemy, 0, 1.4f, 5000f), Dummy("e2", Team.Enemy, 0, 3.2f, 5000f));
             var d = sim.GetUnit("d"); var e = sim.GetUnit("e");
             RunTo(sim, 0.45f, Script(UnitCommand.UseAction("d", A(d, "finite_blade"), "e")));
-            bool opened = e.Weakpoints.Count == 1 && sim.WeakpointFacing(e, d.Position) == null;   // on the far side: the blade can't reach it from here
+            bool opened = e.Weakpoints.Count == 1 && sim.Weakpoints.Facing(e, d.Position) == null;   // on the far side: the blade can't reach it from here
             Vector3 from = d.Position;
             RunTo(sim, 1.6f, Script(UnitCommand.UseActionAt("d", A(d, "gouge"), new Vector3(0, 0, 9f))));
             var hits = EvAF(sim, EventType.Damage).Where(x => x.ActorId == "d" && ((DamageInfo)x.Payload).ActionId == "gouge").ToList();

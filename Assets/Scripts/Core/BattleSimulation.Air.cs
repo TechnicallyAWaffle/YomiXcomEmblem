@@ -20,8 +20,8 @@ namespace TacticsGame.Core
         {
             float rise = riseSeconds > 0f ? riseSeconds : Rules.LiftRiseSeconds;
             if (!target.IsAlive || target.Phase != UnitPhase.Stunned || target.IsLifted || target.FallLandAt >= 0f || height <= 0f || !CanDisplace(target, source)) return;
-            if (target.HeldById != null) ReleaseHeld(target);
-            if (target.Grapple != null) EndGrapple(target);
+            if (target.HeldById != null) Grapples.ReleaseHeld(target);
+            if (target.Grapple != null) Grapples.End(target);
             target.GlideEnd = -1f;
             var lift = target.AddState(new LiftState
             {
@@ -43,7 +43,7 @@ namespace TacticsGame.Core
                 float k = Mathf.Clamp01((Now - lift.Start) / Mathf.Max(1e-4f, lift.RiseEnd - lift.Start));
                 u.Position = Vector3.Lerp(lift.From, lift.To, k * k * (3f - 2f * k));
                 if (Now + 1e-4f < lift.DropAt) continue;
-                if (lift is DropState) { EndDrop(u, (DropState)lift); continue; }
+                if (lift is DropState) { Reinforcements.EndDrop(u, (DropState)lift); continue; }
                 if (lift is HoverState) { EndHover(u, false, null); continue; }
                 u.RemoveState(lift);
                 Vector3 landing = Terrain.OnGround(u.Position);
@@ -65,7 +65,7 @@ namespace TacticsGame.Core
         public bool HoverUnit(Unit unit, Vector3 to, float until, List<string> statuses, float riseSeconds = 0f, float descendSeconds = 0f, bool outlastsActions = false, bool flies = false)
         {
             if (!unit.IsAlive || unit.IsLifted || unit.FallLandAt >= 0f) return false;
-            if (unit.HeldById != null) ReleaseHeld(unit);
+            if (unit.HeldById != null) Grapples.ReleaseHeld(unit);
             if (unit.Phase == UnitPhase.Moving) EndMove(unit, false);
             unit.GlideEnd = -1f;
             float rise = riseSeconds > 0f ? riseSeconds : Rules.HoverRiseSeconds;
@@ -95,7 +95,7 @@ namespace TacticsGame.Core
 
         /// <summary>The hover's statuses come off and its lift ends (no landing: callers move the unit themselves). A flight
         /// under way stops where it is.</summary>
-        private void ClearHover(Unit u)
+        internal void ClearHover(Unit u)
         {
             var hover = u.Hover;
             if (hover == null) return;
@@ -149,10 +149,35 @@ namespace TacticsGame.Core
         /// Move a unit to 'to' at once (Wrinkles of Reality): no path, no walls, no fall. Whatever it was doing in motion stops
         /// (a walk, a dash, a jump, a lift; a grip on it breaks); an action it was winding up carries on from the new spot.
         /// </summary>
+        /// <summary>
+        /// Swap where 'a' and 'b' stand, at once (Supersede). Neither moves if either can't be moved by 'source' (Unstoppable,
+        /// voided, melded, falling).
+        /// </summary>
+        public bool SwapUnits(Unit a, Unit b, Unit source)
+        {
+            if (a == null || b == null || a == b || !a.IsAlive || !b.IsAlive) return false;
+            foreach (var u in new[] { a, b })
+                if (u.FallLandAt >= 0f || u.AnyState(s => s.BlocksTeleport) || !CanDisplace(u, source)) return false;
+            Vector3 pa = Terrain.OnGround(a.Position), pb = Terrain.OnGround(b.Position);
+            foreach (var u in new[] { a, b })
+            {
+                if (u.HeldById != null) Grapples.ReleaseHeld(u);
+                ClearHover(u);
+                u.RemoveState<LiftState>();
+                u.GlideEnd = -1f;
+                if (u.IsJumping) u.JumpEnd = -1f;
+                if (u.Phase == UnitPhase.Moving) EndMove(u, false);
+            }
+            a.Position = pb; b.Position = pa;
+            Emit(EventType.Dash, a.Id, null, new DashInfo { From = pa, To = pb, Duration = 0f, Forced = source != a, Teleport = true, Blink = source == a });
+            Emit(EventType.Dash, b.Id, null, new DashInfo { From = pb, To = pa, Duration = 0f, Forced = source != b, Teleport = true, Blink = source == b });
+            return true;
+        }
+
         public void TeleportUnit(Unit unit, Vector3 to, Unit source)
         {
             if (unit == null || !unit.IsAlive || unit.FallLandAt >= 0f || unit.AnyState(s => s.BlocksTeleport) || !CanDisplace(unit, source)) return;
-            if (unit.HeldById != null) ReleaseHeld(unit);
+            if (unit.HeldById != null) Grapples.ReleaseHeld(unit);
             ClearHover(unit);
             unit.RemoveState<LiftState>();
             unit.GlideEnd = -1f;

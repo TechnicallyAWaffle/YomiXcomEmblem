@@ -52,7 +52,7 @@ static partial class Program
         // --- Phase two: a flat 1% while orders are given.
         {
             var sim = DSim(U(enemies.Syne, "s", Team.Rogue, 0, 0), U(squad.Melee, "f", Team.Player, 0, 8f));
-            Check(Mathf.Abs(sim.Rules.DecisionCreepRate - 0.01f) < 1e-6f && sim.DecisionCreepActive, "Phase two: time creeps at " + (sim.Rules.DecisionCreepRate * 100f).ToString("0.#") + "% of normal speed, however long the orders take");
+            Check(Mathf.Abs(sim.Rules.Deliverance.DecisionCreepRate - 0.01f) < 1e-6f && DeliverancePassives.DecisionCreepActive(sim), "Phase two: time creeps at " + (sim.Rules.Deliverance.DecisionCreepRate * 100f).ToString("0.#") + "% of normal speed, however long the orders take");
         }
     }
 }

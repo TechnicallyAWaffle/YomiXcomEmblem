@@ -1384,7 +1384,7 @@ namespace TacticsGame.Presentation
 
         private Color DomeColor(string actionId)
         {
-            if (actionId == BattleSimulation.TemperanceBlastId) return TemperanceBlastColor;
+            if (actionId == TemperanceSystem.BlastId) return TemperanceBlastColor;
             ActionDefinition def;
             return actionId != null && defs.TryGetValue(actionId, out def) && def.Visuals != null && def.Visuals.IsSet ? def.Visuals.Color : new Color(0.9f, 0.9f, 0.9f);
         }

@@ -64,7 +64,7 @@ static partial class Program
             var h = f.GetStatus(StatusIds.Hysteria);
             Check(Mathf.Abs(rate - 15f) < 0.6f && h != null && h.Stacks == 2, "Diverged: Entropy drains " + rate.ToString("0.0") + "/s; HYSTERIA " + (h != null ? h.Stacks : 0) + " after 2s");
             f.MaxHealth = f.Health = 5000f;   // HYSTERIA's damage aside
-            sim.AddHysteria(f, 18);   // to 20
+            ForsakenRules.AddHysteria(sim, f, 18);   // to 20
             RunTo(sim, sim.Now + 1f, u => UnitCommand.Idle(u.Id, 0.1f));   // SHATTERED MIND, then INSANE
             bool mad = f.HasFlag(StatusFlags.Maddened) && f.HasStatus(StatusIds.Insanity) && f.Team == Team.Rogue && f.HomeTeam == Team.Player;
             e0 = f.Strain; t0 = sim.Now;
@@ -167,7 +167,7 @@ static partial class Program
             Unit f;
             var sim = DivergedSim(out f, U(squad.Melee, "ally", Team.Player, 1.4f, 0f), Dummy("foe", Team.Enemy, 0f, 9f, 5000f));
             sim.GetUnit("ally").MaxHealth = sim.GetUnit("ally").Health = 5000f;
-            sim.AddHysteria(f, 20);
+            ForsakenRules.AddHysteria(sim, f, 20);
             RunTo(sim, sim.Now + 2.5f, u => UnitCommand.Idle(u.Id, 0.1f));
             bool hitAlly = Ev(sim, EventType.Damage).Any(x => x.ActorId == "f" && x.TargetId == "ally");
             var foe = sim.GetUnit("foe");

@@ -321,9 +321,9 @@ namespace TacticsGame.Core
             if (target.Phase != UnitPhase.Stunned || def.DisplaceDistance <= 0f) return;   // a stun-immune target slipped the grab
             if (!CanDisplace(target, carrier)) return;   // Unstoppable: not carried off
             if (carrier.IsLifted || target.IsLifted || carrier.FallLandAt >= 0f || target.FallLandAt >= 0f || carrier.Phase == UnitPhase.Stunned) return;
-            if (target.HeldById != null) ReleaseHeld(target);
-            if (target.Grapple != null) EndGrapple(target);
-            if (carrier.Grapple != null) EndGrapple(carrier);
+            if (target.HeldById != null) Grapples.ReleaseHeld(target);
+            if (target.Grapple != null) Grapples.End(target);
+            if (carrier.Grapple != null) Grapples.End(carrier);
             if (carrier.Channel != null) EndChannel(carrier, "slam", false);
             HaltWalk(carrier);
             carrier.GlideEnd = target.GlideEnd = -1f;
@@ -331,7 +331,7 @@ namespace TacticsGame.Core
 
             Vector3 f = target.Position - carrier.Position; f.y = 0f;
             f = f.sqrMagnitude > 1e-6f ? f.normalized : Vector3.forward;
-            float radius = CarryOffset(carrier, target);
+            float radius = GrappleSystem.CarryOffset(carrier, target);
             Vector3 behind = Paths.ClampDash(carrier.Position, carrier.Position - f * radius);
             Vector3 landing = Terrain.OnGround(FreeSpotNear(target, Terrain.OnGround(behind), carrier.Position, false));
             var path = new AerialSlamInfo

@@ -52,7 +52,7 @@ namespace TacticsGame.Core
         /// (Block doesn't help) and takes fall damage when it lands (see Land).
         /// </summary>
         /// speed / damageMult: a thrown-down fall (SlamToGround) is that many times as fast and as damaging.
-        private void StartFall(Unit unit, Vector3 landing, float drop, float leadSeconds, Unit source, bool fromJump, float speed = 1f, float damageMult = 1f)
+        internal void StartFall(Unit unit, Vector3 landing, float drop, float leadSeconds, Unit source, bool fromJump, float speed = 1f, float damageMult = 1f)
         {
             drop = Mathf.Max(0f, drop);
             float seconds = Mathf.Max(TickLength, leadSeconds + Mathf.Sqrt(2f * drop / Mathf.Max(0.1f, Rules.FallGravity)) / Mathf.Max(0.01f, speed));
@@ -134,7 +134,7 @@ namespace TacticsGame.Core
 
         /// <summary>windupLeft &gt;= 0 resumes an action a dodge cut short: that much windup, and no costs (already paid).</summary>
         /// <param name="charge">0..1 for a released charge ability (see ReleaseCharge).</param>
-        private void StartAction(Unit unit, UnitCommand cmd, ActionBehavior behavior, float windupLeft = -1f, float charge = 0f)
+        internal void StartAction(Unit unit, UnitCommand cmd, ActionBehavior behavior, float windupLeft = -1f, float charge = 0f)
         {
             bool resuming = windupLeft >= 0f;
             bool recast = !resuming && RecastOpenFor(unit, cmd.Action);   // Incessant: aimed where the first cast was
@@ -207,7 +207,7 @@ namespace TacticsGame.Core
                 }, unit);
             behavior.OnWindupStart(this, inst);
             StepIntoMelee(inst);
-            if (!resuming) OpenOwnWeakpoints(inst);
+            if (!resuming) Weakpoints.OpenOwn(inst);
             Emit(EventType.ActionStarted, unit.Id, cmd.TargetUnitId,
                 new ActionStartedInfo { ActionId = def.Id, Windup = windup, Recovery = inst.NoRecovery ? 0f : inst.Stat(ActionStat.Recovery) * inst.RecoveryScale / speed, TargetPos = inst.TargetPos, Transcended = inst.Transcended,
                     Range = unit.RangeOf(def) * behavior.ChargeRangeScale(def, charge), Radius = unit.ActionStat(def, ActionStat.AreaRadius) });   // inst.TargetPos: where OnWindupStart aimed it (the smite's circle); a released charge's reach as charged
@@ -291,7 +291,7 @@ namespace TacticsGame.Core
             }
             if (def.ConsumesRequiredStatus && !def.ConsumeOnResolve)
                 foreach (var id in def.RequiredStatuses()) RemoveStatus(unit, id);
-            if (def.HysteriaOnUse > 0) AddHysteria(unit, def.HysteriaOnUse);   // Devour
+            if (Hooks.CostsPaid.Count > 0) Hooks.CostsPaid.Run(this, new PaidCosts { Unit = unit, Def = def });   // before the on-windup statuses (Devour's HYSTERIA)
             if (def.SelfStatusesOnWindup) ApplySelfStatuses(unit, def);
         }
 

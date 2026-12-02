@@ -4,7 +4,7 @@ using UnityEngine;
 namespace TacticsGame.Core
 {
     /// <summary>
-    /// A behavior that fires projectiles (BattleSimulation.Projectiles.cs). Every ability using one sets their speed, size and
+    /// A behavior that fires projectiles (ProjectileSystem). Every ability using one sets their speed, size and
     /// lifetime in its own fields (ActionDefinition.ProjectileSpeed, ProjectileAcceleration, ProjectileMaxSpeed,
     /// ProjectileRadius, ProjectileLifetime) and how they steer (ProjectileHoming, ProjectileHomingDelay, ProjectileTurnRate,
     /// ProjectileTurnGrowth); its Params say how it leaves: launch_spread (0: straight at its target;
@@ -67,7 +67,7 @@ namespace TacticsGame.Core
             Vector3 aim = target != null ? target.Position + Vector3.up * (target.BodyHeight * 0.55f) - Chest(actor) : Forward(actor, sim);
             Vector3 dir = LaunchDirection(sim, aim, Param(def, "launch_spread"), Param(def, "launch_min_pitch"));
             Vector3 from = Chest(actor) + new Vector3(dir.x, 0f, dir.z) * actor.BodyRadius;
-            sim.LaunchProjectile(actor, def, from, dir, SpecFor(def), target != null ? target.Id : null, tag);
+            sim.Projectiles.Launch(actor, def, from, dir, SpecFor(def), target != null ? target.Id : null, tag);
         }
 
         private static Vector3 Chest(Unit u) { return u.Position + Vector3.up * (u.BodyHeight * 0.7f); }
@@ -139,7 +139,7 @@ namespace TacticsGame.Core
             var target = a.Definition.Targeting == TargetType.Enemy ? sim.GetUnit(a.TargetUnitId) : null;
             int count = Mathf.Max(1, Mathf.RoundToInt(Param(a.Definition, "count")));
             string tag = a.Tag;
-            sim.StartEmitter(a.Actor, a.Definition, Param(a.Definition, "every"), count, 0f,
+            sim.Projectiles.StartEmitter(a.Actor, a.Definition, Param(a.Definition, "every"), count, 0f,
                 (s, owner, def) => Fire(s, owner, def, target != null && target.IsAlive ? target : null, tag));
         }
     }
@@ -173,7 +173,7 @@ namespace TacticsGame.Core
             var src = a.Definition.LinkedAction ?? a.Definition;
             var shooter = ActionBehaviors.Get(src.BehaviorId) as ProjectileBehavior ?? this;
             string tag = a.Tag;
-            sim.StartEmitter(a.Actor, src, Param(a.Definition, "every"), 0, Param(a.Definition, "seconds") * a.Actor.DurationScale(a.Definition),
+            sim.Projectiles.StartEmitter(a.Actor, src, Param(a.Definition, "every"), 0, Param(a.Definition, "seconds") * a.Actor.DurationScale(a.Definition),
                 (s, owner, def) => shooter.Fire(s, owner, def, null, tag));
         }
     }

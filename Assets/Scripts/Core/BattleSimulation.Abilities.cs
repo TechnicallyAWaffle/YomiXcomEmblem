@@ -65,7 +65,7 @@ namespace TacticsGame.Core
             return Now + Mathf.Max(0f, unit.ActiveAction.Definition.MaxChargeSeconds - ChargeSeconds(unit, speed)) / speed;
         }
 
-        private bool ReleaseCharge(Unit unit, UnitCommand cmd, out string reason)
+        internal bool ReleaseCharge(Unit unit, UnitCommand cmd, out string reason)
         {
             reason = null;
             var charged = unit.ActiveAction;

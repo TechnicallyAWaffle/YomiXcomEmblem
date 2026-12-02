@@ -58,7 +58,7 @@ namespace TacticsGame.Core
                     catches = (p, who) => Flat(p, blast.Center) <= blast.Radius + who.BodyRadius };
                 if (h.Catches(u.Position, u)) list.Add(h);
             }
-            foreach (var p in projectiles) AddProjectileHazard(list, u, p);
+            foreach (var p in Projectiles.Flying) AddProjectileHazard(list, u, p);
             return list;
         }
 
@@ -200,6 +200,33 @@ namespace TacticsGame.Core
             foreach (char c in b) { h ^= c; h *= 16777619u; }
             h ^= h >> 15; h *= 0x2c1b3c6du; h ^= h >> 12; h *= 0x297a2d39u; h ^= h >> 15;
             return (h & 0xFFFFFF) / 16777216f;
+        }
+
+        // ------------------------------------------------------------------ after a unit settles
+
+        private readonly List<KeyValuePair<string, System.Action>> whenSettled = new List<KeyValuePair<string, System.Action>>();
+
+        /// <summary>
+        /// Run 'act' once 'u' has settled: no dodge direction still to pick and no dash or shove under way (at once if it
+        /// already has). For what has to happen where a unit ends up (Close The Loop teleporting to a target that dodged).
+        /// Dropped if the unit dies first.
+        /// </summary>
+        public void WhenSettled(Unit u, System.Action act)
+        {
+            if (u == null || act == null) return;
+            whenSettled.Add(new KeyValuePair<string, System.Action>(u.Id, act));
+        }
+
+        private void TickSettled()
+        {
+            for (int i = 0; i < whenSettled.Count; i++)
+            {
+                var u = GetUnit(whenSettled[i].Key);
+                if (u != null && u.IsAlive && (IsGliding(u) || pendingDashes.Exists(d => d.UnitId == u.Id))) continue;
+                var act = whenSettled[i].Value;
+                whenSettled.RemoveAt(i--);
+                if (u != null && u.IsAlive) act();
+            }
         }
     }
 }

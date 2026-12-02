@@ -63,9 +63,9 @@ static partial class Program
             var sim = DScript(null, s, f, syne, alio, revl, wex);
             syne = sim.GetUnit("syne"); alio = sim.GetUnit("alio"); revl = sim.GetUnit("revl"); wex = sim.GetUnit("wex");
             var imprint = A(syne, "imprint_upon_itself");
-            sim.Imprint(syne, sim.GetUnit("s"), imprint, 0.1f, 0.1f, 2f, 0f, shot);
-            sim.Imprint(alio, sim.GetUnit("f"), imprint, 0.1f, 0.1f, 2f, 0f, atk);
-            sim.Imprint(revl, sim.GetUnit("s"), imprint, 0.1f, 0.1f, 2f, 0f, shot);
+            DeliveranceParts.Imprint(sim, syne, sim.GetUnit("s"), imprint, 0.1f, 0.1f, 2f, 0f, shot);
+            DeliveranceParts.Imprint(sim, alio, sim.GetUnit("f"), imprint, 0.1f, 0.1f, 2f, 0f, atk);
+            DeliveranceParts.Imprint(sim, revl, sim.GetUnit("s"), imprint, 0.1f, 0.1f, 2f, 0f, shot);
             bool syneRange = Math.Abs(syne.ActionStat(shot, ActionStat.Range) - shot.Range * 1.75f) < 0.01f && Math.Abs(syne.ActionStat(imprint, ActionStat.Range) - 23f) < 0.01f;
             bool alioCost = Math.Abs(sim.StrainCostOf(alio, atk) - atk.StrainOnSelf * 0.5f) < 0.01f && Math.Abs(alio.ActionStat(atk, ActionStat.Cooldown) - atk.Cooldown * 0.5f) < 0.01f
                             && Math.Abs(alio.ActionStat(imprint, ActionStat.Cooldown) - imprint.Cooldown) < 0.01f;
@@ -112,7 +112,7 @@ static partial class Program
             var e1 = Dummy("e1", Team.Player, 0.8f, 3.2f, 3000f); var e2 = Dummy("e2", Team.Player, -0.8f, 3.4f, 3000f);
             var sim = DScript(null, alio, e1, e2);
             alio = sim.GetUnit("alio");
-            sim.Imprint(alio, sim.GetUnit("e1"), A(alio, "imprint_upon_itself"), 0.1f, 0.1f, 2f, 0f, atk);
+            DeliveranceParts.Imprint(sim, alio, sim.GetUnit("e1"), A(alio, "imprint_upon_itself"), 0.1f, 0.1f, 2f, 0f, atk);
             int n = 0;
             float strainBefore = alio.Strain;
             RunAll(sim, u => u.Id == "alio" && n++ == 0 ? UnitCommand.UseAction(u.Id, atk, "e1").Transcended() : UnitCommand.Wait(u.Id, 0.5f), 20);
@@ -127,7 +127,7 @@ static partial class Program
             var ai = new AlioAI();
             var simB = DScript(null, U(enemies.Alio, "alio", Team.Rogue, 0, 2), Dummy("e1", Team.Player, 0, 3.4f, 3000f));
             var al = simB.GetUnit("alio");
-            simB.Imprint(al, simB.GetUnit("e1"), A(al, "imprint_upon_itself"), 0.1f, 0.1f, 2f, 0f, atk);
+            DeliveranceParts.Imprint(simB, al, simB.GetUnit("e1"), A(al, "imprint_upon_itself"), 0.1f, 0.1f, 2f, 0f, atk);
             al.CooldownReadyAt["imprint_upon_itself"] = 99f;
             var low = ai.Decide(simB, al);
             al.Strain = al.MaxStrain * 0.6f;

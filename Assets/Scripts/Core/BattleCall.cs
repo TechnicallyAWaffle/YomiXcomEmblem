@@ -127,12 +127,12 @@ namespace TacticsGame.Core
                 case BattleCallKind.CancelMesmer: sim.CancelMesmer(UnitId); break;
                 case BattleCallKind.SetFlag: sim.SetFlag((BattleFlag)Int, A); break;
                 case BattleCallKind.CreepWhileDeciding: sim.CreepWhileDeciding(A); break;
-                case BattleCallKind.UnleashFreedomsEmbrace: sim.UnleashFreedomsEmbrace(sim.GetUnit(UnitId)); break;
-                case BattleCallKind.ScheduleDrop: sim.ScheduleDrop(Def(0, resolver), Team, A, Bool); break;
+                case BattleCallKind.UnleashFreedomsEmbrace: DeliverancePassives.UnleashFreedomsEmbrace(sim, sim.GetUnit(UnitId)); break;
+                case BattleCallKind.ScheduleDrop: sim.Reinforcements.ScheduleDrop(Def(0, resolver), Team, A, Bool); break;
                 case BattleCallKind.SpawnUnitNow: sim.SpawnUnitNow(Def(0, resolver), Team, Point); break;
-                case BattleCallKind.StartReinforcementWaves: sim.StartReinforcementWaves(Defs(resolver), Team, A, B, Int, Int2); break;
-                case BattleCallKind.StopReinforcementWaves: sim.StopReinforcementWaves(Bool); break;
-                case BattleCallKind.StartTemperance: sim.StartTemperance(A); break;
+                case BattleCallKind.StartReinforcementWaves: sim.Reinforcements.StartWaves(Defs(resolver), Team, A, B, Int, Int2); break;
+                case BattleCallKind.StopReinforcementWaves: sim.Reinforcements.StopWaves(Bool); break;
+                case BattleCallKind.StartTemperance: sim.Temperance.Start(A); break;
                 case BattleCallKind.StartFifthNotion:
                 {
                     var action = ActionDef;

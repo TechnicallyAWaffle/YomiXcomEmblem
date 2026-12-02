@@ -152,7 +152,7 @@ namespace TacticsGame.Core
         public float MaxStrain = 100f;
         public bool IsMakina;                // UnitDefinition.Makina: can't move, Block or Dash, Waits without Clear Mind, breaks at max strain
         public string StrainName;            // what its strain is called on screen (UnitDefinition.StrainName: Entropy); null or empty: Strain
-        // The Forsaken's abilities that run on between casts (ForsakenPsycheAbilities.cs, BattleSimulation.TickPsyche):
+        // The Forsaken's abilities that run on between casts (ForsakenPsycheAbilities.cs, ForsakenPsyche.Tick):
         public Team? HomeTeam;               // INSANITY: the side it belongs to, while it is on none (Team.Rogue: everyone's enemy) for now
         public Team? SwayedFrom;             // a Makina gone over to another side at max strain (MaxStrainRule.ChangeSides): its own side, which an Unravel gives back
         public float StormDownUntil = -1f;   // its storm (UnitDefinition.StormRadius) is blown away until then (an Unravel)

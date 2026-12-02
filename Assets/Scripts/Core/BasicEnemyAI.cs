@@ -23,7 +23,7 @@ namespace TacticsGame.Core
     {
         /// <summary>Where it wants to land as a reinforcement (IDropPreference): by default the most hurt enemy if it fights up
         /// close, else nowhere in particular (a clear spot). Styles override it to pick their kind of target.</summary>
-        public virtual Unit DropNear(BattleSimulation sim, Unit unit) { return sim.DefaultDropTarget(unit); }
+        public virtual Unit DropNear(BattleSimulation sim, Unit unit) { return sim.Reinforcements.DefaultDropTarget(unit); }
 
         public const float ReleaseAtCharge = 0.6f;
 

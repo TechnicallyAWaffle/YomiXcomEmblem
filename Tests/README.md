@@ -45,6 +45,10 @@ Core reports content mistakes through `CoreLog.Error`, which `Program.Main` poin
 
 A unit's record turned back into a unit equals its `Snapshot()` on every public field (so a field added to one and not the other is caught), and a battle replayed from its `BattleRecord` gives the same events. Saving as JSON and the content-hash checks need Unity; they were verified with an Editor eval (see the Phase 4 entry in the audit).
 
+### Systems round (`ONLY=sys`, `SystemsTests.cs`)
+
+`BattleRules.Clone()` copies every rule group (a change to the copy leaves the original), a group missing from older data comes back as its defaults, every owned subsystem (`sim.Temperance`, `sim.Reinforcements`, ...) exists, a `Fork()` gets its own with the same state (cancelling drops on the fork leaves the battle's), and the replay format is at least 2 (the grouped rules).
+
 ### Notes
 
 - Tests still mostly use `SquadAssets`' in-memory content, not the shipped `.asset` files (audit C1). New tests should build their own small fixtures: see `TestFixtures.cs` (`ProbeStrike`, `StrategistWithProbe`, `FixtureCatalog`: the status catalog asset can't be loaded outside Unity, so a test that needs looks or descriptions sets one with `StatusCatalog.Use`) and the helpers `Dummy`, `DSim`, `AISim`.

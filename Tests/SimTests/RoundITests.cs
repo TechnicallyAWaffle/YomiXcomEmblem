@@ -42,7 +42,7 @@ static partial class Program
                 Run(s, u =>
                 {
                     if (n++ == 0) return UnitCommand.UseAction(u.Id, A(u, "subjugate"), "e");
-                    if (s.AwaitingThrow(u)) return UnitCommand.ReleaseGrapple(u.Id, new Vector3(10f, 0f, 0f));   // asked: throw east
+                    if (s.Grapples.AwaitingThrow(u)) return UnitCommand.ReleaseGrapple(u.Id, new Vector3(10f, 0f, 0f));   // asked: throw east
                     if (u.Grapple != null) return UnitCommand.HoldGrapple(u.Id);
                     return UnitCommand.Wait(u.Id, 5f);
                 }, 30);

@@ -37,7 +37,7 @@ namespace TacticsGame.Core
         public virtual void OnDisplaced(BattleSimulation sim) { }
     }
 
-    /// <summary>Subjugate in progress, on the grappler (see BattleSimulation.TickGrapples).</summary>
+    /// <summary>Subjugate in progress, on the grappler (see GrappleSystem.Tick).</summary>
     public class GrappleState : ControlState
     {
         public string TargetId;
@@ -48,7 +48,7 @@ namespace TacticsGame.Core
         public bool Throwing;                 // the throw is winding up
         public bool AwaitingThrow;            // a player's grab ran out: it is asked which way to throw (any order throws)
 
-        public override void OnDeath(BattleSimulation sim) { sim.EndGrapple(Unit); }
+        public override void OnDeath(BattleSimulation sim) { sim.Grapples.End(Unit); }
     }
 
     /// <summary>Chained to an anchor unit (You.; see BattleSimulation.TickTethers): pulled past Length for SnapDelay, it is yanked back.</summary>
@@ -60,7 +60,7 @@ namespace TacticsGame.Core
         public int SnapsLeft;
         public float OverSince = -1f;         // when it last went past its length (-1: within it)
 
-        public override void OnDeath(BattleSimulation sim) { sim.EndTether(Unit); }
+        public override void OnDeath(BattleSimulation sim) { sim.Tethers.End(Unit); }
     }
 
     /// <summary>Held by a grappler (Subjugate).</summary>
@@ -71,8 +71,8 @@ namespace TacticsGame.Core
 
         public override bool BlocksDodgeDash { get { return Locked; } }   // it dodges where it stands: a dash would break the grip
 
-        public override void OnDeath(BattleSimulation sim) { sim.ReleaseHeld(Unit); }
-        public override void OnShoved(BattleSimulation sim) { sim.ReleaseHeld(Unit); }   // shoved out of the grip
+        public override void OnDeath(BattleSimulation sim) { sim.Grapples.ReleaseHeld(Unit); }
+        public override void OnShoved(BattleSimulation sim) { sim.Grapples.ReleaseHeld(Unit); }   // shoved out of the grip
     }
 
     /// <summary>Lifted (Amblivate): raised From -> To over [Start, RiseEnd), held there, dropped at DropAt (a fall). See BattleSimulation.TickLifts.</summary>

@@ -335,7 +335,7 @@ namespace TacticsGame.Core
                     Vector3 d = e.Position - u.Position; d.y = 0f;
                     if (d.magnitude <= best) { best = d.magnitude; near = e; }
                 }
-                if (near != null) sim.AddWeakpoints(near, count, near.Position - u.Position, 0f, u);
+                if (near != null) sim.Weakpoints.Add(near, count, near.Position - u.Position, 0f, u);
             }
         }
 

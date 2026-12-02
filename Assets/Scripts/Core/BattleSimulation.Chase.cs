@@ -111,7 +111,7 @@ namespace TacticsGame.Core
             Emit(EventType.QueuedActionChanged, unit.Id, target.Id, new QueuedActionInfo { ActionId = cmd.Action.Id });
         }
 
-        private void ClearQueued(Unit u, string reason)
+        internal void ClearQueued(Unit u, string reason)
         {
             if (u.Queued == null) return;
             u.Queued = null;
@@ -119,7 +119,7 @@ namespace TacticsGame.Core
             if (reason != null) Emit(EventType.ActionInterrupted, u.Id, null, new InterruptInfo { Reason = reason });
         }
 
-        private void ClearChase(Unit u)
+        internal void ClearChase(Unit u)
         {
             if (u.Chase == null) return;
             u.Chase = null;
@@ -135,7 +135,7 @@ namespace TacticsGame.Core
         }
 
         /// <summary>Stop a walk on the spot without handing the unit back (it is about to start an action).</summary>
-        private void HaltWalk(Unit u)
+        internal void HaltWalk(Unit u)
         {
             if (!IsWalking(u)) return;
             if (u.IsJumping) { u.Position = u.JumpTo; u.JumpEnd = -1f; }   // finish the jump rather than stop in mid-air
