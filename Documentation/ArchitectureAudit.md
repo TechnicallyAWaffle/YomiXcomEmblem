@@ -533,7 +533,22 @@ Everything here is a deletion, guarded by the golden timelines. Energy is 0 and 
       - The IMGUI bar helpers UnitPanel still uses moved to `ImguiBars`. `UiDeclutter.DrawHint` is gone (the HUD shows the hint).
       - The activity line's choice (held by, suspended, airborne, holding) moved into `UnitHudModel.ShownActivity`, through GameText.
       - Not verified in Play mode: the hover details panel, because hover needs the Game view focused.
-    - **Next, after review:** orders UI (with UnitPanel and TimelineBar), then the rest of the campaign screens.
+    - **Orders UI, UnitPanel and TimelineBar done 2026-12-02** (decisions that day: all three together; the ability popup becomes a UI Toolkit element; clicks over UI are filtered by a `UiPointer.OverUi` helper; the cooldown wipe is a Painter2D element):
+      - One document, `Assets/UI/Orders/Orders.uxml` (UI/Orders on the BattleRoot prefab, sorting -5): the unit panel (`UnitPanel.uxml`, instanced), the orders, the timeline.
+      - `PlayerOrdersUI` keeps the order logic and builds a pooled `OrdersFrame` each LateUpdate; `OrdersView` renders it (panel, `OrderTile`s, buttons, Transcend veil and banner, hold timer, marker, combo and move labels, cursor box).
+      - Clicks are read in Update from `GameInput` (Select, Context) and hit-tested against the controls' `worldBound`. A tile's `Down` acts on the press, `Click` on the release.
+      - `UiPointer.OverUi` says whether the pointer is over UI: a pick on every registered UI Toolkit panel, plus rects the remaining IMGUI panels register each frame (`UiPointer.Block`). World clicks check it.
+      - `UiSpace` converts between panel units and IMGUI units (`BottomReserved`, `ScreenRect`, `LogRect`), and reads the cursor and world points in panel units.
+      - `AbilityTipElement` is the ability popup everywhere; `CooldownWipe` is a Painter2D pie. The bar styles moved into the theme (`Theme/HudBar.uss`), so any document can use `HudBar`.
+      - Not verified in Play mode (needs the Game view focused): hover popups, the expanded timeline, the Etchings popup, the cursor labels.
+    - **Campaign screens done 2026-12-02:** class select, preparation, results, upgrades (Form, Cognition, Knowledge, the ability picker, hold to destroy), finished, the tutorial button and the save notice.
+      - `CampaignScreens` builds them into `Assets/UI/Campaign/Campaign.uxml` (UI/Campaign on the BattleRoot prefab, sorting 1, over the new-campaign screen for the save notice). `CampaignFlow` stays the state.
+      - A screen is rebuilt when what it shows changes: a stamp of the flow's state (`CampaignFlow.Version` goes up on every save and screen change, so the dev menu's edits show too), and after every button. The list keeps its scroll position across a rebuild unless the screen or tab changed.
+      - Hover text: elements registered with their `Hover` (text, or an ability with the member's numbers); each frame the element under the cursor is picked and its popup placed by it. A two-form ability shows both `AbilityTipElement`s side by side.
+      - Hold to destroy: pointer down on the row starts it, up or leaving stops it, and the red fill grows in Update.
+      - The IMGUI `AbilityTipPanel` drawing and `ImguiBars` are gone (only the popup's width constants remain).
+      - `ControlsLegend` (IMGUI) still draws over the campaign screens' right side, as it did before.
+    - **Still IMGUI:** `ControlsLegend`, `DevMenu`, `ReplayControls`, `TutorialRunner`'s popups, and the editor windows.
 
 **Phase 8: Content pipeline**
 27. EditMode content tests on real assets; tests use their own fixtures; retire the `SquadAssets` init code, `ProgressionConfig.DefaultEtchings` and the `DataVersion` fields (Q3).

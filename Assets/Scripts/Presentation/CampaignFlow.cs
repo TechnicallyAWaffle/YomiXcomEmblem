@@ -94,8 +94,12 @@ namespace TacticsGame.Presentation
             return c;
         }
 
+        /// <summary>Goes up whenever the roster is saved or a screen comes up: the view rebuilds what it shows.</summary>
+        public int Version { get; private set; }
+
         public void Save()
         {
+            Version++;
             if (RosterSave.Save(Roster, SaveFile)) return;
             SaveNotice = GameText.Format("campaign.save_failed", "The campaign couldn't be saved to {0}. Your last save is untouched.", RosterSave.PathOf(SaveFile));
         }
@@ -239,6 +243,7 @@ namespace TacticsGame.Presentation
         {
             Screen = s;
             Message = null;
+            Version++;
             if (ScreenShown != null) ScreenShown();
             if (s == CampaignScreen.Preparation && Mission != null)
             {

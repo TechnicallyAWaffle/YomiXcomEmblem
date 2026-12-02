@@ -1,0 +1,35 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:tg="TacticsGame.Presentation">
+    <ui:Template name="UnitPanel" src="UnitPanel.uxml" />
+    <ui:Style src="Orders.uss" />
+    <ui:Style src="Timeline.uss" />
+    <ui:VisualElement name="battleOrders" class="battle-orders" picking-mode="Ignore">
+        <ui:Instance template="UnitPanel" name="unitPanelInstance" class="battle-orders__fill" picking-mode="Ignore" />
+        <ui:VisualElement name="orders" class="orders hidden" picking-mode="Ignore">
+            <ui:VisualElement name="veil" class="orders__veil hidden" />
+            <ui:VisualElement name="vignette" class="orders__vignette hidden" />
+            <ui:VisualElement name="flash" class="orders__flash hidden" />
+            <ui:Label name="holdTimer" class="orders__hold-timer hidden" />
+            <ui:Label name="banner" class="orders__banner hidden" />
+            <ui:VisualElement name="labels" class="orders__labels">
+                <ui:Label name="marker" class="orders__marker hidden" text="▼" />
+                <ui:Label name="moveLabel" class="orders__move hidden" />
+            </ui:VisualElement>
+            <ui:VisualElement name="panel" class="orders__panel hidden">
+                <ui:Label name="header" class="orders__header" />
+                <ui:Label name="hint" class="orders__hint" />
+                <ui:VisualElement name="tiles" class="orders__tiles">
+                    <ui:Label name="measure" class="order-tile__name orders__measure" />
+                </ui:VisualElement>
+                <ui:VisualElement name="actions" class="orders__row orders__actions">
+                    <ui:Label name="note" class="orders__note hidden" />
+                </ui:VisualElement>
+                <ui:Label name="plan" class="orders__plan hidden" />
+                <ui:VisualElement name="planButtons" class="orders__row orders__plans hidden" />
+                <ui:VisualElement name="stopButtons" class="orders__row orders__stops hidden" />
+            </ui:VisualElement>
+            <tg:AbilityTipElement name="tip" class="hidden" />
+            <ui:Label name="cursorBox" class="orders__cursor-box hidden" />
+        </ui:VisualElement>
+        <ui:VisualElement name="timeline" class="timeline" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

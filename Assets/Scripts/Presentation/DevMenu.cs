@@ -58,6 +58,7 @@ namespace TacticsGame.Presentation
             }
 
             rect = new Rect(10f, 10f, 260f, Mathf.Min(640f, UiScale.Height - 20f));
+            UiPointer.Block(rect);   // clicks on the panels are not clicks in the battle (the orders read them in Update)
             GUI.Box(rect, GUIContent.none);
             GUI.Box(rect, GUIContent.none);   // doubled for a more opaque background with the default skin
             GUILayout.BeginArea(new Rect(rect.x + 8f, rect.y + 6f, rect.width - 16f, rect.height - 12f));
@@ -82,6 +83,7 @@ namespace TacticsGame.Presentation
             int missions = Campaign.Flow.DevMissionCount;
             if (missions == 0) return;
             jumpRect = new Rect(rect.xMax + 6f, rect.y, 280f, rect.height);
+            UiPointer.Block(jumpRect);
             GUI.Box(jumpRect, GUIContent.none);
             GUI.Box(jumpRect, GUIContent.none);
             GUILayout.BeginArea(new Rect(jumpRect.x + 8f, jumpRect.y + 6f, jumpRect.width - 16f, jumpRect.height - 12f));

@@ -135,6 +135,7 @@ namespace TacticsGame.Presentation
                 return;
             }
 
+            UiPointer.Block(bar);   // clicks on it are not clicks in the battle
             GUI.Box(bar, GUIContent.none);
             GUI.Box(bar, GUIContent.none);   // doubled for a more opaque background with the default skin
             float x = bar.x + 8f, y = bar.y + 6f;

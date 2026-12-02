@@ -5,7 +5,7 @@ namespace TacticsGame.Presentation
 {
     /// <summary>
     /// A bar for the battle HUD (UI Toolkit): a fill from the left, optionally a shield's stretch after it, a divider tick
-    /// (Temperance's execution threshold) and thin segment lines every SegmentSize of 'max'. Its look is USS (BattleHud.uss:
+    /// (Temperance's execution threshold) and thin segment lines every SegmentSize of 'max'. Its look is USS (Assets/UI/Theme/HudBar.uss:
     /// hud-bar, hud-bar__fill, __shield, __tick, __segment); code sets only the geometry (fill and stretch widths, line
     /// places) and, for a colour that comes from data (a status's), the fill's colour.
     /// </summary>
@@ -13,6 +13,10 @@ namespace TacticsGame.Presentation
     public partial class HudBar : VisualElement
     {
         public const string UssClass = "hud-bar";
+        /// <summary>How much health or strain each segment of a bar stands for.</summary>
+        public const float SegmentSize = 10f;
+        /// <summary>Segments closer than this (panel units) are too many to tell apart: none are drawn.</summary>
+        public const float MinSegmentWidth = 2.5f;
 
         private readonly VisualElement fill, shield, tick, segments;
         private float fillShare = -1f, shieldStart = -1f, shieldWidth = -1f, tickAt = -2f, segmentMax = -1f, segmentWidth = -1f;
@@ -77,8 +81,8 @@ namespace TacticsGame.Presentation
         }
 
         /// <summary>
-        /// Lines every ImguiBars.SegmentSize of a bar standing for 'max' (0: none). Too close to tell apart (under
-        /// ImguiBars.MinSegmentWidth) and none are drawn.
+        /// Lines every SegmentSize of a bar standing for 'max' (0: none). Too close to tell apart (under
+        /// MinSegmentWidth) and none are drawn.
         /// </summary>
         public void Segments(float max, bool force = false)
         {
@@ -86,8 +90,8 @@ namespace TacticsGame.Presentation
             if (!force && Mathf.Approximately(max, segmentMax) && Mathf.Approximately(width, segmentWidth)) return;
             segmentMax = max; segmentWidth = width;
             segments.Clear();
-            if (max <= ImguiBars.SegmentSize + 1e-3f || float.IsNaN(width) || width * ImguiBars.SegmentSize / max < ImguiBars.MinSegmentWidth) return;
-            for (float v = ImguiBars.SegmentSize; v < max - 1e-3f; v += ImguiBars.SegmentSize)
+            if (max <= SegmentSize + 1e-3f || float.IsNaN(width) || width * SegmentSize / max < MinSegmentWidth) return;
+            for (float v = SegmentSize; v < max - 1e-3f; v += SegmentSize)
             {
                 var line = new VisualElement { pickingMode = PickingMode.Ignore };
                 line.AddToClassList("hud-bar__segment");

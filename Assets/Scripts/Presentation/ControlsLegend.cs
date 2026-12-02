@@ -123,6 +123,7 @@ namespace TacticsGame.Presentation
             float x = UiScale.Width - width - 10f, y = 10f;
             if (!open)
             {
+                UiPointer.Block(new Rect(x + width - 130f, y, 130f, 24f));   // clicks on it are not clicks in the battle
                 GUI.Box(new Rect(x + width - 130f, y, 130f, 24f), GUIContent.none);
                 GUI.Label(new Rect(x + width - 122f, y + 3f, 120f, line), GameText.Format("controls.show", "{0}: show controls", GameInput.Display(GameInput.UI.ToggleControls)), textStyle);
                 return;
@@ -130,6 +131,7 @@ namespace TacticsGame.Presentation
 
             var cameraKeys = CameraKeys(); var orderKeys = OrderKeys();
             float height = 16f + (Shown(cameraKeys) + Shown(orderKeys) + 3) * line;
+            UiPointer.Block(new Rect(x, y, width, height));
             GUI.Box(new Rect(x, y, width, height), GUIContent.none);
             float cy = y + 6f;
             GUI.Label(new Rect(x + 8f, cy, width - 16f, line), GameText.Get("controls.camera", "Camera"), headStyle); cy += line;

@@ -321,22 +321,9 @@ namespace TacticsGame.Presentation
         // ------------------------------------------------------------------ spaces
 
         /// <summary>Panel units per IMGUI (UiScale) unit: the HUD lines up with the IMGUI panels around it.</summary>
-        private float GuiToPanel()
-        {
-            float panelWidth = root.resolvedStyle.width;
-            if (float.IsNaN(panelWidth) || panelWidth <= 0f) return 1f;
-            return UiScale.Factor * panelWidth / Screen.width;
-        }
+        private float GuiToPanel() { return UiSpace.GuiToPanel(root); }
 
-        /// <summary>The cursor in panel units (top-left origin); false while it shouldn't hover anything (window unfocused, cursor outside).</summary>
-        private bool PointerInPanel(out Vector2 pointer)
-        {
-            pointer = Vector2.zero;
-            if (!Application.isFocused) return false;
-            Vector3 p = GameInput.PointerPosition;
-            if (p.x < 0f || p.y < 0f || p.x > Screen.width || p.y > Screen.height) return false;
-            pointer = RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(p.x, Screen.height - p.y));
-            return true;
-        }
+        /// <summary>The cursor in panel units; false while it shouldn't hover anything (window unfocused, cursor outside).</summary>
+        private bool PointerInPanel(out Vector2 pointer) { return UiSpace.Pointer(root, out pointer, true); }
     }
 }

@@ -325,6 +325,7 @@ namespace TacticsGame.Presentation
             if (!string.IsNullOrEmpty(goalLine)) h += 6f + smallStyle.CalcHeight(new GUIContent(goalLine), inner);
             h += 6f + 18f + 8f + 28f + 10f;   // step count, buttons
             var rect = Place(done ? TutorialPlace.Center : step.Place, w, h);
+            UiPointer.Block(rect);   // clicks on it are not clicks in the battle
 
             GUI.Box(rect, GUIContent.none, boxStyle);
             GUI.Box(rect, GUIContent.none, boxStyle);
@@ -391,6 +392,7 @@ namespace TacticsGame.Presentation
             float w = Mathf.Min(PopupWidth, UiScale.Width - 20f), inner = w - 24f - 120f;
             float h = Mathf.Max(28f, smallStyle.CalcHeight(new GUIContent(line), inner)) + 12f;
             var rect = Place(step.Place == TutorialPlace.Center ? TutorialPlace.Side : step.Place, w, h);
+            UiPointer.Block(rect);
             GUI.Box(rect, GUIContent.none, boxStyle);
             GUI.Box(rect, GUIContent.none, boxStyle);
             GUI.Label(new Rect(rect.x + 10f, rect.y + 6f, inner, h - 12f), line, smallStyle);

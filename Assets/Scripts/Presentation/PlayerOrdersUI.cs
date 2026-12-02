@@ -3,12 +3,14 @@ using System.Linq;
 using UnityEngine;
 using TacticsGame.Core;
 using InputAction = UnityEngine.InputSystem.InputAction;
+using UIDocument = UnityEngine.UIElements.UIDocument;
 using Mode = TacticsGame.Presentation.OrderMode;
 
 namespace TacticsGame.Presentation
 {
     /// <summary>
-    /// Bare-bones IMGUI order panel. While the world is held, it walks the pending decisions one unit at a time:
+    /// The order panel (drawn in UI Toolkit by OrdersView from the OrdersFrame this fills each LateUpdate; keys and clicks are
+    /// read in Update). While the world is held, it walks the pending decisions one unit at a time:
     ///   Action decision: pick an action (then click a target / point), Move (click the ground), Dash, Focus (a wait that sheds strain) or Auto.
     ///                    Unit targets must be in line of sight from where the unit will be; aiming a move highlights
     ///                    the units in sight from the destination.
@@ -22,7 +24,6 @@ namespace TacticsGame.Presentation
     /// Transcend: holding an ability that can be Transcended (its key or its button) for TranscendHoldSeconds picks its
     /// Transcended version (extra strain) instead; a quick press is the normal one. The screen darkens as the hold builds
     /// and stays dark while the Transcended ability is aimed.
-    /// Replace with real UI later.
     /// </summary>
     public class PlayerOrdersUI : PlayerInputProvider, IBattleBound
     {
@@ -112,7 +113,6 @@ namespace TacticsGame.Presentation
         private InputAction holdKey;   // the key an ability is held on (null: the mouse)
         private float holdStart, transcendFlashUntil;
         private bool holdFired;
-        private Rect panelRect;
         private WorldMarkers markers;
         private Unit hovered;
         private bool hoverOnGround;
@@ -512,8 +512,6 @@ namespace TacticsGame.Presentation
             if (Context != null && Context.Registry != null && Context.Registry.TryGetValue(u.Id, out view)) UnitHighlighter.Request(view, color, pulse);
         }
 
-        private static Vector2 GuiToScreen(Vector2 gui) { return UiScale.GuiToScreen(gui); }
-
         /// <summary>A click at 'screenPos': what is under it (PickWorld), for the orders (OrderInputState.Click).</summary>
         private void HandleWorldClick(Unit unit, Vector2 screenPos)
         {
@@ -659,16 +657,6 @@ namespace TacticsGame.Presentation
             if (Dir != null) { Dir.SetPlaybackSpeed(holdRestoreSpeed); Dir.SuppressRamps = false; }
         }
 
-        /// <summary>While Space is held: how long the battle has run since, top-centre.</summary>
-        private void DrawHoldTimer()
-        {
-            if (!holding || Dir == null) return;
-            var style = new GUIStyle(GUI.skin.box) { fontSize = 18, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-            style.normal.textColor = new Color(1f, 0.9f, 0.5f);
-            string text = GameText.Format("orders.preview.focusing", "Focusing (Space)   +{0:0.00}s", Dir.PlaybackClock - holdStartClock);
-            GUI.Box(new Rect(UiScale.Width / 2f - 150f, 110f, 300f, 34f), text, style);
-        }
-
         private void Update()
         {
             if (Suspended) { holdDef = null; focusHoldStart = -1f; if (holding) EndHoldWait(); }   // a tutorial popup is up: nothing held builds
@@ -682,6 +670,8 @@ namespace TacticsGame.Presentation
             if (!Suspended) UpdateHold(unit);
             if (!Suspended) UpdateFocusHold(unit);
             UpdatePrediction(unit);
+            UpdatePointer(unit);
+            unit = Current;   // a click may have moved orders on too
             if (unit != null) UpdateHover();
             if (unit != null && !Suspended) UpdateFreeAim(unit);
             if (unit != null && !Suspended) UpdatePlaceTurn(unit);
@@ -795,7 +785,7 @@ namespace TacticsGame.Presentation
             markers.Circle(new Vector3(from.x, at.Value.y, from.z), r, color, width, 96);
         }
 
-        // The ability whose button the cursor was last over (set in OnGUI, drawn the next frame) and that frame.
+        // The ability whose button the cursor was last over (set in ShowTip, drawn the next frame) and that frame.
         private ActionDefinition hoverReachDef;
         private int hoverReachFrame = -10;
 
@@ -979,19 +969,6 @@ namespace TacticsGame.Presentation
             return path[path.Count - 1];
         }
 
-        /// <summary>Picking a move: the walking time, over the middle of the route (and when the unit is free again).</summary>
-        private void DrawMoveLabel()
-        {
-            var cam = Cam;
-            Vector2 at;
-            if (moveSeconds < 0f || cam == null || !UiScale.WorldToGui(cam, moveLabelAt + Vector3.up * 0.6f, out at)) return;
-            string text = GameText.Format("orders.preview.walk", "{0:0.00}s walk", moveSeconds);
-            var style = new GUIStyle(GUI.skin.box) { fontSize = 13, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-            style.normal.textColor = SelectionColor;
-            float w = style.CalcSize(new GUIContent(text)).x + 12f;
-            GUI.Box(new Rect(at.x - w / 2f, at.y - 12f, w, 24f), text, style);
-        }
-
         // Units in sight of the hovered move destination, counted for the cursor label (refreshed every Update).
         private int sightEnemies = -1, sightAllies;
 
@@ -1016,13 +993,6 @@ namespace TacticsGame.Presentation
             }
         }
 
-        /// <summary>Picking a move: how many units are in sight of the hovered destination, next to the cursor.</summary>
-        private void DrawSightLabel(Vector2 mouse)
-        {
-            if (sightEnemies < 0) return;
-            string text = GameText.Format("orders.preview.in_sight", "In sight: {0} enem{1}, {2} all{3}", sightEnemies, sightEnemies == 1 ? "y" : "ies", sightAllies, sightAllies == 1 ? "y" : "ies");
-            GUI.Box(new Rect(mouse.x + 18f, mouse.y + 4f, 220f, 24f), text);
-        }
 
         private static Vector3 Flat(Vector3 v) { v.y = 0f; return v; }
 
@@ -1120,7 +1090,7 @@ namespace TacticsGame.Presentation
             }
         }
 
-        // ------------------------------------------------------------------ panel
+        // ------------------------------------------------------------------ panel (UI Toolkit: OrdersView draws an OrdersFrame)
 
         /// <summary>
         /// Orders are on hold (a tutorial popup is waiting to be read): the panel still shows, greyed out, but no click, key or
@@ -1128,98 +1098,144 @@ namespace TacticsGame.Presentation
         /// </summary>
         public bool Suspended { get; set; }
 
-        private void OnGUI()
+        [Header("UI")]
+        [Tooltip("The orders UI document (Assets/UI/Orders/Orders.uxml), on the BattleRoot prefab's UI/Orders.")]
+        public UIDocument Document;
+
+        private OrdersView view;
+        private readonly OrdersFrame frame = new OrdersFrame();
+        private Unit frameUnit;          // whose orders the frame's controls give
+        private OrderControl pressed;    // the control the left button went down on (it acts on the release over it)
+
+        private OrdersView View { get { return view ?? (view = new OrdersView(Document)); } }
+
+        /// <summary>
+        /// Every frame, the pointer: a press on a tile or button (OrdersView.ControlAtPointer) acts on the press (a hold that
+        /// may become a Transcend or a long Focus) or on the release over it; a press anywhere off the interface
+        /// (UiPointer.OverUi) is a click in the world (picking a target, a point, a move; held, a free aim). A right-click off
+        /// the interface backs out, but only a click: a right-drag turns the camera, and the release that ends a prediction
+        /// is the prediction's.
+        /// </summary>
+        private void UpdatePointer(Unit unit)
         {
-            if (UiModal.Open) return;   // a UI Toolkit screen (Controls...) is up over the battle
-            var ev = Event.current;
-            if (Predicting && ev.isMouse) { if (ev.type == UnityEngine.EventType.MouseUp && ev.button == 1) suppressBack = false; ev.Use(); return; }   // the prediction has the mouse
-            if (Suspended && ev.type != UnityEngine.EventType.Repaint && ev.type != UnityEngine.EventType.Layout) return;
-            bool wasEnabled = GUI.enabled;
-            if (Suspended) GUI.enabled = false;
-            try { DrawOrders(); }
-            finally { GUI.enabled = wasEnabled; }
+            var orders = GameInput.Orders;
+            if (Predicting) { if (orders.Context.WasReleasedThisFrame()) suppressBack = false; pressed = null; return; }   // the prediction has the mouse
+            if (Suspended || UiDeclutter.On || UiModal.Open || unit == null || !Active) { pressed = null; return; }
+            bool mine = frameUnit == unit;   // the controls on screen are this unit's
+            if (orders.Select.WasPressedThisFrame())
+            {
+                var c = mine ? View.ControlAtPointer(false) : null;
+                pressed = null;
+                if (c != null)
+                {
+                    if (!c.Enabled) { }
+                    else if (c.Down != null) c.Down();
+                    else pressed = c;
+                }
+                else if (!UiPointer.OverUi)
+                {
+                    // A single-target ability: the click waits for the release (a click), or held FreeAimSeconds it is aimed freely.
+                    if (FreeAimable()) { aimHoldStart = Time.unscaledTime; aimHoldScreen = GameInput.PointerPosition; }
+                    else if (S.Mode != Mode.ChooseAction) HandleWorldClick(unit, GameInput.PointerPosition);
+                }
+            }
+            if (orders.Select.WasReleasedThisFrame() && pressed != null)
+            {
+                var c = pressed;
+                pressed = null;
+                if (mine && c.Enabled && c.Click != null && View.ControlAtPointer(false) == c) c.Click();
+            }
+            if (orders.Context.WasReleasedThisFrame())
+            {
+                if (suppressBack) suppressBack = false;   // the end of a prediction's hold
+                else if (!UiPointer.OverUi && (Rig == null || !Rig.RightDragged)) S.Back();
+            }
         }
 
-        private void DrawOrders()
+        private void LateUpdate()
         {
-            GUI.depth = -5;   // in front of the HUD's health and strain bars and the combat text, so the ability popup is never covered
-            UiScale.Begin();
-            if (UiDeclutter.On) return;   // Alt: only the battle and its bars (release to give orders)
-            DrawHoldTimer();
+            var v = View;
+            if (!v.Ready()) { BottomReserved = 0f; return; }
             var unit = Active ? Current : null;
-            if (unit == null) { BottomReserved = 0f; return; }
-            var e = Event.current;
-
-            DrawTranscendOverlay(unit);   // first: everything else draws over the darkened screen
-            DrawMarker(unit);
-            if (S.Mode == Mode.PickTarget && S.Selected != null) DrawComboLabels(unit);
-            if (S.Mode == Mode.PickMove) DrawMoveLabel();
-
-            // Keys are read in Update (UpdateKeys), from GameInput.Orders.
-
-            var stoppable = new List<Unit>();
-            if (S.Mode == Mode.ChooseAction)
+            if (UiModal.Open || UiDeclutter.On || (unit == null && !holding))
             {
-                foreach (var other in sim.State.Units)
-                    if (other.Team == Team.Player && sim.CanStopOrder(other.Id)) stoppable.Add(other);
+                // A screen is up over the battle, Alt shows only the battle and its bars, or nobody is giving orders.
+                v.Hide();
+                v.ShowTip(null, new Rect());
+                BottomReserved = 0f;
+                frameUnit = null;
+                return;
             }
+            frame.Clear();
+            frameUnit = unit;
+            BuildFrame(unit);
+            v.Render(frame, Suspended, TranscendColor);
+            var pb = v.PanelBounds;
+            BottomReserved = pb.height > 0f ? (v.Height - pb.y) / v.GuiToPanel : 0f;   // from its top to the bottom of the screen
+            ShowTip(unit);
+        }
 
-            float width = PanelWidth;
-            float height = 56f;
-            LayoutTiles(unit);
-            if (S.Mode == Mode.PickDash) height += 4f;   // header and hint only: the dash is picked in the world
-            else if (S.Mode == Mode.ChooseAction) height += ButtonRows(unit) * (ButtonHeight + ButtonGap);
-            else height += 34f;
-            if (S.Plan.Count > 0) height += 52f;
-            if (stoppable.Count > 0) height += 28f;
-            panelRect = new Rect((UiScale.Width - width) / 2f, UiScale.Height - height - 4f, width, height);
-            BottomReserved = height + 4f;
-            GUI.Box(panelRect, GUIContent.none);
+        private void BuildFrame(Unit unit)
+        {
+            if (holding && Dir != null) frame.HoldTimer = GameText.Format("orders.preview.focusing", "Focusing (Space)   +{0:0.00}s", Dir.PlaybackClock - holdStartClock);
+            if (unit == null) return;
 
-            var title = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold };
-            float x = panelRect.x + 10f, y = panelRect.y + 6f;
-            GUI.Label(new Rect(x, y, width - 20f, 20f), Header(unit), title);
-            y += 20f;
-            var hint = new GUIStyle(GUI.skin.label);
-            if (!string.IsNullOrEmpty(S.Message)) hint.normal.textColor = new Color(1f, 0.75f, 0.4f);
-            GUI.Label(new Rect(x, y, width - 20f, 20f), !string.IsNullOrEmpty(S.Message) ? S.Message : Hint(), hint);
-            y += 24f;
+            TranscendOverlay();
+            Marker(unit);
+            if (S.Mode == Mode.PickTarget && S.Selected != null) ComboLabels(unit);
+            if (S.Mode == Mode.PickMove) MoveLabel();
 
-            ClearTip();
-            tipUnit = unit;   // the popup shows this unit's numbers (upgrades and statuses included)
-            bool changed;
+            frame.Panel = true;
+            frame.Header = Header(unit);
+            frame.HintIsMessage = !string.IsNullOrEmpty(S.Message);
+            frame.Hint = frame.HintIsMessage ? S.Message : Hint();
             switch (S.Mode)
             {
-                case Mode.ChooseAction: changed = DrawChooseAction(unit, x, ref y, stoppable); break;
-                case Mode.PickDash: changed = false; break;
-                case Mode.Mesmer: changed = DrawMesmer(unit, x, ref y); break;
-                case Mode.Grapple: changed = DrawGrapple(unit, x, ref y); break;
-                default: changed = DrawPicking(unit, x, ref y); break;
+                case Mode.ChooseAction: BuildChooseAction(unit); break;
+                case Mode.PickDash: break;   // header and hint only: the dash is picked in the world
+                case Mode.Mesmer: BuildMesmer(unit); break;
+                case Mode.Grapple: BuildGrapple(unit); break;
+                default: BuildPicking(); break;
             }
-            if (changed || !Active) return;
 
-            // While picking a target, keep the chosen ability's description up so its rules are in view.
-            if ((S.Mode == Mode.PickTarget || S.Mode == Mode.PickDestination) && S.Selected != null)
+            if (S.Mode == Mode.PickTarget && S.Selected != null && S.Selected.Targeting != TargetType.Position && hovered != null)
             {
-                tipTitle = S.Selected.DisplayName; tipBody = S.Selected.Description; tipStats = null; tipSections = ActionStats(S.Selected, tipUnit); tipWarning = null;
-                tipAnchor = new Rect(panelRect.x, panelRect.y, 0f, 0f);
+                frame.CursorText = TargetPreview(S.PlannedUnit(unit), S.Selected, hovered);
+                frame.CursorWide = true;
             }
-            DrawTip();   // last, so it draws over the panel
+            if (S.Mode == Mode.PickMove && sightEnemies >= 0)
+                frame.CursorText = GameText.Format("orders.preview.in_sight", "In sight: {0} enem{1}, {2} all{3}", sightEnemies, sightEnemies == 1 ? "y" : "ies", sightAllies, sightAllies == 1 ? "y" : "ies");
+        }
 
-            if (S.Mode == Mode.PickTarget) DrawHoverPreview(unit, e.mousePosition);
-            if (S.Mode == Mode.PickMove) DrawSightLabel(e.mousePosition);
-
-            if (e.type == UnityEngine.EventType.MouseDown && !panelRect.Contains(e.mousePosition) && !UnitPanel.ScreenRect.Contains(e.mousePosition))
+        /// <summary>
+        /// The ability popup: while picking a target, the chosen ability's (its rules stay in view), over the panel; else the
+        /// hovered control's (an ability's numbers are this unit's, upgrades and statuses in). Hovering an ability with no
+        /// aiming stage also shows its reach in the world (DrawHoveredReach).
+        /// </summary>
+        private void ShowTip(Unit unit)
+        {
+            TipContent tip = null;
+            var anchor = new Rect();
+            var c = unit != null ? View.ControlAtPointer(true) : null;
+            if (c != null && c.TipDef != null && NoAiming(c.TipDef)) { hoverReachDef = c.TipDef; hoverReachFrame = Time.frameCount; }
+            if (unit != null && (S.Mode == Mode.PickTarget || S.Mode == Mode.PickDestination) && S.Selected != null)
             {
-                // A single-target ability: the click waits for the release (a click), or held FreeAimSeconds it is aimed freely.
-                if (e.button == 0 && FreeAimable()) { aimHoldStart = Time.unscaledTime; aimHoldScreen = GuiToScreen(e.mousePosition); }
-                else if (e.button == 0 && S.Mode != Mode.ChooseAction) HandleWorldClick(unit, GuiToScreen(e.mousePosition));
-                if (e.button == 0) e.Use();   // middle and right mouse belong to the camera (pan, rotate)
+                tip = TipContent.For(S.Selected, unit, sim);
+                var pb = View.PanelBounds;
+                anchor = new Rect(pb.x, pb.y, 0f, 0f);
             }
-            // Right-click backs out, but only a click: a right-drag rotates the camera.
-            if (e.type == UnityEngine.EventType.MouseUp && e.button == 1 && suppressBack) { suppressBack = false; e.Use(); }   // the end of a prediction's hold
-            else if (e.type == UnityEngine.EventType.MouseUp && e.button == 1 && !panelRect.Contains(e.mousePosition) &&
-                (Rig == null || !Rig.RightDragged)) { S.Back(); e.Use(); }
+            else if (c != null && c.TipDef != null)
+            {
+                tip = TipContent.For(c.TipDef, unit, sim);
+                tip.Warning = c.TipWarning;
+                anchor = View.BoundsOf(c);
+            }
+            else if (c != null && c.TipTitle != null)
+            {
+                tip = new TipContent { Title = c.TipTitle, Body = c.TipBody, Stats = c.TipStats, Warning = c.TipWarning };
+                anchor = View.BoundsOf(c);
+            }
+            View.ShowTip(tip, anchor);
         }
 
         private string Header(Unit unit)
@@ -1293,21 +1309,20 @@ namespace TacticsGame.Presentation
             }
         }
 
-        /// <summary>Returns true if the panel's state changed (order sent or mode switched): stop drawing this frame's stale panel.</summary>
         // The orders panel spans the bottom of the screen; its buttons are tiles sized so one row usually holds them all.
-        private const float PanelMaxWidth = 1500f;
+        public const float PanelMaxWidth = 1500f;
         private const float ButtonWidth = 128f;    // the plan's Confirm / Undo / Clear
         private const float TileMinWidth = 112f, TileMaxWidth = 172f;
         private const float ButtonGap = 6f;
 
-        private static float PanelWidth { get { return Mathf.Min(UiScale.Width - 12f, PanelMaxWidth); } }
+        private float PanelWidth { get { return Mathf.Min(View.Width - 12f, PanelMaxWidth); } }
 
         /// <summary>GUI height the orders panel takes at the bottom of the screen (0 when hidden), for other overlays to stay clear of.</summary>
         public static float BottomReserved { get; private set; }
 
         // This frame's tile layout (see LayoutTiles).
         private float tileWidth = TileMinWidth, tileRowOffset;
-        private int tilesPerRow = 1, tileCount;
+        private int tilesPerRow = 1, tileCount, topTiles;
 
         /// <summary>
         /// Does 'def' go in the top row, with the universal actions (Move, Dash, Focus): the basic attack, the guard in the
@@ -1339,104 +1354,42 @@ namespace TacticsGame.Presentation
             tileRowOffset = (inner - (cols * tileWidth + (cols - 1) * ButtonGap)) / 2f;
         }
 
-        /// <summary>Width of the widest single word (word wrap can't split one).</summary>
-        private static float LongestWord(GUIStyle style, string text)
-        {
-            float w = 0f;
-            foreach (var word in text.Split(' ')) w = Mathf.Max(w, style.CalcSize(new GUIContent(word)).x);
-            return w;
-        }
-
         private int ButtonRows(Unit unit) { return Mathf.CeilToInt(TopTileCount(unit) / (float)tilesPerRow) + Mathf.CeilToInt(ClassTileCount(unit) / (float)tilesPerRow); }
 
-        private static GUIStyle tileName, tileDetail, tileKey, tileCaption, tileCorner;
-
-        /// <summary>
-        /// A tile button: its key in the top-left corner, the name (wrapped, shrunk if need be, never cut off) in the middle and a
-        /// small line of costs or cooldown along the bottom. With an icon, the picture takes the middle instead: alone (the top
-        /// row), or with the name as a small line under it ('captioned': the class's abilities), its costs then in the top-right
-        /// corner. Returns whether it was clicked.
-        /// </summary>
-        private static bool Tile(Rect rect, string key, string name, string detail, Texture icon = null, bool captioned = false)
+        /// <summary>A top-row tile (index below topTiles), in the tile area: each of its rows centred on the tiles it has.</summary>
+        private Rect TopRect(int index)
         {
-            if (tileName == null)
-            {
-                tileName = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = true, fontStyle = FontStyle.Bold, clipping = TextClipping.Overflow };
-                tileDetail = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.LowerCenter, fontSize = 10, clipping = TextClipping.Overflow };
-                tileKey = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperLeft, fontSize = 11, fontStyle = FontStyle.Bold };
-                tileCaption = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.LowerCenter, fontStyle = FontStyle.Bold, clipping = TextClipping.Overflow };
-                tileCorner = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperRight, fontSize = 9, clipping = TextClipping.Overflow };
-            }
-            bool clicked = GUI.Button(rect, GUIContent.none);
-            bool on = GUI.enabled;
-            var text = new Color(1f, 1f, 1f, on ? 1f : 0.45f);
-            tileName.normal.textColor = text;
-            tileKey.normal.textColor = new Color(1f, 0.85f, 0.45f, on ? 1f : 0.45f);
-            tileDetail.normal.textColor = new Color(0.75f, 0.85f, 1f, on ? 0.95f : 0.45f);
+            int row = index / tilesPerRow, col = index % tilesPerRow;
+            int inRow = Mathf.Min(tilesPerRow, topTiles - row * tilesPerRow);
+            float inner = PanelWidth - 20f;
+            float offset = (inner - (inRow * tileWidth + (inRow - 1) * ButtonGap)) / 2f;
+            return new Rect(offset + col * (tileWidth + ButtonGap), row * (ButtonHeight + ButtonGap), tileWidth, ButtonHeight);
+        }
 
-            if (icon != null)
-            {
-                // A picture in place of the words: as large as fits (over the name line), its proportions kept. Greyed out
-                // with the tile.
-                float captionHeight = 0f;
-                if (captioned)
-                {
-                    // The name, one small line along the bottom, shrunk to fit the tile's width.
-                    tileCaption.normal.textColor = text;
-                    var cap = new GUIContent(name);
-                    int csize = 11;
-                    tileCaption.fontSize = csize;
-                    while (csize > 7 && tileCaption.CalcSize(cap).x > rect.width - 6f) tileCaption.fontSize = --csize;
-                    captionHeight = tileCaption.CalcSize(cap).y;
-                    GUI.Label(new Rect(rect.x + 3f, rect.yMax - captionHeight - 1f, rect.width - 6f, captionHeight), cap, tileCaption);
-                    if (!string.IsNullOrEmpty(detail))
-                    {
-                        tileCorner.normal.textColor = tileDetail.normal.textColor;
-                        GUI.Label(new Rect(rect.x + 30f, rect.y + 2f, rect.width - 34f, 12f), detail, tileCorner);
-                    }
-                }
-                // The key and the costs sit in the corners; the picture, centred, takes the full height between them.
-                var area = new Rect(rect.x + 4f, rect.y + 3f, rect.width - 8f, rect.height - 3f - 1f - Mathf.Max(2f, captionHeight));
-                var was = GUI.color;
-                GUI.color = new Color(was.r, was.g, was.b, was.a * (on ? 1f : 0.4f));
-                GUI.DrawTexture(area, icon, ScaleMode.ScaleToFit, true);
-                GUI.color = was;
-                if (key != null) GUI.Label(new Rect(rect.x + 5f, rect.y + 1f, 40f, 14f), key, tileKey);
-                return clicked;
-            }
-            bool hasDetail = !string.IsNullOrEmpty(detail);
-            var nameRect = new Rect(rect.x + 4f, rect.y + (key != null ? 9f : 2f), rect.width - 8f, rect.height - (key != null ? 9f : 2f) - (hasDetail ? 13f : 2f));
-            var content = new GUIContent(name);
-            int size = 13;
-            tileName.fontSize = size;
-            while (size > 9 && (tileName.CalcHeight(content, nameRect.width) > nameRect.height + 1f || LongestWord(tileName, name) > nameRect.width))
-                tileName.fontSize = --size;
-            GUI.Label(nameRect, content, tileName);
-            if (key != null) GUI.Label(new Rect(rect.x + 5f, rect.y + 1f, 30f, 14f), key, tileKey);
-            if (hasDetail) GUI.Label(new Rect(rect.x + 2f, rect.yMax - 15f, rect.width - 4f, 13f), detail, tileDetail);
-            return clicked;
+        /// <summary>A class ability's tile (index from ClassRowStart), in the tile area: rows lined up under the widest.</summary>
+        private Rect ButtonRect(int index)
+        {
+            int row = index / tilesPerRow, col = index % tilesPerRow;
+            return new Rect(tileRowOffset + col * (tileWidth + ButtonGap), row * (ButtonHeight + ButtonGap), tileWidth, ButtonHeight);
         }
 
         /// <summary>
-        /// One ability button. Abilities that can be Transcended act on release (or Transcend when held, see UpdateHold), so
-        /// their press is caught on mouse-down instead of the button's own click; a violet stripe marks them, and a bar
-        /// fills along the bottom while one is held. A damaging one has a stripe on the right for its impact (blue light,
-        /// red heavy). Returns true if the panel changed.
+        /// One ability's tile. Abilities that can be Transcended act on release (or Transcend when held, see UpdateHold), so
+        /// their press starts a hold (Down) instead of a click; a violet stripe marks them, and a bar fills along the bottom
+        /// while one is held. A damaging one has a stripe on the right for its impact (blue light, red heavy). The follow-up
+        /// its key would re-cast has a gold frame, a linked ability open now a cyan one.
         /// </summary>
-        private bool AbilityButton(Unit unit, ActionDefinition def, Rect rect, string key, ActionDefinition followup)
+        private void AbilityTile(Unit unit, ActionDefinition def, Rect rect, string key, ActionDefinition followup)
         {
             bool usable; string why;
             string detail = S.ActionDetail(unit, def, out usable, out why);
-            string name = ActionBehaviors.Get(def.BehaviorId).NameFor(unit, def);   // a staged follow-up goes by its stage's name (Scepter Of Tyranny)
-            SetActionTip(rect, def, usable ? null : GameText.Format("orders.button.cant_use", "Can't use now: {0}", why));
-            if (NoAiming(def) && UiScale.Hovering(rect)) { hoverReachDef = def; hoverReachFrame = Time.frameCount; }
-            var e = Event.current;
-            if (usable && S.CanTranscendNow(def) && e.type == UnityEngine.EventType.MouseDown && e.button == 0 && rect.Contains(e.mousePosition))
-            {
-                BeginHold(def, null);
-                e.Use();
-            }
-            GUI.enabled = usable;
+            var t = frame.Tile();
+            t.Rect = rect;
+            t.Key = key;
+            t.Name = ActionBehaviors.Get(def.BehaviorId).NameFor(unit, def);   // a staged follow-up goes by its stage's name (Scepter Of Tyranny)
+            t.Enabled = usable;
+            t.TipDef = def;
+            t.TipWarning = usable ? null : GameText.Format("orders.button.cant_use", "Can't use now: {0}", why);
             bool chainStage = OrderInputState.IsChainStage(unit, def);   // an open follow-up in its opener's slot
             bool openFollowup = usable && S.FollowupOpen(unit, def);   // open by itself (Baneful Domain), even with another follow-up up
             bool linkedNow = usable && sim.LinkedOpenFor(unit, def);   // a linked ability (cyan), stage of a chain or not
@@ -1444,46 +1397,31 @@ namespace TacticsGame.Presentation
             {
                 string tag = chainStage || openFollowup ? GameText.Get("orders.button.followup_tag", "follow-up") : GameText.Get("orders.button.again_tag", "again");
                 detail = string.IsNullOrEmpty(detail) ? tag : tag + " · " + detail;
-                // The follow-up its key would re-cast: a gold frame and tint so it stands out.
-                Fill(new Rect(rect.x - 3f, rect.y - 3f, rect.width + 6f, rect.height + 6f), FollowupColor);
-                GUI.backgroundColor = FollowupColor;
+                t.Frame = OrderTileFrame.Followup;
             }
             else if (linkedNow)
             {
-                // A linked ability, open until another ability is used: a cyan frame, apart from the follow-ups' gold.
                 string linkedTag = GameText.Get("orders.button.linked_tag", "linked");
                 detail = string.IsNullOrEmpty(detail) ? linkedTag : linkedTag + " · " + detail;
-                Fill(new Rect(rect.x - 3f, rect.y - 3f, rect.width + 6f, rect.height + 6f), LinkedColor);
-                GUI.backgroundColor = LinkedColor;
+                t.Frame = OrderTileFrame.Linked;
             }
-            if (def == holdDef) GUI.backgroundColor = Color.Lerp(Color.white, TranscendColor, 0.4f + 0.6f * HoldProgress);
-            bool top = InTopRow(unit, def) || def.BehaviorId == "dash";
-            bool clicked = Tile(rect, key, name, detail, def.Icon, !top);   // a picture if it has one: alone in the top row, over its name below
-            GUI.backgroundColor = Color.white;
-            GUI.enabled = true;
-            // No cooldown pie while a follow-up of it is still there to use (its chain ignores the cooldown).
+            t.Detail = detail;
+            t.Icon = def.Icon;   // a picture if it has one: alone in the top row, over its name below
+            t.Captioned = !(InTopRow(unit, def) || def.BehaviorId == "dash");
+            // No cooldown wipe while a follow-up of it is still there to use (its chain ignores the cooldown), or while a plan
+            // is being built (a later order's cooldowns aren't known yet).
             bool followupLeft = def == followup || chainStage || openFollowup || ActionBehaviors.Get(def.BehaviorId).IgnoresCooldown(sim, unit, def, null);
-            if (!followupLeft) DrawCooldownWipe(unit, def, rect);
-            if (unit.ActionStat(def, ActionStat.Damage) > 0f)
-            {
-                // A damaging ability's impact: a blue (light) or red (heavy) stripe down its right edge.
-                var c = def.Impact == ImpactType.Heavy ? HeavyImpactColor : LightImpactColor;
-                Fill(new Rect(rect.xMax - 4f, rect.y + 3f, 3f, rect.height - 6f), new Color(c.r, c.g, c.b, usable ? 0.9f : 0.35f));
-            }
+            if (!followupLeft && S.Plan.Count == 0) t.Cooldown = CooldownLeft(unit, def);
+            if (unit.ActionStat(def, ActionStat.Damage) > 0f) t.Impact = def.Impact;
+            if (def == holdDef) t.Hold = HoldProgress;
             if (S.CanTranscendNow(def))
             {
-                Fill(new Rect(rect.x + 1f, rect.y + 3f, 3f, rect.height - 6f), new Color(TranscendColor.r, TranscendColor.g, TranscendColor.b, usable ? 0.9f : 0.35f));
-                if (def == holdDef && !holdFired) Fill(new Rect(rect.x + 2f, rect.yMax - 5f, (rect.width - 4f) * HoldProgress, 3f), TranscendColor);
-                return false;   // pressed through the hold
+                t.Transcendable = true;
+                t.Down = () => BeginHold(def, null);   // acts on release, or Transcends if held
             }
-            if (clicked) { S.PressAbility(unit, def); return true; }   // like its key: an open follow-up repeats on the same target
-            return false;
+            else t.Click = () => S.PressAbility(unit, def);   // like its key: an open follow-up repeats on the same target
         }
 
-        // ---- the cooldown wipe: a dark pie over an ability's tile, shrinking clockwise from the top as its cooldown runs down
-
-        private const int WipeSteps = 48;
-        private static readonly Texture2D[] wipes = new Texture2D[WipeSteps + 1];
         /// <summary>Per unit and ability: the longest time left seen on its cooldown this time round (the full length to draw
         /// against: a cooldown a behavior sets itself, or one an Etching changed, needs no special case).</summary>
         private readonly Dictionary<string, float> cooldownFull = new Dictionary<string, float>();
@@ -1501,162 +1439,10 @@ namespace TacticsGame.Presentation
             return Mathf.Clamp01(left / Mathf.Max(0.01f, full));
         }
 
-        private void DrawCooldownWipe(Unit unit, ActionDefinition def, Rect rect)
+        private void BuildChooseAction(Unit unit)
         {
-            if (Event.current.type != UnityEngine.EventType.Repaint || S.Plan.Count > 0) return;   // a later order's cooldowns aren't known yet
-            float left = CooldownLeft(unit, def);
-            if (left <= 0f) return;
-            int step = Mathf.Clamp(Mathf.CeilToInt(left * WipeSteps), 1, WipeSteps);
-            GUI.DrawTexture(new Rect(rect.x + 1f, rect.y + 1f, rect.width - 2f, rect.height - 2f), Wipe(step), ScaleMode.StretchToFill, true);
-        }
-
-        /// <summary>A square texture dark over 'step' / WipeSteps of the circle, counted clockwise from the top (so the dark
-        /// part shrinks back toward 12 o'clock), clear elsewhere. Made once per step.</summary>
-        private static Texture2D Wipe(int step)
-        {
-            if (wipes[step] != null) return wipes[step];
-            const int size = 64;
-            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
-            float share = step / (float)WipeSteps;
-            var dark = new Color(0f, 0f, 0f, 0.62f); var clear = new Color(0f, 0f, 0f, 0f);
-            for (int y = 0; y < size; y++)
-                for (int x = 0; x < size; x++)
-                {
-                    float dx = x + 0.5f - size / 2f, dy = y + 0.5f - size / 2f;   // texture y runs up the screen
-                    float turn = Mathf.Atan2(dx, dy) / (Mathf.PI * 2f);            // 0 at the top, growing clockwise
-                    if (turn < 0f) turn += 1f;
-                    tex.SetPixel(x, y, 1f - turn <= share ? dark : clear);         // the remaining share ends at the top: it empties clockwise
-                }
-            tex.Apply();
-            return wipes[step] = tex;
-        }
-
-        private static void Fill(Rect r, Color c)
-        {
-            var old = GUI.color;
-            GUI.color = c;
-            GUI.DrawTexture(r, Texture2D.whiteTexture);
-            GUI.color = old;
-        }
-
-        // ------------------------------------------------------------------ Transcend overlay
-
-        private static Texture2D vignette;
-
-        /// <summary>A soft black vignette: clear in the middle, dark at the edges.</summary>
-        private static Texture2D Vignette()
-        {
-            if (vignette != null) return vignette;
-            const int n = 128;
-            vignette = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
-            var px = new Color[n * n];
-            for (int y = 0; y < n; y++)
-                for (int x = 0; x < n; x++)
-                {
-                    float dx = (x + 0.5f) / n * 2f - 1f, dy = (y + 0.5f) / n * 2f - 1f;
-                    float d = Mathf.Sqrt(dx * dx + dy * dy) / 1.41421f;
-                    px[y * n + x] = new Color(0f, 0f, 0f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.25f, 1f, d)));
-                }
-            vignette.SetPixels(px);
-            vignette.Apply();
-            return vignette;
-        }
-
-        /// <summary>
-        /// Transcend feedback: the screen darkens (a violet-tinted veil plus a vignette) as an ability is held, flashes when
-        /// the Transcend takes, and stays dark with a banner while the Transcended ability is being aimed.
-        /// </summary>
-        private void DrawTranscendOverlay(Unit unit)
-        {
-            if (Event.current.type != UnityEngine.EventType.Repaint) return;
-            float hold = HoldProgress;
-            float k = Transcending ? 1f : hold * hold;
-            float flash = Mathf.Clamp01((transcendFlashUntil - Time.unscaledTime) / 0.3f);
-            if (k <= 0f && flash <= 0f) return;
-            var screen = new Rect(0f, 0f, UiScale.Width, UiScale.Height);
-            Fill(screen, new Color(0.08f, 0.02f, 0.15f, 0.3f * k));
-            var old = GUI.color;
-            GUI.color = new Color(1f, 1f, 1f, 0.85f * k);
-            GUI.DrawTexture(screen, Vignette(), ScaleMode.StretchToFill);
-            GUI.color = old;
-            if (flash > 0f) Fill(screen, new Color(TranscendColor.r, TranscendColor.g, TranscendColor.b, 0.35f * flash));
-
-            var def = Transcending ? S.Selected : holdDef;
-            if (def == null) return;
-            var style = new GUIStyle(GUI.skin.label) { fontSize = 22, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-            string text = Transcending
-                ? GameText.Format("orders.popup.transcended", "TRANSCENDED {0}   (+{1:0} strain)", def.DisplayName.ToUpperInvariant(), S.TranscendStrainNow(def))
-                : GameText.Format("orders.popup.transcending", "Transcending {0}...", def != null ? def.DisplayName : "Focus");
-            var r = new Rect(0f, 150f, UiScale.Width, 34f);
-            style.normal.textColor = new Color(0f, 0f, 0f, 0.8f * Mathf.Max(k, 0.3f));
-            GUI.Label(new Rect(r.x + 2f, r.y + 2f, r.width, r.height), text, style);
-            style.normal.textColor = new Color(TranscendColor.r, TranscendColor.g, TranscendColor.b, Mathf.Max(k, 0.3f));
-            GUI.Label(r, text, style);
-        }
-
-        private int topTiles;
-
-        /// <summary>A top-row tile (index below topTiles): each of its rows centred on the tiles it has.</summary>
-        private Rect TopRect(int index, float x, float y)
-        {
-            int row = index / tilesPerRow, col = index % tilesPerRow;
-            int inRow = Mathf.Min(tilesPerRow, topTiles - row * tilesPerRow);
-            float inner = PanelWidth - 20f;
-            float offset = (inner - (inRow * tileWidth + (inRow - 1) * ButtonGap)) / 2f;
-            return new Rect(x + offset + col * (tileWidth + ButtonGap), y + row * (ButtonHeight + ButtonGap), tileWidth, ButtonHeight);
-        }
-
-        private Rect ButtonRect(int index, float x, float y)
-        {
-            int row = index / tilesPerRow, col = index % tilesPerRow;
-            return new Rect(x + tileRowOffset + col * (tileWidth + ButtonGap), y + row * (ButtonHeight + ButtonGap), tileWidth, ButtonHeight);
-        }
-
-        // ------------------------------------------------------------------ ability popup
-
-        /// <summary>The ability popup's sections (AbilityTipView: shared with the campaign screens).</summary>
-        private List<TipSection> ActionStats(ActionDefinition def, Unit who = null) { return AbilityTipView.Build(def, who, sim); }
-
-        // Hover tooltip for the button under the mouse, rebuilt every OnGUI event. Abilities fill tipSections; the plain
-        // buttons (Move, Focus...) give a line of tipStats instead.
-        private string tipTitle, tipBody, tipStats, tipWarning;
-        private Unit tipUnit;
-        private List<TipSection> tipSections;
-        private Rect tipAnchor;
-
-        private void SetTip(Rect button, string title, string body, string stats = null, string warning = null)
-        {
-            if (!UiScale.Hovering(button)) return;
-            tipTitle = title; tipBody = body; tipStats = stats; tipSections = null; tipWarning = warning; tipAnchor = button;
-        }
-
-        private void SetActionTip(Rect button, ActionDefinition def, string warning)
-        {
-            if (!UiScale.Hovering(button)) return;
-            SetTip(button, def.DisplayName, string.IsNullOrEmpty(def.Description) ? null : def.Description, null, warning);
-            tipSections = ActionStats(def, tipUnit);
-        }
-
-        private void ClearTip() { tipTitle = null; }
-
-        /// <summary>Floating box just above the hovered button (or above the panel), kept on screen: drawn by AbilityTipPanel,
-        /// the same popup the campaign screens show. A long one widens to fit above the panel; if even the widest is too
-        /// tall, it comes down over the panel, and at worst it starts at the top of the screen.</summary>
-        private void DrawTip()
-        {
-            if (string.IsNullOrEmpty(tipTitle)) return;
-            var content = new TipContent { Title = tipTitle, Body = tipBody, Stats = tipStats, Warning = tipWarning, Sections = tipSections };
-            float above = Mathf.Min(tipAnchor.y, panelRect.y) - 10f;
-            float width = AbilityTipPanel.WidthToFit(content, above, Mathf.Min(AbilityTipPanel.MaxWidth, UiScale.Width - 8f));
-            float height = AbilityTipPanel.Height(content, width);
-            float x = Mathf.Clamp(tipAnchor.x, 4f, UiScale.Width - width - 4f);
-            float y = height <= above ? above + 4f - height : Mathf.Max(4f, UiScale.Height - height - 4f);
-            AbilityTipPanel.Draw(new Rect(x, y, width, height), content);
-        }
-
-        private bool DrawChooseAction(Unit unit, float x, ref float y, List<Unit> stoppable)
-        {
-            const float bw = ButtonWidth, gap = ButtonGap;
+            LayoutTiles(unit);
+            frame.TilesHeight = ButtonRows(unit) * (ButtonHeight + ButtonGap) - ButtonGap;
             // The top row: the basic attack and the guard, Move, Dash, Focus, and abilities had only for now; the class's own
             // abilities on the rows below it. Each slot keeps its hotkey whichever row it is in.
             int index = 0, classIndex = ClassRowStart(unit);
@@ -1667,97 +1453,98 @@ namespace TacticsGame.Presentation
             {
                 var def = slots[s];
                 if (!InTopRow(unit, def) || def.Id != unit.BasicAttackId) continue;   // the basic attack first
-                if (AbilityButton(unit, def, TopRect(index++, x, y), SlotKey(s), followup)) return true;
+                AbilityTile(unit, def, TopRect(index++), SlotKey(s), followup);
             }
             for (int s = 0; s < slots.Count; s++)
             {
                 var def = slots[s];
                 if (InTopRow(unit, def)) continue;
-                if (AbilityButton(unit, def, ButtonRect(classIndex++, x, y), SlotKey(s), followup)) return true;
+                AbilityTile(unit, def, ButtonRect(classIndex++), SlotKey(s), followup);
             }
             bool rooted = S.Plan.Count == 0 && unit.IsRooted;
             if (!unit.IsMakina)   // a Makina can't move
             {
-                var moveRect = TopRect(index++, x, y);
-                SetTip(moveRect, GameText.Get("orders.button.move", "Move"), GameText.Get("orders.button.move_tip", "Walk to any point on the navmesh. Hold Shift to click waypoints to walk through on the way."),
-                    GameText.Format("orders.button.move_speed", "speed {0:0.#} m/s", unit.EffectiveMoveSpeed()), rooted ? GameText.Get("orders.notice.immobilized", "Can't move: immobilized") : null);
-                GUI.enabled = !rooted;
-                if (Tile(moveRect, "F", GameText.Get("orders.button.move", "Move"), rooted ? GameText.Get("orders.button.rooted", "rooted") : GameText.Format("orders.button.move_tile", "{0:0.#} m/s", unit.EffectiveMoveSpeed()), MoveIcon))
-                {
-                    GUI.enabled = true; S.Mode = Mode.PickMove; S.Message = null; return true;
-                }
-                GUI.enabled = true;
+                var t = frame.Tile();
+                t.Rect = TopRect(index++);
+                t.Key = "F";
+                t.Name = GameText.Get("orders.button.move", "Move");
+                t.Detail = rooted ? GameText.Get("orders.button.rooted", "rooted") : GameText.Format("orders.button.move_tile", "{0:0.#} m/s", unit.EffectiveMoveSpeed());
+                t.Icon = MoveIcon;
+                t.Enabled = !rooted;
+                t.TipTitle = t.Name;
+                t.TipBody = GameText.Get("orders.button.move_tip", "Walk to any point on the navmesh. Hold Shift to click waypoints to walk through on the way.");
+                t.TipStats = GameText.Format("orders.button.move_speed", "speed {0:0.#} m/s", unit.EffectiveMoveSpeed());
+                t.TipWarning = rooted ? GameText.Get("orders.notice.immobilized", "Can't move: immobilized") : null;
+                t.Click = () => { S.Mode = Mode.PickMove; S.Message = null; };
             }
             var dash = OrderInputState.DashOf(unit);
-            if (dash != null && AbilityButton(unit, dash, TopRect(index++, x, y), "G", followup)) return true;
+            if (dash != null) AbilityTile(unit, dash, TopRect(index++), "G", followup);
             for (int s = 0; s < slots.Count; s++)   // the guard (Block), then anything had only for now (Overwrite)
             {
                 var def = slots[s];
                 if (!InTopRow(unit, def) || def.Id == unit.BasicAttackId || !ActionBehaviors.Get(def.BehaviorId).TakesBlockSlot) continue;
-                if (AbilityButton(unit, def, TopRect(index++, x, y), SlotKey(s), followup)) return true;
+                AbilityTile(unit, def, TopRect(index++), SlotKey(s), followup);
             }
-            var waitRect = TopRect(index++, x, y);
-            string holdNote = "\n" + GameText.Format("orders.button.focus_hold_tip", "Hold the button for a {0:0}s order instead, which can be stopped from another unit's turn.", LongFocusSeconds);
-            if (unit.IsMakina)
-                SetTip(waitRect, GameText.Get("orders.button.wait", "Wait"), GameText.Format("orders.button.wait_tip", "Stand still for {0:0.00}s, then ask for orders again. A Makina never enters Clear Mind: its strain only climbs, and it breaks at its maximum.", WaitSeconds) + holdNote,
-                    GameText.Format("orders.button.wait_strain", "+{0:0.#} strain/s", unit.StrainDrift), null);
-            else
-                SetTip(waitRect, GameText.Get("orders.button.focus", "Focus"), GameText.Format("orders.button.focus_tip", "Stand still and focus for {0:0.00}s, then ask for orders again. After {1:0.###}s of focus in a row (back-to-back Focus orders, or hold Space to keep focusing with time running slowly) the unit enters Clear Mind: strain drains fast until it does anything else. A hit restarts the count.",
-                    WaitSeconds, sim.FocusDelayOf(unit)) + holdNote, GameText.Format("orders.button.focus_strain", "sheds {0:0} strain/s in Clear Mind", sim.FocusStrainOf(unit)));
-            var fe = Event.current;
-            if (fe.type == UnityEngine.EventType.MouseDown && fe.button == 0 && waitRect.Contains(fe.mousePosition)) { focusHoldStart = Time.unscaledTime; fe.Use(); }   // acts on release, or a long Focus if held
-            if (focusHoldStart >= 0f) GUI.backgroundColor = Color.Lerp(Color.white, TranscendColor, 0.4f + 0.6f * FocusHoldProgress);
-            bool focusClicked = Tile(waitRect, "Space", unit.IsMakina ? GameText.Get("orders.button.wait", "Wait") : GameText.Get("orders.button.focus", "Focus"), GameText.Format("orders.button.focus_tile_hold", "{0:0.00}s · hold: {1:0}s", WaitSeconds, LongFocusSeconds), FocusIcon);
-            GUI.backgroundColor = Color.white;
-            if (focusHoldStart >= 0f) Fill(new Rect(waitRect.x + 2f, waitRect.yMax - 5f, (waitRect.width - 4f) * FocusHoldProgress, 3f), TranscendColor);
-            if (focusClicked) { OrderFocus(unit); return true; }
+            {
+                // Focus (a Makina's Wait): acts on release, or a long Focus if held (UpdateFocusHold).
+                var t = frame.Tile();
+                t.Rect = TopRect(index++);
+                t.Key = "Space";
+                t.Name = unit.IsMakina ? GameText.Get("orders.button.wait", "Wait") : GameText.Get("orders.button.focus", "Focus");
+                t.Detail = GameText.Format("orders.button.focus_tile_hold", "{0:0.00}s · hold: {1:0}s", WaitSeconds, LongFocusSeconds);
+                t.Icon = FocusIcon;
+                t.Hold = focusHoldStart >= 0f ? FocusHoldProgress : -1f;
+                string holdNote = "\n" + GameText.Format("orders.button.focus_hold_tip", "Hold the button for a {0:0}s order instead, which can be stopped from another unit's turn.", LongFocusSeconds);
+                t.TipTitle = t.Name;
+                if (unit.IsMakina)
+                {
+                    t.TipBody = GameText.Format("orders.button.wait_tip", "Stand still for {0:0.00}s, then ask for orders again. A Makina never enters Clear Mind: its strain only climbs, and it breaks at its maximum.", WaitSeconds) + holdNote;
+                    t.TipStats = GameText.Format("orders.button.wait_strain", "+{0:0.#} strain/s", unit.StrainDrift);
+                }
+                else
+                {
+                    t.TipBody = GameText.Format("orders.button.focus_tip", "Stand still and focus for {0:0.00}s, then ask for orders again. After {1:0.###}s of focus in a row (back-to-back Focus orders, or hold Space to keep focusing with time running slowly) the unit enters Clear Mind: strain drains fast until it does anything else. A hit restarts the count.",
+                        WaitSeconds, sim.FocusDelayOf(unit)) + holdNote;
+                    t.TipStats = GameText.Format("orders.button.focus_strain", "sheds {0:0} strain/s in Clear Mind", sim.FocusStrainOf(unit));
+                }
+                t.Down = () => focusHoldStart = Time.unscaledTime;
+            }
             for (int s = 0; s < slots.Count; s++)
             {
                 var def = slots[s];
                 if (!InTopRow(unit, def) || def.Id == unit.BasicAttackId || ActionBehaviors.Get(def.BehaviorId).TakesBlockSlot) continue;
-                if (AbilityButton(unit, def, TopRect(index++, x, y), SlotKey(s), followup)) return true;
+                AbilityTile(unit, def, TopRect(index++), SlotKey(s), followup);
             }
-            y += ButtonRows(unit) * (ButtonHeight + gap);
 
             if (S.Plan.Count > 0)
             {
-                string steps = string.Join("   ", S.Plan.Select((p, i) => (i + 1) + ". " + p.Label).ToArray());
-                GUI.Label(new Rect(x, y, panelRect.width - 20f, 20f), GameText.Format("orders.plan.row", "Plan: {0}", steps));
-                y += 20f;
-                if (GUI.Button(new Rect(x, y, bw, 24f), GameText.Get("orders.plan.confirm", "Confirm (Enter)"))) { S.ConfirmPlan(); return true; }
-                if (GUI.Button(new Rect(x + bw + gap, y, bw, 24f), GameText.Get("orders.plan.undo", "Undo (Bksp)"))) { S.Plan.RemoveAt(S.Plan.Count - 1); return true; }
-                if (GUI.Button(new Rect(x + 2f * (bw + gap), y, bw, 24f), GameText.Get("orders.plan.clear", "Clear"))) { S.Plan.Clear(); return true; }
-                y += 24f + gap;
+                frame.Plan = PlanRow();
+                frame.Button(frame.PlanButtons, GameText.Get("orders.plan.confirm", "Confirm (Enter)"), ButtonWidth, () => S.ConfirmPlan());
+                frame.Button(frame.PlanButtons, GameText.Get("orders.plan.undo", "Undo (Bksp)"), ButtonWidth, () => { if (S.Plan.Count > 0) S.Plan.RemoveAt(S.Plan.Count - 1); });
+                frame.Button(frame.PlanButtons, GameText.Get("orders.plan.clear", "Clear"), ButtonWidth, () => S.Plan.Clear());
             }
 
             // Walks and held Focuses in progress can be cut short while it's a friendly unit's turn, for free.
-            float sx = x;
-            foreach (var other in stoppable)
+            foreach (var other in sim.State.Units)
             {
-                if (!sim.CanStopOrder(other.Id)) continue;
-                if (GUI.Button(new Rect(sx, y, 180f, 22f), GameText.Format("orders.button.stop_other", "Stop {0}", other.DisplayName)))
+                if (other.Team != Team.Player || !sim.CanStopOrder(other.Id)) continue;
+                var o = other;
+                frame.Button(frame.StopButtons, GameText.Format("orders.button.stop_other", "Stop {0}", o.DisplayName), 180f, () =>
                 {
-                    sim.StopOrder(other.Id);
-                    S.Message = GameText.Format("orders.notice.stopped_other", "{0} stopped; it will ask for orders next.", other.DisplayName);
-                    return true;
-                }
-                sx += 186f;
+                    if (!sim.CanStopOrder(o.Id)) return;
+                    sim.StopOrder(o.Id);
+                    S.Message = GameText.Format("orders.notice.stopped_other", "{0} stopped; it will ask for orders next.", o.DisplayName);
+                });
             }
-            return false;
         }
 
+        private string PlanRow() { return GameText.Format("orders.plan.row", "Plan: {0}", string.Join("   ", S.Plan.Select((p, i) => (i + 1) + ". " + p.Label).ToArray())); }
+
         /// <summary>Mesmerize counter: another rapid strike at the attacker, or stop and give a normal order.</summary>
-        private bool DrawMesmer(Unit unit, float x, ref float y)
+        private void BuildMesmer(Unit unit)
         {
-            var old = GUI.backgroundColor;
-            GUI.backgroundColor = FollowupColor;
-            bool strike = GUI.Button(new Rect(x, y, 220f, 28f), GameText.Format("orders.popup.mesmer_strike", "1  Strike ({0} left)", unit.MesmerStrikesLeft));
-            GUI.backgroundColor = old;
-            bool stop = GUI.Button(new Rect(x + 230f, y, 160f, 28f), GameText.Get("orders.popup.mesmer_stop", "2  Stop"));
-            y += 34f;
-            if (strike) { S.MesmerStrike(unit); return true; }
-            if (stop) { S.MesmerStop(unit); return true; }
-            return false;
+            frame.Button(frame.Actions, GameText.Format("orders.popup.mesmer_strike", "1  Strike ({0} left)", unit.MesmerStrikesLeft), 220f, () => S.MesmerStrike(unit)).Gold = true;
+            frame.Button(frame.Actions, GameText.Get("orders.popup.mesmer_stop", "2  Stop"), 160f, () => S.MesmerStop(unit));
         }
 
         private string HeldName(Unit unit)
@@ -1767,93 +1554,90 @@ namespace TacticsGame.Presentation
         }
 
         /// <summary>Holding someone (Subjugate): keep headbutting, throw now, or move while carrying them.</summary>
-        private bool DrawGrapple(Unit unit, float x, ref float y)
+        private void BuildGrapple(Unit unit)
         {
-            var holdRect = new Rect(x, y, 220f, 28f);
-            var throwRect = new Rect(x + 230f, y, 170f, 28f);
-            var moveRect = new Rect(x + 410f, y, 200f, 28f);
             bool headbutts = sim.Grapples.HoldHeadbutts(unit);   // Subjugate headbutts; Grasp and Impel just holds
-            SetTip(holdRect, headbutts ? GameText.Get("orders.popup.grapple_headbutt", "Keep headbutting") : GameText.Get("orders.popup.grapple_hold", "Keep holding"),
-                headbutts ? GameText.Get("orders.popup.grapple_headbutt_tip", "Stand and keep hold: headbutt again, then choose again.") : GameText.Get("orders.popup.grapple_hold_tip", "Stand and keep hold a moment, then choose again."));
-            bool awaiting = sim.Grapples.AwaitingThrow(unit);
-            SetTip(throwRect, GameText.Get("orders.popup.grapple_throw", "Throw now"), GameText.Get("orders.popup.grapple_throw_tip", "Wind up the throw and hurl them toward the cursor (or click the ground to throw that way)."));
-            SetTip(moveRect, GameText.Get("orders.button.move", "Move"), headbutts ? GameText.Get("orders.popup.grapple_move_headbutt_tip", "Walk somewhere, carrying them. You keep headbutting on the way.") : GameText.Get("orders.popup.grapple_move_tip", "Walk somewhere, carrying them."));
-            var old = GUI.backgroundColor;
-            GUI.backgroundColor = FollowupColor;
-            GUI.enabled = !awaiting;   // the grab is up: throwing is all that's left
-            bool hold = GUI.Button(holdRect, "1  " + (headbutts ? GameText.Get("orders.popup.grapple_headbutt", "Keep headbutting") : GameText.Get("orders.popup.grapple_hold", "Keep holding")));
-            GUI.backgroundColor = old;
-            GUI.enabled = true;
+            bool awaiting = sim.Grapples.AwaitingThrow(unit);   // the grab is up: throwing is all that's left
+            string holdName = headbutts ? GameText.Get("orders.popup.grapple_headbutt", "Keep headbutting") : GameText.Get("orders.popup.grapple_hold", "Keep holding");
+            var hold = frame.Button(frame.Actions, "1  " + holdName, 220f, () => S.GrappleHold(unit), !awaiting);
+            hold.Gold = true;
+            hold.TipTitle = holdName;
+            hold.TipBody = headbutts ? GameText.Get("orders.popup.grapple_headbutt_tip", "Stand and keep hold: headbutt again, then choose again.") : GameText.Get("orders.popup.grapple_hold_tip", "Stand and keep hold a moment, then choose again.");
             var throwDef = sim.Grapples.ThrowActionOf(unit);   // a throw of its own (Impel) goes by its name
-            bool toss = GUI.Button(throwRect, "2  " + (throwDef != null && unit.Grapple != null && throwDef != unit.Grapple.Definition ? throwDef.DisplayName : GameText.Get("orders.popup.grapple_throw_button", "Throw")));
-            GUI.enabled = !awaiting;
-            bool move = GUI.Button(moveRect, GameText.Get("orders.popup.grapple_move", "F  Move (carrying)"));
-            GUI.enabled = true;
-            y += 34f;
-            if (hold) { S.GrappleHold(unit); return true; }
-            if (toss) { S.GrappleThrow(unit, ThrowAim()); return true; }
-            if (move) { S.Mode = Mode.PickMove; S.Message = null; return true; }
-            return false;
+            var toss = frame.Button(frame.Actions, "2  " + (throwDef != null && unit.Grapple != null && throwDef != unit.Grapple.Definition ? throwDef.DisplayName : GameText.Get("orders.popup.grapple_throw_button", "Throw")), 170f,
+                () => S.GrappleThrow(unit, ThrowAim()));
+            toss.TipTitle = GameText.Get("orders.popup.grapple_throw", "Throw now");
+            toss.TipBody = GameText.Get("orders.popup.grapple_throw_tip", "Wind up the throw and hurl them toward the cursor (or click the ground to throw that way).");
+            var move = frame.Button(frame.Actions, GameText.Get("orders.popup.grapple_move", "F  Move (carrying)"), 200f, () => { S.Mode = Mode.PickMove; S.Message = null; }, !awaiting);
+            move.TipTitle = GameText.Get("orders.button.move", "Move");
+            move.TipBody = headbutts ? GameText.Get("orders.popup.grapple_move_headbutt_tip", "Walk somewhere, carrying them. You keep headbutting on the way.") : GameText.Get("orders.popup.grapple_move_tip", "Walk somewhere, carrying them.");
         }
 
-        private bool DrawPicking(Unit unit, float x, ref float y)
+        private void BuildPicking()
         {
-            if (S.Redirecting) { if (GUI.Button(new Rect(x, y, 120f, 28f), GameText.Get("orders.popup.redirect_stop", "Stop (Esc)"))) { S.StopRedirect(); return true; } }
-            else if (S.Releasing) GUI.Label(new Rect(x, y, panelRect.width - 20f, 28f), GameText.Get("orders.popup.charge_note", "Can't be cancelled. Any damage breaks the charge. F: walk on charging."));
-            else if (GUI.Button(new Rect(x, y, 100f, 28f), GameText.Get("orders.button.back", "Back"))) { S.Back(); return true; }
-            y += 34f;
-            if (S.Plan.Count > 0)
-                GUI.Label(new Rect(x, y, panelRect.width - 20f, 20f),
-                    GameText.Format("orders.plan.row", "Plan: {0}", string.Join("   ", S.Plan.Select((p, i) => (i + 1) + ". " + p.Label).ToArray())));
-            return false;
+            if (S.Redirecting) frame.Button(frame.Actions, GameText.Get("orders.popup.redirect_stop", "Stop (Esc)"), 120f, () => S.StopRedirect());
+            else if (S.Releasing) frame.Note = GameText.Get("orders.popup.charge_note", "Can't be cancelled. Any damage breaks the charge. F: walk on charging.");
+            else frame.Button(frame.Actions, GameText.Get("orders.button.back", "Back"), 100f, () => S.Back());
+            if (S.Plan.Count > 0) frame.Plan = PlanRow();
         }
 
+        // ------------------------------------------------------------------ overlays
 
-        private void DrawHoverPreview(Unit unit, Vector2 mouse)
+        /// <summary>
+        /// Transcend feedback: the screen darkens (a violet-tinted veil plus a vignette) as an ability is held, flashes when
+        /// the Transcend takes, and stays dark with a banner while the Transcended ability is being aimed.
+        /// </summary>
+        private void TranscendOverlay()
         {
-            if (S.Selected == null || S.Selected.Targeting == TargetType.Position || hovered == null) return;
-            string preview = TargetPreview(S.PlannedUnit(unit), S.Selected, hovered);
-            int lines = preview.Split('\n').Length;
-            GUI.Box(new Rect(mouse.x + 18f, mouse.y + 4f, 330f, 8f + lines * 17f), preview);
+            float hold = HoldProgress;
+            float k = Transcending ? 1f : hold * hold;
+            frame.Veil = k;
+            frame.Flash = Mathf.Clamp01((transcendFlashUntil - Time.unscaledTime) / 0.3f);
+            if (k <= 0f && frame.Flash <= 0f) return;
+            var def = Transcending ? S.Selected : holdDef;
+            if (def == null) return;
+            frame.Banner = Transcending
+                ? GameText.Format("orders.popup.transcended", "TRANSCENDED {0}   (+{1:0} strain)", def.DisplayName.ToUpperInvariant(), S.TranscendStrainNow(def))
+                : GameText.Format("orders.popup.transcending", "Transcending {0}...", def.DisplayName);
+            frame.BannerAlpha = Mathf.Max(k, 0.3f);
+        }
+
+        /// <summary>"▼" over the unit giving orders.</summary>
+        private void Marker(Unit unit)
+        {
+            UnitView v;
+            Vector2 at;
+            if (Context != null && Context.Registry != null && Context.Registry.TryGetValue(unit.Id, out v) && View.WorldToPanel(Cam, v.transform.position + Vector3.up * 3f, out at))
+                frame.Marker = at;
         }
 
         /// <summary>"COMBO" over every target this ability would still catch stunned (dodge 0) when it lands.</summary>
-        private void DrawComboLabels(Unit unit)
+        private void ComboLabels(Unit unit)
         {
-            var cam = Cam;
-            if (cam == null || Context == null || Context.Registry == null || !IsOffensive(S.Selected)) return;
+            if (Cam == null || Context == null || Context.Registry == null || !IsOffensive(S.Selected)) return;
             var planned = S.PlannedUnit(unit);
             IEnumerable<Unit> candidates = S.Selected.Targeting == TargetType.Position
                 ? (hoverOnGround ? sim.UnitsInArea(planned, S.Selected, hoverPoint) : Enumerable.Empty<Unit>())
                 : sim.State.Units.Where(o => o.IsAlive && Pickable(unit, o));
-            var style = new GUIStyle(GUI.skin.label) { fontSize = 14, alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
             foreach (var other in candidates)
             {
                 string reason;
                 if (S.Selected.Targeting != TargetType.Position && !S.CanTarget(planned, S.Selected, other, out reason)) continue;
                 float? combo = ComboMargin(planned, S.Selected, other);
-                UnitView view;
-                if (!combo.HasValue || combo.Value < 0f || !Context.Registry.TryGetValue(other.Id, out view)) continue;
+                UnitView v;
                 Vector2 at;
-                if (!UiScale.WorldToGui(cam, view.transform.position + Vector3.up * 2.6f, out at)) continue;
-                var r = new Rect(at.x - 50f, at.y - 12f, 100f, 24f);
-                style.normal.textColor = new Color(0f, 0f, 0f, 0.8f);
-                GUI.Label(new Rect(r.x + 1f, r.y + 1f, r.width, r.height), GameText.Get("orders.preview.combo_tag", "COMBO"), style);
-                style.normal.textColor = ComboColor;
-                GUI.Label(r, GameText.Get("orders.preview.combo_tag", "COMBO"), style);
+                if (!combo.HasValue || combo.Value < 0f || !Context.Registry.TryGetValue(other.Id, out v)) continue;
+                if (View.WorldToPanel(Cam, v.transform.position + Vector3.up * 2.6f, out at)) frame.Combos.Add(at);
             }
         }
 
-        private void DrawMarker(Unit unit)
+        /// <summary>Picking a move: the walking time, over the middle of the route.</summary>
+        private void MoveLabel()
         {
-            var cam = Cam;
-            UnitView view;
-            if (cam == null || Context == null || Context.Registry == null || !Context.Registry.TryGetValue(unit.Id, out view)) return;
             Vector2 at;
-            if (!UiScale.WorldToGui(cam, view.transform.position + Vector3.up * 3f, out at)) return;
-            var style = new GUIStyle(GUI.skin.label) { fontSize = 22, alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
-            style.normal.textColor = SelectionColor;
-            GUI.Label(new Rect(at.x - 20f, at.y - 20f, 40f, 40f), "▼", style);
+            if (moveSeconds < 0f || !View.WorldToPanel(Cam, moveLabelAt + Vector3.up * 0.6f, out at)) return;
+            frame.MoveLabel = GameText.Format("orders.preview.walk", "{0:0.00}s walk", moveSeconds);
+            frame.MoveLabelAt = at;
         }
     }
 }

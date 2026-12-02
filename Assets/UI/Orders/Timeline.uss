@@ -1,0 +1,134 @@
+/* The battle timeline (TimelineBar) across the top: a chip per unit at the time it is free again, the aimed ability's
+   or move's span, and the slim strip it shrinks to while the mouse is away. TimelineBar places every part (inline
+   geometry); the looks are here. Sizes are in GUI units. */
+
+.timeline {
+    --timeline-player: rgb(77, 140, 255);
+    --timeline-enemy: rgb(242, 89, 77);
+    --timeline-preview: rgb(255, 217, 77);
+    --timeline-move: rgb(115, 230, 255);
+    --timeline-react: rgb(255, 38, 26);
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.timeline__strip,
+.timeline__strip-label,
+.timeline__bar,
+.timeline__bar > * {
+    position: absolute;
+}
+
+.timeline__strip {
+    background-color: rgba(0, 0, 0, 0.45);
+}
+
+.timeline__strip > * {
+    position: absolute;
+}
+
+.timeline__tick {
+    background-color: var(--timeline-player);
+}
+
+.timeline__tick--enemy {
+    background-color: var(--timeline-enemy);
+}
+
+.timeline__tick--land {
+    background-color: var(--timeline-preview);
+}
+
+.timeline .unity-label {
+    padding: 0;
+    margin: 0;
+    white-space: nowrap;
+}
+
+.timeline .timeline__strip-label,
+.timeline .timeline__second-label {
+    font-size: 11px;
+    -unity-text-align: upper-center;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.timeline__bar {
+    background-color: rgba(0, 0, 0, 0.55);
+}
+
+.timeline__axis {
+    background-color: rgba(255, 255, 255, 0.35);
+}
+
+.timeline__second {
+    background-color: rgba(255, 255, 255, 0.5);
+}
+
+.timeline__drop {
+    background-color: rgba(255, 255, 255, 0.3);
+}
+
+.timeline__tail {
+    background-color: rgba(255, 217, 77, 0.3);
+}
+
+.timeline__span,
+.timeline__mark {
+    background-color: var(--timeline-preview);
+}
+
+.timeline__bar--move .timeline__span,
+.timeline__bar--move .timeline__mark {
+    background-color: var(--timeline-move);
+}
+
+.timeline .timeline__span-label {
+    font-size: 12px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-left;
+    color: var(--timeline-preview);
+}
+
+.timeline .timeline__bar--move .timeline__span-label {
+    color: var(--timeline-move);
+}
+
+.timeline__chip {
+    border-width: 2px;
+    border-color: rgba(0, 0, 0, 0.8);
+    background-color: var(--timeline-player);
+}
+
+.timeline__chip--enemy {
+    background-color: var(--timeline-enemy);
+}
+
+.timeline__chip--hover {
+    background-color: rgb(139, 180, 255);
+}
+
+.timeline__chip--enemy.timeline__chip--hover {
+    background-color: rgb(246, 147, 139);
+}
+
+.timeline__chip--react {
+    border-width: 3px;
+    border-color: var(--timeline-react);
+}
+
+.timeline__chip--ordering {
+    border-width: 3px;
+    border-color: var(--timeline-preview);
+}
+
+.timeline .timeline__chip-label {
+    flex-grow: 1;
+    font-size: 12px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: rgb(255, 255, 255);
+    overflow: hidden;
+}

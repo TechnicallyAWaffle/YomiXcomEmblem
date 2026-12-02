@@ -1,0 +1,15 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:tg="TacticsGame.Presentation">
+    <ui:Style src="Campaign.uss" />
+    <ui:VisualElement name="campaign" class="campaign" picking-mode="Ignore">
+        <ui:VisualElement name="panel" class="campaign-panel hidden" />
+        <ui:VisualElement name="saveNotice" class="campaign__notice hidden">
+            <ui:Label name="saveNoticeText" class="campaign__text" />
+            <ui:Button name="saveNoticeOk" text="OK" class="campaign__notice-ok" />
+        </ui:VisualElement>
+        <ui:Label name="hoverText" class="campaign__hover-text hidden" picking-mode="Ignore" />
+        <ui:VisualElement name="hoverAbilities" class="campaign__hover-abilities hidden" picking-mode="Ignore">
+            <tg:AbilityTipElement name="hoverTip0" class="hidden" />
+            <tg:AbilityTipElement name="hoverTip1" class="campaign__hover-second hidden" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -1,0 +1,58 @@
+/* HudBar: the bar the HUD and the battle panels share (health with its shield stretch and execution tick, strain,
+   statuses, windups). In the theme, so every document has it; fill colours come from the screen using it. */
+
+:root {
+    --hud-shield: rgb(89, 166, 255);
+    --hud-execute: rgb(255, 209, 64);
+}
+
+.hud-bar {
+    height: 4px;
+    flex-shrink: 0;
+    background-color: rgba(0, 0, 0, 0.6);
+}
+
+.hud-bar__fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 0;
+}
+
+.hud-bar__shield {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    background-color: var(--hud-shield);
+    border-top-width: 1px;
+    border-color: rgba(255, 255, 255, 0.55);
+}
+
+.hud-bar__segments {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.hud-bar__segment {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background-color: rgba(0, 0, 0, 0.75);
+}
+
+.hud-bar__tick {
+    position: absolute;
+    top: -3px;
+    bottom: -3px;
+    width: 3px;
+    margin-left: -1px;
+    background-color: var(--hud-execute);
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-color: rgba(0, 0, 0, 0.8);
+}
