@@ -1,0 +1,23 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:tg="TacticsGame.Presentation">
+    <ui:VisualElement name="nameplate" class="np__anchor">
+        <ui:VisualElement name="above" class="np__above">
+            <ui:Label name="rank" class="np__rank hidden" />
+            <ui:Label name="name" class="np__name" />
+            <ui:Label name="activity" class="np__activity" />
+            <ui:VisualElement name="windup" class="np__windup hidden">
+                <ui:Label name="windupLabel" class="np__windup-label" />
+                <ui:VisualElement name="windupFrame" class="np__windup-frame">
+                    <ui:VisualElement name="windupIcon" class="np__windup-icon hidden" />
+                    <tg:HudBar name="windupBar" class="np__windup-bar" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="below" class="np__below">
+            <tg:HudBar name="health" class="np__health" />
+            <tg:HudBar name="strain" class="np__strain" />
+            <ui:VisualElement name="important" class="np__important" />
+            <ui:Label name="statuses" class="np__statuses hidden" />
+            <ui:Label name="order" class="np__order hidden" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

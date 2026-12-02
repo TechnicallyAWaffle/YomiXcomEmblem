@@ -523,7 +523,17 @@ Everything here is a deletion, guarded by the golden timelines. Energy is 0 and 
       - The theme is `Assets/UI/Theme/GameTheme.tss` importing `Common.uss`, and does not import Unity's default theme. Common.uss therefore carries the structure it needs: document root sizing, ScrollView and scroller, buttons, and `.hidden`.
       - The font is `GameFont.asset`, a dynamic OS font (Arial). Replace it with a shipped font file before a non-Windows build.
       - While a screen is modal (`UiModal`), the game's input maps are off and every IMGUI `OnGUI` returns early, because IMGUI draws over UI Toolkit.
-    - **Next, after review:** HUD, then orders UI, then the rest of the campaign screens.
+    - **HUD done 2026-12-02** (decisions that day: BattleHUD only, TimelineBar and UnitPanel stay IMGUI for now; screen-space pooled nameplates; bars as nested elements styled in USS; stop for review before the orders UI):
+      - `BattleHUD` is now a view over `Assets/UI/Hud/BattleHud.uxml` (UI/Hud on the BattleRoot prefab, sorting -10, under the screens).
+      - One `HudNameplate` per unit (`Nameplate.uxml`), placed each frame with `RuntimePanelUtils.CameraTransformWorldToPanel`.
+      - `HudBar` is a reusable `[UxmlElement]` bar: fill, shield stretch, Temperance tick, segment lines.
+      - The details panel, the log (opens on hover, read from the cursor: nothing in the HUD takes the pointer), the outcome banner and the Alt hint are in the same document. `LogRect` is still reported in IMGUI units for the tutorial.
+      - State is USS classes (`np--player`, `np--dead`, `np--declutter`, `windup--heavy`, `windup--flash`, `windup--pulse`). Code writes only per-frame geometry (place, fill widths, segment lines) and colours that come from data (a status's).
+      - `PanelSettings` now uses UiScale's scale (1333x750, Expand), so UI Toolkit and IMGUI panels are the same size.
+      - The IMGUI bar helpers UnitPanel still uses moved to `ImguiBars`. `UiDeclutter.DrawHint` is gone (the HUD shows the hint).
+      - The activity line's choice (held by, suspended, airborne, holding) moved into `UnitHudModel.ShownActivity`, through GameText.
+      - Not verified in Play mode: the hover details panel, because hover needs the Game view focused.
+    - **Next, after review:** orders UI (with UnitPanel and TimelineBar), then the rest of the campaign screens.
 
 **Phase 8: Content pipeline**
 27. EditMode content tests on real assets; tests use their own fixtures; retire the `SquadAssets` init code, `ProgressionConfig.DefaultEtchings` and the `DataVersion` fields (Q3).

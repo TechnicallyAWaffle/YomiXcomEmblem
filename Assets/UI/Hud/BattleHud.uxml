@@ -1,0 +1,18 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="BattleHud.uss" />
+    <ui:VisualElement name="hud" class="hud" picking-mode="Ignore">
+        <ui:VisualElement name="nameplates" class="hud__nameplates" picking-mode="Ignore" />
+        <ui:Label name="banner" class="hud__banner hidden" />
+        <ui:VisualElement name="log" class="hud__log">
+            <ui:Label name="logHeader" class="hud__log-header" />
+            <ui:VisualElement name="logLines" class="hud__log-lines" />
+        </ui:VisualElement>
+        <ui:VisualElement name="details" class="hud__details hidden">
+            <ui:Label name="detailsTitle" class="hud__details-title" />
+            <ui:Label name="detailsWindup" class="hud__details-windup hidden" />
+            <ui:Label name="detailsWindupNote" class="hud__details-note hidden" />
+            <ui:VisualElement name="detailsRows" class="hud__details-rows" />
+        </ui:VisualElement>
+        <ui:Label name="declutterHint" class="hud__hint hidden" />
+    </ui:VisualElement>
+</ui:UXML>

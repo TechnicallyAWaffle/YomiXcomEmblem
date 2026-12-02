@@ -58,6 +58,8 @@ Passives, Etching traits, boss parts and class-wide rules are **`RuleModule`s** 
   - A new service is a `BattleServices` field set on the prefab, or on the scene instance for scene pieces.
 - **UI Toolkit screens use the game's own theme** (`Assets/UI/Theme`: `GameTheme.tss` importing `Common.uss`). Unity's default theme is not imported, so `Common.uss` styles the built-in controls a screen uses.
   - Styling lives in USS and visibility is the `hidden` class. No inline `style` in code or UXML.
+  - The one exception: values that change every frame or come from data. These are a world-anchored element's place (`translate`), a bar's fill width and a status's own colour. Everything else is a class.
+  - UI Toolkit and IMGUI share one scale: `PanelSettings` matches `UiScale`, so sizes in USS are the same units as the IMGUI panels.
   - A screen over the battle pushes `UiModal` while open. IMGUI views check `UiModal.Open` first, because IMGUI draws on top of UI Toolkit.
 
 ## 6. Tests

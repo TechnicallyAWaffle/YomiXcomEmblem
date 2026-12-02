@@ -62,7 +62,7 @@ namespace TacticsGame.Presentation
             }
             float shield = unit.ShieldTotal();
             GUI.Label(new Rect(x, y - 2f, inner, Row), string.Format("Health  {0:0} / {1:0}", unit.Health, unit.MaxHealth) + (shield > 0f ? string.Format("  <color=#5AA6FF>+{0:0} shield</color>", shield) : ""), label);
-            BattleHUD.HealthBar(new Rect(x, y + Row - 2f, inner, 5f), unit.Health, shield, unit.MaxHealth, HealthColor, unit.Team == Team.Player ? TemperanceDisplay.ExecuteThreshold : 0f);   // the shield as the bar's blue stretch
+            ImguiBars.HealthBar(new Rect(x, y + Row - 2f, inner, 5f), unit.Health, shield, unit.MaxHealth, HealthColor, unit.Team == Team.Player ? TemperanceDisplay.ExecuteThreshold : 0f);   // the shield as the bar's blue stretch
             y += Row + 6f;
             y = Meter(x, y, inner, string.Format("{2}  {0:0} / {1:0}", unit.Strain, unit.MaxStrain, string.IsNullOrEmpty(unit.StrainName) ? "Strain" : unit.StrainName), unit.MaxStrain > 0f ? unit.Strain / unit.MaxStrain : 0f, StrainColor, unit.MaxStrain);
 
@@ -85,7 +85,7 @@ namespace TacticsGame.Presentation
             GUI.color = color;
             GUI.DrawTexture(new Rect(x, y + Row - 2f, width * Mathf.Clamp01(fill), 5f), Texture2D.whiteTexture);
             GUI.color = old;
-            BattleHUD.Segments(new Rect(x, y + Row - 2f, width, 5f), max);   // health and strain: one segment per 10
+            ImguiBars.Segments(new Rect(x, y + Row - 2f, width, 5f), max);   // health and strain: one segment per 10
             return y + Row + 6f;
         }
 

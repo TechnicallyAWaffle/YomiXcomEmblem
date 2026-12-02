@@ -325,6 +325,21 @@ namespace TacticsGame.Presentation
             }
         }
 
+        /// <summary>
+        /// The line under a unit's name: held or holding (and hanging in the air) says more than the moment-to-moment
+        /// activity, which shows otherwise. Empty: nothing to say.
+        /// </summary>
+        public static string ShownActivity(UnitReadout r)
+        {
+            string recovering = GameText.Get("hud.activity.recovering", "recovering"), moving = GameText.Get("hud.activity.moving", "moving");
+            bool idle = r.Activity == "" || r.Activity == recovering;
+            if (r.HeldBy != null) return GameText.Format("hud.activity.held_by", "held by {0}", r.HeldBy);
+            if (r.Suspended) return GameText.Get("hud.activity.suspended", "suspended");
+            if (r.Airborne && (idle || r.Activity == moving)) return GameText.Get("hud.activity.airborne", "airborne");
+            if (r.Holding != null && idle) return GameText.Format("hud.activity.holding", "holding {0}", r.Holding);
+            return r.Activity ?? "";
+        }
+
         /// <summary>A status's name, with its stack count when it has more than one ("flow x3").</summary>
         public static string StatusLabel(UnitReadout r, string id)
         {

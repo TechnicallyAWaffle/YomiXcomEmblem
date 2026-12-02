@@ -1,0 +1,467 @@
+/* The battle HUD (BattleHUD): nameplates over the units, the hover details panel, the battle log, the outcome banner.
+   Colours mirror the game's (Palette and the IMGUI panels). Sizes are in GUI units: the PanelSettings match UiScale. */
+
+.hud {
+    --hud-player: rgb(153, 204, 255);
+    --hud-enemy: rgb(255, 153, 153);
+    --hud-health-player: rgb(77, 230, 77);
+    --hud-health-enemy: rgb(242, 64, 56);
+    --hud-health-rogue: rgb(242, 204, 77);
+    --hud-shield: rgb(89, 166, 255);
+    --hud-execute: rgb(255, 209, 64);
+    --hud-strain: rgb(255, 179, 51);
+    --hud-windup-light: rgb(115, 217, 255);
+    --hud-windup-heavy: rgb(255, 82, 26);
+    --hud-windup-charge: rgb(204, 115, 255);
+    --hud-windup-channel: rgb(102, 255, 191);
+    --hud-order: rgb(255, 217, 102);
+    --hud-passive: rgb(217, 191, 255);
+    --hud-outline: rgba(0, 0, 0, 0.85);
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.hud__nameplates {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+/* ------------------------------------------------------------------ bars (HudBar) */
+
+.hud-bar {
+    height: 4px;
+    flex-shrink: 0;
+    background-color: rgba(0, 0, 0, 0.6);
+}
+
+.hud-bar__fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 0;
+}
+
+.hud-bar__shield {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    background-color: var(--hud-shield);
+    border-top-width: 1px;
+    border-color: rgba(255, 255, 255, 0.55);
+}
+
+.hud-bar__segments {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.hud-bar__segment {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background-color: rgba(0, 0, 0, 0.75);
+}
+
+.hud-bar__tick {
+    position: absolute;
+    top: -3px;
+    bottom: -3px;
+    width: 3px;
+    margin-left: -1px;
+    background-color: var(--hud-execute);
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-color: rgba(0, 0, 0, 0.8);
+}
+
+/* ------------------------------------------------------------------ nameplates */
+
+/* A nameplate (HudNameplate) sits at the panel's corner and is moved to its unit with translate. */
+.np {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+}
+
+.np__anchor {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+}
+
+.np__above {
+    position: absolute;
+    bottom: 0;
+    left: -160px;
+    width: 320px;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+.np__below {
+    position: absolute;
+    top: 0;
+    left: -160px;
+    width: 320px;
+    align-items: center;
+}
+
+.np .unity-label {
+    padding: 0;
+    margin: 0;
+    white-space: nowrap;
+    -unity-text-align: lower-center;
+    /* The outline straddles the glyph's edge: 2px shows about as much as the IMGUI labels' 1-unit outline. */
+    -unity-text-outline-width: 2px;
+    -unity-text-outline-color: var(--hud-outline);
+}
+
+.np .np__name {
+    font-size: 13px;
+    margin-bottom: 1px;
+}
+
+.np .np__activity {
+    font-size: 13px;
+    margin-bottom: 2px;
+}
+
+.np .np__rank {
+    font-size: 18px;
+    -unity-font-style: bold;
+    -unity-text-outline-width: 2.5px;
+}
+
+.np--player .np__name,
+.np--player .np__activity {
+    color: var(--hud-player);
+}
+
+.np--enemy .np__name,
+.np--enemy .np__activity,
+.np--rogue .np__name,
+.np--rogue .np__activity {
+    color: var(--hud-enemy);
+}
+
+.np--player .np__rank {
+    color: rgb(153, 209, 255);
+}
+
+.np--enemy .np__rank {
+    color: rgb(255, 153, 140);
+}
+
+.np--rogue .np__rank {
+    color: rgb(217, 153, 255);
+}
+
+.np__health {
+    width: 90px;
+    height: 7px;
+}
+
+.np--player .np__health .hud-bar__fill {
+    background-color: var(--hud-health-player);
+}
+
+.np--enemy .np__health .hud-bar__fill {
+    background-color: var(--hud-health-enemy);
+}
+
+.np--rogue .np__health .hud-bar__fill {
+    background-color: var(--hud-health-rogue);
+}
+
+.np__strain {
+    width: 90px;
+    margin-top: 2px;
+}
+
+.np__strain .hud-bar__fill {
+    background-color: var(--hud-strain);
+}
+
+.np__important {
+    align-items: center;
+}
+
+.np__important-bar {
+    width: 90px;
+    margin-top: 2px;
+}
+
+.np .np__statuses {
+    font-size: 12px;
+    color: rgb(230, 230, 230);
+    margin-top: 1px;
+}
+
+.np .np__order {
+    font-size: 12px;
+    -unity-font-style: bold;
+    color: var(--hud-order);
+}
+
+/* Alt (UiDeclutter): only the windup, health, strain and important-status bars. */
+.np--declutter .np__name,
+.np--declutter .np__activity,
+.np--declutter .np__statuses,
+.np--declutter .np__order {
+    display: none;
+}
+
+/* ------------------------------------------------------------------ windups */
+
+.np__windup {
+    align-items: center;
+    margin-bottom: 7px;
+}
+
+.np .np__windup-label {
+    font-size: 11px;
+    margin-bottom: 2px;
+}
+
+.np__windup-frame {
+    width: 100px;
+    padding: 1px;
+    background-color: rgba(0, 0, 0, 0.8);
+    border-width: 0;
+    border-color: rgb(255, 255, 255);
+    transition-duration: 0.2s;
+}
+
+.np__windup-bar {
+    height: 3px;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.np__windup-icon {
+    position: absolute;
+    left: -22px;
+    top: 50%;
+    width: 16px;
+    height: 16px;
+    translate: 0 -50%;
+    background-color: rgba(0, 0, 0, 0.8);
+    border-width: 1px;
+    border-color: rgba(0, 0, 0, 0.8);
+}
+
+.windup--light .np__windup-label {
+    color: var(--hud-windup-light);
+}
+
+.windup--light .hud-bar__fill {
+    background-color: var(--hud-windup-light);
+}
+
+.windup--light .np__windup-icon {
+    -unity-background-image-tint-color: var(--hud-windup-light);
+}
+
+.windup--charge .np__windup-label {
+    color: var(--hud-windup-charge);
+}
+
+.windup--charge .hud-bar__fill {
+    background-color: var(--hud-windup-charge);
+}
+
+.windup--charge .np__windup-icon {
+    -unity-background-image-tint-color: var(--hud-windup-charge);
+}
+
+.windup--channel .np__windup-label {
+    color: var(--hud-windup-channel);
+}
+
+.windup--channel .hud-bar__fill {
+    background-color: var(--hud-windup-channel);
+}
+
+.windup--channel .np__windup-icon {
+    -unity-background-image-tint-color: var(--hud-windup-channel);
+}
+
+/* A Heavy windup (it will break windups) is unmistakable: bigger bold text, a thick bar in a pulsing frame. */
+.np .windup--heavy .np__windup-label {
+    color: var(--hud-windup-heavy);
+    font-size: 14px;
+    -unity-font-style: bold;
+    -unity-text-outline-width: 3px;
+}
+
+.windup--heavy .hud-bar__fill {
+    background-color: var(--hud-windup-heavy);
+}
+
+.windup--heavy .np__windup-icon {
+    -unity-background-image-tint-color: var(--hud-windup-heavy);
+}
+
+.windup--heavy .np__windup-frame {
+    border-width: 3px;
+    border-color: var(--hud-windup-heavy);
+    padding: 0;
+}
+
+.windup--heavy .np__windup-bar {
+    height: 10px;
+    background-color: rgba(0, 0, 0, 0.8);
+}
+
+.windup--heavy.windup--pulse .np__windup-frame {
+    border-color: rgb(255, 255, 255);
+}
+
+/* The last 20%: it blinks. */
+.np .windup--flash .np__windup-label {
+    color: rgb(240, 240, 240);
+}
+
+.windup--flash .hud-bar__fill {
+    background-color: rgb(240, 240, 240);
+}
+
+/* ------------------------------------------------------------------ the details panel (hover a unit) */
+
+.hud__details {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 300px;
+    padding: 8px;
+    background-color: rgba(0, 0, 0, 0.82);
+}
+
+.hud__details .unity-label {
+    padding: 0;
+    margin: 0;
+    white-space: normal;
+}
+
+.hud__details .hud__details-title {
+    font-size: 14px;
+    -unity-font-style: bold;
+}
+
+.hud__details--player .hud__details-title {
+    color: var(--hud-player);
+}
+
+.hud__details--enemy .hud__details-title {
+    color: var(--hud-enemy);
+}
+
+.hud__details .hud__details-windup {
+    font-size: 12px;
+    margin-top: 4px;
+}
+
+.hud__details .hud__details-windup {
+    color: var(--hud-windup-light);
+}
+
+.hud__details .hud__details-windup.windup--heavy {
+    color: var(--hud-windup-heavy);
+}
+
+.hud__details .hud__details-windup.windup--charge {
+    color: var(--hud-windup-charge);
+}
+
+.hud__details .hud__details-windup.windup--channel {
+    color: var(--hud-windup-channel);
+}
+
+.hud__details .hud__details-note {
+    font-size: 11px;
+    color: rgb(204, 204, 204);
+}
+
+.hud__details-rows {
+    margin-top: 6px;
+}
+
+.hud__details-row {
+    margin-bottom: 2px;
+}
+
+.hud__details .hud__details-row-head {
+    font-size: 12px;
+}
+
+/* ------------------------------------------------------------------ the battle log */
+
+.hud__log {
+    position: absolute;
+    left: 10px;
+    width: 460px;
+    padding: 4px 6px;
+    background-color: rgba(20, 20, 24, 0.55);
+    border-radius: 3px;
+}
+
+.hud__log--expanded {
+    background-color: rgba(20, 20, 24, 0.85);
+}
+
+.hud__log .unity-label {
+    padding: 0;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    font-size: 13px;
+    flex-shrink: 0;
+}
+
+.hud__log .hud__log-header {
+    height: 22px;
+}
+
+.hud__log .hud__log-line {
+    height: 20px;
+}
+
+/* ------------------------------------------------------------------ banner and hint */
+
+.hud__banner {
+    position: absolute;
+    top: 30px;
+    left: 50%;
+    width: 440px;
+    height: 42px;
+    margin-left: -220px;
+    font-size: 22px;
+    -unity-text-align: middle-center;
+    background-color: rgba(20, 20, 24, 0.8);
+    border-radius: 3px;
+}
+
+.hud__hint {
+    position: absolute;
+    left: 12px;
+    bottom: 12px;
+    padding: 4px 10px;
+    font-size: 13px;
+    color: rgb(230, 230, 230);
+    background-color: rgba(20, 20, 24, 0.8);
+    border-radius: 3px;
+}
