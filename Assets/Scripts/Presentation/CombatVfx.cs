@@ -164,7 +164,7 @@ namespace TacticsGame.Presentation
         private void ResetAll()
         {
             foreach (var v in meldHidden) if (v != null) foreach (var r in Renderers(v)) if (r != null) r.enabled = true;
-            meldHidden.Clear(); killzones.Clear();
+            meldHidden.Clear();
             bullets.Clear(); chains.Clear(); splinters.Clear(); windups.Clear(); lines.Clear(); rings.Clear(); texts.Clear(); lastAim.Clear(); lastReach.Clear(); slashRun.Clear(); slashAt.Clear();
             statuses.Clear(); stunned.Clear(); flashes.Clear(); orders.Clear(); charges.Clear(); domes.Clear(); blasts.Clear(); beams.Clear(); summoned.Clear(); walls.Clear(); teamNow.Clear();
             sparks.Clear(); puffs.Clear();
@@ -615,19 +615,6 @@ namespace TacticsGame.Presentation
                         AddLine(new[] { f.From + Vector3.up, f.Center + Vector3.up }, c, 0.1f, 0.25f, 0.02f);
                         AddLine(new[] { f.From + Vector3.up, f.Center + Vector3.up }, Color.white, 0.03f, 0.2f);
                     }
-                    else if (f.Kind == "composition")
-                        Burst(sparks, f.Center + Vector3.up * 0.7f, 12, new Color(1f, 0.5f, 0.85f), 2f, 0.1f, 0.35f);
-                    else if (f.Kind == "composition_armed")
-                    {
-                        // Displaced: it lights up and shows how wide it will go off.
-                        var c = new Color(1f, 0.5f, 0.85f);
-                        rings.Add(new RingFx { Center = f.Center, From = 0.4f, To = f.Radius, Width = 0.08f, Life = 0.5f, Color = c, Segments = 48 });
-                        if (actor != null) AddText(Head(actor) + Vector3.up * 0.2f, "ARMED", c, 17f);
-                    }
-                    else if (f.Kind == "composition_impact")
-                        Burst(sparks, f.Center + Vector3.up * 0.7f, 22, new Color(1f, 0.6f, 0.9f), 5f, 0.12f, 0.4f);
-                    else if (f.Kind == "composition_fizzle")
-                        Burst(puffs, f.Center + Vector3.up * 0.7f, 10, new Color(0.6f, 0.4f, 0.6f, 0.6f), 1f, 0.4f, 0.5f);
                     else if (f.Kind == "vindication")
                     {
                         // Vindication's blink past its NEMESIS: a red streak from where the Duelist stood, rings at both ends.
@@ -693,15 +680,6 @@ namespace TacticsGame.Presentation
                         rings.Add(new RingFx { Center = f.Center, From = 0.5f, To = f.Radius, Width = 0.4f, Life = 0.7f, Color = c, Segments = 72 });
                         rings.Add(new RingFx { Center = f.Center, From = 0.3f, To = f.Radius * 0.8f, Width = 0.15f, Life = 0.6f, Color = Color.white, Segments = 72 });
                         Burst(puffs, f.Center + Vector3.up * 0.4f, 30, WithAlpha(c, 0.6f), 5f, 0.5f, 0.7f, Vector3.up * 0.5f);
-                    }
-                    else if (f.Kind == "killzone")
-                    {
-                        if (evt.ActorId != null) killzones[evt.ActorId] = f.Radius;   // Scry The Meek: drawn until its channel ends
-                        rings.Add(new RingFx { Center = f.Center, From = 0.5f, To = f.Radius, Width = 0.12f, Life = 0.5f, Color = KillzoneColor, Segments = 64 });
-                    }
-                    else if (f.Kind == "killzone_end")
-                    {
-                        if (evt.ActorId != null) killzones.Remove(evt.ActorId);
                     }
                     else if (f.Kind == "split")
                     {
@@ -804,7 +782,6 @@ namespace TacticsGame.Presentation
                 }
                 case TacticsGame.Core.EventType.ChannelEnded:
                     if (evt.ActorId != null) beams.Remove(evt.ActorId);
-                    if (evt.ActorId != null) killzones.Remove(evt.ActorId);
                     if (evt.ActorId != null) bullets.Remove(evt.ActorId);
                     break;
                 case TacticsGame.Core.EventType.AuraEnded:
@@ -858,12 +835,6 @@ namespace TacticsGame.Presentation
                     Burst(puffs, target.transform.position + Vector3.up * 0.4f, 16, new Color(0.4f, 1f, 0.5f, 0.8f), 1f, 0.25f, 0.9f, Vector3.up * 1.5f);
                     AddText(Head(target), "+" + ((float)evt.Payload).ToString("0"), new Color(0.4f, 1f, 0.5f), 20f);
                     break;
-                case TacticsGame.Core.EventType.EnergyChanged:
-                {
-                    var e = (EnergyInfo)evt.Payload;
-                    if (actor != null && e.Amount > 0.5f) AddText(Head(actor) + Vector3.right * 0.4f, "+" + e.Amount.ToString("0") + " EN", new Color(0.45f, 0.75f, 1f), 13f);
-                    break;
-                }
                 case TacticsGame.Core.EventType.StatusApplied:
                 {
                     var id = (string)evt.Payload;
@@ -1204,10 +1175,7 @@ namespace TacticsGame.Presentation
 
         // ---- Deliverance
 
-        private static readonly Color PerplexityA = new Color(1f, 0.3f, 0.85f), PerplexityB = new Color(0.3f, 1f, 0.9f), KillzoneColor = new Color(1f, 0.3f, 0.3f);
-
-        // Scry The Meek's killzones: per channeling unit, the zone's radius.
-        private readonly Dictionary<string, float> killzones = new Dictionary<string, float>();
+        private static readonly Color PerplexityA = new Color(1f, 0.3f, 0.85f), PerplexityB = new Color(0.3f, 1f, 0.9f);
 
         /// <summary>
         /// PERPLEXITY, unlike any other status: three broken rings tilted every which way, turning against each other around
@@ -1244,23 +1212,6 @@ namespace TacticsGame.Presentation
                 crack[i] = top + new Vector3(-0.3f + i * 0.15f + jz, (i % 2 == 0 ? 0.1f : -0.1f) + jx, 0f);
             }
             markers.Line(crack, PerplexityA, PerplexityB, 0.05f, 0.05f);
-        }
-
-        /// <summary>Each Scry The Meek killzone: a red ring at its edge and a slow sweep of the area inside.</summary>
-        private void DrawKillzones()
-        {
-            float now = Clock;
-            foreach (var kv in killzones)
-            {
-                var view = Director != null ? Director.FindView(kv.Key) : null;
-                if (view == null) continue;
-                Vector3 p = view.transform.position + Vector3.up * 0.05f;
-                float pulse = 0.6f + 0.4f * Mathf.Sin(now * 4f);
-                markers.Circle(p, kv.Value, WithAlpha(KillzoneColor, 0.55f * pulse + 0.25f), 0.08f, 72);
-                markers.Circle(p, kv.Value * Mathf.Repeat(now * 0.4f, 1f), WithAlpha(KillzoneColor, 0.2f), 0.04f, 72);
-                float a = now * 0.8f;
-                markers.Segment(p, p + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * kv.Value, WithAlpha(KillzoneColor, 0.35f), 0.05f);
-            }
         }
 
         // You.'s chains: per chained unit, its anchor and the chain's length (from "chain_on" / "chain_off" AbilityFx).
@@ -1373,7 +1324,6 @@ namespace TacticsGame.Presentation
             DrawFormShifts();
             DrawBullets();
             DrawChains();
-            DrawKillzones();
             DrawWeakpoints();
             DrawCorpses();
             DrawProjectiles();

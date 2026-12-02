@@ -8,7 +8,6 @@ namespace TacticsGame.Core
     //   Disassociate      - basic_attack putting PERPLEXITY on its target (TargetStatusesOnHit).
     //   Festival Of Colors - self_buff: faster actions and walking, and the status Joyous Dance needs.
     //   Q-<%~=}\..?9RG*   - area_attack line putting REDUCTION (slowed, StrainPerSecond) on everyone it catches.
-    //   Amahaltel         - basic_attack with dodge while it winds up (SelfStatusesDuringWindup).
     //   Widen The Scope   - area_attack line through walls, knocking back (Displace AwayFromSource).
 
     /// <summary>
@@ -362,47 +361,4 @@ namespace TacticsGame.Core
         }
     }
 
-    /// <summary>
-    /// Scry The Meek (scry): channel a killzone of AreaRadius around the user for ChannelSeconds. Any enemy inside it that
-    /// starts an ability (Dash and Block included) is shot by the LinkedAction (Ripples) at once, a free reaction the
-    /// channel allows. Damage on the user breaks the channel, as any.
-    /// </summary>
-    public class ScryBehavior : ActionBehavior
-    {
-        public override bool RollsToHit(ActionDefinition def) { return false; }
-
-        public override void Describe(AbilityTip tip)
-        {
-            tip.StatOf("radius", ActionStat.AreaRadius);
-        }
-
-        public override void Attach(BattleSimulation sim)
-        {
-            sim.Triggers.Subscribe(TriggerType.ActionStarted, ctx =>
-            {
-                var user = ctx.Subject;
-                if (user == null || !user.IsAlive) return;
-                foreach (var s in sim.State.Units.ToArray())
-                {
-                    if (!s.IsAlive || s.Team == user.Team || !sim.IsChanneling(s)) continue;
-                    var a = s.Channel.Action;
-                    if (a == null || a.Definition.BehaviorId != "scry" || a.Definition.LinkedAction == null) continue;
-                    Vector3 d = user.Position - s.Position; d.y = 0f;
-                    if (d.magnitude - user.BodyRadius > s.ActionStat(a.Definition, ActionStat.AreaRadius)) continue;
-                    if (!sim.IsTargetableBy(user, s)) continue;
-                    sim.QueueFreeAction(s, a.Definition.LinkedAction, user.Id, -1f, 1f, true);
-                }
-            });
-        }
-
-        public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
-        {
-            sim.EmitFx(a.Actor, null, "killzone", a.Definition, a.Actor.Position, a.Stat(ActionStat.AreaRadius));
-        }
-
-        public override void OnChannelEnd(BattleSimulation sim, ActionInstance a, bool broken)
-        {
-            sim.EmitFx(a.Actor, null, "killzone_end", a.Definition, a.Actor.Position);
-        }
-    }
 }

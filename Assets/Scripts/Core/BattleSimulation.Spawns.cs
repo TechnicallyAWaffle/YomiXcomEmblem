@@ -59,7 +59,7 @@ namespace TacticsGame.Core
             foreach (var s in spawns)
             {
                 string id = (!string.IsNullOrEmpty(s.Definition.Id) ? s.Definition.Id : !string.IsNullOrEmpty(s.Definition.DisplayName) ? s.Definition.DisplayName : "Summon") + "_summon_" + (++spawnCounter);
-                var u = Unit.FromDefinition(s.Definition, id, s.Team, Terrain.OnGround(WalkablePointNear(s.At, SummonerSpot(s))), null, null);
+                var u = Unit.FromDefinition(s.Definition, id, s.Team, Terrain.OnGround(WalkablePointNear(s.At, SummonerSpot(s))), null);
                 u.Position = Terrain.OnGround(FreeSpotNear(u, u.Position, u.Position, false));
                 if (!string.IsNullOrEmpty(s.AIStyle)) { u.AIControlled = true; u.AIProfile = s.AIStyle; u.AI = null; }
                 if (s.Setup != null) s.Setup(u);
@@ -175,15 +175,15 @@ namespace TacticsGame.Core
         /// <summary>
         /// What 'summoner' etched onto 'via' (the ability that brought 'summoned' in: Termoul's Monolith, Recollections of
         /// Self) goes on every ability of the summoned unit (ActionBehavior.ActsThrough): Summation on the summon makes The
-        /// Monolith's crash hit 30% harder. Only Etchings on that ability (its UpgradeActionModifiers for it), not the
+        /// Monolith's crash hit 30% harder. Only Etchings on that ability (its GrowthActionModifiers for it), not the
         /// summoner's unit-wide ones or its statuses.
         /// </summary>
         public void InheritEtchings(Unit summoner, ActionDefinition via, Unit summoned)
         {
-            if (summoner == null || via == null || summoned == null || summoner.UpgradeActionModifiers == null) return;
-            foreach (var m in summoner.UpgradeActionModifiers)
+            if (summoner == null || via == null || summoned == null || summoner.GrowthActionModifiers == null) return;
+            foreach (var m in summoner.GrowthActionModifiers)
                 if (!string.IsNullOrEmpty(m.ActionId) && m.ActionId == via.Id)
-                    summoned.UpgradeActionModifiers.Add(new ActionModifier("", m.Stat, m.Op, m.Value));
+                    summoned.GrowthActionModifiers.Add(new ActionModifier("", m.Stat, m.Op, m.Value));
         }
 
         /// <param name="actionId">What the damage is called with no ability behind it (a world blast: Temperance's).</param>

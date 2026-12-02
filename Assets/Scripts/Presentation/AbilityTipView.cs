@@ -36,7 +36,7 @@ namespace TacticsGame.Presentation
     ///              numbers by their kind's Headline weight.
     ///   STATS      every other number it has: its behavior's (Describe: AbilityTip.Stat), and each status it puts out:
     ///              "<Status> Duration" and what it changes ("Move Speed -50%"; "Your ..." on its user).
-    ///   COST       strain, energy, health, HYSTERIA, its Transcend.
+    ///   COST       strain, health, HYSTERIA, its Transcend.
     ///   STATUS EFFECTS / DETAILS / ETCHED: what its statuses do in words, the asset's Details, the Etchings on it.
     /// Every label is a standard one (StatKinds, StatText) and goes through the ability's TipOverrides. The words of what
     /// it does are its Description; numbers stay down here.
@@ -97,8 +97,6 @@ namespace TacticsGame.Presentation
             };
             if (V(ActionStat.StrainOnSelf) > 0f) costStat("strain_cost", V(ActionStat.StrainOnSelf), null, changed(ActionStat.StrainOnSelf));
             if (V(ActionStat.StrainOnSelf) < 0f) costStat("strain_shed", -V(ActionStat.StrainOnSelf), null, changed(ActionStat.StrainOnSelf));
-            if (V(ActionStat.EnergyCost) > 0f) costStat("energy_cost", V(ActionStat.EnergyCost), null, changed(ActionStat.EnergyCost));
-            if (def.EnergyGain > 0f) costStat("energy_gain", def.EnergyGain, null, false);
             if (def.IsCharge && def.ChargeStrainPerSecond > 0f) costStat("charge_strain", def.ChargeStrainPerSecond, null, false);
             if (V(ActionStat.HealthCost) > 0f) costStat("health_cost", V(ActionStat.HealthCost), null, changed(ActionStat.HealthCost));
             if (def.HysteriaOnUse > 0) costStat("hysteria_cost", def.HysteriaOnUse, null, false);

@@ -199,8 +199,6 @@ namespace TacticsGame.Core
             // ---- what it costs
             K("strain_cost", "Strain", StatUnit.Signed, StatGroup.Cost);
             K("strain_shed", "Strain Shed", StatUnit.Plain, StatGroup.Cost);
-            K("energy_cost", "Energy", StatUnit.Plain, StatGroup.Cost);
-            K("energy_gain", "Energy Gained", StatUnit.Signed, StatGroup.Cost);
             K("health_cost", "Health", StatUnit.Plain, StatGroup.Cost);
             K("charge_strain", "Strain per Second Charging", StatUnit.PerSecond, StatGroup.Cost);
             K("hysteria_cost", "HYSTERIA", StatUnit.Signed, StatGroup.Cost);

@@ -39,19 +39,19 @@ namespace TacticsGame.Core
         public float MeleeDropDistance = 4f;
         public float RangedDropClearance = 10f;
 
-        private class PendingDrop { public UnitDefinition Definition; public Team Team; public float At; public List<UpgradeDefinition> Upgrades; public bool Anywhere; }
+        private class PendingDrop { public UnitDefinition Definition; public Team Team; public float At; public bool Anywhere; }
         private readonly List<PendingDrop> drops = new List<PendingDrop>();
         private int dropCounter;
 
         /// <summary>Drop a 'def' unit onto 'team' from the sky 'at' seconds into the battle (now, if that has passed).</summary>
         /// <param name="anywhere">Land at a random open spot (RandomDropClearance from everyone), whatever the unit prefers.</param>
-        public void ScheduleDrop(UnitDefinition def, Team team, float at, IList<UpgradeDefinition> upgrades = null, bool anywhere = false)
+        public void ScheduleDrop(UnitDefinition def, Team team, float at, bool anywhere = false)
         {
-            var upsCopy = upgrades != null ? new List<UpgradeDefinition>(upgrades) : null; Recording(s => s.ScheduleDrop(def, team, at, upsCopy, anywhere));
+            Recording(s => s.ScheduleDrop(def, team, at, anywhere));
             try
             {
             if (def == null) return;
-            drops.Add(new PendingDrop { Definition = def, Team = team, At = at, Upgrades = upgrades != null ? new List<UpgradeDefinition>(upgrades) : null, Anywhere = anywhere });
+            drops.Add(new PendingDrop { Definition = def, Team = team, At = at, Anywhere = anywhere });
             }
             finally { EndRecording(); }
         }
@@ -103,7 +103,7 @@ namespace TacticsGame.Core
             waveNext = Now + waveEvery;
             int up = State.Units.Count(u => u.IsAlive && u.Team == waveTeam && !u.IsBoss) + drops.Count(d => d.Team == waveTeam);
             for (int i = 0; i < waveCount && (waveCap <= 0 || up < waveCap); i++, up++)
-                ScheduleDrop(wavePool[wavePick++ % wavePool.Count], waveTeam, Now, null, true);
+                ScheduleDrop(wavePool[wavePick++ % wavePool.Count], waveTeam, Now, true);
         }
 
         /// <summary>Reinforcements still to come.</summary>
@@ -126,7 +126,7 @@ namespace TacticsGame.Core
         private void DropIn(PendingDrop d)
         {
             string id = (!string.IsNullOrEmpty(d.Definition.Id) ? d.Definition.Id : !string.IsNullOrEmpty(d.Definition.DisplayName) ? d.Definition.DisplayName : "Reinforcement") + "_drop_" + (++dropCounter);
-            var u = Unit.FromDefinition(d.Definition, id, d.Team, Vector3.zero, null, d.Upgrades);
+            var u = Unit.FromDefinition(d.Definition, id, d.Team, Vector3.zero);
             Vector3 landing = Terrain.OnGround(d.Anywhere ? OpenSpot(u, RandomDropClearance) : DropPoint(u));
             u.Position = landing + Vector3.up * DropHeight;
             State.Units.Add(u);

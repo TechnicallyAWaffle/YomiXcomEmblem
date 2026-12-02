@@ -53,7 +53,6 @@ namespace TacticsGame.Presentation
                 case ActionStat.BlockPierce: return GameText.Get("stat.block_pierce", "Block pierce");
                 case ActionStat.DisplaceDistance: return GameText.Get("stat.displace_distance", "Push / lift");
                 case ActionStat.HealthCost: return GameText.Get("stat.health_cost", "Health cost");
-                case ActionStat.EnergyCost: return GameText.Get("stat.energy_cost", "Energy cost");
                 case ActionStat.Duration: return GameText.Get("stat.duration", "Duration");
                 case ActionStat.TranscendStrain: return GameText.Get("stat.transcend_strain", "Transcend strain");
                 case ActionStat.CritChance: return GameText.Get("stat.crit_chance", "Critical chance");
@@ -93,7 +92,7 @@ namespace TacticsGame.Presentation
 
         public static string Change(ActionModifier m)
         {
-            bool cost = m.Stat == ActionStat.StrainOnSelf || m.Stat == ActionStat.HealthCost || m.Stat == ActionStat.EnergyCost;
+            bool cost = m.Stat == ActionStat.StrainOnSelf || m.Stat == ActionStat.HealthCost;
             return Change(m.Op, m.Value, IsFraction(m.Stat), UnitOf(m.Stat), cost);
         }
 

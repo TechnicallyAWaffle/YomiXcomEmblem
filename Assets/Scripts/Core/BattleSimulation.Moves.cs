@@ -274,10 +274,9 @@ namespace TacticsGame.Core
                 if ((def.BehaviorId == "block" || def.BehaviorId == "dash") && CanAfford(t, def, out reason)) { EndMove(t); return; }
         }
 
-        /// <summary>Cooldown, strain, energy, a consumed required status and on-windup self statuses: what starting it costs.</summary>
+        /// <summary>Cooldown, strain, a consumed required status and on-windup self statuses: what starting it costs.</summary>
         private void PayCosts(Unit unit, ActionDefinition def, ActionBehavior behavior, string targetId, bool transcended = false)
         {
-            float energyCost = behavior.EnergyCost(this, unit, def);   // before anything below changes the discount
             float strainCost = StrainCostOf(unit, def, targetId, transcended);
             float cooldown = (transcended && def.TranscendCooldown >= 0f ? def.TranscendCooldown : unit.ActionStat(def, ActionStat.Cooldown))   // a Transcend's own cooldown (Unsigned Rebuttal)
                              * MakinaCooldownScale(unit, GetUnit(targetId));   // Conscience Flows Into A Shell
@@ -286,7 +285,6 @@ namespace TacticsGame.Core
             EtchingTraits.SufferPastMax(this, unit, def, strainCost);   // before the strain lands: does it go past max?
             AddStrain(unit, strainCost);
             if (strainCost > 0f) Triggers.Fire(new TriggerContext { Type = TriggerType.StrainSpent, Sim = this, Subject = unit, Action = def, Amount = strainCost });
-            if (energyCost > 0f) AddEnergy(unit, -energyCost);
             if (def.HealthCost > 0f)
             {
                 float paid = unit.ActionStat(def, ActionStat.HealthCost);

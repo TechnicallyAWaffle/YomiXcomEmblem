@@ -61,31 +61,6 @@ namespace TacticsGame.Core
         }
     }
 
-    /// <summary>
-    /// An Etching as Progression.asset stored it inline, before Etchings became assets of their own (EtchingDefinition).
-    /// Only read once, by the Editor's migration (EtchingAssets), which turns each into an asset and empties
-    /// ProgressionConfig.LegacyEtchings. Its fields match EtchingDefinition's, so a JSON copy carries every value over.
-    /// </summary>
-    [System.Serializable]
-    public class EtchingData
-    {
-        public string Id = "etching";
-        public string Name = "Etching";
-        public string Description = "";
-        public float Weight = 1f;
-        public EtchingScope Scope = EtchingScope.Unit;
-        public List<Modifier> UnitModifiers = new List<Modifier>();
-        public List<ActionModifier> ActionModifiers = new List<ActionModifier>();
-        public string Trait = "";
-        public List<BehaviorParam> Params = new List<BehaviorParam>();
-        public TranscendGrant Grant = TranscendGrant.None;
-        public float GrantStrain = 15f;
-        public FollowupGrant GrantsFollowup = FollowupGrant.None;
-        public float FollowupStrain = 25f;
-        public List<ActionModifier> FallbackActionModifiers = new List<ActionModifier>();
-        public List<string> RemovesBehaviors = new List<string>();
-    }
-
     /// <summary>An Etching a member took (and, for a One Ability one, the ability it is on).</summary>
     [System.Serializable]
     public class EtchingPick
@@ -165,7 +140,7 @@ namespace TacticsGame.Core
         public Dictionary<string, GrantedTranscend> Transcends = new Dictionary<string, GrantedTranscend>();   // by ability id
         public Dictionary<string, GrantedFollowup> Followups = new Dictionary<string, GrantedFollowup>();     // by ability id
         public List<string> RemovedBehaviors = new List<string>();
-        public List<StatId> LockedStats = new List<StatId>();   // Perpetuated: no modifier from growth or upgrades changes these
+        public List<StatId> LockedStats = new List<StatId>();   // Perpetuated: no modifier from growth changes these
     }
 
     /// <summary>

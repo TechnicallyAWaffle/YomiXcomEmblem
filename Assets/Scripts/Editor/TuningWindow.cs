@@ -11,7 +11,6 @@ using TacticsGame.Presentation;
 ///     side (name, windup, recovery, cooldown, range, damage, accuracy, stun, strain); Details opens one at a time with
 ///     every field, its statuses included.
 ///   - Units: every UnitDefinition asset's names and stats.
-///   - Upgrades: every UpgradeDefinition asset (its unit and ability modifiers, granted abilities).
 ///   - AI Profiles: every AIProfileDefinition asset: its style and the numbers it overrides.
 ///   - Battle Rules: battle-wide numbers (fall damage, focus, grapple timings...): overrides of BattleSimulation's tunable
 ///     fields kept in Assets/Resources/BattleTuning.asset, which every battle applies (see BattleTuning).
@@ -20,14 +19,13 @@ using TacticsGame.Presentation;
 ///     and show at once, in Play mode too. An ability's own tooltip lines are changed on the ability (Abilities > Details:
 ///     Tooltip lines, ActionDefinition.TipOverrides).
 /// Search narrows any tab by name; the Text / Numbers filter narrows Details. Edits go through Undo and mark the assets
-/// dirty: Save writes them to disk. SquadAssets never overwrites a field edited here (its patches only touch what a new
-/// DataVersion changes).
+/// dirty: Save writes them to disk. SquadAssets never overwrites a field edited here (it only creates assets that are missing).
 /// </summary>
 public class TuningWindow : EditorWindow
 {
-    private enum Tab { Abilities, Units, Upgrades, AIProfiles, BattleRules, Text, Statuses }
+    private enum Tab { Abilities, Units, AIProfiles, BattleRules, Text, Statuses }
     private enum Show { All, Text, Numbers }
-    private static readonly string[] TabNames = { "Abilities", "Units", "Upgrades", "AI Profiles", "Battle Rules", "Text", "Statuses" };
+    private static readonly string[] TabNames = { "Abilities", "Units", "AI Profiles", "Battle Rules", "Text", "Statuses" };
 
     private const string TuningPath = "Assets/Resources/" + BattleTuning.ResourceName + ".asset";
     private const string GameTextPath = "Assets/Resources/" + GameText.ResourceName + ".asset";
@@ -50,7 +48,6 @@ public class TuningWindow : EditorWindow
     private readonly HashSet<string> open = new HashSet<string>();
     private List<ActionDefinition> actions = new List<ActionDefinition>();
     private List<UnitDefinition> units = new List<UnitDefinition>();
-    private List<UpgradeDefinition> upgrades = new List<UpgradeDefinition>();
     private List<AIProfileDefinition> aiProfiles = new List<AIProfileDefinition>();
     private BattleTuning tuning;
     private BattleSimulation defaults;   // a blank simulation: BattleSimulation's own values, for the Battle Rules defaults
@@ -66,7 +63,6 @@ public class TuningWindow : EditorWindow
     {
         actions = Find<ActionDefinition>().OrderBy(a => Folder(a)).ThenBy(a => a.DisplayName).ToList();
         units = Find<UnitDefinition>().OrderBy(u => Folder(u)).ThenBy(u => u.DisplayName).ToList();
-        upgrades = Find<UpgradeDefinition>().OrderBy(u => Folder(u)).ThenBy(u => u.DisplayName).ToList();
         aiProfiles = Find<AIProfileDefinition>().OrderBy(p => p.name).ToList();
         tuning = AssetDatabase.LoadAssetAtPath<BattleTuning>(TuningPath);
         gameText = AssetDatabase.LoadAssetAtPath<GameText>(GameTextPath);
@@ -124,10 +120,6 @@ public class TuningWindow : EditorWindow
                 break;
             case Tab.Units:
                 DrawAssets(units, u => u.DisplayName);
-                break;
-            case Tab.Upgrades:
-                if (upgrades.Count == 0) EditorGUILayout.HelpBox("No upgrades yet: create one with Assets > Create > TacticsGame > Upgrade Definition, and give it to a unit in the scene's BattleContext (Placements > Upgrades).", MessageType.Info);
-                DrawAssets(upgrades, u => u.DisplayName);
                 break;
             case Tab.AIProfiles:
                 DrawAIProfiles();

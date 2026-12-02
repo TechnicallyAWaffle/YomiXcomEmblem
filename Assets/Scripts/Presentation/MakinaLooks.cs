@@ -25,7 +25,7 @@ namespace TacticsGame.Presentation
         public static bool Apply(UnitView view, UnitDefinition def, System.Func<Color, bool, Material> material)
         {
             string name = def.name.Replace("(Clone)", "").Trim();
-            if (name != "Monolith" && name != "Hedron" && name != "Stellation" && name != "Infinite" && name != "Composition" && name != "Forsaken") return false;
+            if (name != "Monolith" && name != "Hedron" && name != "Stellation" && name != "Infinite" && name != "Forsaken") return false;
             var body = view.Model.GetComponent<Renderer>();
             if (body != null) body.forceRenderingOff = true;   // the shape replaces the capsule (forced off: a flash or meld toggling renderers on won't bring it back)
             var root = new GameObject(RootName).transform;
@@ -37,7 +37,6 @@ namespace TacticsGame.Presentation
             if (name == "Monolith") BuildMonolith(root, layer, material);
             else if (name == "Hedron") BuildHedron(view, root, layer, material);
             else if (name == "Stellation") BuildStellation(view, root, layer, material);
-            else if (name == "Composition") BuildComposition(view, root, layer, material);
             else if (name == "Forsaken") { BuildForsaken(view, root, layer, material); root.localPosition += Vector3.up * (ForsakenFloat - view.Model.localPosition.y); }
             else BuildInfinite(view, root, layer, material);
             return true;
@@ -153,27 +152,6 @@ namespace TacticsGame.Presentation
         {
             var form = view != null ? view.GetComponentInChildren<ForsakenForm>(true) : null;   // on its model's root, or the placeholder's
             if (form != null) form.Show(diverged);
-        }
-
-        private static readonly Color CompositionCore = new Color(0.25f, 0.1f, 0.25f), CompositionGlow = new Color(1f, 0.5f, 0.85f);
-
-        /// <summary>Compositions of Destruction's projectile: a dark core in a glowing shell at chest height, with shards
-        /// turning around it.</summary>
-        private static void BuildComposition(UnitView view, Transform root, int layer, System.Func<Color, bool, Material> material)
-        {
-            var core = material(CompositionCore, false); var glow = material(CompositionGlow, true);
-            var spin = new GameObject("Composition").transform;
-            spin.SetParent(root, false);
-            spin.localPosition = new Vector3(0f, 0.7f, 0f);
-            Part(PrimitiveType.Sphere, spin, Vector3.zero, new Vector3(0.42f, 0.42f, 0.42f), glow, layer);
-            Part(PrimitiveType.Sphere, spin, Vector3.zero, new Vector3(0.26f, 0.26f, 0.26f), core, layer);
-            for (int i = 0; i < 3; i++)
-            {
-                float a = i * 120f * Mathf.Deg2Rad;
-                Part(PrimitiveType.Cube, spin, new Vector3(Mathf.Cos(a) * 0.42f, 0.05f * (i - 1), Mathf.Sin(a) * 0.42f), new Vector3(0.09f, 0.09f, 0.09f), glow, layer, new Vector3(45f, i * 120f, 45f));
-            }
-            var spinner = spin.gameObject.AddComponent<MakinaSpin>();
-            spinner.View = view;
         }
 
         private static void BuildStellation(UnitView view, Transform root, int layer, System.Func<Color, bool, Material> material)

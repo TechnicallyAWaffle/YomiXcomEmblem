@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace TacticsGame.Core
 {
-    /// <summary>BattleSimulation: Statuses, energy and displacement: the helpers behaviors call.</summary>
+    /// <summary>BattleSimulation: Statuses and displacement: the helpers behaviors call.</summary>
     public partial class BattleSimulation
     {
         // ------------------------------------------------------------------ helpers for behaviors
@@ -131,15 +131,6 @@ namespace TacticsGame.Core
             Emit(EventType.StatusExpired, u.Id, null, id);
             HandleSpeedChange(u, oldAction, oldMove);
             return true;
-        }
-
-        public void AddEnergy(Unit u, float delta)
-        {
-            if (u.MaxEnergy <= 0f) return;
-            float before = u.Energy;
-            u.Energy = Mathf.Clamp(u.Energy + delta, 0f, u.MaxEnergy);
-            if (Mathf.Abs(u.Energy - before) < 1e-4f) return;
-            Emit(EventType.EnergyChanged, u.Id, null, new EnergyInfo { Amount = u.Energy - before, Total = u.Energy });
         }
 
         /// <summary>Shove a unit per def.Displace: away from its nearest enemy, knocked back from 'source', or pulled toward 'source' (stopping at arm's length).</summary>

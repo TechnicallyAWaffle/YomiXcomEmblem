@@ -1,0 +1,65 @@
+# Design Principles
+
+The architecture rules for all future work. They come from `ArchitectureAudit.md` and the decisions made on 2026-12-01.
+Where existing code breaks a rule, it's migrated when it's next touched, or in the refactor phase listed in the audit (§9). New code follows these rules from now on.
+
+## 1. Layers
+
+- **Core** (`TacticsGame.Core`) is the deterministic battle simulation, content definitions, AI and metagame rules. It may use UnityEngine **value types and ScriptableObject data only** (`Vector3`, `Mathf`, `ScriptableObject`). No scene access, no `MonoBehaviour`, no native-backed APIs (`Quaternion.AngleAxis` and similar): write plain math instead.
+- **Presentation** (`TacticsGame.Presentation`) is the scene, views, VFX, UI, input, camera and save I/O. It reads Core. It never changes battle state except through the sim's public command API.
+- **Editor** is tools only. It is never needed for the game to run or for content to be correct.
+- Dependencies point one way: Core ← Presentation ← Editor.
+
+## 2. The battle simulation
+
+- The sim is **deterministic**: one seeded random stream, fixed ticks, no wall-clock time, no Unity physics or scene queries except through the `IVisibilityService`/`IPathService`/`IStaticOcclusion` interfaces.
+- **Everything that enters the sim from outside is a data record** (a command record with its tick). There are no closures in the journal. Prediction (`Fork`) and saved replays use the same records.
+- **A battle is fully described by** `BattleRecord { FormatVersion, GameVersion, ContentHash, Seed, Setup, Commands }`. The timeline is derived output.
+- Views **never** read the live sim during playback. They rebuild their state from timeline events and `OnPlaybackReset`. Only order input queries the live sim, at decision points.
+- Battle rule numbers live in **structured `[Serializable]` settings classes** (`BattleRules`), not in public fields read by reflection. Renamed fields keep their data with `[FormerlySerializedAs]`.
+- Self-contained mechanics (Temperance, reinforcements, projectiles...) are **owned subsystem classes** that the sim holds. They don't share private fields through `partial class BattleSimulation`.
+- Collections in snapshots and initial state are **never shared** with live state.
+
+## 3. Adding combat rules: four mechanisms only
+
+| What you're adding | Use |
+|---|---|
+| A rule that belongs to one ability | An **`ActionBehavior`** subclass, registered by id. Its numbers go on `ActionDefinition` (shared concepts) or `Params` (numbers only this behavior uses). |
+| A rule that reacts after something happens (dodged, killed, damaged...) | A **`TriggerBus`** subscription inside a `BattleRule` module or behavior. |
+| A rule that changes a value while it is worked out (hit chance, damage, strain cost, dash reach, stun...) | A **staged hook pipeline** (the `HitRule`/`HitStage` model). Add a new hook point only to replace inline checks that already exist. |
+| Per-unit state a mechanic keeps | A **`ControlState`** subclass on `Unit.States`, never a new flat field on `Unit`. |
+
+Passives, Etching traits, boss parts and class-wide rules are **`BattleRule` modules** (`Attach(sim)`, optional `Tick`), built per battle from what's present.
+**The core sim calls hooks; it never names specific content** (no class, boss, Etching or passive names in core sim code).
+
+## 4. Content and data
+
+- **Assets are the single source of truth** for content and tuning. Code never writes default values over existing assets. New content is new assets.
+- **Inspector values are user edits.** Migration scripts only *move* data into a new shape; they never reset or overwrite values. Every migration's asset diff is reviewed before commit.
+- **String ids are the storage format** (save-friendly, diff-friendly), but every id field is **validated** (`Tools > Validate Content`) and, where a registry exists, chosen from a dropdown. Unknown ids log an error; they never silently become something else.
+- **One status, one identity:** a status's look and description live once, in the status catalog, keyed by id. Abilities set only how it's applied (duration, modifiers, flags).
+- **AI** is configured one way: an `AIProfileDefinition` (none → the basic AI). AI instances are created per battle and keep their state in the sim.
+- **Saves** store ids, carry a `SaveVersion`, are written atomically, and are never overwritten after a failed read.
+- **Replays** carry a content hash. Ids that appear in saves or replays are never renamed without an alias.
+
+## 5. Presentation
+
+- **One composition root per scene** holds the scene's services and passes them to views with `Bind(...)`. No `FindObjectOfType` lookups and no runtime `AddComponent` wiring. Content-specific displays are prefab children enabled by data.
+- **`CampaignFlow` is the only game entry point.** A quick test battle is an option inside it, not a separate scene setup.
+- **UI state is separate from UI drawing.** Plain C# state classes (`OrderInputState`, `CampaignFlow`, `UnitHudModel`) hold logic; the view only draws and forwards input.
+- **New UI is UI Toolkit.** IMGUI is a prototype layer, migrated screen by screen.
+- **All UI text goes through `GameText` keys** so wording can be edited without code. Ability and status text stays on their assets and the status catalog.
+- **Colours come from `Palette`** (or USS variables that mirror it), not from per-component Inspector colours.
+- **Input goes through Input System action maps** (per context: Orders, Replay, Camera, UI, Dev) with rebinding. No direct `Input.*` or device polling.
+
+## 6. Tests
+
+- Sim tests live in the repo (`/Tests/SimTests`) and build **their own small fixtures**. They don't depend on shipped content.
+- **Golden determinism tests** guard every structural change. Re-blessing a hash is a deliberate act, done after reviewing why it changed.
+- Content tests (Unity EditMode) load the **real assets** and run smoke battles.
+
+## 7. Simplicity rules
+
+- Choose the simplest thing that satisfies a real requirement. Add an abstraction when a second real use exists, not in advance.
+- No DI framework, no ECS rewrite, no global event bus for direct calls, no blanket conversion of ids into ScriptableObject references.
+- Static state is allowed only for immutable registries (behavior and AI factories) and read-only content caches.

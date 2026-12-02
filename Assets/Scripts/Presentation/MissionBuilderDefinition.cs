@@ -66,7 +66,7 @@ namespace TacticsGame.Presentation
                 var option = Settings.Enemies.Find(o => o != null && o.UnitId == p.UnitId);
                 var unit = option != null ? option.Unit : catalog != null ? catalog.Unit(p.UnitId) : null;
                 if (unit == null) continue;
-                spec.Enemies.Add(new EnemyEntry { Unit = unit, Count = Mathf.Max(1, p.Count), ArriveAfter = p.ArriveAfter, Upgrades = option != null ? new List<UpgradeDefinition>(option.Upgrades) : new List<UpgradeDefinition>() });
+                spec.Enemies.Add(new EnemyEntry { Unit = unit, Count = Mathf.Max(1, p.Count), ArriveAfter = p.ArriveAfter });
             }
             foreach (var p in plan.Objectives)
             {
@@ -75,7 +75,7 @@ namespace TacticsGame.Presentation
                 if (unit == null) continue;
                 var carrierOption = !string.IsNullOrEmpty(p.CarrierUnitId) ? Settings.Enemies.Find(o => o != null && o.UnitId == p.CarrierUnitId) : null;
                 var carrier = carrierOption != null ? carrierOption.Unit : !string.IsNullOrEmpty(p.CarrierUnitId) && catalog != null ? catalog.Unit(p.CarrierUnitId) : null;
-                spec.Objectives.Add(new ObjectiveEntry { Unit = unit, SpawnPoint = Mathf.Max(0, p.SpawnPoint), Carrier = carrier, Upgrades = option != null ? new List<UpgradeDefinition>(option.Upgrades) : new List<UpgradeDefinition>() });
+                spec.Objectives.Add(new ObjectiveEntry { Unit = unit, SpawnPoint = Mathf.Max(0, p.SpawnPoint), Carrier = carrier });
                 if (option != null) foreach (var r in option.Rules) if (r != null && !spec.Rules.Exists(x => x.Id == r.Id)) spec.Rules.Add(r);   // one of each condition
             }
             e.Spec = spec;

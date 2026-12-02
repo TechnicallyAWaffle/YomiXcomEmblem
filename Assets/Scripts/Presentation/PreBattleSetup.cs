@@ -11,8 +11,8 @@ namespace TacticsGame.Presentation
     ///   - an encounter (any of Encounters: its map, enemies and rewards), or Custom: the map (any of MapChoices) and how
     ///     many enemies of which class (any of EnemyClasses);
     ///   - for each squad member, which of its class abilities it brings (kept on the roster).
-    /// It shows each member's wounds (carried over from earlier battles; down members sit out until the squad rests) and the
-    /// squad's currency and upgrades in stock. Start Battle hands the roster and the encounter to the launcher; afterwards
+    /// It shows each member's wounds (carried over from earlier battles; down members sit out until the squad rests). Start
+    /// Battle hands the roster and the encounter to the launcher; afterwards
     /// the result is shown and New Battle reloads the scene back here (the roster, saved, carries over).
     /// The squad of a fresh roster is the squad placed in the scene. Uses GUILayout, so anything that changes the set of
     /// controls ends the GUI pass right away with GUIUtility.ExitGUI; the next frame lays out the new set.
@@ -22,7 +22,7 @@ namespace TacticsGame.Presentation
         public BattleController Controller;
         public BattleContext Context;
         public BattleLauncher Launcher;
-        [Tooltip("Resolves the roster's classes and upgrades. Empty: Resources/ContentCatalog, else the scene's squad and EnemyClasses.")]
+        [Tooltip("Resolves the roster's classes. Empty: Resources/ContentCatalog, else the scene's squad and EnemyClasses.")]
         public ContentCatalog Catalog;
         [Tooltip("Encounters to pick from (missions). Custom battles use the map and enemy pickers instead.")]
         public List<EncounterDefinition> Encounters = new List<EncounterDefinition>();
@@ -81,7 +81,7 @@ namespace TacticsGame.Presentation
             encounterIndex = lastEncounter < Encounters.Count ? lastEncounter : -1;
             mapDirty = true;
 
-            roster = SaveRoster ? RosterSave.Load() : null;
+            roster = SaveRoster ? RosterSave.Load().Roster : null;   // unreadable: copied aside by Load, and a fresh roster is used
             if (roster == null || roster.Members.Count == 0) roster = NewRoster();
             BuildLoadouts();
 
@@ -106,7 +106,7 @@ namespace TacticsGame.Presentation
             return SquadRoster.New(classes);
         }
 
-        /// <summary>No catalog asset: one made of the scene's squad and the enemy classes (no upgrades).</summary>
+        /// <summary>No catalog asset: one made of the scene's squad and the enemy classes.</summary>
         private ContentCatalog SceneCatalog()
         {
             var c = ScriptableObject.CreateInstance<ContentCatalog>();
@@ -238,12 +238,11 @@ namespace TacticsGame.Presentation
             GUILayout.Label("Enemies", head);
             foreach (var entry in e.Spec.Enemies)
                 if (entry != null && entry.Unit != null)
-                    GUILayout.Label(string.Format("{0} x{1}{2}", entry.Unit.DisplayName, Mathf.Max(1, entry.Count), entry.Upgrades != null && entry.Upgrades.Count > 0 ? "  (upgraded)" : ""));
+                    GUILayout.Label(string.Format("{0} x{1}", entry.Unit.DisplayName, Mathf.Max(1, entry.Count)));
             GUILayout.Space(6f);
             GUILayout.Label("Map: " + (e.Map != null ? e.Map.Title : "(the scene as it is)"), small);
             var r = e.Spec.Rewards;
-            int ups = r != null && r.Upgrades != null ? r.Upgrades.Count : 0;
-            GUILayout.Label(string.Format("Rewards: {0} currency{1}", r != null ? r.Currency : 0, ups > 0 ? ", " + ups + " upgrade" + (ups == 1 ? "" : "s") : ""), small);
+            if (r != null) GUILayout.Label(string.Format("Rewards: {0} Grasp", r.Grasp), small);
             GUILayout.Label(e.Spec.CarryOverWounds ? "Wounds carry over afterwards." : "Wounds don't carry over.", small);
         }
 
@@ -309,7 +308,6 @@ namespace TacticsGame.Presentation
         {
             GUILayout.BeginHorizontal();
             GUILayout.Label("Your squad", head, GUILayout.Width(150f));
-            GUILayout.Label(string.Format("Currency {0}   Upgrades in stock {1}", roster.Currency, roster.OwnedUpgrades.Count), small, GUILayout.Width(260f));
             if (GUILayout.Button("Rest", GUILayout.Width(60f))) { roster.Rest(); Save(); }
             if (GUILayout.Button("New squad", GUILayout.Width(90f)))
             {
@@ -326,7 +324,7 @@ namespace TacticsGame.Presentation
                 GUILayout.Label(string.IsNullOrEmpty(s.Member.Name) ? def.DisplayName : s.Member.Name, head, GUILayout.Width(170f));
                 GUILayout.Label(s.Member.Down ? "DOWN: sits out until the squad rests" : s.Member.Wounds > 0.005f ? string.Format("wounded: {0:0}% health", (1f - s.Member.Wounds) * 100f) : "fit", small);
                 GUILayout.EndHorizontal();
-                if (def.BasicAttack != null) GUILayout.Label("Basic attack: " + def.BasicAttack.DisplayName + " (always)" + (s.Member.Upgrades.Count > 0 ? "   Upgrades: " + s.Member.Upgrades.Count : ""), small);
+                if (def.BasicAttack != null) GUILayout.Label("Basic attack: " + def.BasicAttack.DisplayName + " (always)", small);
                 GUILayout.BeginHorizontal();
                 for (int i = 0; i < s.Options.Count; i++)
                 {
@@ -363,8 +361,6 @@ namespace TacticsGame.Presentation
         {
             Save();
             var text = result.Won ? "Victory" : result.Outcome == BattleOutcome.Draw ? "Draw" : "Defeat";
-            if (result.CurrencyEarned > 0) text += "   +" + result.CurrencyEarned + " currency";
-            if (result.UpgradesEarned.Count > 0) text += "   +" + result.UpgradesEarned.Count + " upgrade" + (result.UpgradesEarned.Count == 1 ? "" : "s");
             if (result.MembersDown.Count > 0) text += "   " + result.MembersDown.Count + " down";
             resultText = text;
         }

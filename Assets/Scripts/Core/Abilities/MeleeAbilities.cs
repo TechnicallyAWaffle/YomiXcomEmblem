@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace TacticsGame.Core
 {
-    // Melee Fighter abilities that need rules beyond data. The Fighter runs on strain, not energy. The rest are plain data:
+    // Melee Fighter abilities that need rules beyond data. The rest are plain data:
     //   Evasive Strike - basic_attack with an "evasive" dodge status applied on windup.
     //   Battle Trance  - self_buff: relieves strain (negative StrainOnSelf) and grants the "trance" status Final Cut requires.
     //   Wrath          - self_buff: the "wrath" status (StrainCostMult 0, DamageDealtMult, ForbidsActions block + battle_trance);

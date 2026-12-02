@@ -25,8 +25,6 @@ namespace TacticsGame.Core
         [Tooltip("Strain shed per second once the unit has gone StrainRecoveryDelay seconds without gaining any.")]
         public float StrainRecoveryPerSecond = 6f;
         public float StrainRecoveryDelay = 0.5f;
-        public float MaxEnergy = 0f;       // 0 = this unit doesn't use energy
-        public float StartingEnergy = 0f;
         public float ActionSpeed = 1f;     // scales windup/recovery (2 = twice as fast)
         public float MoveSpeed = 4f;
         public float DashDistance = 3f;
@@ -96,7 +94,6 @@ namespace TacticsGame.Core
         [Tooltip("What this class is good at, shown when the player inspects it on the class selection screen.")]
         [TextArea(3, 8)] public string Description = "";
         [Tooltip("The universal Block (shared asset). Added after BasicAttack.")]
-        [UnityEngine.Serialization.FormerlySerializedAs("Block")]
         public ActionDefinition Universal;
         [Tooltip("The universal Dash (shared asset; key G). Every unit has it alongside Block.")]
         public ActionDefinition Dash;

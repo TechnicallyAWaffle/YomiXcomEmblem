@@ -8,13 +8,12 @@ namespace TacticsGame.Core
     /// <summary>What wins an encounter. New values go at the end: assets store the number.</summary>
     public enum EncounterObjective { DefeatAllEnemies }
 
-    /// <summary>Some enemies of one kind in an encounter, with any upgrades they fight with.</summary>
+    /// <summary>Some enemies of one kind in an encounter.</summary>
     [System.Serializable]
     public class EnemyEntry
     {
         public UnitDefinition Unit;
         [Min(1)] public int Count = 1;
-        public List<UpgradeDefinition> Upgrades = new List<UpgradeDefinition>();
         [Tooltip("Seconds into the battle these arrive, dropped from the sky (0: with the first wave, on the map's spawns). Melee units land near one of your units; ranged ones at an open spot away from everyone.")]
         [Min(0f)] public float ArriveAfter = 0f;
         [Tooltip("Their side. Rogue: a third side, hostile to the squad and the other enemies alike (Deliverance).")]
@@ -47,20 +46,16 @@ namespace TacticsGame.Core
 
         /// <summary>The side it stands on: neutral (Team.Rogue) for one whose definition says so (Convergence), else the enemies'.</summary>
         public Team Side { get { return Unit != null && Unit.NeutralObjective ? Team.Rogue : Team.Enemy; } }
-        public List<UpgradeDefinition> Upgrades = new List<UpgradeDefinition>();
     }
 
     /// <summary>What winning an encounter earns.</summary>
     [System.Serializable]
     public class EncounterRewards
     {
-        [Tooltip("Max Grasp every squad member gains (spent on upgrades: Progression).")]
+        [Tooltip("Max Grasp every squad member gains (spent in the upgrade phase: Progression).")]
         [Min(0)] public int Grasp = 100;
         [Tooltip("Experience every squad member gains (nothing spends it for now).")]
         public int Experience = 30;
-        public int Currency;
-        [Tooltip("Upgrades added to the squad's stock, to give to members later.")]
-        public List<UpgradeDefinition> Upgrades = new List<UpgradeDefinition>();
     }
 
     /// <summary>A battle to fight, without the scene parts (the map lives on EncounterDefinition): who the enemies are, what
@@ -98,7 +93,7 @@ namespace TacticsGame.Core
     // ------------------------------------------------------------------ the squad between battles
 
     /// <summary>One squad member between battles, by ids (so a roster saves as plain data): its class, the class abilities it
-    /// brings, its upgrades, and how hurt it is.</summary>
+    /// brings, its growth, and how hurt it is.</summary>
     [System.Serializable]
     public class RosterMember
     {
@@ -107,7 +102,6 @@ namespace TacticsGame.Core
         public string Name;               // shown name; empty = the class's
         public bool HasLoadout;           // false: brings all its class abilities
         public List<string> Loadout = new List<string>();     // ActionDefinition ids
-        public List<string> Upgrades = new List<string>();    // UpgradeDefinition ids
         [Range(0f, 1f)] public float Wounds;                  // share of max health missing; 1 = down (can't deploy until it rests)
         // Progression (Progression): a progressing member brings exactly its unlocked abilities, and its Etchings.
         public bool Progressing;
@@ -150,13 +144,17 @@ namespace TacticsGame.Core
     /// <summary>Where a campaign is between battles. New values go at the end.</summary>
     public enum CampaignStage { Preparation, Upgrading, Finished, Lost }
 
-    /// <summary>The player's squad between battles: members, currency, upgrades not yet given out, encounters won.</summary>
+    /// <summary>The player's squad between battles: members, where the campaign stands, encounters won.</summary>
     [System.Serializable]
     public class SquadRoster
     {
+        /// <summary>The save format this build writes. Bump it when a change to the roster's data needs old saves converted,
+        /// and convert them on load (RosterSave). A save from a newer build is never overwritten.</summary>
+        public const int CurrentSaveVersion = 1;
+        /// <summary>The format this roster was saved in: 0 for saves made before versions were recorded.</summary>
+        public int SaveVersion;
+
         public List<RosterMember> Members = new List<RosterMember>();
-        public int Currency;
-        public List<string> OwnedUpgrades = new List<string>();      // earned or bought, not given to anyone yet
         public List<string> CompletedEncounters = new List<string>();
         public int NextMemberNumber = 1;
         // Where a campaign stands (CampaignDefinition): the next mission, and which screen comes up.
@@ -189,26 +187,16 @@ namespace TacticsGame.Core
             foreach (var m in Members) m.Wounds = Mathf.Clamp01(m.Wounds - share);
         }
 
-        /// <summary>Give an owned upgrade to a member (it leaves the stock). False if not owned or already theirs.</summary>
-        public bool GiveUpgrade(string memberId, string upgradeId)
-        {
-            var m = Find(memberId);
-            if (m == null || !OwnedUpgrades.Contains(upgradeId) || m.Upgrades.Contains(upgradeId)) return false;
-            OwnedUpgrades.Remove(upgradeId);
-            m.Upgrades.Add(upgradeId);
-            return true;
-        }
     }
 
     // ------------------------------------------------------------------ between the roster and a battle
 
-    /// <summary>A squad member ready to deploy: its class, the abilities it brings (null = all) and its upgrades.</summary>
+    /// <summary>A squad member ready to deploy: its class, the abilities it brings (null = all) and its growth.</summary>
     public class SquadSlot
     {
         public RosterMember Member;
         public UnitDefinition Definition;
         public List<ActionDefinition> Loadout;
-        public List<UpgradeDefinition> Upgrades = new List<UpgradeDefinition>();
         public UnitGrowth Growth = new UnitGrowth();   // its Etchings (Progression.Growth)
     }
 
@@ -216,7 +204,6 @@ namespace TacticsGame.Core
     public class EnemySlot
     {
         public UnitDefinition Definition;
-        public List<UpgradeDefinition> Upgrades = new List<UpgradeDefinition>();
         public float ArriveAfter;   // 0: on the field at the start; otherwise dropped in then (BattleSimulation.ScheduleDrop)
         public Team Side = Team.Enemy;   // EnemyEntry.Side
     }
@@ -226,16 +213,14 @@ namespace TacticsGame.Core
     {
         public BattleOutcome Outcome;
         public bool Won { get { return Outcome == BattleOutcome.PlayerVictory; } }
-        public int CurrencyEarned;
         public int ExperienceEarned, GraspEarned;   // each member
-        public List<string> UpgradesEarned = new List<string>();
         public List<string> MembersDown = new List<string>();
     }
 
     /// <summary>Turning a roster and an encounter into a battle's units, and a finished battle back into the roster.</summary>
     public static class Campaign
     {
-        /// <summary>The members who can deploy (not down, class known), with their loadouts, upgrades and Etchings
+        /// <summary>The members who can deploy (not down, class known), with their loadouts and Etchings
         /// ('progression': the config they are defined in) resolved. A progressing member brings its unlocked abilities.</summary>
         public static List<SquadSlot> Squad(SquadRoster roster, ContentCatalog catalog, ProgressionConfig progression = null)
         {
@@ -248,7 +233,6 @@ namespace TacticsGame.Core
                 if (m.Progressing) slot.Loadout = def.Actions.FindAll(a => a != null && a != def.BasicAttack && m.Unlocked.Contains(a.Id) && (!m.HasLoadout || m.Loadout.Contains(a.Id)));
                 else if (m.HasLoadout) slot.Loadout = def.Actions.FindAll(a => a != null && m.Loadout.Contains(a.Id));
                 slot.Growth = Progression.Growth(m, progression, def);
-                foreach (var id in m.Upgrades) { var up = catalog.Upgrade(id); if (up != null) slot.Upgrades.Add(up); }
                 slots.Add(slot);
             }
             return slots;
@@ -261,15 +245,15 @@ namespace TacticsGame.Core
             foreach (var e in spec.Enemies)
             {
                 if (e == null || e.Unit == null) continue;
-                for (int i = 0; i < Mathf.Max(1, e.Count); i++) slots.Add(new EnemySlot { Definition = e.Unit, Upgrades = new List<UpgradeDefinition>(e.Upgrades ?? new List<UpgradeDefinition>()), ArriveAfter = Mathf.Max(0f, e.ArriveAfter), Side = e.Side == Team.Player ? Team.Enemy : e.Side });
+                for (int i = 0; i < Mathf.Max(1, e.Count); i++) slots.Add(new EnemySlot { Definition = e.Unit, ArriveAfter = Mathf.Max(0f, e.ArriveAfter), Side = e.Side == Team.Player ? Team.Enemy : e.Side });
             }
             return slots;
         }
 
-        /// <summary>A squad member's unit for the battle: built from its class with its loadout and upgrades, carrying its wounds.</summary>
+        /// <summary>A squad member's unit for the battle: built from its class with its loadout and growth, carrying its wounds.</summary>
         public static Unit MakeUnit(SquadSlot slot, string id, Vector3 position)
         {
-            var u = Unit.FromDefinition(slot.Definition, id, Team.Player, position, slot.Loadout, slot.Upgrades, slot.Growth);
+            var u = Unit.FromDefinition(slot.Definition, id, Team.Player, position, slot.Loadout, slot.Growth);
             ApplyWounds(u, slot.Member != null ? slot.Member.Wounds : 0f);
             return u;
         }
@@ -302,10 +286,6 @@ namespace TacticsGame.Core
             foreach (var m in roster.Members) m.Experience += rewards.Experience;
             result.ExperienceEarned = rewards.Experience;
             result.GraspEarned = Progression.AwardGrasp(roster, rewards.Grasp);
-            roster.Currency += rewards.Currency;
-            result.CurrencyEarned = rewards.Currency;
-            if (rewards.Upgrades != null)
-                foreach (var up in rewards.Upgrades) if (up != null) { roster.OwnedUpgrades.Add(up.Id); result.UpgradesEarned.Add(up.Id); }
             if (!string.IsNullOrEmpty(encounterId) && !roster.CompletedEncounters.Contains(encounterId)) roster.CompletedEncounters.Add(encounterId);
             return result;
         }

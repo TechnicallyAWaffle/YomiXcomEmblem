@@ -91,7 +91,7 @@ namespace TacticsGame.Presentation
                 if (view == null) continue;
                 placements.Add(new BattleContext.Placement
                 {
-                    View = view, Team = Team.Player, Definition = s.Definition, Upgrades = s.Upgrades, Loadout = s.Loadout, Wounds = s.Member.Wounds,
+                    View = view, Team = Team.Player, Definition = s.Definition, Loadout = s.Loadout, Wounds = s.Member.Wounds,
                     Growth = s.Growth,
                 });
                 memberAt.Add(s.Member.Id);
@@ -105,7 +105,7 @@ namespace TacticsGame.Presentation
                 var e = enemySlots[i];
                 var view = Spawn(e.Definition, e.Side, StartBattle(Team.Enemy, i, enemySlots.Count), EnemyMaterial, "Enemy_" + e.Definition.DisplayName + "_" + (i + 1));
                 if (view == null) continue;
-                placements.Add(new BattleContext.Placement { View = view, Team = e.Side, Definition = e.Definition, Upgrades = e.Upgrades });
+                placements.Add(new BattleContext.Placement { View = view, Team = e.Side, Definition = e.Definition });
                 memberAt.Add(null);
             }
 
@@ -117,7 +117,7 @@ namespace TacticsGame.Presentation
                     if (o == null || o.Unit == null || o.Unit.Bodiless) continue;   // a bodiless one (Fifth Notion) is only its conditions
                     var view = Spawn(o.Unit, o.Side, ObjectiveSpawn(objectiveMap, o.SpawnPoint), EnemyMaterial, "Objective_" + o.Unit.DisplayName);
                     if (view == null) continue;
-                    placements.Add(new BattleContext.Placement { View = view, Team = o.Side, Definition = o.Unit, Upgrades = o.Upgrades });
+                    placements.Add(new BattleContext.Placement { View = view, Team = o.Side, Definition = o.Unit });
                     memberAt.Add(null);
                 }
 
@@ -129,7 +129,7 @@ namespace TacticsGame.Presentation
         private void ScheduleReinforcements(BattleSimulation sim)
         {
             Controller.OnSimCreated -= ScheduleReinforcements;
-            foreach (var e in later) sim.ScheduleDrop(e.Definition, e.Side, e.ArriveAfter, e.Upgrades);
+            foreach (var e in later) sim.ScheduleDrop(e.Definition, e.Side, e.ArriveAfter);
             var waves = spec != null ? spec.Waves : null;   // endless reinforcements (the final encounter)
             if (waves != null && waves.Pool != null && waves.Pool.Count > 0)
                 sim.StartReinforcementWaves(waves.Pool, Team.Enemy, waves.FirstAfter, waves.Every, waves.PerWave, waves.MaxUp);

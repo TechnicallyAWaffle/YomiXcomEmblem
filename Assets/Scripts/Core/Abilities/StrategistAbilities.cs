@@ -369,33 +369,4 @@ namespace TacticsGame.Core
         }
     }
 
-    /// <summary>
-    /// Pressure Points (pressure_points): break up to BreaksWeakpoints of an enemy's weakpoints, from any side (the last one
-    /// breaking interrupts it). One with none is shoved DisplaceDistance away instead.
-    /// </summary>
-    public class PressurePointsBehavior : ActionBehavior
-    {
-        public override bool RollsToHit(ActionDefinition def) { return false; }
-        public override bool ApproachesTarget(ActionDefinition def) { return false; }
-        public override bool MovesTargets(ActionDefinition def) { return true; }
-
-        protected override void DescribeMovement(AbilityTip tip) { }
-
-        public override void Describe(AbilityTip tip)
-        {
-            base.Describe(tip);
-            if (tip.V(ActionStat.DisplaceDistance) > 0f) tip.StatOf("knockback", ActionStat.DisplaceDistance);
-        }
-
-        public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
-        {
-            var actor = a.Actor; var def = a.Definition;
-            var target = sim.GetUnit(a.TargetUnitId);
-            if (target == null || !target.IsAlive || !sim.InReach(actor, def, target)) return;
-            if (target.Weakpoints.Count > 0) { sim.BreakWeakpoints(target, Mathf.Max(1, def.BreaksWeakpoints), actor); return; }
-            Vector3 away = target.Position - actor.Position; away.y = 0f;
-            if (away.sqrMagnitude < 1e-6f) away = Vector3.forward;
-            sim.PushUnit(target, sim.Paths.ClampDash(target.Position, target.Position + away.normalized * a.Stat(ActionStat.DisplaceDistance)), BattleSimulation.DisplaceDuration, actor);
-        }
-    }
 }

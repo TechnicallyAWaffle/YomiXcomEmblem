@@ -5,7 +5,7 @@ namespace TacticsGame.Core
 {
     // StrainSpent: an ability's strain cost was paid (Amount). Unraveled: Subject Unraveled (Other: whose hit did it; Amount: its stun).
     // Countered: a counter stance (StatusFlags.Counters) met an attack in place of a dodge (Subject: its holder; Other: the attacker).
-    // WeakpointsBroken: Subject broke Amount of Other's weakpoints (a hit, or Pressure Points).
+    // WeakpointsBroken: Subject broke Amount of Other's weakpoints (a hit, or an ability that breaks them).
     public enum TriggerType { ActionStarted, ActionResolved, DamageTaken, Dodged, Killed, Stunned, UnitReady, StrainSpent, Unraveled, Countered, WeakpointsBroken }
 
     public class TriggerContext
@@ -21,7 +21,7 @@ namespace TacticsGame.Core
     }
 
     /// <summary>
-    /// Passives, stances and reactions subscribe here. Examples: Energy on Dodge
+    /// Passives, stances and reactions subscribe here. Examples: strain relief on Dodge
     /// listens for Dodged; Retaliate listens for Dodged and calls
     /// sim.QueueFreeAction(...); Take Aim listens for ActionStarted of enemies.
     /// </summary>

@@ -225,11 +225,11 @@ namespace TacticsGame.Core
 
         /// <summary>
         /// Can this player unit's walk be cancelled right now? Allowed only while the sim is paused on a friendly unit's turn.
-        /// It costs nothing ('strainCost' is always 0, kept for callers that show a cost).
+        /// It costs nothing.
         /// </summary>
-        public bool CanCancelMove(string unitId, out float strainCost, out string reason)
+        public bool CanCancelMove(string unitId, out string reason)
         {
-            strainCost = 0f; reason = null;
+            reason = null;
             var u = GetUnit(unitId);
             if (u == null || !u.IsAlive || u.Team != Team.Player || u.AIControlled) { reason = "invalid unit"; return false; }   // AI-played summons aren't the player's to stop
             if (u.Phase != UnitPhase.Moving || u.Move == null) { reason = "not moving"; return false; }
@@ -274,8 +274,8 @@ namespace TacticsGame.Core
         /// <summary>Can the player stop this unit's order now: a walk (CanCancelMove) or a held Focus (CanStopWait)?</summary>
         public bool CanStopOrder(string unitId)
         {
-            float cost; string reason;
-            return CanCancelMove(unitId, out cost, out reason) || CanStopWait(unitId, out reason);
+            string reason;
+            return CanCancelMove(unitId, out reason) || CanStopWait(unitId, out reason);
         }
 
         /// <summary>Stop the unit's walk or held Focus (whichever it is doing); false if neither can be stopped.</summary>
@@ -287,8 +287,8 @@ namespace TacticsGame.Core
             Recording(s => s.CancelMove(unitId, clearQueue));
             try
             {
-            float cost; string reason;
-            if (!CanCancelMove(unitId, out cost, out reason)) return false;
+            string reason;
+            if (!CanCancelMove(unitId, out reason)) return false;
             var u = GetUnit(unitId);
             if (clearQueue) queues.Remove(unitId);
             EndMove(u);
@@ -408,7 +408,7 @@ namespace TacticsGame.Core
             return best;
         }
 
-        /// <summary>Resources (cooldown, energy, required status) plus target validity, range and (for ranged) line of sight.
+        /// <summary>Resources (cooldown, strain, health, required status) plus target validity, range and (for ranged) line of sight.
         /// checkResources = false previews a later queued order, whose resources are only known when it starts.</summary>
         public bool CanUse(Unit actor, ActionDefinition def, Unit target, out string reason, bool checkResources = true, bool transcend = false)
         {
@@ -433,7 +433,7 @@ namespace TacticsGame.Core
             return true;
         }
 
-        /// <summary>Cooldown, energy and required-status checks only (no target). Drives greyed-out ability buttons.</summary>
+        /// <summary>Cooldown, strain, health and required-status checks only (no target). Drives greyed-out ability buttons.</summary>
         public bool CanAfford(Unit actor, ActionDefinition def, out string reason, string targetId = null, bool transcend = false)
         {
             reason = null;
@@ -450,14 +450,12 @@ namespace TacticsGame.Core
             if (forbidding != null) { reason = "not during " + forbidding.Id.Replace('_', ' '); return false; }
             if (def.InnatePassive) { reason = "always on"; return false; }
             if (def.Form != FormLock.Any && (def.Form == FormLock.Diverged) != actor.HasStatus(StatusIds.Diverged)) { reason = def.Form == FormLock.Diverged ? "Diverged form only" : "Composed form only"; return false; }
-            if (EnergyCostOf(actor, def) > actor.Energy + 1e-4f) { reason = "not enough energy"; return false; }
             float strain = StrainCostOf(actor, def, targetId, transcend);
             bool overflows = behavior.AllowsStrainOverflow && !ForsakenRules.HeldToLimit(actor);   // Block may go past max, but not for a Diverged Forsaken
             if (strain > 0f && actor.Strain + strain > actor.MaxStrain + 1e-4f && !overflows && !def.UnravelsOverMaxStrain && !EtchingTraits.SuffersPastMax(actor) && !ForsakenRules.CapsEntropy(actor, def)) { reason = "too much strain"; return false; }
             return true;
         }
 
-        public float EnergyCostOf(Unit actor, ActionDefinition def) { return ActionBehaviors.Get(def.BehaviorId).EnergyCost(this, actor, def); }
 
         /// <summary>Strain for using 'def', plus its TranscendStrain when Transcended (and it can be). A cost (not relief) is
         /// scaled by the actor's statuses (Wrath makes it free).</summary>
@@ -599,7 +597,7 @@ namespace TacticsGame.Core
 
         /// <summary>Grant an immediate reaction action (Retaliate's free shot, a Snipe from Take Aim...).
         /// It runs alongside the actor's normal state: it does not require or change the actor's phase.</summary>
-        /// <param name="duringChannel">It is the channel's own reaction (Scry The Meek's Ripples): allowed while channeling.</param>
+        /// <param name="duringChannel">It is the channel's own reaction (a channel that fires reactions): allowed while channeling.</param>
         public ActionInstance QueueFreeAction(Unit actor, ActionDefinition def, string targetId, float windupOverride = -1f, float damageMultiplier = 1f, bool duringChannel = false)
         {
             if (!actor.IsAlive || (actor.Phase == UnitPhase.Channeling && !duringChannel)) return null;   // a channel allows nothing else, reactions included

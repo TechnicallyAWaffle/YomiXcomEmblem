@@ -110,8 +110,6 @@ namespace TacticsGame.Core
         public float Cooldown = 0f;
 
         [Header("Resources")]
-        public float EnergyCost = 0f;         // spent when the windup starts (behaviors may discount it)
-        public float EnergyGain = 0f;         // gained when the action resolves
         [Tooltip("Only usable while the actor has this status (e.g. Final Cut needs 'trance'). Several, separated by '|': any one will do (Fatebreak: 'trance|wrath').")]
         public string RequiredStatus = "";
         public bool ConsumesRequiredStatus = false;

@@ -163,15 +163,12 @@ namespace TacticsGame.Core
     /// <summary>
     /// Special rules for an action. Stateless/shared: per-use data lives in ActionInstance.
     /// Subclass for abilities with unique rules and register under the action's BehaviorId.
-    /// Generic data (energy, statuses, cooldowns, interrupt flags) is handled by the simulation itself.
+    /// Generic data (statuses, cooldowns, interrupt flags) is handled by the simulation itself.
     /// </summary>
     public abstract class ActionBehavior
     {
         /// <summary>Called once per battle for each behavior any unit can use: subscribe reactions/stances to sim.Triggers here.</summary>
         public virtual void Attach(BattleSimulation sim) { }
-
-        /// <summary>Energy this use would cost. Override for discounts (Rapid Slices follow-ups).</summary>
-        public virtual float EnergyCost(BattleSimulation sim, Unit actor, ActionDefinition def) { return actor.ActionStat(def, ActionStat.EnergyCost); }
 
         /// <summary>Strain the user takes for starting it (negative relieves strain). Behaviors may discount it (Rapid Slices).</summary>
         /// <param name="targetId">The unit it would be aimed at, when known (follow-up discounts depend on it).</param>
@@ -474,7 +471,7 @@ namespace TacticsGame.Core
         }
     }
 
-    /// <summary>No direct effect: everything comes from the definition's SelfStatuses / EnergyGain (Brace, Battle Trance).</summary>
+    /// <summary>No direct effect: everything comes from the definition's SelfStatuses (Brace, Battle Trance).</summary>
     public class SelfBuffBehavior : ActionBehavior
     {
         public override AbilityRole DefaultRoles(ActionDefinition def)
@@ -611,7 +608,6 @@ namespace TacticsGame.Core
             { "countersign", new CountersignBehavior() },
             { "reflect_shield", new ReflectShieldBehavior() },
             { "wall", new WallBehavior() },
-            { "composition", new CompositionBehavior() },
             // the Forsaken
             { "forsaken_form", new FormShiftBehavior() },
             { "shattered_mind", new ShatteredMindBehavior() },
@@ -642,7 +638,6 @@ namespace TacticsGame.Core
             { "close_the_loop", new CloseTheLoopBehavior() },
             { "stitch", new StitchBehavior() },
             { "split_the_minds", new SplitTheMindsBehavior() },
-            { "scry", new ScryBehavior() },
             { "imprint", new ImprintBehavior() },
             { "equipose", new EquiposeBehavior() },
             { "savior", new SaviorBehavior() },
@@ -654,7 +649,6 @@ namespace TacticsGame.Core
             { "threshold", new ThresholdBehavior() },
             { "stride", new StrideBehavior() },
             { "supersede", new SupersedeBehavior() },
-            { "pressure_points", new PressurePointsBehavior() },
             // Duelist
             { "gouge", new GougeBehavior() },
             { "recursive_severance", new RecursiveSeveranceBehavior() },
@@ -691,10 +685,20 @@ namespace TacticsGame.Core
 
         public static void Register(string id, ActionBehavior behavior) { map[id] = behavior; }
 
+        /// <summary>The behavior registered under 'id'. Null or empty: the basic attack. An unknown id is a content mistake
+        /// (a typo in an ability's BehaviorId): it is reported once (CoreLog) and plays as the basic attack.</summary>
         public static ActionBehavior Get(string id)
         {
             ActionBehavior b;
-            return (id != null && map.TryGetValue(id, out b)) ? b : map["basic_attack"];
+            if (id != null && map.TryGetValue(id, out b)) return b;
+            if (!string.IsNullOrEmpty(id)) CoreLog.ErrorOnce("behavior:" + id, "Unknown ability behavior id '" + id + "': it plays as basic_attack. Check the ability's BehaviorId (Tools > Combat Test > Validate Content).");
+            return map["basic_attack"];
         }
+
+        /// <summary>Is a behavior registered under 'id'?</summary>
+        public static bool Has(string id) { return id != null && map.ContainsKey(id); }
+
+        /// <summary>Every registered behavior id (for editors and the content validator).</summary>
+        public static IEnumerable<string> Ids { get { return map.Keys; } }
     }
 }

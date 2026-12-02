@@ -101,8 +101,6 @@ namespace TacticsGame.Core
         [Header("Cognition (Etchings)")]
         [Tooltip("The pool the offers are drawn from: Etching assets (Assets/Etchings). Drag one out to retire it, in to add it.")]
         public List<EtchingDefinition> Etchings = new List<EtchingDefinition>();
-        // Etchings as this asset stored them inline before they were assets: the Editor turns them into assets and empties it.
-        [HideInInspector] public List<EtchingData> LegacyEtchings = new List<EtchingData>();
         [Tooltip("Etchings offered at a time (all different); taking one draws a fresh set.")]
         [Min(1)] public int EtchingsOffered = 3;
         [Tooltip("Grasp the first Etching uses.")]

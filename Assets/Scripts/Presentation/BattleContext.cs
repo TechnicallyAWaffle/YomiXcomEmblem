@@ -18,8 +18,6 @@ namespace TacticsGame.Presentation
             public UnitView View;
             public UnitDefinition Definition;
             public Team Team;
-            [Tooltip("Permanent upgrades this unit fights with; its definition is left as it is.")]
-            public List<UpgradeDefinition> Upgrades;
             /// <summary>The class abilities it brings (set by the pre-battle screen); null = all of its definition's.</summary>
             [System.NonSerialized] public List<ActionDefinition> Loadout;
             /// <summary>Share of max health it starts without (a squad member's wounds from earlier battles); 0 = unhurt.</summary>
@@ -40,7 +38,7 @@ namespace TacticsGame.Presentation
             {
                 var p = Placements[i];
                 string id = p.Definition.name + "_" + i;
-                var unit = Unit.FromDefinition(p.Definition, id, p.Team, p.View.transform.position, p.Loadout, p.Upgrades, p.Growth);
+                var unit = Unit.FromDefinition(p.Definition, id, p.Team, p.View.transform.position, p.Loadout, p.Growth);
                 Campaign.ApplyWounds(unit, p.Wounds);
                 state.Units.Add(unit);
                 p.View.UnitId = id;

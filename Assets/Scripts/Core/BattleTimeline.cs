@@ -27,7 +27,6 @@ namespace TacticsGame.Core
         SpeedChanged,       // haste/slow changed this unit's action or move speed
         DeployableSpawned,
         DeployableRemoved,
-        EnergyChanged,
         TrapPlaced,
         TrapTriggered,      // actor = trap owner, target = victim, payload = trap id
         TrapRemoved,        // expired unsprung; payload = trap id
@@ -153,7 +152,6 @@ namespace TacticsGame.Core
     /// windup's new end, when it is free to act again (a windup's or recovery's end), and when a charge is now full.</summary>
     public struct SpeedInfo { public float ActionSpeed; public float MoveSpeed; public float WindupEndsAt; public float ReadyAt; public float ChargeFullAt; }
     public struct DeployableInfo { public string Id; public Vector3 Position; public float Radius; public float Height; public float ExpiresAt; }
-    public struct EnergyInfo { public float Amount; public float Total; }
     public struct ChargeInfo { public string ActionId; public float MaxSeconds; }
     public struct QueuedActionInfo { public string ActionId; public bool Chase; }   // Chase: melee, walking at the target
     public struct TrapInfo { public string Id; public Vector3 Position; public float Radius; public float ArmsAt; public Team OwnerTeam; }

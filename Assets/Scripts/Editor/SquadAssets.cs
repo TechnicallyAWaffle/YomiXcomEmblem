@@ -7,80 +7,16 @@ using TacticsGame.Core;
 /// those folders have been moved to). The assets are the source of truth: this only writes an asset that doesn't exist
 /// yet (from the init code below), and fills a description or a look that is still empty. Change an existing ability by
 /// editing its asset (Inspector, or Tools > Combat Test > Tuning &amp; Text), never here. Delete an asset to regenerate it.
-/// The DataVersion patches below are frozen history: they only bring an asset saved before version 15 up to date.
+/// (To be retired with the tests' move to their own fixtures: ArchitectureAudit.md, Phase 8.)
 /// </summary>
 public static class SquadAssets
 {
     public struct Squad { public UnitDefinition Sharpshooter, Melee, Tank, Paradigm, Strategist, Duelist, Forsaken; }
     public struct Enemies { public UnitDefinition Sniper, Assassin, Skirmisher, Healer, Caster, Brutebeast, Wraith, Monarch, Zola, Primavaeran, Exemplar, Deliverance, Syne, Alio, Revl, Wex, Howler, Matriarch, Omen, FifthNotion, Obliterator, Convergence; }
 
-    /// <summary>
-    /// FROZEN at 15: assets are now the source of truth, so changes go into the assets and no new versions are added. New
-    /// content is new assets (init code below, or made in the editor). The history, for assets saved before 15:
-    /// Each version said: bump when the squad data changes in a way existing assets must pick up, and in the same change:
-    ///   1. edit the init code below (what a freshly created asset gets), and
-    ///   2. add an entry for the new version to ActionPatches (and the class's patches passed to Unit) that sets ONLY the fields that changed
-    ///      (including clearing a value the new data no longer uses), keyed by asset file name.
-    /// An older asset gets each newer version's patch once, in order; every other field keeps its Inspector value.
-    /// A description that changed is replaced only if the asset still has an earlier default (add it to OldDescriptions).
-    /// Assets older than PatchBaseline predate patches and are still reset to defaults and re-initialised in full.
-    /// 2: universal Block, Fighter on strain instead of energy, target strain on every attack, follow-up abilities.
-    /// 3: redo 2 with the reset (2 left the Fighter's old energy costs in place).
-    /// 4: Take Aim 3s and not cancelled by your own actions, 1s Block, Steady Strikes replaces the Focused Strikes,
-    ///    Final Cut keeps the trance (a kill extends it), Brace's block isn't worn down.
-    /// 5: Final Cut gets a 4s cooldown.
-    /// 6: universal Dash; each unit gets Block OR Dash (ranged dash, melee block).
-    /// 7: Bash (Tank), Phantom Strike and Mesmerize (Fighter), Stutter and Lance of Destiny (Paradigm User).
-    /// 8: Transcend: Block, Dash and Steady Strikes (no longer a follow-up) can be Transcended; every unit gets Block AND Dash.
-    /// 10: the enemy types (Sniper, Assassin, Skirmisher, Healer): new assets only, nothing existing changes.
-    /// 9: Subjugate and Torrent of Strife (Tank), Wrath and Fatebreak (Fighter), Second Mind, Wrinkles of Reality and
-    ///    Amblivate (Paradigm User); Brace is stun immune; Trance and Wrath exclude each other.
-    /// 11: Final Cut (Certainty) works in Wrath too; the Caster and Brutebeast (new assets, replacing the Gunner and Brawler).
-    /// 12: Skyward Demise and Flickershots (Sharpshooter), Etching of Voracity and Praa's Truth (Fighter), Behemoth's Arrival
-    ///    (Tank): new assets, handed to existing units by their unit patches.
-    /// 13: Lethal Prescience and Swift Engagement (Fighter), Sanctity and Heretic's Ascent (Tank), Chronosphere (Paradigm User):
-    ///    new assets, handed out by the unit patches.
-    /// 14: Subjugate is Unstoppable while it winds up.
-    /// 15: statuses store their bonuses as modifier lists and flags (StatusSpec): no data changes, but every ability asset is
-    ///    re-saved so the old one-field-per-bonus layout is converted on disk (StatusSpec.OnAfterDeserialize reads it).
-    /// 16: the Forsaken's Entropy is Strain again (its unit's StrainName and description); its new abilities are granted.
-    /// </summary>
+    /// <summary>The data revision new assets are stamped with (ActionDefinition / UnitDefinition.DataVersion). Frozen at 16;
+    /// the old per-version patches were removed once every asset in use was at 15 or later. The field goes in Phase 8.</summary>
     public const int DataVersion = 16;
-
-    /// <summary>The first version with a patch: assets from before it can't be patched and are rebuilt in full.</summary>
-    public const int PatchBaseline = 7;
-
-    /// <summary>Per version, per asset file name: the fields that version changed. Keep init above in step with these.</summary>
-    private static readonly Dictionary<int, Dictionary<string, System.Action<ActionDefinition>>> ActionPatches =
-        new Dictionary<int, Dictionary<string, System.Action<ActionDefinition>>>
-    {
-        { 8, new Dictionary<string, System.Action<ActionDefinition>>
-            {
-                { "SteadyStrikes", a => { a.IsFollowup = false; a.CanTranscend = true; a.TranscendStrain = 20f; } },
-                { "Block", a => { a.CanTranscend = true; a.TranscendStrain = 15f; } },
-                { "Dash", a => { a.CanTranscend = true; a.TranscendStrain = 15f; } },
-            }
-        },
-        { 9, new Dictionary<string, System.Action<ActionDefinition>>
-            {
-                { "Brace", a => PatchStatus(a.SelfStatuses, StatusIds.Braced, s => s.Flags |= StatusFlags.StunImmune) },
-                { "BattleTrance", a => PatchStatus(a.SelfStatuses, StatusIds.Trance, s => s.ForbidsActions = new List<string> { "wrath" }) },
-            }
-        },
-        { 11, new Dictionary<string, System.Action<ActionDefinition>>
-            {
-                { "FinalCut", a => a.RequiredStatus = StatusIds.Trance + "|" + StatusIds.Wrath },
-            }
-        },
-        { 14, new Dictionary<string, System.Action<ActionDefinition>>
-            {
-                { "Subjugate", a => a.SelfStatusesDuringWindup = new List<StatusSpec> { UnstoppableWindup() } },
-            }
-        },
-    };
-
-    // Unit patches are passed to Unit() by each Create* method (per version), since they hand out that class's new ability
-    // assets. (8 needed none: EnsureUniversal hands out Block and Dash.)
 
     /// <summary>How long the universal Block guards for, in seconds.</summary>
     public const float BlockSeconds = 1f;
@@ -207,7 +143,7 @@ public static class SquadAssets
             u.BasicAttack = rifleShot;
             u.Actions = new List<ActionDefinition> { snipe, tracking, marking, snapshot, flicker, takeAim, retaliate, trap, skyward };
             u.ViewPrefab = viewPrefab;
-        }, new Dictionary<int, System.Action<UnitDefinition>> { { 12, u => { AddActions(u, snapshot, flicker); AddActions(u, null, skyward); } } });
+        });
         // Soulseeker: a shot, then a channel in which the bullet goes on to new targets (SoulseekerBehavior, IRedirectable).
         var soulseeker = Action(c, "Soulseeker", a =>
         {
@@ -282,7 +218,7 @@ public static class SquadAssets
         return sharpshooter;
     }
 
-    // ------------------------------------------------------------------ Melee Fighter: close-range damage, very evasive, energy
+    // ------------------------------------------------------------------ Melee Fighter: close-range damage, very evasive
 
     private static UnitDefinition CreateMelee(GameObject viewPrefab)
     {
@@ -413,16 +349,10 @@ public static class SquadAssets
         var fighter = Unit(c, u =>
         {
             u.DisplayName = "Fighter"; u.MaxHealth = 100f; u.BaseDodge = 0.35f; u.MoveSpeed = 5.5f; u.DashDistance = 3.5f;
-            u.MaxEnergy = 0f; u.StartingEnergy = 0f;   // the Fighter runs on strain, not energy
             u.Passives = new List<string> { Passives.StrainReliefOnDodge };
             u.BasicAttack = slash;
             u.Actions = new List<ActionDefinition> { finalCut, fatebreak, praa, prescience, steady, rapid, swift, evasive, trance, wrath, etching, phantom, mesmerize };   // newer ones: Grant, below
             u.ViewPrefab = viewPrefab;
-        }, new Dictionary<int, System.Action<UnitDefinition>>
-        {
-            { 9, u => { AddActions(u, finalCut, fatebreak); AddActions(u, trance, wrath); } },
-            { 12, u => { AddActions(u, fatebreak, praa); AddActions(u, wrath, etching); } },
-            { 13, u => { AddActions(u, praa, prescience); AddActions(u, rapid, swift); } },
         });
         Grant(fighter, null, cuts, fighterPolystep, hunt, you);
         return fighter;
@@ -611,11 +541,6 @@ public static class SquadAssets
             u.BasicAttack = mace;
             u.Actions = new List<ActionDefinition> { slam, hook, shockwave, brace, sanctity, bash, subjugate, ascent, torrent, arrival };
             u.ViewPrefab = viewPrefab;
-        }, new Dictionary<int, System.Action<UnitDefinition>>
-        {
-            { 9, u => AddActions(u, null, subjugate, torrent) },
-            { 12, u => AddActions(u, null, arrival) },
-            { 13, u => { AddActions(u, brace, sanctity); AddActions(u, subjugate, ascent); } },
         });
         Grant(tank, null, burden, banishment, sentence, savior, counterpoise, grasp, fissure, crush);
         return tank;
@@ -768,10 +693,6 @@ public static class SquadAssets
             u.BasicAttack = spark;
             u.Actions = new List<ActionDefinition> { reconstruct, riftLine, cataclysm, stutter, lance, chronosphere, amblivate };   // newer ones: Grant, below
             u.ViewPrefab = viewPrefab;
-        }, new Dictionary<int, System.Action<UnitDefinition>>
-        {
-            { 9, u => AddActions(u, null, secondMind, wrinkles, amblivate) },
-            { 13, u => AddActions(u, secondMind, chronosphere) },
         });
         // Summons two Wraiths beside the caster (SummonBehavior with no flight and no channel): they fight on its side.
         var wraith = CreateWraith(viewPrefab);
@@ -956,14 +877,6 @@ public static class SquadAssets
             a.ChannelSeconds = 2.5f;
             a.TargetStatusesOnHit = new List<StatusSpec> { new StatusSpec { Id = StatusIds.Hastened, Duration = 2.5f, AppliesTo = StatusTarget.Allies }.Mult(StatId.ActionSpeed, 1.5f) };
         });
-        var pressure = Action(c, "PressurePoints", a =>
-        {
-            a.Id = "pressure_points"; a.DisplayName = "Pressure Points"; a.BehaviorId = "pressure_points";
-            a.Targeting = TargetType.Enemy; a.Range = 15f; a.IsRanged = true;
-            a.Windup = 0.3f; a.Recovery = 0.2f; a.Cooldown = 7f;
-            a.Damage = 0f; a.StunDuration = 0f;
-            a.DisplaceDistance = 6f; a.BreaksWeakpoints = 2;
-        });
         // Makina: constructs the Strategist brings in, which act at once (summon_makina: their LinkedAction, no windup).
         ActionDefinition crashDown, massacre;
         var monolith = CreateMonolith(viewPrefab, out crashDown);
@@ -1040,20 +953,6 @@ public static class SquadAssets
                                  Look = new StatusLook { Name = "Wrathful Reflection", Word = "REFLECTION", Color = new Color(1f, 0.45f, 0.3f) } },
             };
         });
-        var composition = CreateComposition(viewPrefab);
-        var compositions = Action(c, "CompositionsOfDestruction", a =>
-        {
-            a.Id = "compositions_of_destruction"; a.DisplayName = "Compositions of Destruction"; a.BehaviorId = "composition";
-            a.Targeting = TargetType.Position; a.Range = 24f; a.IsRanged = true; a.PiercesTerrain = true;
-            a.Windup = 0.7f; a.Recovery = 0.1f; a.Cooldown = 8f;
-            a.Impact = ImpactType.Light; a.Damage = 18f; a.BaseAccuracy = 1f; a.StunDuration = 0.8f;
-            a.SummonUnit = composition;
-            a.Params = new List<BehaviorParam>
-            {
-                new BehaviorParam("speed", 3f), new BehaviorParam("impact_radius", 2f), new BehaviorParam("blast_radius", 8f),
-                new BehaviorParam("blast_delay", 0.5f), new BehaviorParam("lifetime", 8f),
-            };
-        });
         var axis = Action(c, "StrangeAxis", a =>
         {
             // A 6m zone at the point for 2.5s: damage on anyone inside takes no health, 75% of it comes as strain instead.
@@ -1083,32 +982,16 @@ public static class SquadAssets
         var strategist = Unit(c, u =>
         {
             u.DisplayName = "Strategist"; u.MaxHealth = 90f; u.MaxStrain = 75f; u.BaseDodge = 0.1f; u.MoveSpeed = 4f;
-            u.MaxEnergy = 0f; u.StartingEnergy = 0f;
             u.BasicAttack = scepter;
-            u.Actions = new List<ActionDefinition> { chrysalis, threshold, supersede, sharedWrinkles, stride, pressure, sharedMadness, sharedSecondMind, monolithCall, hedronCall, convextion, gift, perfection, mindmeld, displacement };
+            u.Actions = new List<ActionDefinition> { chrysalis, threshold, supersede, sharedWrinkles, stride, sharedMadness, sharedSecondMind, monolithCall, hedronCall, convextion, gift, perfection, mindmeld, displacement };
             u.Actions.RemoveAll(x => x == null);
             u.Passives = new List<string> { StrategistPassives.ConscienceFlows };
             u.ViewPrefab = viewPrefab;
         });
         Grant(strategist, null, monolithCall, hedronCall, convextion, gift, perfection, mindmeld, displacement);   // an asset made before them gets them too
-        Grant(strategist, null, reflection, compositions, axis, obstruction);
+        Grant(strategist, null, reflection, axis, obstruction);
         if (!strategist.Passives.Contains(StrategistPassives.ConscienceFlows)) { strategist.Passives.Add(StrategistPassives.ConscienceFlows); CombatTestSceneBuilder.MarkDirty(strategist); }
         return strategist;
-    }
-
-    /// <summary>Compositions of Destruction's projectile: a small unit that does nothing by itself (InertAI; CompositionState
-    /// moves it). Enemies can't target it, so only its own side's displacements reach it.</summary>
-    private static UnitDefinition CreateComposition(GameObject viewPrefab)
-    {
-        return Unit("Composition", u =>
-        {
-            u.DisplayName = "Composition"; u.MaxHealth = 1f; u.MaxStrain = 100f; u.BaseDodge = 0f; u.MoveSpeed = 0f;
-            u.BodyRadius = 0.3f; u.BodyHeight = 0.8f; u.StrainRecoveryPerSecond = 0f;
-            u.MaxEnergy = 0f; u.StartingEnergy = 0f;
-            u.BasicAttack = null;
-            u.Actions = new List<ActionDefinition>();
-            u.ViewPrefab = viewPrefab;
-        });
     }
 
     /// <summary>The Monolith: a Makina that only crashes down. Its strain climbs on its own; at 50 it breaks.</summary>
@@ -1130,7 +1013,6 @@ public static class SquadAssets
         {
             u.DisplayName = "The Monolith"; u.Makina = true; u.MaxHealth = 30f; u.MaxStrain = 50f; u.StrainPerSecond = 2f;
             u.StrainRecoveryPerSecond = 0f; u.BaseDodge = 0f; u.MoveSpeed = 0f; u.BodyRadius = 0.6f;
-            u.MaxEnergy = 0f; u.StartingEnergy = 0f;
             u.BasicAttack = null;
             u.Actions = new List<ActionDefinition> { crashDown };
             u.ViewPrefab = viewPrefab;
@@ -1162,7 +1044,6 @@ public static class SquadAssets
         {
             u.DisplayName = "The Hedron"; u.Makina = true; u.MaxHealth = 25f; u.MaxStrain = 60f; u.StrainPerSecond = 2f;
             u.StrainRecoveryPerSecond = 0f; u.BaseDodge = 0f; u.MoveSpeed = 0f; u.BodyRadius = 0.5f;
-            u.MaxEnergy = 0f; u.StartingEnergy = 0f;
             u.BasicAttack = null;
             u.Actions = new List<ActionDefinition> { massacre, omen };
             u.ViewPrefab = viewPrefab;
@@ -1198,7 +1079,6 @@ public static class SquadAssets
         {
             u.DisplayName = "The Stellation"; u.Makina = true; u.MaxHealth = 45f; u.MaxStrain = 30f; u.StrainPerSecond = 2f;
             u.StrainRecoveryPerSecond = 0f; u.BaseDodge = 0f; u.MoveSpeed = 0f; u.BodyRadius = 0.5f;
-            u.MaxEnergy = 0f; u.StartingEnergy = 0f;
             u.BasicAttack = null;
             u.Actions = new List<ActionDefinition> { outburst, dereliction };
             u.ViewPrefab = viewPrefab;
@@ -1233,7 +1113,6 @@ public static class SquadAssets
         {
             u.DisplayName = "The Infinite"; u.Makina = true; u.MaxHealth = 25f; u.MaxStrain = 60f; u.StrainPerSecond = 2f;
             u.StrainRecoveryPerSecond = 0f; u.BaseDodge = 0f; u.MoveSpeed = 0f; u.BodyRadius = 0.6f;
-            u.MaxEnergy = 0f; u.StartingEnergy = 0f;
             u.BasicAttack = null;
             u.Actions = new List<ActionDefinition> { beckon, apotheosis };
             u.ViewPrefab = viewPrefab;
@@ -1400,7 +1279,6 @@ public static class SquadAssets
         var duelist = Unit(c, u =>
         {
             u.DisplayName = "Duelist"; u.MaxHealth = 75f; u.MaxStrain = 75f; u.BaseDodge = 0.3f; u.MoveSpeed = 8f;
-            u.MaxEnergy = 0f; u.StartingEnergy = 0f;
             u.BasicAttack = blade;
             u.Universal = rebuttal;   // its Block: kept by EnsureUniversal (TakesBlockSlot)
             u.Actions = new List<ActionDefinition> { incoherency, gouge, graze, severance, summation, monostep, demise, duet, steady, theorem, vindication, quell };
@@ -1716,7 +1594,6 @@ public static class SquadAssets
         var forsaken = Unit(c, u =>
         {
             u.DisplayName = "Forsaken"; u.MaxHealth = 120f; u.MaxStrain = 100f; u.BaseDodge = 0f; u.MoveSpeed = 5f; u.DashDistance = 3f;
-            u.MaxEnergy = 0f; u.StartingEnergy = 0f;
             u.StrainName = "";
             u.BasicAttack = divulge;
             u.Actions = new List<ActionDefinition> { overcompute, measurement, fray };
@@ -1725,9 +1602,6 @@ public static class SquadAssets
             u.ExcludedEtchings = new List<string> { "suffer_beyond_your_limits", "untethered_to_sanity", "desecrate_your_being" };
             u.Description = ForsakenDescription;
             u.ViewPrefab = viewPrefab;
-        }, new Dictionary<int, System.Action<UnitDefinition>>
-        {
-            { 16, u => { u.StrainName = ""; u.Description = ForsakenDescription; } },   // Entropy is Strain again
         });
         Grant(forsaken, null, psyche);   // an asset made before them gets them too (learnable: not in the starting set)
         return forsaken;
@@ -2529,7 +2403,7 @@ public static class SquadAssets
 
     // ------------------------------------------------------------------ helpers
 
-    /// <summary>Classes whose ability assets are keyed "Class/File" in ActionPatches and Descriptions, since they share file names
+    /// <summary>Classes whose ability assets are keyed "Class/File" in Descriptions, since they share file names
     /// with squad abilities they copy (the Sniper's Snipe is not the Sharpshooter's).</summary>
     private static readonly HashSet<string> QualifiedClasses = new HashSet<string> { "Sniper", "Assassin", "Skirmisher", "Healer", "Caster", "Brutebeast", "Wraith", "Monarch", "Zola", "Primavaeran", "Exemplar",
                                                                                      "Deliverance", "Syne", "Alio", "Revl", "Wex", "Monolith", "Hedron", "Stellation", "Infinite", "Howler", "Matriarch" };
@@ -2543,33 +2417,9 @@ public static class SquadAssets
     {
         string key = QualifiedClasses.Contains(cls) ? cls + "/" + file : file;
         var a = CombatTestSceneBuilder.GetOrCreate<ActionDefinition>("Assets/Actions/" + ActionFolder(cls) + "/" + file + ".asset", x => { init(x); ApplyWeakpoints(x); x.DataVersion = DataVersion; });
-        if (a.DataVersion < DataVersion)
-        {
-            if (a.DataVersion < PatchBaseline)
-            {
-                CombatTestSceneBuilder.ResetToDefaults(a);
-                init(a);
-                ApplyWeakpoints(a);
-                a.Description = "";   // refilled below with the current text
-            }
-            else Upgrade(a, key, a.DataVersion, ActionPatches);
-            a.DataVersion = DataVersion;
-            CombatTestSceneBuilder.MarkDirty(a);
-        }
         ApplyDescription(a, key);
         ApplyVisuals(a);
         return a;
-    }
-
-    /// <summary>Apply each patch newer than 'from', oldest first, to the asset filed under 'key'.</summary>
-    private static void Upgrade<T>(T asset, string key, int from, Dictionary<int, Dictionary<string, System.Action<T>>> patches)
-    {
-        for (int v = from + 1; v <= DataVersion; v++)
-        {
-            Dictionary<string, System.Action<T>> forVersion;
-            System.Action<T> patch;
-            if (patches.TryGetValue(v, out forVersion) && forVersion.TryGetValue(key, out patch)) patch(asset);
-        }
     }
 
     /// <summary>Universal Block (one of the two UnitDefinition.Universal options): a stun-proof guard paid for in strain.</summary>
@@ -2624,14 +2474,12 @@ public static class SquadAssets
         CombatTestSceneBuilder.MarkDirty(u);
     }
 
-    /// <summary>Fills in the hover text for an ability if it has none yet, or still has an older default from
-    /// OldDescriptions (text edited in the Inspector is never overwritten).</summary>
+    /// <summary>Fills in the hover text for an ability if it has none yet (text edited in the Inspector is never overwritten).</summary>
     public static void ApplyDescription(ActionDefinition a, string key)
     {
-        string text; string[] old;
+        string text;
         if (a == null || !Descriptions.TryGetValue(key, out text) || a.Description == text) return;
-        bool stale = OldDescriptions.TryGetValue(key, out old) && System.Array.IndexOf(old, a.Description) >= 0;
-        if (!string.IsNullOrEmpty(a.Description) && !stale) return;
+        if (!string.IsNullOrEmpty(a.Description)) return;
         a.Description = text;
         CombatTestSceneBuilder.MarkDirty(a);
     }
@@ -2732,7 +2580,6 @@ public static class SquadAssets
         { "Contempt", "Dash to an enemy and IMMOBILIZE them. Against your NEMESIS, it lasts longer." },
         { "Countersign", "Apply COUNTERSIGN to an enemy. The next time they deal damage to an ally, you blink in front of that ally and take the hit instead. Against your NEMESIS, the hit meets your free parry." },
         { "WrathfulReflection", "Shield an ally or yourself. While the shield holds, half of the damage and stun they take is reflected back at the attacker a moment later." },
-        { "CompositionsOfDestruction", "Send out a slow projectile that damages the first enemy it meets. If it is teleported or displaced, it explodes in a wide area once the move is over." },
         { "StrangeAxis", "Inscribe an area into a new axis of reality: damage anyone inside takes costs no health, but most of it is added as strain." },
         { "Obstruction", "Raise a wall that blocks line of sight and CRIPPLES enemies passing through it. Hold R to turn it while placing it." },
         { "Vipers", "Release a burst of homing barbs all at once." },
@@ -2779,7 +2626,6 @@ public static class SquadAssets
         { "Rupture", "Delayed Crush's blow, when RUPTURED runs out." },
         { "GiftOfThought", "Channel your mind into an ally: while it lasts, they are HASTED, acting faster. Any damage on you breaks the channel." },
         { "Supersede", "Swap the places of two units: pick one, then the other, both within range. Swapped enemies gain a weakpoint; swapped allies briefly act faster." },
-        { "PressurePoints", "Break some of an enemy's weakpoints, from any side. An enemy with none is pushed away instead." },
         { "FiniteBlade", "A melee slash that opens a weakpoint on its target." },
         { "Incoherency", "A quick melee strike that stuns, strains, and opens a weakpoint." },
         { "Gouge", "Dash in a line, hitting every enemy in the way and breaking one of their weakpoints, from any side." },
@@ -2852,10 +2698,6 @@ public static class SquadAssets
         { "Deliverance/SplitTheMinds", "At death's door: unkillable and unstoppable, Deliverance splits into its four parts. A pulse takes most of every other enemy's maximum health and pushes every unit far away." },
         { "Deliverance/ImprintUponItself", "Copy a random ability from a player unit's loadout into this unit's own, where it can be used normally. Each use makes it slower to wind up and recover, longer to cool down, and shorter in range." },
         { "Revl/Equipose", "Cast at maximum strain instead of being Unraveled: become UNSTOPPABLE and shed all strain over the windup, then release a giant wave of strife that damages enemies and heavily slows them." },
-        { "Syne/Amahaltel", "A heavy ranged attack. Syne gains a lot of Dodge while winding it up." },
-        { "Syne/Ripples", "An incredibly fast reaction shot." },
-        { "Syne/ScryTheMeek", "Channel a killzone. Any enemy inside that uses an ability, Dash and Block included, is shot by Ripples." },
-        { "Syne/WidenTheScope", "A piercing shot through walls that knocks back everyone in its line." },
         { "Exemplar/IntrepidAdvance", "Dash to a target, damaging and stunning it." },
         { "Exemplar/SparkTheFlame", "A melee attack. If it lands, even into a block, the Exemplar can follow up with Light the Pyre." },
         { "Exemplar/LightThePyre", "Follow-up to Spark the Flame: dash to the target and strike it with a strong slash, stunning it for a long time." },
@@ -2994,7 +2836,6 @@ public static class SquadAssets
         { "impel", new ActionVisuals(VfxKind.Shockwave, new Color(0.9f, 0.85f, 0.6f), 0.1f) },
         { "gift_of_thought", new ActionVisuals(VfxKind.Bolt, new Color(1f, 0.85f, 0.45f), 0.05f) },
         { "supersede", new ActionVisuals(VfxKind.Bolt, new Color(0.75f, 0.6f, 1f), 0.06f) },
-        { "pressure_points", new ActionVisuals(VfxKind.Bolt, new Color(1f, 0.8f, 0.2f), 0.07f) },
         { "finite_blade", new ActionVisuals(VfxKind.Slash, new Color(0.9f, 0.95f, 1f), 0.09f) },
         { "incoherency", new ActionVisuals(VfxKind.Slash, new Color(1f, 0.5f, 0.8f), 0.09f) },
         { "gouge", new ActionVisuals(VfxKind.Slash, new Color(1f, 0.8f, 0.2f), 0.12f) },
@@ -3076,10 +2917,6 @@ public static class SquadAssets
         { "split_the_minds", new ActionVisuals(VfxKind.Buff, new Color(1f, 0.3f, 0.85f), 0.25f) },
         { "imprint_upon_itself", new ActionVisuals(VfxKind.Bolt, new Color(1f, 0.3f, 0.85f), 0.05f) },
         { "equipose", new ActionVisuals(VfxKind.Shockwave, new Color(0.55f, 1f, 0.45f), 0.3f) },
-        { "amahaltel", new ActionVisuals(VfxKind.Tracer, new Color(0.7f, 0.85f, 1f), 0.12f) },
-        { "ripples", new ActionVisuals(VfxKind.Tracer, new Color(0.55f, 0.9f, 1f), 0.05f) },
-        { "scry_the_meek", new ActionVisuals(VfxKind.Buff, new Color(1f, 0.3f, 0.3f), 0.15f) },
-        { "widen_the_scope", new ActionVisuals(VfxKind.Shockwave, new Color(0.7f, 0.85f, 1f), 0.22f) },
         { "intrepid_advance", new ActionVisuals(VfxKind.Slash, new Color(1f, 0.85f, 0.4f), 0.12f) },
         { "spark_the_flame", new ActionVisuals(VfxKind.Slash, new Color(1f, 0.7f, 0.3f), 0.1f) },
         { "light_the_pyre", new ActionVisuals(VfxKind.Slash, new Color(1f, 0.45f, 0.15f), 0.24f) },
@@ -3111,7 +2948,6 @@ public static class SquadAssets
         { "contempt", new ActionVisuals(VfxKind.Slash, new Color(0.7f, 0.5f, 1f), 0.08f) },
         { "countersign", new ActionVisuals(VfxKind.Bolt, new Color(1f, 0.85f, 0.4f), 0.05f) },
         { "wrathful_reflection", new ActionVisuals(VfxKind.Buff, new Color(1f, 0.45f, 0.3f), 0.06f) },
-        { "compositions_of_destruction", new ActionVisuals(VfxKind.Shockwave, new Color(1f, 0.5f, 0.85f), 0.1f) },
         { "strange_axis", new ActionVisuals(VfxKind.Shockwave, new Color(0.75f, 0.55f, 1f), 0.08f) },
         { "obstruction", new ActionVisuals(VfxKind.Buff, new Color(0.6f, 0.65f, 0.8f), 0.06f) },
         { "carapace", new ActionVisuals(VfxKind.Buff, new Color(0.55f, 0.95f, 0.9f)) },
@@ -3127,169 +2963,11 @@ public static class SquadAssets
         { "mark_of_the_unmaker", new ActionVisuals(VfxKind.Tracer, new Color(0.75f, 0.2f, 0.9f), 0.05f) },
     };
 
-    // Earlier default texts, replaced by the current ones where an asset still has one of them unedited. When a
-    // description above changes, add the text it had here.
-    private static readonly Dictionary<string, string[]> OldDescriptions = new Dictionary<string, string[]>
-    {
-        { "Primavaeran/AbstractDecay", new[] { "Creates a zone of decay for 4 seconds that damages enemies inside every second and halves their movement speed." } },
-        { "Syne/ScryTheMeek", new[] { "Channel a 15m killzone for 5 seconds. Any enemy inside that uses an ability, Dash and Block included, is shot by Ripples." } },
-        { "Syne/Amahaltel", new[] { "A heavy ranged attack. Syne gains 75% Dodge while winding it up." } },
-        { "Revl/Equipose", new[] { "Cast at maximum strain instead of being Unraveled: become UNSTOPPABLE and shed all strain over the windup, then release a giant wave of strife that damages enemies and slows them by 75%." } },
-        { "Deliverance/ImprintUponItself", new[] { "Copy a random ability from a player unit's loadout into this unit's own, where it can be used normally. Each use adds 0.1s to its windup and recovery, 0.25s to its cooldown, and takes 2m off its range." } },
-        { "Deliverance/SplitTheMinds", new[] { "At death's door: unkillable and unstoppable, Deliverance splits into its four parts. A pulse takes 75% of every other enemy's maximum health and pushes every unit 9m away." } },
-        { "Deliverance/FestivalOfColors", new[] { "Gain 50% action speed and move speed for 4 seconds, and access to Joyous Dance." } },
-        { "Deliverance/PraasHatred", new[] { "A fast, powerful melee attack that can be followed up again and again on the same target. After the 2nd follow-up, each one is a Heavy impact dealing double damage." } },
-        { "Matriarch/Captivate", new[] { "Stuns and interrupts the target, then channels for up to 3 seconds, dragging it toward the Matriarch. If it arrives, it takes heavy damage and is stunned." } },
-        { "Matriarch/Carapace", new[] { "Gain a shield and bonus movement speed for 3 seconds, firing a Needlestorm barb every 0.4 seconds meanwhile." } },
-        { "Matriarch/Needlestorm", new[] { "Summons a swarm of 10 barbs that shoot out in random directions, then home in on the closest enemy, gaining speed as they travel." } },
-        { "Howler/HowlingLament", new[] { "Only the pack's leader howls. Slows every enemy within 30m and marks the target as FATED (its actions slowed), setting the pack on it." } },
-        { "ConvergeRealities", new[] { "UNSTOPPABLE through a long windup (an Unravel still breaks it), then TEMPERANCE arrives 5 seconds sooner." } },
-        { "Zola/MentalOverload", new[] { "Unstoppable while it winds up, then emits a huge pulse that damages, stuns and strains every enemy within 15m." } },
-        { "Zola/Stomp", new[] { "Stomps the ground around it, damaging and stunning everyone within 7m and flinging them into the air." } },
-        { "Zola/WastefulThought", new[] { "Always on: enemies within 7m gain 5 strain every second." } },
-        { "Monarch/HordeOfMemories", new[] { "Flies into the air over the windup and summons 4 Wraiths below over 1 second, then drops back down." } },
-        { "Healer/DelugeOfCreation", new[] { "Charge: strain builds while you charge (any damage breaks it), then release it at an ally to heal them; up to 3x the heal at full charge." } },
-        { "Brutebeast/RavageFollowup", new[] { "Right after Ravage only: another strike with 50% more windup, recovery and damage." } },
-        { "Skirmisher/MentalCurrents", new[] { "Gain +50% dodge and faster movement for 2 seconds." } },
-        { "Skirmisher/FlowingDeath", new[] { "A melee attack. Each one used in a row winds up 0.1s faster, down to 0.1s." } },
-        { "Amblivate", new[] { "Stun an enemy for 1.5s and lift them 7m into the air, then drop them: they take fall damage." } },
-        { "WrinklesOfReality", new[] { "Pick an ally, an enemy or yourself, then a point within 10m of them: they teleport there. No hit roll." } },
-        { "SecondMind", new[] { "Speed up an ally's actions by 1.5x, or slow an enemy's by 1.5x, for 3 seconds. No hit roll." } },
-        { "Chronosphere", new[] { "Channel: a sphere around you that halves enemies' action speed for up to 2.5 seconds. You can't act or cancel it while channeling, and any damage or stun breaks it." } },
-        { "LanceOfDestiny", new[] { "Charge: start charging (strain builds while you do; any damage breaks it), then aim and release. The lance hits the first enemy in its path; damage and stun grow with charge time, up to 4x damage and 6x stun." } },
-        { "RiftLine", new[] { "Deal damage in a line that pierces terrain and 25% block." } },
-        { "Mindshatter", new[] { "Deal heavy damage to a target. Transcend (hold its key, +40 strain): +1% damage for each point of strain on the target and on you, and you UNRAVEL right after." } },
-        { "BanefulDomain", new[] { "Create a zone that damages enemies inside, more the longer it stays up. Casting this again while the zone is up renews it, for 15 strain." } },
-        { "Splinters", new[] { "Lodge a splinter in reality in an enemy: a stack of SPLINTER. When they become UNRAVELED, each SPLINTER deals 15 extra damage and stuns them 0.2 seconds longer." } },
-        { "Summation", new[] { "Dash up to 6m to an enemy, open 4 weakpoints on them for 3 seconds, and make them FATED (far slower actions) for as long." } },
-        { "TheoryOfDisplacement", new[] { "Pick two units in range: they are displaced up to 6m toward each other. Transcend (+5 strain) to displace them 6m away from each other instead." } },
-        { "QuellTheUproar", new[] { "Enemies within 6m are heavily slowed (75% slower movement for 3 seconds) and pushed 7m away. Your NEMESIS is slowed but not pushed." } },
-        { "Vindication", new[] { "Gain HASTE for a moment (100% faster actions for 0.75 seconds). If your NEMESIS is within 11m, instantly teleport to its far side." } },
-        { "UnsignedRebuttal", new[] { "The Duelist's Block. After the windup, parry for 0.25 seconds: no damage, no stun. Parrying a hit sheds 15 strain, skips the recovery, and opens a follow-up: another parry with no windup. No cooldown; Transcended, no windup but a 4 second cooldown." } },
-        { "GrazeThePrecipice", new[] { "Dash up to 7m. Every other ability comes off cooldown, and 4 weakpoints open on you." } },
-        { "RecursiveSeverance", new[] { "A brutal slash, linked to itself: use it again and again in a row, on any target, and each one deals 25% more damage and costs 25% more strain than the first." } },
-        { "Gouge", new[] { "Dash 5m in a line, hitting every enemy in the way and breaking 1 of their weakpoints, from any side." } },
-        { "Incoherency", new[] { "A quick melee strike that stuns, strains, and opens 1 weakpoint." } },
-        { "FiniteBlade", new[] { "A melee slash that opens 1 weakpoint on its target." } },
-        { "PressurePoints", new[] { "Break up to 2 of an enemy's weakpoints, from any side. An enemy with none is pushed 6m away instead." } },
-        { "Supersede", new[] { "Swap the places of two units: pick one, then the other, both within range. Swapped enemies gain 1 weakpoint; swapped allies act 50% faster for 1.5 seconds." } },
-        { "GiftOfThought", new[] { "Channel your mind into an ally for up to 2.5 seconds: while it lasts, they are HASTED, acting 50% faster. Any damage on you breaks the channel." } },
-        { "GraspAndImpel", new[] { "Pull an ally to you and hold them for up to 2 seconds: they can't act, and you can only move or throw them. Thrown, they gain a 30 health shield and fly out up to 18m, stopping at the first enemy they strike, dealing heavy damage and stunning them." } },
-        { "Counterpoise", new[] { "Inscribe an area on the ground: for 1.5 seconds, every ally within it has 100% Block." } },
-        { "StrideInUnison", new[] { "Blink to a point, taking every ally within 5m with you, each keeping its place relative to you. Transcend: enemies within 5m come too." } },
-        { "CrossBeyondThresholds", new[] { "Blink up to 27m and mark where you stood. Gain 50% action speed for 4 seconds; taking damage or dashing in that time sends you back to the mark." } },
-        { "SpatialChrysalis", new[] { "Apply VOIDED to an ally or enemy and channel for up to 3 seconds: they can do nothing and nothing can touch them. When the channel ends or is broken, they return and are stunned." } },
-        { "ScepterOfTyranny", new[] { "Blink an ally or enemy to a point near where they stand. Follow up quickly for the next effect instead: first, as Scepter of Neglect, faster actions and weakpoints; then, as Scepter of Insanity, MADNESS, after which the ability goes on cooldown. Focusing starts it over.", "Blink an ally or enemy to a point within 5m of where they stand. Follow up within 1.5 seconds for the next effect instead: first, as Scepter of Neglect, 50% faster actions for 1.5 seconds and 2 weakpoints; then, as Scepter of Insanity, MADNESS for 2 seconds, after which the ability is on cooldown for 2 seconds. Focusing starts it over." } },
-        { "ShatterTheFoundations", new[] { "Perform a strong melee attack and gain 3 HYSTERIA. Transcend to deal more damage and gain 6 HYSTERIA." } },
-        { "Feast", new[] { "Take a massive bite out of an enemy, dealing more damage the more health they are missing. If you kill them, you heal and gain 5 HYSTERIA." } },
-        { "MadnessSpillsForth", new[] { "Gain 5 HYSTERIA during the windup, then dash at the nearest target, ally or enemy, and strike them three times with your basic attack at increased action speed, chasing them as you go." } },
-        { "Withdrawal", new[] { "Channel, exposing 4 weakpoints on yourself while you do, and shed strain." } },
-        { "BlindRampage", new[] { "Dash in a direction, damaging enemies and allies hit. Gain 1 HYSTERIA per unit hit." } },
-        { "HowlingEnd", new[] { "Charge up a blast, increasing its range, damage, knockback and stun by up to 200%. Release it to damage enemies in a line and knock them back." } },
-        { "Rampage", new[] { "Dash in a direction, damaging every enemy in your path. Each enemy struck gives 1 HYSTERIA." } },
-        { "Measurement", new[] { "MARK an enemy and slow their movement by 75%." } },
-        { "Devour", new[] { "Rip into the target, dealing damage. Gives 1 HYSTERIA." } },
-        { "StrangeAxis", new[] { "Inscribe an area into a new axis of reality: damage anyone inside takes costs no health, but 75% of it is added as strain." } },
-        { "WrathfulReflection", new[] { "Shield an ally or yourself. While the shield holds, half of the damage and stun they take is reflected back at the attacker after 0.25 seconds." } },
-        { "ThirdIntention", new[] { "Gain INTENTION: your next two abilities within 2 seconds have no recovery." } },
-        { "Feint", new[] { "Feint at a target, making them Block. If they can't act or can't Block when it lands, they gain 25 strain instead." } },
-        { "ClearAndSteady", new[] { "Steady yourself: the next ability you use within 4 seconds has no windup." } },
-        { "Conjecture", new[] { "Follow-up to Opening Theorem: dash 9m through enemies, walls and cover, making each enemy in the way FATED for 1 second and slashing them once every 0.2 seconds for each weakpoint they have. Each slash breaks a weakpoint." } },
-        { "OpeningTheorem", new[] { "Dash up to 6m to an enemy, straight through walls and cover, strike them, then bound into the air past them. Follow up with Conjecture within 1.5 seconds." } },
-        { "ImpendingDemise", new[] { "A quick melee strike that makes the target FATED (far slower actions) for 2 seconds and reveals 2 weakpoints." } },
-        { "Hedron/Omen", new[] { "The Hedron rises, then blinks to the target point, pulling enemies within 7m toward it and stunning them." } },
-        { "Hedron/Massacre", new[] { "The Hedron charges 8m in a direction, damaging enemies it hits and dragging them along." } },
-        { "Stellation/Outburst", new[] { "The Stellation dashes up to 8m to a point and bursts, IMMOBILIZING enemies within 6m for 0.75 seconds." } },
-        { "Stellation/Dereliction", new[] { "Always on: enemies within 6m of The Stellation take 10 damage a second and move 30% slower." } },
-        { "Infinite/Beckon", new[] { "Target an enemy: the next time it can act, it is forced to walk toward The Infinite for 1.5 seconds." } },
-        { "Infinite/ImperfectApotheosis", new[] { "Always on: an enemy that touches The Infinite is violently pulled into it and VOIDED for 1 second, then tossed 4m out in a random direction, taking 24 heavy damage and stunned for 1 second." } },
-        { "SchalysConvextion", new[] { "Summon a Makina, The Stellation, at the target point, which at once bursts there, IMMOBILIZING enemies within 6m. Enemies near it take damage over time and move slower. Targeted abilities used on a Makina go on half their cooldown." } },
-        { "Madness", new[] { "Afflict an enemy or an ally with MADNESS for 3 seconds: 50% more damage, 75% faster actions and 50% faster movement, but they can only use their basic attack, again and again, on the nearest enemy. Without a basic attack, they gain Wild Swing, a weak, inaccurate melee attack, for as long as it lasts." } },
-        { "WitheringEnd", new[] { "Channel cognitive decay on a target for up to 2.5 seconds while they stay in your sight, dealing damage over time and slowing their movement. If the channel runs its course, a final heavy burst damages and stuns them. Damage on you breaks the channel." } },
-        { "MentalWeapon", new[] { "Fire a shot at an ally, storing a bullet in their mind: MENTAL WEAPON for 3 seconds. If they deal single-target damage in that time, the bullet fires out 0.5 seconds later, dealing heavy damage to their target and stunning." } },
-        { "CripplingPursuit", new[] { "Dash to a target location and load your weapon with special rounds for 2 seconds. You deal 30% less damage during this time, but damage you deal CRIPPLES for 1 second: 50% slower movement, 50% shorter dodges, and no dashes." } },
-        { "DreadfulFixation", new[] { "Set a piercing gaze on a target, ROOTING them for 2 seconds. No hit roll." } },
-        { "TrueInversion", new[] { "Channel for up to 2 seconds to invert an ally's mind: while it lasts, any strain they would gain they lose instead. Any damage on you breaks the channel." } },
-        { "MinutesTurnToCenturies", new[] { "Target an ally or yourself, slowing their actions during the windup before relieving 50 of their strain." } },
-        { "Trammels", new[] { "Ensnare enemies at the target area, dealing damage and rooting them for 2 seconds." } },
-        { "WitnessToTheEnd", new[] { "Linked from Fate Encumbers Its Prey (only straight after it): fire a final heavy shot that also deals 20% of the target's missing health, then come back down." } },
-        { "RefractionCloak", new[] { "Become Hidden for 5 seconds: enemies can't target you. Taking damage ends it early." } },
-        { "Soulseeker", new[] { "Fire a shot and project your mind into it, beginning a CHANNEL. While channeling, send the bullet on up to 4 times to an enemy it can see (not the one it just hit), each a moment after the last, damaging and stunning each one." } },
-        { "UnmakeTheHarm", new[] { "Target an ally or yourself: after 2 seconds they heal 15 plus 30% of their missing health." } },
-        { "RegenerationSeal", new[] { "Etch a healing seal onto an ally: it heals 50 health over 4 seconds. If they take damage the seal breaks, ending the heal early but stunning the attacker for 1 second." } },
-        { "DeathSentence", new[] { "Wind up (losing sight of the target breaks it), then telekinetically grab the enemy and channel for up to 3 seconds, pulling it to you. An airborne target is instead pulled straight to the ground at quadruple speed and takes double fall damage." } },
-        { "Savior", new[] { "Dash to an ally, granting them 50% Block, while you wind up a stomp that damages, stuns and pushes away every enemy within 7m." } },
-        { "Banishment", new[] { "Punch an enemy extremely high into the air: it falls 9m and takes the fall damage." } },
-        { "CognitiveBurden", new[] { "Take up to 50 of an ally's strain onto yourself and become Burdened for 3 seconds. The first hit an enemy lands on you while Burdened hands them that strain, and Burdened ends." } },
-        { "You", new[] { "Attach a chain to an enemy for 3 seconds. If it ends up more than 5m from you by any means, it is yanked back after a short delay, taking damage and a stun." } },
-        { "AMillionCuts", new[] { "Dash to a target and strike it 15 times over 2 seconds, each strike a small hit and a brief stun. Once started it can't be cancelled (damage on you still breaks it)." } },
-        { "Mesmerize", new[] { "Drastically raise your dodge for a moment. The first attack on you is countered before any dodge, blinking you to the attacker for up to 4 rapid strikes." } },
-        { "TorrentOfStrife", new[] { "Emit a wave of strife in front of you, adding 40 strain to every enemy it hits." } },
-        { "Sanctity", new[] { "Emit a dome of protection around you for 1.5 seconds. Projectiles headed into it are drawn to you, and melee attacks on allies inside it hit you instead." } },
-        { "BehemothsArrival", new[] { "Blink to a point and slam down: every enemy within 3m takes a heavy hit, is stunned and is knocked into the air, taking fall damage when it lands." } },
-        { "SwiftEngagement", new[] { "An incredibly fast strike that costs 15 strain." } },
-        { "EtchingOfVoracity", new[] { "Sacrifice 25 health to shed 35 strain." } },
-        { "Wrath", new[] { "Enter Wrath for 6 seconds: your abilities cost no strain and deal 40% more damage, but you can't Block. Can't be used during Battle Trance, and Battle Trance can't be used during Wrath." } },
-        { "RapidSlices", new[] { "Quick melee attack that costs strain. Follow-up: press Space to slice again. Slicing the same target again halves the strain cost, up to 4 more slices." } },
-        { "MarkOfTheUnmaker", new[] { "Fire a shot that applies a stack of Unmake. If the target already has 3 stacks, they are spent instead: the target is Fated for 1 second, then Unravels, whatever its strain. Transcend (hold its key, +15 strain): you are hidden while you wind up." } },
-        { "Extricate", new[] { "Fire a heavy shot whose recoil blasts you 5m backwards, away from the target." } },
-        { "Flurry", new[] { "Enter a Flurry for 4 seconds: 150% faster actions and +50% dodge, but every ability except your basic attack is locked." } },
-        { "SkywardDemise", new[] { "Leap forward and high into the air and hover there for 2.5 seconds, dealing 50% more damage. You can act but not move up there. Using an ability from the air ends the hover once it lands; taking damage knocks you down, with fall damage." } },
-        { "TrackingShot", new[] { "Enter intense focus, tracking your target. If you aren't interrupted by damage or crowd control, fire a shot that pierces terrain and 50% block." } },
-        { "TakeAim", new[] { "Take aim for up to 3 seconds. The first enemy that starts an action within Snipe's range and sight gets sniped as a reaction. You can keep acting while aiming." } },
-        { "Unleash", new[] { "Shunt Entropy into a shockwave around you, stunning enemies and adding strain to them." } },
-        { "Neurosis", new[] { "Entropy Beast: at maximum Entropy, become UNSTOPPABLE and transform into Diverged form." } },
-        { "Regression", new[] { "At 0 Entropy in Diverged form, become UNSTOPPABLE and transform back into Composed form.", "At 0 Strain in Diverged form, become UNSTOPPABLE and transform back into Composed form." } },
-        { "TermoulsMonolith", new[] { "Summon a Makina, The Monolith, which drops from the sky onto the target point at once, crashing down on enemies within 5m. Targeted abilities used on a Makina go on half their cooldown.", "Summon a Makina, The Monolith, which drops from the sky onto the target point at once, crashing down on enemies within 5m and knocking them into the air. Targeted abilities used on a Makina go on half their cooldown." } },
-        { "Monolith/CrashDown", new[] { "The Monolith rises into the air, then crashes down at the target point, damaging and stunning enemies within 5m and knocking them 1.5m into the air. Damage while it is up knocks it out of the air.", "The Monolith rises diagonally into the air above the target point, then crashes straight down onto it, damaging and stunning enemies within 5m and knocking them 1.5m into the air. Damage while it is up knocks it out of the air." } },
-        { "Monostep", new[] { "A fast 4m dash, then 75% more movement speed for 1 second.", "A fast 4m dash, straight through walls and cover, then 75% more movement speed for 1 second." } },
-        { "ADuet", new[] { "Dash up to 6m to an enemy and strike them. If the strike breaks a weakpoint, this ability's cooldown resets.", "Dash up to 6m to an enemy, straight through walls and cover, and strike them. If the strike breaks a weakpoint, this ability's cooldown resets." } },
-        { "Monarch/Incineration", new[] { "Flies up and toward its target over the windup until it is within 12m, then fires a continuous beam for 3 seconds that deals massive damage. Then flies back down.", "Flies up and toward its target over the windup until it is within 12m, then fires a continuous beam for 3 seconds that deals massive damage. Losing sight of the target interrupts it. Then flies back down." } },
-        { "Stutter", new[] { "A near-instant jolt that interrupts the target's windup or charge. Deals no damage and costs you 15 strain.", "A near-instant jolt that interrupts the target's windup or charge, and breaks their Block: it comes down and can't be used for 2 seconds. Deals no damage and costs you 15 strain." } },
-        { "BattleTrance", new[] { "Briefly enter a trance: sheds strain and speeds up your actions. Enables Final Cut." } },
-        { "FinalCut", new[] { "Trance only. A finishing blow that deals more damage the more health the target is missing. A kill extends your trance by 3 seconds.", "Trance or Wrath only. A finishing blow that deals more damage the more health the target is missing. A kill extends your Trance or Wrath by 3 seconds." } },
-        { "Brace", new[] { "Raise your guard for +50% block for 5 seconds. Hits don't wear it down.", "Raise your guard for +50% block for 5 seconds and become immune to stun (except Unravel). Hits don't wear it down." } },
-        { "Subjugate", new[] { "Become immune to stun and grab a target, stunning it for 2.5s and carrying it with you. While you hold it you can only move, and you headbutt it every 0.5s for 10 damage; after each headbutt you can let go early. When you let go or the stun ends, wind up a short throw that hurls it away for 15 damage.", "Become Unstoppable while you wind up (no stun or interrupt can stop you, except Unravel), then grab a target, stunning it for 2.5s and carrying it with you. While you hold it you are immune to stun and can only move, and you headbutt it every 0.5s for 10 damage; after each headbutt you can let go early. When you let go or the stun ends, pick a direction and wind up a short throw that hurls it away for 15 damage." } },
-        { "PhantomStrike", new[] { "Dash to the target and slash it, marking it (attacks hit it more easily). A wall in the way stops the dash short." } },
-        { "Block", new[]
-            {
-                "Raise your guard for a moment (costs 20 strain): +50% block and immune to stun. Getting hit while guarding lets you act again right away. Follow-up: press Space to block again.",
-                "Raise your guard for 1 second (costs 20 strain, even past your max): +50% block and immune to stun, except Unravel. Getting hit while guarding lets you act again right away. Follow-up: press Space to block again.",
-                "Raise your guard for 1 second (costs 20 strain, even past your max): +50% block and immune to stun, except Unravel. Getting hit while guarding lets you act again right away, but a heavy hit puts Block on cooldown for 1s. Follow-up: press Space to block again. Transcend (hold its key, +15 strain): blocks all damage and heavy hits don't put it on cooldown.",
-                "Raise your guard for 1 second (costs 20 strain, even past your max): +50% block, and stuns that land last half as long. Getting hit while guarding lets you act again right away, but a heavy hit puts Block on cooldown for 1s. Follow-up: press Space to block again. Transcend (hold its key, +15 strain): Block goes to 100% (block-piercing hits still get through), stuns don't land, and heavy hits don't put it on cooldown."
-            }
-        },
-        { "Dash", new[] { "Dash toward a point as fast as a dodge, up to your dash distance (costs 20 strain). You can't act until you land.", "Key G. Dash toward a point as fast as a dodge, up to your dash distance (costs 20 strain). You can't act until you land. Transcend (hold G, +15 strain): dash 80% further, much faster." } },
-        { "SteadyStrikes", new[]
-            {
-                "A deliberate, steady melee strike. Follow-up: strike the same target again right after (Space) for an empowered blow that costs 20 strain, always hits and pierces 25% block.",
-                "A deliberate, steady melee strike. Transcend (hold its key, +12 strain): an empowered blow that always hits and pierces 25% block.",
-                "A deliberate, steady melee strike. Transcend (hold its key, 20 strain): an empowered blow that always hits and pierces 25% block."
-            }
-        },
-    };
 
     /// <summary>Unstoppable for a windup (SelfStatusesDuringWindup: its Duration is ignored): no stun or interrupt but Unravel.</summary>
     private static StatusSpec UnstoppableWindup() { return new StatusSpec { Id = StatusIds.Unstoppable, Duration = 0f }.With(StatusFlags.Unstoppable); }
 
     /// <summary>A patch helper: change the status 'id' in a list of status specs, if it is there.</summary>
-    private static void PatchStatus(List<StatusSpec> specs, string id, System.Action<StatusSpec> patch)
-    {
-        if (specs == null) return;
-        foreach (var s in specs) if (s != null && s.Id == id) patch(s);
-    }
-
-    /// <summary>A unit patch helper: add abilities the unit lacks, right after 'after' if it has that one, else at the end.</summary>
-    private static void AddActions(UnitDefinition u, ActionDefinition after, params ActionDefinition[] actions)
-    {
-        int at = after != null ? u.Actions.IndexOf(after) : -1;
-        foreach (var a in actions)
-        {
-            if (a == null || u.Actions.Contains(a)) continue;
-            if (at >= 0) u.Actions.Insert(++at, a); else u.Actions.Add(a);
-        }
-    }
-
     /// <summary>
     /// New abilities for a class, added after DataVersion froze: each is put on the unit once, the first time this runs
     /// with it (after 'after' if it has that one, else at the end), and remembered in UnitDefinition.GrantedActions, so
@@ -3310,22 +2988,9 @@ public static class SquadAssets
         if (changed) CombatTestSceneBuilder.MarkDirty(u);
     }
 
-    /// <summary>patches: per version, what that version changed on this class (see DataVersion).</summary>
-    private static UnitDefinition Unit(string cls, System.Action<UnitDefinition> init, Dictionary<int, System.Action<UnitDefinition>> patches = null)
+    private static UnitDefinition Unit(string cls, System.Action<UnitDefinition> init)
     {
         var u = CombatTestSceneBuilder.GetOrCreate<UnitDefinition>("Assets/Units/" + ActionFolder(cls) + "/" + cls + ".asset", x => { init(x); x.DataVersion = DataVersion; });
-        if (u.DataVersion < DataVersion)
-        {
-            if (u.DataVersion < PatchBaseline)
-            {
-                CombatTestSceneBuilder.ResetToDefaults(u);
-                init(u);
-            }
-            else if (patches != null)
-                for (int v = u.DataVersion + 1; v <= DataVersion; v++) { System.Action<UnitDefinition> p; if (patches.TryGetValue(v, out p)) p(u); }
-            u.DataVersion = DataVersion;
-            CombatTestSceneBuilder.MarkDirty(u);
-        }
         EnsureUniversal(u);
         return u;
     }

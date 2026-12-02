@@ -1,0 +1,1237 @@
+0 ActionStarted R_d R_d ActionStartedInfo{ActionId="festival_of_colors" Windup=0.3 Recovery=0 TargetPos=(0,0,0) Free=0 Transcended=0 Range=15 Radius=0}
+0 MoveStarted E_b - MoveInfo{Path=[(4,0,8);(1.4999,0,11.7416)] Speed=7.5 Fly=0}
+0 QueuedActionChanged P_ss R_d QueuedActionInfo{ActionId="pierce_the_wound" Chase=0}
+0 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="splinters" Chase=0}
+0 StatusApplied P_tk P_tk "focusing"
+0 StatusTimer P_tk P_tk StatusTimerInfo{Id="focusing" ExpiresAt=1.5 Duration=1.5}
+0 ActionStarted P_tk - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+0 MoveStarted P_du - MoveInfo{Path=[(6,0,-8.5);(0,0,12)] Speed=8 Fly=0}
+0 QueuedActionChanged P_du R_d QueuedActionInfo{ActionId="finite_blade" Chase=1}
+0.025 StatusApplied P_ss P_ss "focusing"
+0.025 StatusTimer P_ss P_ss StatusTimerInfo{Id="focusing" ExpiresAt=1.525 Duration=1.5}
+0.025 ActionStarted P_ss - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+0.025 StatusApplied P_pu P_pu "focusing"
+0.025 StatusTimer P_pu P_pu StatusTimerInfo{Id="focusing" ExpiresAt=1.525 Duration=1.5}
+0.025 ActionStarted P_pu - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+0.3 MoveStarted P_du - MoveInfo{Path=[(5.3258,0,-6.1966);(0,0,12)] Speed=8 Fly=0}
+0.3 ActionResolved R_d R_d ActionResolvedInfo{ActionId="festival_of_colors" Recovery=0}
+0.3 StatusApplied R_d R_d "festival_of_colors"
+0.3 StatusTimer R_d R_d StatusTimerInfo{Id="festival_of_colors" ExpiresAt=4.3 Duration=4}
+0.3 SpeedChanged R_d - SpeedInfo{ActionSpeed=1.5 MoveSpeed=8.25 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
+0.3 UnitReady R_d - null
+0.3 Dash R_d - DashInfo{From=(0,0,12) To=(-3.5355,0,15.5355) Duration=0.1333 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0}
+0.3 ActionStarted R_d E_b ActionStartedInfo{ActionId="joyous_dance" Windup=0.1333 Recovery=0.0667 TargetPos=(0,0,0) Free=0 Transcended=0 Range=11 Radius=0}
+0.3 MoveEnded E_b - MoveEndedInfo{Position=(2.75,0,9.8708)}
+0.3 UnitReady E_b - null
+0.3 StrainChanged E_b - StrainInfo{Amount=20 Total=20}
+0.3 StatusApplied E_b E_b "blocking"
+0.3 StatusTimer E_b E_b StatusTimerInfo{Id="blocking" ExpiresAt=1.325 Duration=1.025}
+0.3 ActionStarted E_b E_b ActionStartedInfo{ActionId="block" Windup=0 Recovery=1 TargetPos=(0,0,0) Free=0 Transcended=0 Range=15 Radius=0}
+0.325 ActionResolved E_b E_b ActionResolvedInfo{ActionId="block" Recovery=1}
+0.35 AimLocked R_d E_b (2.75,0.9,9.8708)
+0.4 UnitReady P_tk - null
+0.4 StrainChanged P_tk - StrainInfo{Amount=20 Total=20}
+0.4 ActionStarted P_tk E_b ActionStartedInfo{ActionId="death_sentence" Windup=0.5 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=20 Radius=0}
+0.425 StatusExpired P_tk - "focusing"
+0.425 UnitReady P_ss - null
+0.425 UnitReady P_pu - null
+0.425 QueuedActionChanged P_ss R_d QueuedActionInfo{ActionId="destiny_closes_in" Chase=0}
+0.425 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="mindshatter" Chase=0}
+0.45 StatusExpired P_ss - "focusing"
+0.45 StatusExpired P_pu - "focusing"
+0.45 ActionResolved R_d E_b ActionResolvedInfo{ActionId="joyous_dance" Recovery=0.0667}
+0.45 StrainChanged E_b - StrainInfo{Amount=5 Total=25}
+0.45 Damage R_d E_b DamageInfo{ActionId="joyous_dance" Amount=3 BlockedAmount=7 ShieldedAmount=0 Impact=Light RemainingHealth=127 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+0.45 UnitReady E_b - null
+0.45 StatusApplied R_d E_b "time_slowed"
+0.45 StatusTimer R_d E_b StatusTimerInfo{Id="time_slowed" ExpiresAt=1.95 Duration=1.5}
+0.45 SpeedChanged E_b - SpeedInfo{ActionSpeed=0.5 MoveSpeed=3.75 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
+0.45 Weakpoints E_b - WeakpointsInfo{Directions=[(0.7428,0,-0.6695)] ExpiresAt=[1.95] Broken=0 Shattered=0}
+0.45 Dash E_b - DashInfo{From=(2.75,0,9.8708) To=(3.4928,0,9.2013) Duration=0.3 Forced=1 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0}
+0.45 StatusApplied P_ss P_ss "focusing"
+0.45 StatusTimer P_ss P_ss StatusTimerInfo{Id="focusing" ExpiresAt=1.95 Duration=1.5}
+0.45 ActionStarted P_ss - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+0.45 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="amblivate" Chase=0}
+0.475 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="amblivate" Chase=0}
+0.5 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="withering_end" Chase=0}
+0.525 UnitReady R_d - null
+0.525 Dash R_d - DashInfo{From=(-3.5355,0,15.5355) To=(-2.999,0,18.2327) Duration=0.1333 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0}
+0.525 ActionStarted R_d E_b ActionStartedInfo{ActionId="joyous_dance" Windup=0.1333 Recovery=0.0667 TargetPos=(0,0,0) Free=0 Transcended=0 Range=11 Radius=0}
+0.525 StatusApplied P_pu P_pu "focusing"
+0.525 StatusTimer P_pu P_pu StatusTimerInfo{Id="focusing" ExpiresAt=2.025 Duration=1.5}
+0.525 ActionStarted P_pu - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+0.575 AimLocked R_d E_b (3.0595,0.9,9.5919)
+0.6 MoveStarted P_du - MoveInfo{Path=[(4.6517,0,-3.8933);(-3.2338,0,17.0527)] Speed=8 Fly=0}
+0.675 ActionResolved R_d E_b ActionResolvedInfo{ActionId="joyous_dance" Recovery=0.0667}
+0.675 StrainChanged E_b - StrainInfo{Amount=5 Total=30}
+0.675 Damage R_d E_b DamageInfo{ActionId="joyous_dance" Amount=3 BlockedAmount=7 ShieldedAmount=0 Impact=Light RemainingHealth=124 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+0.675 StatusApplied R_d E_b "marked"
+0.675 StatusTimer R_d E_b StatusTimerInfo{Id="marked" ExpiresAt=2.175 Duration=1.5}
+0.675 Weakpoints E_b - WeakpointsInfo{Directions=[(0.7428,0,-0.6695);(0.6695,0,0.7428)] ExpiresAt=[1.95;2.175] Broken=0 Shattered=0}
+0.675 Dash E_b - DashInfo{From=(3.3071,0,9.3687) To=(3.8868,0,8.5539) Duration=0.3 Forced=1 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0}
+0.75 UnitReady R_d - null
+0.75 ActionStarted R_d E_b ActionStartedInfo{ActionId="close_the_loop" Windup=0.3333 Recovery=0.0667 TargetPos=(0,0,0) Free=0 Transcended=0 Range=25 Radius=0}
+0.85 UnitReady P_ss - null
+0.85 QueuedActionChanged P_ss E_b QueuedActionInfo{ActionId="tracking_shot" Chase=0}
+0.875 StatusExpired P_ss - "focusing"
+0.875 QueuedActionChanged P_ss E_b QueuedActionInfo{ActionId="destiny_closes_in" Chase=0}
+0.9 MoveStarted P_du - MoveInfo{Path=[(3.8061,0,-1.6472);(-2.999,0,18.2327)] Speed=8 Fly=0}
+0.9 Stun P_tk E_b StunInfo{Duration=1.5125}
+0.9 Dash E_b - DashInfo{From=(3.7419,0,8.7576) To=(2.5012,0,-3.1781) Duration=3 Forced=1 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0}
+0.9 Weakpoints E_b - WeakpointsInfo{Directions=[(0.7428,0,-0.6695);(0.6695,0,0.7428);(-0.6695,0,-0.7428);(-0.7428,0,0.6695)] ExpiresAt=[1.95;2.175;2.4;2.4] Broken=0 Shattered=0}
+0.9 ActionResolved P_tk E_b ActionResolvedInfo{ActionId="death_sentence" Recovery=0.4}
+0.9 ChannelStarted P_tk E_b ChannelInfo{ActionId="death_sentence" Seconds=3 Recovery=0 Broken=0 Reason=null}
+0.9 QueuedActionChanged P_ss E_b QueuedActionInfo{ActionId="flickershots" Chase=0}
+0.925 UnitReady P_pu - null
+0.925 StatusApplied P_ss P_ss "focusing"
+0.925 StatusTimer P_ss P_ss StatusTimerInfo{Id="focusing" ExpiresAt=2.425 Duration=1.5}
+0.925 ActionStarted P_ss - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+0.925 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="spark" Chase=0}
+0.95 StatusExpired P_pu - "focusing"
+0.95 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="mindshatter" Chase=0}
+0.975 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="splinters" Chase=0}
+1 AimLocked R_d E_b (3.7005,0.9,8.3597)
+1 StatusApplied P_pu P_pu "focusing"
+1 StatusTimer P_pu P_pu StatusTimerInfo{Id="focusing" ExpiresAt=2.5 Duration=1.5}
+1 ActionStarted P_pu - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+1.1 ActionResolved R_d E_b ActionResolvedInfo{ActionId="close_the_loop" Recovery=0.0667}
+1.1 Weakpoints E_b - WeakpointsInfo{Directions=[(0.7428,0,-0.6695);(0.6695,0,0.7428);(-0.6695,0,-0.7428)] ExpiresAt=[1.95;2.175;2.4] Broken=1 Shattered=0}
+1.1 StrainChanged E_b - StrainInfo{Amount=17 Total=47}
+1.1 Damage R_d E_b DamageInfo{ActionId="close_the_loop" Amount=13.65 BlockedAmount=31.85 ShieldedAmount=0 Impact=Heavy RemainingHealth=110.35 CausedUnravel=0 Critical=0 WeakpointsBroken=1 AsStrain=0}
+1.1 StatusApplied E_b E_b "guard_broken"
+1.1 StatusTimer E_b E_b StatusTimerInfo{Id="guard_broken" ExpiresAt=2.1 Duration=1}
+1.1 Weakpoints E_b - WeakpointsInfo{Directions=[(0.7428,0,-0.6695);(0.6695,0,0.7428);(-0.6695,0,-0.7428);(-0.7428,0,0.6695)] ExpiresAt=[1.95;2.175;2.4;2.6] Broken=0 Shattered=0}
+1.1 Dash E_b - DashInfo{From=(3.6592,0,7.9619) To=(6.1342,0,4.1439) Duration=0.3 Forced=1 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0}
+1.1 Stun R_d E_b StunInfo{Duration=1.3125}
+1.1 Dash R_d - DashInfo{From=(-2.999,0,18.2327) To=(3.088,0,8.8429) Duration=0 Forced=0 Settle=0 Fall=0 Teleport=1 Blink=1 Step=0 Arc=0}
+1.1 StatusApplied R_d E_b "fated"
+1.1 StatusTimer R_d E_b StatusTimerInfo{Id="fated" ExpiresAt=2.6 Duration=1.5}
+1.1 SpeedChanged E_b - SpeedInfo{ActionSpeed=0.175 MoveSpeed=1.3125 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
+1.1 AbilityFx R_d E_b FxInfo{Kind="close_the_loop" ActionId="close_the_loop" Center=(3.6592,0,7.9619) From=(3.088,0,8.8429) Radius=0}
+1.175 UnitReady R_d - null
+1.175 Dash R_d - DashInfo{From=(3.088,0,8.8429) To=(1.1746,0,13.4623) Duration=0.1333 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0}
+1.175 ActionStarted R_d E_b ActionStartedInfo{ActionId="joyous_dance" Windup=0.1333 Recovery=0.0667 TargetPos=(0,0,0) Free=0 Transcended=0 Range=11 Radius=0}
+1.2 MoveStarted P_du - MoveInfo{Path=[(3.0288,0,0.6235);(2.7292,0,9.7091)] Speed=8 Fly=0}
+1.225 AimLocked R_d E_b (4.6904,0.9,6.3711)
+1.325 ActionResolved R_d E_b ActionResolvedInfo{ActionId="joyous_dance" Recovery=0.0667}
+1.325 Weakpoints E_b - WeakpointsInfo{Directions=[(0.7428,0,-0.6695);(0.6695,0,0.7428);(-0.6695,0,-0.7428)] ExpiresAt=[1.95;2.175;2.4] Broken=1 Shattered=0}
+1.325 StrainChanged E_b - StrainInfo{Amount=5 Total=52}
+1.325 Damage R_d E_b DamageInfo{ActionId="joyous_dance" Amount=3.9 BlockedAmount=9.1 ShieldedAmount=0 Impact=Light RemainingHealth=106.45 CausedUnravel=0 Critical=0 WeakpointsBroken=1 AsStrain=0}
+1.325 StatusApplied R_d E_b "time_slowed"
+1.325 StatusTimer R_d E_b StatusTimerInfo{Id="time_slowed" ExpiresAt=2.825 Duration=1.5}
+1.325 Weakpoints E_b - WeakpointsInfo{Directions=[(0.7428,0,-0.6695);(0.6695,0,0.7428);(-0.6695,0,-0.7428);(-0.7428,0,0.6695)] ExpiresAt=[1.95;2.175;2.4;2.825] Broken=0 Shattered=0}
+1.325 Dash E_b - DashInfo{From=(5.5154,0,5.0984) To=(6.1143,0,3.9446) Duration=0.3 Forced=1 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0}
+1.325 UnitReady P_ss - null
+1.325 StatusExpired E_b - "blocking"
+1.325 QueuedActionChanged P_ss R_d QueuedActionInfo{ActionId="rifle_shot" Chase=0}
+1.35 StatusExpired P_ss - "focusing"
+1.35 StatusApplied P_ss P_ss "focusing"
+1.35 StatusTimer P_ss P_ss StatusTimerInfo{Id="focusing" ExpiresAt=2.85 Duration=1.5}
+1.35 ActionStarted P_ss - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+1.4 UnitReady P_pu - null
+1.4 UnitReady R_d - null
+1.4 MoveStarted R_d - MoveInfo{Path=[(1.1746,0,13.4623);(2.9761,0,2.2226)] Speed=8.25 Fly=0}
+1.4 QueuedActionChanged R_d P_du QueuedActionInfo{ActionId="praas_hatred" Chase=1}
+1.4 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="spark" Chase=0}
+1.425 StatusExpired P_pu - "focusing"
+1.425 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="withering_end" Chase=0}
+1.45 StatusApplied P_pu P_pu "focusing"
+1.45 StatusTimer P_pu P_pu StatusTimerInfo{Id="focusing" ExpiresAt=2.95 Duration=1.5}
+1.45 ActionStarted P_pu - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+1.5 MoveStarted P_du - MoveInfo{Path=[(2.9497,0,3.0222);(1.3051,0,12.6477)] Speed=8 Fly=0}
+1.7 MoveStarted R_d - MoveInfo{Path=[(1.5663,0,11.0185);(2.6803,0,4.5993)] Speed=8.25 Fly=0}
+1.75 UnitReady P_ss - null
+1.75 QueuedActionChanged P_ss E_b QueuedActionInfo{ActionId="snapshot" Chase=0}
+1.775 StatusExpired P_ss - "focusing"
+1.775 QueuedActionChanged P_ss E_b QueuedActionInfo{ActionId="destiny_closes_in" Chase=0}
+1.8 MoveStarted P_du - MoveInfo{Path=[(2.5455,0,5.3879);(1.7073,0,10.2057)] Speed=8 Fly=0}
+1.8 StatusApplied P_ss P_ss "focusing"
+1.8 StatusTimer P_ss P_ss StatusTimerInfo{Id="focusing" ExpiresAt=3.3 Duration=1.5}
+1.8 ActionStarted P_ss - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+1.85 UnitReady P_pu - null
+1.85 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="stutter" Chase=0}
+1.875 StatusExpired P_pu - "focusing"
+1.875 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="amblivate" Chase=0}
+1.9 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="splinters" Chase=0}
+1.925 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="splinters" Chase=0}
+1.95 Weakpoints E_b - WeakpointsInfo{Directions=[(0.6695,0,0.7428);(-0.6695,0,-0.7428);(-0.7428,0,0.6695)] ExpiresAt=[2.175;2.4;2.825] Broken=0 Shattered=0}
+1.95 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="splinters" Chase=0}
+1.975 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="spark" Chase=0}
+2 MoveStarted R_d - MoveInfo{Path=[(1.9895,0,8.58);(2.2713,0,6.9642)] Speed=8.25 Fly=0}
+2 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=18.5}
+2 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="amblivate" Chase=0}
+2.025 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="mindshatter" Chase=0}
+2.05 QueuedActionChanged P_du - QueuedActionInfo{ActionId=null Chase=1}
+2.05 MoveEnded P_du - MoveEndedInfo{Position=(2.2027,0,7.3583)}
+2.05 Dash P_du - DashInfo{From=(2.2027,0,7.3583) To=(3.4027,0,7.3583) Duration=0.2 Forced=1 Settle=1 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0}
+2.05 Dash P_du - DashInfo{From=(3.4027,0,7.3583) To=(3.2142,0,7.4728) Duration=0.0276 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0}
+2.05 ActionStarted P_du R_d ActionStartedInfo{ActionId="finite_blade" Windup=0.3 Recovery=0.1 TargetPos=(0,0,0) Free=0 Transcended=0 Range=1.5 Radius=0}
+2.05 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="stutter" Chase=0}
+2.075 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="splinters" Chase=0}
+2.1 StatusExpired E_b - "guard_broken"
+2.1 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="spark" Chase=0}
+2.125 StatusApplied P_pu P_pu "focusing"
+2.125 StatusTimer P_pu P_pu StatusTimerInfo{Id="focusing" ExpiresAt=3.625 Duration=1.5}
+2.125 ActionStarted P_pu - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+2.175 StatusExpired E_b - "marked"
+2.175 Weakpoints E_b - WeakpointsInfo{Directions=[(-0.6695,0,-0.7428);(-0.7428,0,0.6695)] ExpiresAt=[2.4;2.825] Broken=0 Shattered=0}
+2.2 QueuedActionChanged R_d - QueuedActionInfo{ActionId=null Chase=1}
+2.2 MoveEnded R_d - MoveEndedInfo{Position=(2.2713,0,6.9642)}
+2.2 StrainChanged R_d - StrainInfo{Amount=5 Total=5}
+2.2 ActionStarted R_d P_du ActionStartedInfo{ActionId="praas_hatred" Windup=0.0667 Recovery=0.0667 TargetPos=(0,0,0) Free=0 Transcended=0 Range=2 Radius=0}
+2.2 UnitReady P_ss - null
+2.2 ActionStarted P_ss - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+2.25 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=17}
+2.275 StatusApplied R_d R_d "praas_hatred_chain"
+2.275 StatusTimer R_d R_d StatusTimerInfo{Id="praas_hatred_chain" ExpiresAt=2.9417 Duration=0.6667}
+2.275 ActionResolved R_d P_du ActionResolvedInfo{ActionId="praas_hatred" Recovery=0.0667}
+2.275 StrainChanged P_du - StrainInfo{Amount=5 Total=5}
+2.275 Damage R_d P_du DamageInfo{ActionId="praas_hatred" Amount=10 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=65 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+2.35 ActionResolved P_du R_d ActionResolvedInfo{ActionId="finite_blade" Recovery=0.1}
+2.35 StrainChanged R_d - StrainInfo{Amount=7 Total=12}
+2.35 Damage P_du R_d DamageInfo{ActionId="finite_blade" Amount=10.5 BlockedAmount=3.5 ShieldedAmount=0 Impact=Light RemainingHealth=199.5 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+2.35 Weakpoints R_d - WeakpointsInfo{Directions=[(-0.8801,0,-0.4747)] ExpiresAt=[3.85] Broken=0 Shattered=0}
+2.35 Stun P_du R_d StunInfo{Duration=0.2}
+2.4 Weakpoints E_b - WeakpointsInfo{Directions=[(-0.7428,0,0.6695)] ExpiresAt=[2.825] Broken=0 Shattered=0}
+2.425 UnitReady E_b - null
+2.425 MoveStarted E_b - MoveInfo{Path=[(6.1143,0,3.9446);(3.2142,0,7.4728)] Speed=1.3125 Fly=0}
+2.425 QueuedActionChanged E_b P_du QueuedActionInfo{ActionId="ravage" Chase=1}
+2.45 UnitReady P_du - null
+2.45 ActionStarted P_du R_d ActionStartedInfo{ActionId="opening_theorem" Windup=0.3 Recovery=0.3 TargetPos=(0,0,0) Free=0 Transcended=0 Range=6 Radius=0}
+2.5 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=15.5}
+2.525 UnitReady P_pu - null
+2.525 ActionStarted P_pu - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+2.55 UnitReady R_d - null
+2.55 StrainChanged R_d - StrainInfo{Amount=35 Total=47}
+2.55 StatusApplied R_d R_d "blocking"
+2.55 StatusTimer R_d R_d StatusTimerInfo{Id="blocking" ExpiresAt=3.575 Duration=1.025}
+2.55 StatusExpired R_d - "praas_hatred_chain"
+2.55 ActionStarted R_d R_d ActionStartedInfo{ActionId="block" Windup=0 Recovery=0.6667 TargetPos=(0,0,0) Free=0 Transcended=1 Range=15 Radius=0}
+2.575 ActionResolved R_d R_d ActionResolvedInfo{ActionId="block" Recovery=0.6667}
+2.6 UnitReady P_ss - null
+2.6 StatusExpired E_b - "fated"
+2.6 MoveStarted E_b - MoveInfo{Path=[(5.9684,0,4.122);(3.2142,0,7.4728)] Speed=3.75 Fly=0}
+2.6 SpeedChanged E_b - SpeedInfo{ActionSpeed=0.5 MoveSpeed=3.75 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
+2.6 QueuedActionChanged P_ss E_b QueuedActionInfo{ActionId="dreadful_fixation" Chase=0}
+2.625 StatusExpired P_ss - "focusing"
+2.625 StatusApplied P_ss P_ss "focusing"
+2.625 StatusTimer P_ss P_ss StatusTimerInfo{Id="focusing" ExpiresAt=4.125 Duration=1.5}
+2.625 ActionStarted P_ss - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+2.725 MoveStarted E_b - MoveInfo{Path=[(5.6708,0,4.4841);(3.2142,0,7.4728)] Speed=3.75 Fly=0}
+2.75 Dash P_du - DashInfo{From=(3.2142,0,7.4728) To=(3.2487,0,6.3107) Duration=0.2 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0}
+2.75 ActionResolved P_du R_d ActionResolvedInfo{ActionId="opening_theorem" Recovery=0.3}
+2.75 StatusApplied P_du P_du "conjecture_ready"
+2.75 StatusTimer P_du P_du StatusTimerInfo{Id="conjecture_ready" ExpiresAt=4.55 Duration=1.8}
+2.75 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=14}
+2.825 StatusExpired E_b - "time_slowed"
+2.825 MoveStarted E_b - MoveInfo{Path=[(5.4327,0,4.7738);(3.2142,0,7.4728)] Speed=7.5 Fly=0}
+2.825 SpeedChanged E_b - SpeedInfo{ActionSpeed=1 MoveSpeed=7.5 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
+2.825 Weakpoints E_b - WeakpointsInfo{Directions=[] ExpiresAt=[] Broken=0 Shattered=0}
+2.85 StrainChanged R_d - StrainInfo{Amount=5 Total=52}
+2.85 Damage P_du R_d DamageInfo{ActionId="opening_theorem" Amount=0 BlockedAmount=9 ShieldedAmount=0 Impact=Heavy RemainingHealth=199.5 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+2.85 UnitReady R_d - null
+2.85 Dash R_d - DashInfo{From=(2.2713,0,6.9642) To=(-2.7287,0,6.9642) Duration=0.1333 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0}
+2.85 ActionStarted R_d P_du ActionStartedInfo{ActionId="joyous_dance" Windup=0.1333 Recovery=0.0667 TargetPos=(0,0,0) Free=0 Transcended=0 Range=11 Radius=0}
+2.9 Dash P_du - DashInfo{From=(3.2358,0,6.7465) To=(2.3112,0,6.3107) Duration=0.05 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0}
+2.9 AimLocked R_d P_du (3.2358,0.9,6.7465)
+2.925 Dash P_du - DashInfo{From=(3.2358,0,6.7465) To=(1.3737,0,6.3107) Duration=0.025 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0}
+2.925 UnitReady P_pu - null
+2.925 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="withering_end" Chase=0}
+2.95 StatusExpired P_pu - "focusing"
+2.95 StatusTimer P_du P_du StatusTimerInfo{Id="conjecture_ready" ExpiresAt=4.75 Duration=1.8}
+2.95 Dash P_du - DashInfo{From=(1.3737,0,6.3107) To=(0.643,0,6.086) Duration=0.35 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=2}
+2.95 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="withering_end" Chase=0}
+2.975 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="stutter" Chase=0}
+3 ActionResolved R_d P_du ActionResolvedInfo{ActionId="joyous_dance" Recovery=0.0667}
+3 Miss R_d P_du MissInfo{Reason="off_line" ActionId="joyous_dance" HitCover=0 CoverPoint=(0,0,0)}
+3 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=12.5}
+3 StrainChanged E_b - StrainInfo{Amount=-1.5 Total=50.5}
+3 StatusApplied P_pu P_pu "focusing"
+3 StatusTimer P_pu P_pu StatusTimerInfo{Id="focusing" ExpiresAt=4.5 Duration=1.5}
+3 ActionStarted P_pu - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+3.025 MoveStarted E_b - MoveInfo{Path=[(4.4802,0,5.9326);(1.2171,0,6.2625)] Speed=7.5 Fly=0}
+3.025 UnitReady P_ss - null
+3.025 QueuedActionChanged P_ss R_d QueuedActionInfo{ActionId="destiny_closes_in" Chase=0}
+3.05 StatusExpired P_ss - "focusing"
+3.05 UnitReady P_du - null
+3.05 QueuedActionChanged P_ss E_b QueuedActionInfo{ActionId="mark_of_the_unmaker" Chase=0}
+3.075 UnitReady R_d - null
+3.075 Dash R_d - DashInfo{From=(-2.7287,0,6.9642) To=(-7.7287,0,6.9642) Duration=0.1333 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0}
+3.075 ActionStarted R_d P_du ActionStartedInfo{ActionId="joyous_dance" Windup=0.1333 Recovery=0.0667 TargetPos=(0,0,0) Free=0 Transcended=0 Range=11 Radius=0}
+3.075 QueuedActionChanged P_ss R_d QueuedActionInfo{ActionId="pierce_the_wound" Chase=0}
+3.1 QueuedActionChanged P_ss R_d QueuedActionInfo{ActionId="destiny_closes_in" Chase=0}
+3.125 AimLocked R_d P_du (1.0084,0.9,6.1983)
+3.125 QueuedActionChanged P_ss E_b QueuedActionInfo{ActionId="dreadful_fixation" Chase=0}
+3.15 QueuedActionChanged P_ss - QueuedActionInfo{ActionId=null Chase=0}
+3.15 ActionStarted P_ss R_d ActionStartedInfo{ActionId="snapshot" Windup=0.35 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=18 Radius=0}
+3.225 ActionResolved R_d P_du ActionResolvedInfo{ActionId="joyous_dance" Recovery=0.0667}
+3.225 StrainChanged P_du - StrainInfo{Amount=5 Total=10}
+3.225 Damage R_d P_du DamageInfo{ActionId="joyous_dance" Amount=10 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=55 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+3.225 StatusApplied R_d P_du "time_slowed"
+3.225 StatusTimer R_d P_du StatusTimerInfo{Id="time_slowed" ExpiresAt=4.725 Duration=1.5}
+3.225 SpeedChanged P_du - SpeedInfo{ActionSpeed=0.5 MoveSpeed=4 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
+3.225 Weakpoints P_du - WeakpointsInfo{Directions=[(0.9953,0,-0.0969)] ExpiresAt=[4.725] Broken=0 Shattered=0}
+3.25 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=11}
+3.25 StrainChanged E_b - StrainInfo{Amount=-1.5 Total=49}
+3.3 StatusTimer P_du P_du StatusTimerInfo{Id="conjecture_ready" ExpiresAt=5.075 Duration=1.775}
+3.3 UnitReady R_d - null
+3.3 StrainChanged R_d - StrainInfo{Amount=35 Total=87}
+3.3 StatusApplied R_d R_d "blocking"
+3.3 StatusTimer R_d R_d StatusTimerInfo{Id="blocking" ExpiresAt=4.325 Duration=1.025}
+3.3 ActionStarted R_d R_d ActionStartedInfo{ActionId="block" Windup=0 Recovery=0.6667 TargetPos=(0,0,0) Free=0 Transcended=1 Range=15 Radius=0}
+3.3 MoveStarted P_du - MoveInfo{Path=[(0.643,0,6.086);(2.4281,0,6.1401)] Speed=4 Fly=0}
+3.3 QueuedActionChanged P_du E_b QueuedActionInfo{ActionId="impending_demise" Chase=1}
+3.325 MoveStarted E_b - MoveInfo{Path=[(2.2416,0,6.1589);(0.743,0,6.089)] Speed=7.5 Fly=0}
+3.325 ActionResolved R_d R_d ActionResolvedInfo{ActionId="block" Recovery=0.6667}
+3.375 QueuedActionChanged P_du - QueuedActionInfo{ActionId=null Chase=1}
+3.375 MoveEnded P_du - MoveEndedInfo{Position=(0.9429,0,6.0951)}
+3.375 Dash P_du - DashInfo{From=(0.9429,0,6.0951) To=(2.1429,0,6.0951) Duration=0.2 Forced=1 Settle=1 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0}
+3.375 ActionStarted P_du E_b ActionStartedInfo{ActionId="impending_demise" Windup=0.4 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=1.5 Radius=0}
+3.375 QueuedActionChanged E_b - QueuedActionInfo{ActionId=null Chase=1}
+3.375 MoveEnded E_b - MoveEndedInfo{Position=(1.867,0,6.1415)}
+3.375 Dash E_b - DashInfo{From=(1.867,0,6.1415) To=(2.9062,0,6.7415) Duration=0.2 Forced=1 Settle=1 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0}
+3.375 ActionStarted E_b P_du ActionStartedInfo{ActionId="ravage" Windup=0.9 Recovery=0.7 TargetPos=(0,0,0) Free=0 Transcended=0 Range=1.8 Radius=0}
+3.375 StatusTimer P_du P_du StatusTimerInfo{Id="conjecture_ready" ExpiresAt=5.125 Duration=1.75}
+3.4 AimLocked P_ss R_d (-7.7287,0.9,6.9642)
+3.4 Dodge P_ss R_d MissInfo{Reason="dodge" ActionId=null HitCover=0 CoverPoint=(0,0,0)}
+3.4 Dash R_d - DashInfo{From=(-7.7287,0,6.9642) To=(-11.2287,0,6.9642) Duration=0.1 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0}
+3.4 UnitReady P_pu - null
+3.4 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="splinters" Chase=0}
+3.425 StatusExpired P_pu - "focusing"
+3.425 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="splinters" Chase=0}
+3.45 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="withering_end" Chase=0}
+3.475 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="mindshatter" Chase=0}
+3.5 ActionResolved P_ss R_d ActionResolvedInfo{ActionId="snapshot" Recovery=0.4}
+3.5 Miss P_ss R_d MissInfo{Reason="off_line" ActionId="snapshot" HitCover=0 CoverPoint=(0,0,0)}
+3.5 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=9.5}
+3.5 StrainChanged E_b - StrainInfo{Amount=-1.5 Total=47.5}
+3.5 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="splinters" Chase=0}
+3.525 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="withering_end" Chase=0}
+3.55 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="splinters" Chase=0}
+3.575 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="splinters" Chase=0}
+3.6 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="spark" Chase=0}
+3.625 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="mindshatter" Chase=0}
+3.65 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="amblivate" Chase=0}
+3.675 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="amblivate" Chase=0}
+3.7 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="stutter" Chase=0}
+3.725 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="splinters" Chase=0}
+3.75 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=8}
+3.75 StrainChanged E_b - StrainInfo{Amount=-1.5 Total=46}
+3.75 StatusApplied P_pu P_pu "focusing"
+3.75 StatusTimer P_pu P_pu StatusTimerInfo{Id="focusing" ExpiresAt=5.25 Duration=1.5}
+3.75 ActionStarted P_pu - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+3.775 ActionResolved P_du E_b ActionResolvedInfo{ActionId="impending_demise" Recovery=0.4}
+3.775 StrainChanged E_b - StrainInfo{Amount=9 Total=55}
+3.775 Damage P_du E_b DamageInfo{ActionId="impending_demise" Amount=14.4 BlockedAmount=3.6 ShieldedAmount=0 Impact=Light RemainingHealth=92.05 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+3.775 StatusApplied P_du E_b "fated"
+3.775 StatusTimer P_du E_b StatusTimerInfo{Id="fated" ExpiresAt=5.775 Duration=2}
+3.775 SpeedChanged E_b - SpeedInfo{ActionSpeed=0.35 MoveSpeed=2.625 WindupEndsAt=5.2036 ReadyAt=7.2036 ChargeFullAt=-1}
+3.775 Weakpoints E_b - WeakpointsInfo{Directions=[(0.7631,0,0.6462);(0.6462,0,-0.7631)] ExpiresAt=[5.275;5.275] Broken=0 Shattered=0}
+3.85 Weakpoints R_d - WeakpointsInfo{Directions=[] ExpiresAt=[] Broken=0 Shattered=0}
+3.9 ChannelEnded P_tk - ChannelInfo{ActionId="death_sentence" Seconds=0 Recovery=0.4 Broken=0 Reason=null}
+3.9 UnitReady P_ss - null
+3.9 QueuedActionChanged P_ss R_d QueuedActionInfo{ActionId="rifle_shot" Chase=0}
+3.925 QueuedActionChanged P_ss - QueuedActionInfo{ActionId=null Chase=0}
+3.925 Weakpoints P_ss - WeakpointsInfo{Directions=[(0.2795,0,-0.9602)] ExpiresAt=[5.425] Broken=0 Shattered=0}
+3.925 ActionStarted P_ss R_d ActionStartedInfo{ActionId="tracking_shot" Windup=2.2 Recovery=0.6 TargetPos=(0,0,0) Free=0 Transcended=0 Range=22 Radius=0}
+4 UnitReady R_d - null
+4 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=6.5}
+4 ActionStarted R_d - ActionStartedInfo{ActionId="idle" Windup=0 Recovery=1.51 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+4.15 UnitReady P_pu - null
+4.15 ActionStarted P_pu - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+4.175 UnitReady P_du - null
+4.175 StatusApplied P_du P_du "focusing"
+4.175 StatusTimer P_du P_du StatusTimerInfo{Id="focusing" ExpiresAt=5.675 Duration=1.5}
+4.175 ActionStarted P_du - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+4.25 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=5}
+4.3 UnitReady P_tk - null
+4.3 StatusExpired R_d - "festival_of_colors"
+4.3 SpeedChanged R_d - SpeedInfo{ActionSpeed=1 MoveSpeed=5.5 WindupEndsAt=-1 ReadyAt=6.115 ChargeFullAt=-1}
+4.3 QueuedActionChanged P_tk E_b QueuedActionInfo{ActionId="banishment" Chase=0}
+4.325 StatusExpired R_d - "blocking"
+4.325 QueuedActionChanged P_tk - QueuedActionInfo{ActionId=null Chase=0}
+4.325 MoveStarted P_tk - MoveInfo{Path=[(2,0,-8);(-11.2287,0,6.9642)] Speed=5.5 Fly=0}
+4.325 QueuedActionChanged P_tk R_d QueuedActionInfo{ActionId="mace_strike" Chase=1}
+4.5 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=3.5}
+4.55 UnitReady P_pu - null
+4.55 ActionStarted P_pu - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+4.575 UnitReady P_du - null
+4.575 ActionStarted P_du - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+4.65 MoveStarted P_tk - MoveInfo{Path=[(0.8161,0,-6.6608);(-11.2287,0,6.9642)] Speed=5.5 Fly=0}
+4.75 StatusExpired P_du - "time_slowed"
+4.75 SpeedChanged P_du - SpeedInfo{ActionSpeed=1 MoveSpeed=8 WindupEndsAt=-1 ReadyAt=4.8625 ChargeFullAt=-1}
+4.75 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=2}
+4.75 StrainChanged P_du - StrainInfo{Amount=-1.5 Total=8.5}
+4.75 Weakpoints P_du - WeakpointsInfo{Directions=[] ExpiresAt=[] Broken=0 Shattered=0}
+4.875 UnitReady P_du - null
+4.875 ActionStarted P_du E_b ActionStartedInfo{ActionId="feint" Windup=0.3 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=2.5 Radius=0}
+4.9 StatusExpired P_du - "focusing"
+4.95 MoveStarted P_tk - MoveInfo{Path=[(-0.2767,0,-5.4246);(-11.2287,0,6.9642)] Speed=5.5 Fly=0}
+4.95 UnitReady P_pu - null
+4.95 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="withering_end" Chase=0}
+4.975 StatusExpired P_pu - "focusing"
+4.975 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="spark" Chase=0}
+5 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=0.5}
+5 StrainChanged P_du - StrainInfo{Amount=-1.5 Total=7}
+5 StrainChanged R_d - StrainInfo{Amount=-1.5 Total=85.5}
+5 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="amblivate" Chase=0}
+5.025 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="spark" Chase=0}
+5.05 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="withering_end" Chase=0}
+5.075 StatusApplied P_pu P_pu "focusing"
+5.075 StatusTimer P_pu P_pu StatusTimerInfo{Id="focusing" ExpiresAt=6.575 Duration=1.5}
+5.075 ActionStarted P_pu - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+5.15 StatusExpired P_du - "conjecture_ready"
+5.175 StrainChanged E_b - StrainInfo{Amount=25 Total=80}
+5.175 AbilityFx P_du E_b FxInfo{Kind="feint" ActionId="feint" Center=(2.9062,0,6.7415) From=(2.1429,0,6.0951) Radius=0}
+5.175 ActionResolved P_du E_b ActionResolvedInfo{ActionId="feint" Recovery=0.4}
+5.225 ActionResolved E_b P_du ActionResolvedInfo{ActionId="ravage" Recovery=2}
+5.225 StrainChanged P_du - StrainInfo{Amount=25 Total=32}
+5.225 Damage E_b P_du DamageInfo{ActionId="ravage" Amount=28 BlockedAmount=0 ShieldedAmount=0 Impact=Heavy RemainingHealth=27 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+5.225 Stun E_b P_du StunInfo{Duration=0.8}
+5.225 StatusApplied E_b E_b "ravage_ready"
+5.225 StatusTimer E_b E_b StatusTimerInfo{Id="ravage_ready" ExpiresAt=6.925 Duration=1.7}
+5.25 StrainChanged P_tk - StrainInfo{Amount=-0.5 Total=0}
+5.25 StrainChanged R_d - StrainInfo{Amount=-1.5 Total=84}
+5.275 MoveStarted P_tk - MoveInfo{Path=[(-1.4606,0,-4.0853);(-11.2287,0,6.9642)] Speed=5.5 Fly=0}
+5.275 Weakpoints E_b - WeakpointsInfo{Directions=[] ExpiresAt=[] Broken=0 Shattered=0}
+5.425 Weakpoints P_ss - WeakpointsInfo{Directions=[] ExpiresAt=[] Broken=0 Shattered=0}
+5.475 UnitReady P_pu - null
+5.475 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="mindshatter" Chase=0}
+5.5 StatusExpired P_pu - "focusing"
+5.5 StrainChanged R_d - StrainInfo{Amount=-1.5 Total=82.5}
+5.5 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="amblivate" Chase=0}
+5.525 StatusApplied P_pu P_pu "focusing"
+5.525 StatusTimer P_pu P_pu StatusTimerInfo{Id="focusing" ExpiresAt=7.025 Duration=1.5}
+5.525 ActionStarted P_pu - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+5.575 MoveStarted P_tk - MoveInfo{Path=[(-2.5535,0,-2.8491);(-11.2287,0,6.9642)] Speed=5.5 Fly=0}
+5.75 StrainChanged R_d - StrainInfo{Amount=-1.5 Total=81}
+5.775 StatusExpired E_b - "fated"
+5.775 SpeedChanged E_b - SpeedInfo{ActionSpeed=1 MoveSpeed=7.5 WindupEndsAt=-1 ReadyAt=6.2825 ChargeFullAt=-1}
+5.9 MoveStarted P_tk - MoveInfo{Path=[(-3.7374,0,-1.5099);(-11.2287,0,6.9642)] Speed=5.5 Fly=0}
+5.925 UnitReady P_pu - null
+5.925 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="mindshatter" Chase=0}
+5.95 StatusExpired P_pu - "focusing"
+5.95 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="withering_end" Chase=0}
+5.975 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="stutter" Chase=0}
+6 StrainChanged R_d - StrainInfo{Amount=-1.5 Total=79.5}
+6 StatusApplied P_pu P_pu "focusing"
+6 StatusTimer P_pu P_pu StatusTimerInfo{Id="focusing" ExpiresAt=7.5 Duration=1.5}
+6 ActionStarted P_pu - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+6.025 AimLocked P_ss R_d (-11.2287,0.9,6.9642)
+6.025 UnitReady P_du - null
+6.025 QueuedActionChanged P_du R_d QueuedActionInfo{ActionId="countersign" Chase=0}
+6.05 QueuedActionChanged P_du - QueuedActionInfo{ActionId=null Chase=0}
+6.05 StrainChanged P_du - StrainInfo{Amount=5 Total=37}
+6.05 ActionStarted P_du E_b ActionStartedInfo{ActionId="recursive_severance" Windup=0.3 Recovery=0.3 TargetPos=(0,0,0) Free=0 Transcended=0 Range=2 Radius=0}
+6.125 ActionResolved P_ss R_d ActionResolvedInfo{ActionId="tracking_shot" Recovery=0.6}
+6.125 StrainChanged R_d - StrainInfo{Amount=20 Total=99.5}
+6.125 Damage P_ss R_d DamageInfo{ActionId="tracking_shot" Amount=30.625 BlockedAmount=4.375 ShieldedAmount=0 Impact=Heavy RemainingHealth=168.875 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+6.125 Stun P_ss R_d StunInfo{Duration=0.8}
+6.2 MoveStarted P_tk - MoveInfo{Path=[(-4.8302,0,-0.2737);(-11.2287,0,6.9642)] Speed=5.5 Fly=0}
+6.3 UnitReady E_b - null
+6.3 ActionStarted E_b P_du ActionStartedInfo{ActionId="ravage" Windup=0.9 Recovery=0.7 TargetPos=(0,0,0) Free=0 Transcended=0 Range=1.8 Radius=0}
+6.35 ActionResolved P_du E_b ActionResolvedInfo{ActionId="recursive_severance" Recovery=0.3}
+6.35 StatusApplied P_du P_du "linked"
+6.35 StrainChanged E_b - StrainInfo{Amount=5 Total=85}
+6.35 Damage P_du E_b DamageInfo{ActionId="recursive_severance" Amount=8.8 BlockedAmount=2.2 ShieldedAmount=0 Impact=Light RemainingHealth=83.25 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+6.4 UnitReady P_pu - null
+6.4 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="amblivate" Chase=0}
+6.425 StatusExpired P_pu - "focusing"
+6.425 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="spark" Chase=0}
+6.45 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="mindshatter" Chase=0}
+6.475 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="spark" Chase=0}
+6.5 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="stutter" Chase=0}
+6.525 MoveStarted P_tk - MoveInfo{Path=[(-6.0141,0,1.0655);(-11.2287,0,6.9642)] Speed=5.5 Fly=0}
+6.525 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="splinters" Chase=0}
+6.55 StatusApplied P_pu P_pu "focusing"
+6.55 StatusTimer P_pu P_pu StatusTimerInfo{Id="focusing" ExpiresAt=8.05 Duration=1.5}
+6.55 ActionStarted P_pu - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+6.65 UnitReady P_du - null
+6.65 MoveStarted P_du - MoveInfo{Path=[(2.1429,0,6.0951);(-11.2287,0,6.9642)] Speed=8 Fly=0}
+6.65 QueuedActionChanged P_du R_d QueuedActionInfo{ActionId="finite_blade" Chase=1}
+6.725 Dash E_b - DashInfo{From=(2.9062,0,6.7415) To=(2.7314,0,6.6635) Duration=0.0255 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0}
+6.725 UnitReady P_ss - null
+6.725 StatusApplied P_ss P_ss "focusing"
+6.725 StatusTimer P_ss P_ss StatusTimerInfo{Id="focusing" ExpiresAt=8.225 Duration=1.5}
+6.725 ActionStarted P_ss - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+6.775 Dash E_b - DashInfo{From=(2.7314,0,6.6635) To=(2.3841,0,6.5532) Duration=0.0486 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0}
+6.825 MoveStarted P_tk - MoveInfo{Path=[(-7.107,0,2.3017);(-11.2287,0,6.9642)] Speed=5.5 Fly=0}
+6.825 Dash E_b - DashInfo{From=(2.3841,0,6.5532) To=(2.0143,0,6.4703) Duration=0.0505 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0}
+6.875 Dash E_b - DashInfo{From=(2.0182,0,6.4712) To=(1.6313,0,6.4112) Duration=0.0522 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0}
+6.925 Dash E_b - DashInfo{From=(1.6476,0,6.4137) To=(1.2406,0,6.3716) Duration=0.0546 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0}
+6.925 UnitReady R_d - null
+6.925 ActionStarted R_d - ActionStartedInfo{ActionId="reduction_line" Windup=0.4 Recovery=0.2 TargetPos=(-7.4712,0,2.7138) Free=0 Transcended=0 Range=11 Radius=0}
+6.95 MoveStarted P_du - MoveInfo{Path=[(-0.2521,0,6.2507);(-11.2287,0,6.9642)] Speed=8 Fly=0}
+6.95 UnitReady P_pu - null
+6.95 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="spark" Chase=0}
+6.975 StatusExpired P_pu - "focusing"
+6.975 Dash E_b - DashInfo{From=(1.2746,0,6.3751) To=(0.8457,0,6.3474) Duration=0.0573 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0}
+6.975 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="splinters" Chase=0}
+7 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="stutter" Chase=0}
+7.025 Dash E_b - DashInfo{From=(0.9004,0,6.3509) To=(0.4484,0,6.3351) Duration=0.0603 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0}
+7.025 StatusApplied P_pu P_pu "focusing"
+7.025 StatusTimer P_pu P_pu StatusTimerInfo{Id="focusing" ExpiresAt=8.525 Duration=1.5}
+7.025 ActionStarted P_pu - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+7.075 Dash E_b - DashInfo{From=(0.5256,0,6.3378) To=(0.05,0,6.3319) Duration=0.0634 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0}
+7.1 Dodge E_b P_du MissInfo{Reason="dodge" ActionId=null HitCover=0 CoverPoint=(0,0,0)}
+7.1 QueuedActionChanged P_du - QueuedActionInfo{ActionId=null Chase=1}
+7.1 MoveEnded P_du - MoveEndedInfo{Position=(-1.4495,0,6.3286)}
+7.1 UnitReady P_du - null
+7.1 Dash P_du - DashInfo{From=(-1.4495,0,6.3286) To=(0.6718,0,4.2073) Duration=0.1 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0}
+7.125 UnitReady P_ss - null
+7.125 ActionStarted P_ss - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+7.15 MoveStarted P_tk - MoveInfo{Path=[(-8.2909,0,3.641);(-11.2287,0,6.9642)] Speed=5.5 Fly=0}
+7.15 StatusTimer E_b E_b StatusTimerInfo{Id="ravage_ready" ExpiresAt=7.35 Duration=0.2}
+7.175 Dash E_b - DashInfo{From=(0.05,0,6.3319) To=(0.0607,0,6.1447) Duration=0.025 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0}
+7.2 ActionResolved E_b P_du ActionResolvedInfo{ActionId="ravage" Recovery=0.7}
+7.2 StrainChanged P_du - StrainInfo{Amount=25 Total=62}
+7.2 Damage E_b P_du DamageInfo{ActionId="ravage" Amount=28 BlockedAmount=0 ShieldedAmount=0 Impact=Heavy RemainingHealth=-1 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+7.2 StatusApplied E_b E_b "ravage_ready"
+7.2 StatusTimer E_b E_b StatusTimerInfo{Id="ravage_ready" ExpiresAt=8.9 Duration=1.7}
+7.2 Death E_b P_du DeathInfo{Team=Player}
+7.325 ActionResolved R_d - ActionResolvedInfo{ActionId="reduction_line" Recovery=0.2}
+7.325 Damage R_d P_tk DamageInfo{ActionId="reduction_line" Amount=0 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=180 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+7.325 StatusApplied R_d P_tk "reduction"
+7.325 StatusTimer R_d P_tk StatusTimerInfo{Id="reduction" ExpiresAt=13.325 Duration=6}
+7.325 MoveStarted P_tk - MoveInfo{Path=[(-8.9284,0,4.3621);(-11.2287,0,6.9642)] Speed=2.75 Fly=0}
+7.325 SpeedChanged P_tk - SpeedInfo{ActionSpeed=1 MoveSpeed=2.75 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
+7.425 UnitReady P_pu - null
+7.425 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="mindshatter" Chase=0}
+7.45 StatusExpired P_pu - "focusing"
+7.45 MoveStarted P_tk - MoveInfo{Path=[(-9.156,0,4.6196);(-11.2287,0,6.9642)] Speed=2.75 Fly=0}
+7.45 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="amblivate" Chase=0}
+7.475 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="spark" Chase=0}
+7.5 StrainChanged P_tk - StrainInfo{Amount=2.5 Total=2.5}
+7.5 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="stutter" Chase=0}
+7.525 UnitReady P_ss - null
+7.525 UnitReady R_d - null
+7.525 Dash R_d - DashInfo{From=(-11.2287,0,6.9642) To=(-10.7067,0,5.5238) Duration=0.2 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0}
+7.525 ActionStarted R_d P_tk ActionStartedInfo{ActionId="disassociate" Windup=0.2 Recovery=0.2 TargetPos=(0,0,0) Free=0 Transcended=0 Range=3 Radius=0}
+7.525 QueuedActionChanged P_ss R_d QueuedActionInfo{ActionId="marking_shot" Chase=0}
+7.525 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="amblivate" Chase=0}
+7.55 StatusExpired P_ss - "focusing"
+7.55 QueuedActionChanged P_ss R_d QueuedActionInfo{ActionId="destiny_closes_in" Chase=0}
+7.55 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="withering_end" Chase=0}
+7.575 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="stutter" Chase=0}
+7.575 StatusApplied P_ss P_ss "focusing"
+7.575 StatusTimer P_ss P_ss StatusTimerInfo{Id="focusing" ExpiresAt=9.075 Duration=1.5}
+7.575 ActionStarted P_ss - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+7.575 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="stutter" Chase=0}
+7.6 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="mindshatter" Chase=0}
+7.625 Dash R_d - DashInfo{From=(-10.9677,0,6.244) To=(-10.5815,0,5.9171) Duration=0.092 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0}
+7.625 Dodge R_d P_tk MissInfo{Reason="dodge" ActionId=null HitCover=0 CoverPoint=(0,0,0)}
+7.625 QueuedActionChanged P_tk - QueuedActionInfo{ActionId=null Chase=1}
+7.625 MoveEnded P_tk - MoveEndedInfo{Position=(-9.4748,0,4.9802)}
+7.625 UnitReady P_tk - null
+7.625 Dash P_tk - DashInfo{From=(-9.4748,0,4.9802) To=(-11.5961,0,2.8589) Duration=0.1 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0}
+7.625 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="spark" Chase=0}
+7.65 Dash R_d - DashInfo{From=(-10.8627,0,6.1552) To=(-10.6774,0,5.7866) Duration=0.075 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0}
+7.65 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="spark" Chase=0}
+7.675 Dash R_d - DashInfo{From=(-10.801,0,6.0323) To=(-10.7667,0,5.7595) Duration=0.05 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0}
+7.675 StatusApplied P_pu P_pu "focusing"
+7.675 StatusTimer P_pu P_pu StatusTimerInfo{Id="focusing" ExpiresAt=9.175 Duration=1.5}
+7.675 ActionStarted P_pu - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+7.7 Dash R_d - DashInfo{From=(-10.7838,0,5.8959) To=(-10.7992,0,5.7592) Duration=0.025 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0}
+7.725 ActionResolved R_d P_tk ActionResolvedInfo{ActionId="disassociate" Recovery=0.2}
+7.725 StrainChanged P_tk - StrainInfo{Amount=15 Total=17.5}
+7.725 Damage R_d P_tk DamageInfo{ActionId="disassociate" Amount=14 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=166 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+7.725 StatusApplied R_d P_tk "perplexity"
+7.725 StatusTimer R_d P_tk StatusTimerInfo{Id="perplexity" ExpiresAt=9.725 Duration=2}
+7.725 Weakpoints P_tk - WeakpointsInfo{Directions=[(-0.2649,0,-0.9643)] ExpiresAt=[9.225] Broken=0 Shattered=0}
+7.725 MoveStarted P_tk - MoveInfo{Path=[(-11.5961,0,2.8589);(0.0607,0,6.1447)] Speed=2.75 Fly=0}
+7.725 QueuedActionChanged P_tk E_b QueuedActionInfo{ActionId="heretics_ascent" Chase=1}
+7.75 StrainChanged R_d - StrainInfo{Amount=-1.5 Total=98}
+7.75 StrainChanged P_tk - StrainInfo{Amount=2.5 Total=20}
+7.9 UnitReady E_b - null
+7.9 MoveStarted E_b - MoveInfo{Path=[(0.0607,0,6.1447);(-3.6809,0,8.6448)] Speed=7.5 Fly=0}
+7.925 UnitReady R_d - null
+7.925 ActionStarted R_d P_tk ActionStartedInfo{ActionId="slip" Windup=0 Recovery=0 TargetPos=(0,0,0) Free=0 Transcended=0 Range=60 Radius=0}
+7.95 Dash R_d - DashInfo{From=(-10.7992,0,5.7592) To=(-11.0851,0,1.8799) Duration=0 Forced=0 Settle=0 Fall=0 Teleport=1 Blink=1 Step=0 Arc=0}
+7.95 ActionResolved R_d P_tk ActionResolvedInfo{ActionId="slip" Recovery=0}
+7.95 UnitReady R_d - null
+7.95 StrainChanged R_d - StrainInfo{Amount=5 Total=103}
+7.95 ActionStarted R_d P_tk ActionStartedInfo{ActionId="praas_hatred" Windup=0.1 Recovery=0.1 TargetPos=(0,0,0) Free=0 Transcended=0 Range=2 Radius=0}
+7.975 QueuedActionChanged P_ss - QueuedActionInfo{ActionId=null Chase=0}
+7.975 Lift P_ss P_ss LiftInfo{From=(-6,0,-11) To=(-6,5,-11) RiseSeconds=0.4 DropAt=340282300000000000000000000000000000000 Hover=1}
+7.975 ActionStarted P_ss R_d ActionStartedInfo{ActionId="destiny_closes_in" Windup=0.4 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=16 Radius=0}
+8 StatusExpired P_ss - "focusing"
+8 StrainChanged E_b - StrainInfo{Amount=-1.5 Total=83.5}
+8 StrainChanged P_tk - StrainInfo{Amount=2.5 Total=22.5}
+8.025 MoveStarted P_tk - MoveInfo{Path=[(-10.802,0,3.0827);(-0.7188,0,6.6655)] Speed=2.75 Fly=0}
+8.05 StatusApplied R_d R_d "praas_hatred_chain"
+8.05 StatusTimer R_d R_d StatusTimerInfo{Id="praas_hatred_chain" ExpiresAt=8.75 Duration=0.7}
+8.05 ActionResolved R_d P_tk ActionResolvedInfo{ActionId="praas_hatred" Recovery=0.1}
+8.05 Weakpoints P_tk - WeakpointsInfo{Directions=[] ExpiresAt=[] Broken=1 Shattered=1}
+8.05 StrainChanged P_tk - StrainInfo{Amount=5 Total=27.5}
+8.05 Damage R_d P_tk DamageInfo{ActionId="praas_hatred" Amount=13 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=153 CausedUnravel=0 Critical=0 WeakpointsBroken=1 AsStrain=0}
+8.05 QueuedActionChanged P_tk - QueuedActionInfo{ActionId=null Chase=1}
+8.05 MoveEnded P_tk - MoveEndedInfo{Position=(-10.7372,0,3.1057)}
+8.05 Stun R_d P_tk StunInfo{Duration=0.52}
+8.075 UnitReady P_pu - null
+8.075 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="withering_end" Chase=0}
+8.1 StatusExpired P_pu - "focusing"
+8.1 StatusApplied P_pu P_pu "focusing"
+8.1 StatusTimer P_pu P_pu StatusTimerInfo{Id="focusing" ExpiresAt=9.6 Duration=1.5}
+8.1 ActionStarted P_pu - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+8.15 UnitReady R_d - null
+8.15 StrainChanged R_d - StrainInfo{Amount=20 Total=123}
+8.15 StatusApplied R_d R_d "blocking"
+8.15 StatusTimer R_d R_d StatusTimerInfo{Id="blocking" ExpiresAt=9.175 Duration=1.025}
+8.15 StatusExpired R_d - "praas_hatred_chain"
+8.15 ActionStarted R_d R_d ActionStartedInfo{ActionId="block" Windup=0 Recovery=1 TargetPos=(0,0,0) Free=0 Transcended=0 Range=15 Radius=0}
+8.175 ActionResolved R_d R_d ActionResolvedInfo{ActionId="block" Recovery=1}
+8.25 StrainChanged E_b - StrainInfo{Amount=-1.5 Total=82}
+8.25 StrainChanged P_tk - StrainInfo{Amount=2.5 Total=30}
+8.275 AimLocked P_ss R_d (-11.0851,0.9,1.8799)
+8.375 ActionResolved P_ss R_d ActionResolvedInfo{ActionId="destiny_closes_in" Recovery=0.4}
+8.375 StatusApplied P_ss P_ss "linked"
+8.375 StrainChanged R_d - StrainInfo{Amount=5 Total=128}
+8.375 Damage P_ss R_d DamageInfo{ActionId="destiny_closes_in" Amount=2.5 BlockedAmount=7.5 ShieldedAmount=0 Impact=Light RemainingHealth=166.375 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+8.375 UnitReady R_d - null
+8.375 StatusApplied P_ss R_d "marked"
+8.375 StatusTimer P_ss R_d StatusTimerInfo{Id="marked" ExpiresAt=10.875 Duration=2.5}
+8.375 Dash R_d - DashInfo{From=(-11.0851,0,1.8799) To=(-11.8565,0,2.301) Duration=0.3 Forced=1 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0}
+8.375 Stun P_ss R_d StunInfo{Duration=0.25}
+8.5 MoveEnded E_b - MoveEndedInfo{Position=(-3.6809,0,8.6448)}
+8.5 UnitReady E_b - null
+8.5 UnitReady P_pu - null
+8.5 StatusTimer E_b E_b StatusTimerInfo{Id="ravage_ready" ExpiresAt=9.475 Duration=0.975}
+8.5 StrainChanged E_b - StrainInfo{Amount=-1.5 Total=80.5}
+8.5 StrainChanged P_tk - StrainInfo{Amount=2.5 Total=32.5}
+8.5 MoveStarted E_b - MoveInfo{Path=[(-3.6809,0,8.6448);(-8.0945,0,7.7668)] Speed=7.5 Fly=0}
+8.5 ActionStarted P_pu - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+8.575 UnitReady P_tk - null
+8.575 ActionStarted P_tk R_d ActionStartedInfo{ActionId="mace_strike" Windup=0.5 Recovery=0.5 TargetPos=(0,0,0) Free=0 Transcended=0 Range=1.9 Radius=0}
+8.625 UnitReady R_d - null
+8.675 StrainChanged R_d - StrainInfo{Amount=20 Total=148}
+8.675 StatusApplied R_d R_d "blocking"
+8.675 StatusTimer R_d R_d StatusTimerInfo{Id="blocking" ExpiresAt=9.7 Duration=1.025}
+8.675 ActionStarted R_d R_d ActionStartedInfo{ActionId="block" Windup=0 Recovery=1 TargetPos=(0,0,0) Free=0 Transcended=0 Range=15 Radius=0}
+8.7 ActionResolved R_d R_d ActionResolvedInfo{ActionId="block" Recovery=1}
+8.75 StrainChanged E_b - StrainInfo{Amount=-1.5 Total=79}
+8.75 StrainChanged P_tk - StrainInfo{Amount=2.5 Total=35}
+8.775 UnitReady P_ss - null
+8.775 StatusExpired P_ss - "linked"
+8.775 ActionStarted P_ss R_d ActionStartedInfo{ActionId="snipe" Windup=1.6 Recovery=0.6 TargetPos=(0,0,0) Free=0 Transcended=0 Range=25 Radius=0}
+8.9 UnitReady P_pu - null
+8.9 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="withering_end" Chase=0}
+8.925 StatusExpired P_pu - "focusing"
+8.925 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="splinters" Chase=0}
+8.95 StatusApplied P_pu P_pu "focusing"
+8.95 StatusTimer P_pu P_pu StatusTimerInfo{Id="focusing" ExpiresAt=10.45 Duration=1.5}
+8.95 ActionStarted P_pu - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+9 StrainChanged E_b - StrainInfo{Amount=-1.5 Total=77.5}
+9 StrainChanged P_tk - StrainInfo{Amount=2.5 Total=37.5}
+9.075 ActionResolved P_tk R_d ActionResolvedInfo{ActionId="mace_strike" Recovery=0.5}
+9.075 StrainChanged R_d - StrainInfo{Amount=5 Total=153}
+9.075 Damage P_tk R_d DamageInfo{ActionId="mace_strike" Amount=2.5 BlockedAmount=7.5 ShieldedAmount=0 Impact=Light RemainingHealth=163.875 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+9.075 UnitReady R_d - null
+9.075 Dash R_d - DashInfo{From=(-11.8565,0,2.301) To=(-12.6684,0,1.7172) Duration=0.3 Forced=1 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0}
+9.075 Stun P_tk R_d StunInfo{Duration=0.2}
+9.125 MoveEnded E_b - MoveEndedInfo{Position=(-8.0945,0,7.7668)}
+9.125 UnitReady E_b - null
+9.125 StatusTimer E_b E_b StatusTimerInfo{Id="ravage_ready" ExpiresAt=10.075 Duration=0.95}
+9.125 MoveStarted E_b - MoveInfo{Path=[(-8.0945,0,7.7668);(-5.5944,0,11.5085)] Speed=7.5 Fly=0}
+9.25 StrainChanged E_b - StrainInfo{Amount=-1.5 Total=76}
+9.25 StrainChanged P_tk - StrainInfo{Amount=2.5 Total=40}
+9.275 UnitReady R_d - null
+9.35 UnitReady P_pu - null
+9.35 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="amblivate" Chase=0}
+9.375 StatusExpired P_pu - "focusing"
+9.375 ActionStarted R_d R_d ActionStartedInfo{ActionId="festival_of_colors" Windup=0.3 Recovery=0 TargetPos=(0,0,0) Free=0 Transcended=0 Range=15 Radius=0}
+9.375 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="withering_end" Chase=0}
+9.4 StatusApplied P_pu P_pu "focusing"
+9.4 StatusTimer P_pu P_pu StatusTimerInfo{Id="focusing" ExpiresAt=10.9 Duration=1.5}
+9.4 ActionStarted P_pu - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+9.5 StrainChanged E_b - StrainInfo{Amount=-1.5 Total=74.5}
+9.5 StrainChanged P_tk - StrainInfo{Amount=2.5 Total=42.5}
+9.575 UnitReady P_tk - null
+9.575 MoveStarted P_tk - MoveInfo{Path=[(-10.7372,0,3.1057);(-6.2194,0,10.5731)] Speed=2.75 Fly=0}
+9.575 QueuedActionChanged P_tk E_b QueuedActionInfo{ActionId="delayed_crush" Chase=1}
+9.675 ActionResolved R_d R_d ActionResolvedInfo{ActionId="festival_of_colors" Recovery=0}
+9.675 StatusApplied R_d R_d "festival_of_colors"
+9.675 StatusTimer R_d R_d StatusTimerInfo{Id="festival_of_colors" ExpiresAt=13.675 Duration=4}
+9.675 SpeedChanged R_d - SpeedInfo{ActionSpeed=1.5 MoveSpeed=8.25 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
+9.675 UnitReady R_d - null
+9.675 Dash R_d - DashInfo{From=(-12.6684,0,1.7172) To=(-16.204,0,-1.8183) Duration=0.1333 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0}
+9.675 ActionStarted R_d P_tk ActionStartedInfo{ActionId="joyous_dance" Windup=0.1333 Recovery=0.0667 TargetPos=(0,0,0) Free=0 Transcended=0 Range=11 Radius=0}
+9.7 StatusExpired R_d - "blocking"
+9.725 AimLocked R_d P_tk (-10.5237,0.9,3.4587)
+9.725 StatusExpired P_tk - "perplexity"
+9.75 MoveEnded E_b - MoveEndedInfo{Position=(-5.5944,0,11.5085)}
+9.75 UnitReady E_b - null
+9.75 StatusTimer E_b E_b StatusTimerInfo{Id="ravage_ready" ExpiresAt=10.675 Duration=0.925}
+9.75 StrainChanged E_b - StrainInfo{Amount=-1.5 Total=73}
+9.75 StrainChanged P_tk - StrainInfo{Amount=2.5 Total=45}
+9.75 MoveStarted E_b - MoveInfo{Path=[(-5.5944,0,11.5085);(-8.0944,0,7.7668)] Speed=7.5 Fly=0}
+9.775 Dash P_ss - DashInfo{From=(-6,5,-11) To=(-6,0,-11) Duration=0.4 Forced=0 Settle=0 Fall=1 Teleport=0 Blink=0 Step=0 Arc=0}
+9.8 UnitReady P_pu - null
+9.8 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="withering_end" Chase=0}
+9.825 StatusExpired P_pu - "focusing"
+9.825 ActionResolved R_d P_tk ActionResolvedInfo{ActionId="joyous_dance" Recovery=0.0667}
+9.825 StrainChanged P_tk - StrainInfo{Amount=5 Total=50}
+9.825 Damage R_d P_tk DamageInfo{ActionId="joyous_dance" Amount=10 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=143 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+9.825 StatusApplied R_d P_tk "time_slowed"
+9.825 StatusTimer R_d P_tk StatusTimerInfo{Id="time_slowed" ExpiresAt=11.325 Duration=1.5}
+9.825 MoveStarted P_tk - MoveInfo{Path=[(-10.3814,0,3.694);(-6.2194,0,10.5731)] Speed=1.375 Fly=0}
+9.825 SpeedChanged P_tk - SpeedInfo{ActionSpeed=0.5 MoveSpeed=1.375 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
+9.825 Weakpoints P_tk - WeakpointsInfo{Directions=[(0.7262,0,0.6875)] ExpiresAt=[11.325] Broken=0 Shattered=0}
+9.825 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="mindshatter" Chase=0}
+9.85 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="stutter" Chase=0}
+9.875 MoveStarted P_tk - MoveInfo{Path=[(-10.3458,0,3.7528);(-6.1152,0,10.729)] Speed=1.375 Fly=0}
+9.875 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="withering_end" Chase=0}
+9.9 UnitReady R_d - null
+9.9 Dash R_d - DashInfo{From=(-16.204,0,-1.8183) To=(-18.9011,0,-1.2818) Duration=0.1333 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0}
+9.9 ActionStarted R_d P_tk ActionStartedInfo{ActionId="joyous_dance" Windup=0.1333 Recovery=0.0667 TargetPos=(0,0,0) Free=0 Transcended=0 Range=11 Radius=0}
+9.9 StatusApplied P_pu P_pu "focusing"
+9.9 StatusTimer P_pu P_pu StatusTimerInfo{Id="focusing" ExpiresAt=11.4 Duration=1.5}
+9.9 ActionStarted P_pu - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+9.95 AimLocked R_d P_tk (-10.2923,0.9,3.841)
+10 StrainChanged E_b - StrainInfo{Amount=-1.5 Total=71.5}
+10 StrainChanged P_tk - StrainInfo{Amount=2.5 Total=52.5}
+10.05 ActionResolved R_d P_tk ActionResolvedInfo{ActionId="joyous_dance" Recovery=0.0667}
+10.05 StrainChanged P_tk - StrainInfo{Amount=5 Total=57.5}
+10.05 Damage R_d P_tk DamageInfo{ActionId="joyous_dance" Amount=10 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=133 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+10.05 StatusApplied R_d P_tk "immobilized"
+10.05 StatusTimer R_d P_tk StatusTimerInfo{Id="immobilized" ExpiresAt=11.55 Duration=1.5}
+10.05 QueuedActionChanged P_tk - QueuedActionInfo{ActionId=null Chase=1}
+10.05 MoveEnded P_tk - MoveEndedInfo{Position=(-10.221,0,3.9585)}
+10.05 UnitReady P_tk - null
+10.05 Weakpoints P_tk - WeakpointsInfo{Directions=[(0.7262,0,0.6875);(-0.7262,0,-0.6875)] ExpiresAt=[11.325;11.55] Broken=0 Shattered=0}
+10.05 StatusApplied P_tk P_tk "focusing"
+10.05 StatusTimer P_tk P_tk StatusTimerInfo{Id="focusing" ExpiresAt=11.55 Duration=1.5}
+10.05 ActionStarted P_tk - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+10.125 UnitReady R_d - null
+10.125 Dash R_d - DashInfo{From=(-18.9011,0,-1.2818) To=(-17.3733,0,-3.5683) Duration=0.1333 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0}
+10.125 ActionStarted R_d P_tk ActionStartedInfo{ActionId="joyous_dance" Windup=0.1333 Recovery=0.0667 TargetPos=(0,0,0) Free=0 Transcended=0 Range=11 Radius=0}
+10.175 AimLocked R_d P_tk (-10.221,0.9,3.9585)
+10.25 StrainChanged E_b - StrainInfo{Amount=-1.5 Total=70}
+10.25 StrainChanged P_tk - StrainInfo{Amount=2.5 Total=60}
+10.275 AimLocked P_ss R_d (-17.3733,0.9,-3.5683)
+10.275 ActionResolved R_d P_tk ActionResolvedInfo{ActionId="joyous_dance" Recovery=0.0667}
+10.275 Weakpoints P_tk - WeakpointsInfo{Directions=[(0.7262,0,0.6875)] ExpiresAt=[11.325] Broken=1 Shattered=0}
+10.275 StrainChanged P_tk - StrainInfo{Amount=5 Total=65}
+10.275 Damage R_d P_tk DamageInfo{ActionId="joyous_dance" Amount=13 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=120 CausedUnravel=0 Critical=0 WeakpointsBroken=1 AsStrain=0}
+10.275 StatusApplied P_tk P_tk "focusing"
+10.275 StatusTimer P_tk P_tk StatusTimerInfo{Id="focusing" ExpiresAt=11.775 Duration=1.5}
+10.275 StatusApplied R_d P_tk "marked"
+10.275 StatusTimer R_d P_tk StatusTimerInfo{Id="marked" ExpiresAt=11.775 Duration=1.5}
+10.275 Weakpoints P_tk - WeakpointsInfo{Directions=[(0.7262,0,0.6875);(-0.6875,0,0.7262)] ExpiresAt=[11.325;11.775] Broken=0 Shattered=0}
+10.3 UnitReady P_pu - null
+10.3 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="splinters" Chase=0}
+10.325 StatusExpired P_pu - "focusing"
+10.325 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="stutter" Chase=0}
+10.35 MoveEnded E_b - MoveEndedInfo{Position=(-8.0944,0,7.7668)}
+10.35 UnitReady E_b - null
+10.35 UnitReady R_d - null
+10.35 StatusTimer E_b E_b StatusTimerInfo{Id="ravage_ready" ExpiresAt=11.25 Duration=0.9}
+10.35 Dash R_d - DashInfo{From=(-17.3733,0,-3.5683) To=(-15.0868,0,-5.0962) Duration=0.1333 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0}
+10.35 ActionStarted R_d P_tk ActionStartedInfo{ActionId="joyous_dance" Windup=0.1333 Recovery=0.0667 TargetPos=(0,0,0) Free=0 Transcended=0 Range=11 Radius=0}
+10.35 MoveStarted E_b - MoveInfo{Path=[(-8.0944,0,7.7668);(-5.5944,0,11.5085)] Speed=7.5 Fly=0}
+10.35 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="mindshatter" Chase=0}
+10.375 ActionResolved P_ss R_d ActionResolvedInfo{ActionId="snipe" Recovery=0.6}
+10.375 StrainChanged R_d - StrainInfo{Amount=7 Total=160}
+10.375 Damage P_ss R_d DamageInfo{ActionId="snipe" Amount=33.75 BlockedAmount=11.25 ShieldedAmount=0 Impact=Heavy RemainingHealth=130.125 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+10.375 ActionInterrupted R_d - InterruptInfo{Reason="heavy impact"}
+10.375 Stun P_ss R_d StunInfo{Duration=1}
+10.375 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="spark" Chase=0}
+10.4 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="spark" Chase=0}
+10.425 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="stutter" Chase=0}
+10.45 UnitReady P_tk - null
+10.45 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="spark" Chase=0}
+10.45 StrainChanged P_tk - StrainInfo{Amount=15 Total=80}
+10.45 ActionStarted P_tk E_b ActionStartedInfo{ActionId="banishment" Windup=1.2 Recovery=0.6 TargetPos=(0,0,0) Free=0 Transcended=0 Range=8 Radius=0}
+10.45 MoveEnded E_b - MoveEndedInfo{Position=(-7.6778,0,8.3904)}
+10.45 UnitReady E_b - null
+10.45 ActionStarted E_b - ActionStartedInfo{ActionId="idle" Windup=0 Recovery=0.585 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+10.475 StatusExpired P_tk - "focusing"
+10.475 StatusTimer E_b E_b StatusTimerInfo{Id="ravage_ready" ExpiresAt=11.35 Duration=0.875}
+10.475 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="withering_end" Chase=0}
+10.5 StrainChanged E_b - StrainInfo{Amount=-1.5 Total=68.5}
+10.5 StrainChanged P_tk - StrainInfo{Amount=2.5 Total=82.5}
+10.5 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="stutter" Chase=0}
+10.525 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="stutter" Chase=0}
+10.55 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="splinters" Chase=0}
+10.575 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="splinters" Chase=0}
+10.6 StatusApplied P_pu P_pu "focusing"
+10.6 StatusTimer P_pu P_pu StatusTimerInfo{Id="focusing" ExpiresAt=12.1 Duration=1.5}
+10.6 ActionStarted P_pu - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+10.75 StrainChanged E_b - StrainInfo{Amount=-1.5 Total=67}
+10.75 StrainChanged P_tk - StrainInfo{Amount=2.5 Total=85}
+10.875 StatusExpired R_d - "marked"
+10.975 UnitReady P_ss - null
+10.975 ActionStarted P_ss R_d ActionStartedInfo{ActionId="extricate" Windup=0.4 Recovery=0.7 TargetPos=(0,0,0) Free=0 Transcended=0 Range=11 Radius=0}
+11 UnitReady P_pu - null
+11 StrainChanged E_b - StrainInfo{Amount=-1.5 Total=65.5}
+11 StrainChanged P_tk - StrainInfo{Amount=2.5 Total=87.5}
+11 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="withering_end" Chase=0}
+11.025 StatusExpired P_pu - "focusing"
+11.025 StatusApplied P_pu P_pu "focusing"
+11.025 StatusTimer P_pu P_pu StatusTimerInfo{Id="focusing" ExpiresAt=12.525 Duration=1.5}
+11.025 ActionStarted P_pu - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+11.05 UnitReady E_b - null
+11.05 StrainChanged E_b - StrainInfo{Amount=20 Total=85.5}
+11.05 StatusApplied E_b E_b "blocking"
+11.05 StatusTimer E_b E_b StatusTimerInfo{Id="blocking" ExpiresAt=12.075 Duration=1.025}
+11.05 ActionStarted E_b E_b ActionStartedInfo{ActionId="block" Windup=0 Recovery=1 TargetPos=(0,0,0) Free=0 Transcended=0 Range=15 Radius=0}
+11.075 ActionResolved E_b E_b ActionResolvedInfo{ActionId="block" Recovery=1}
+11.25 StrainChanged P_tk - StrainInfo{Amount=2.5 Total=90}
+11.275 AimLocked P_ss R_d (-15.0868,0.9,-5.0962)
+11.325 StatusExpired P_tk - "time_slowed"
+11.325 SpeedChanged P_tk - SpeedInfo{ActionSpeed=1 MoveSpeed=2.75 WindupEndsAt=11.4875 ReadyAt=11.7875 ChargeFullAt=-1}
+11.325 Weakpoints P_tk - WeakpointsInfo{Directions=[(-0.6875,0,0.7262)] ExpiresAt=[11.775] Broken=0 Shattered=0}
+11.35 StatusExpired E_b - "ravage_ready"
+11.375 Dash P_ss - DashInfo{From=(-6,0,-11) To=(-1.8072,0,-13.7241) Duration=0.3 Forced=1 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0}
+11.375 ActionResolved P_ss R_d ActionResolvedInfo{ActionId="extricate" Recovery=0.7}
+11.375 Damage P_ss R_d DamageInfo{ActionId="extricate" Amount=12 BlockedAmount=4 ShieldedAmount=0 Impact=Heavy RemainingHealth=118.125 CausedUnravel=1 Critical=0 WeakpointsBroken=0 AsStrain=0}
+11.375 Weakpoints R_d - WeakpointsInfo{Directions=[(-0.8386,0,0.5448)] ExpiresAt=[12.875] Broken=0 Shattered=0}
+11.375 StrainChanged R_d - StrainInfo{Amount=-160 Total=0}
+11.375 Unravel P_ss R_d null
+11.375 Stun P_ss R_d StunInfo{Duration=2}
+11.4 AimLocked P_tk E_b (-7.6778,0.9,8.3904)
+11.425 UnitReady P_pu - null
+11.425 ActionStarted P_pu - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+11.5 ActionResolved P_tk E_b ActionResolvedInfo{ActionId="banishment" Recovery=0.3}
+11.5 StrainChanged E_b - StrainInfo{Amount=10 Total=95.5}
+11.5 Damage P_tk E_b DamageInfo{ActionId="banishment" Amount=4.5 BlockedAmount=10.5 ShieldedAmount=0 Impact=Heavy RemainingHealth=78.75 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+11.5 StatusApplied E_b E_b "guard_broken"
+11.5 StatusTimer E_b E_b StatusTimerInfo{Id="guard_broken" ExpiresAt=12.5 Duration=1}
+11.5 UnitReady E_b - null
+11.5 Dash E_b - DashInfo{From=(-7.6778,0,8.3904) To=(-6.9312,0,9.6915) Duration=0.3 Forced=1 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0}
+11.5 Stun P_tk E_b StunInfo{Duration=0.25}
+11.5 Lift P_tk E_b LiftInfo{From=(-7.6778,0,8.3904) To=(-7.6778,9,8.3904) RiseSeconds=0.4 DropAt=11.9 Hover=0}
+11.5 StrainChanged P_tk - StrainInfo{Amount=2.5 Total=92.5}
+11.55 StatusExpired P_tk - "immobilized"
+11.75 StrainChanged P_tk - StrainInfo{Amount=2.5 Total=95}
+11.775 StatusExpired P_tk - "marked"
+11.775 Weakpoints P_tk - WeakpointsInfo{Directions=[] ExpiresAt=[] Broken=0 Shattered=0}
+11.8 UnitReady P_tk - null
+11.8 MoveStarted P_tk - MoveInfo{Path=[(-10.221,0,3.9585);(-15.0868,0,-5.0962)] Speed=2.75 Fly=0}
+11.8 QueuedActionChanged P_tk R_d QueuedActionInfo{ActionId="mace_strike" Chase=1}
+11.825 UnitReady P_pu - null
+11.825 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="amblivate" Chase=0}
+11.85 StatusExpired P_pu - "focusing"
+11.85 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="mindshatter" Chase=0}
+11.875 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="spark" Chase=0}
+11.9 Dash E_b - DashInfo{From=(-7.6778,9,8.3904) To=(-7.6778,0,8.3904) Duration=1.2247 Forced=1 Settle=0 Fall=1 Teleport=0 Blink=0 Step=0 Arc=0}
+11.9 Fall P_tk E_b FallInfo{Height=9 Duration=1.2247 FromJump=0}
+11.9 Stun P_tk E_b StunInfo{Duration=1.4747}
+11.9 StatusApplied P_pu P_pu "focusing"
+11.9 StatusTimer P_pu P_pu StatusTimerInfo{Id="focusing" ExpiresAt=13.4 Duration=1.5}
+11.9 ActionStarted P_pu - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+12 StrainChanged P_tk - StrainInfo{Amount=2.5 Total=97.5}
+12.075 UnitReady P_ss - null
+12.075 StatusExpired E_b - "blocking"
+12.075 QueuedActionChanged P_ss R_d QueuedActionInfo{ActionId="rifle_shot" Chase=0}
+12.1 MoveStarted P_tk - MoveInfo{Path=[(-10.6115,0,3.2318);(-15.0868,0,-5.0962)] Speed=2.75 Fly=0}
+12.1 QueuedActionChanged P_ss R_d QueuedActionInfo{ActionId="pierce_the_wound" Chase=0}
+12.125 QueuedActionChanged P_ss E_b QueuedActionInfo{ActionId="marking_shot" Chase=0}
+12.15 QueuedActionChanged P_ss E_b QueuedActionInfo{ActionId="soulseeker" Chase=0}
+12.175 QueuedActionChanged P_ss - QueuedActionInfo{ActionId=null Chase=0}
+12.175 ActionStarted P_ss R_d ActionStartedInfo{ActionId="snapshot" Windup=0.35 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=18 Radius=0}
+12.25 StrainChanged P_tk - StrainInfo{Amount=2.5 Total=100}
+12.3 UnitReady P_pu - null
+12.3 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="stutter" Chase=0}
+12.325 StatusExpired P_pu - "focusing"
+12.325 StatusApplied P_pu P_pu "focusing"
+12.325 StatusTimer P_pu P_pu StatusTimerInfo{Id="focusing" ExpiresAt=13.825 Duration=1.5}
+12.325 ActionStarted P_pu - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+12.4 MoveStarted P_tk - MoveInfo{Path=[(-11.002,0,2.5051);(-15.0868,0,-5.0962)] Speed=2.75 Fly=0}
+12.425 AimLocked P_ss R_d (-15.0868,0.9,-5.0962)
+12.5 StatusExpired E_b - "guard_broken"
+12.5 StrainChanged P_tk - StrainInfo{Amount=2.5 Total=102.5}
+12.525 ActionResolved P_ss R_d ActionResolvedInfo{ActionId="snapshot" Recovery=0.4}
+12.525 StrainChanged R_d - StrainInfo{Amount=8 Total=8}
+12.525 Damage P_ss R_d DamageInfo{ActionId="snapshot" Amount=15 BlockedAmount=5 ShieldedAmount=0 Impact=Light RemainingHealth=103.125 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+12.525 Stun P_ss R_d StunInfo{Duration=0.85}
+12.725 MoveStarted P_tk - MoveInfo{Path=[(-11.4251,0,1.7178);(-15.0868,0,-5.0962)] Speed=2.75 Fly=0}
+12.725 UnitReady P_pu - null
+12.725 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="spark" Chase=0}
+12.75 StatusExpired P_pu - "focusing"
+12.75 StrainChanged P_tk - StrainInfo{Amount=2.5 Total=105}
+12.75 StatusApplied P_pu P_pu "focusing"
+12.75 StatusTimer P_pu P_pu StatusTimerInfo{Id="focusing" ExpiresAt=14.25 Duration=1.5}
+12.75 ActionStarted P_pu - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+12.875 Weakpoints R_d - WeakpointsInfo{Directions=[] ExpiresAt=[] Broken=0 Shattered=0}
+12.925 UnitReady P_ss - null
+12.925 StatusApplied P_ss P_ss "focusing"
+12.925 StatusTimer P_ss P_ss StatusTimerInfo{Id="focusing" ExpiresAt=14.425 Duration=1.5}
+12.925 ActionStarted P_ss - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+13 StrainChanged E_b - StrainInfo{Amount=-1.5 Total=94}
+13 StrainChanged P_tk - StrainInfo{Amount=2.5 Total=107.5}
+13.025 MoveStarted P_tk - MoveInfo{Path=[(-11.8156,0,0.9911);(-15.0868,0,-5.0962)] Speed=2.75 Fly=0}
+13.125 Damage P_tk E_b DamageInfo{ActionId="fall" Amount=30 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=48.75 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+13.15 UnitReady P_pu - null
+13.15 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="mindshatter" Chase=0}
+13.175 StatusExpired P_pu - "focusing"
+13.175 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="withering_end" Chase=0}
+13.2 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="withering_end" Chase=0}
+13.225 QueuedActionChanged P_pu - QueuedActionInfo{ActionId=null Chase=0}
+13.225 StrainChanged P_pu - StrainInfo{Amount=5 Total=5}
+13.225 ActionStarted P_pu R_d ActionStartedInfo{ActionId="splinters" Windup=0.2 Recovery=0.1 TargetPos=(0,0,0) Free=0 Transcended=0 Range=16 Radius=0}
+13.25 StrainChanged E_b - StrainInfo{Amount=-1.5 Total=92.5}
+13.25 StrainChanged P_tk - StrainInfo{Amount=2.5 Total=110}
+13.325 AimLocked P_pu R_d (-15.0868,0.9,-5.0962)
+13.325 UnitReady P_ss - null
+13.325 QueuedActionChanged P_ss E_b QueuedActionInfo{ActionId="tracking_shot" Chase=0}
+13.35 StatusExpired P_ss - "focusing"
+13.35 MoveStarted P_tk - MoveInfo{Path=[(-12.2387,0,0.2038);(-15.0868,0,-5.0962)] Speed=2.75 Fly=0}
+13.35 StatusExpired P_tk - "reduction"
+13.35 MoveStarted P_tk - MoveInfo{Path=[(-12.2387,0,0.2038);(-15.0868,0,-5.0962)] Speed=5.5 Fly=0}
+13.35 SpeedChanged P_tk - SpeedInfo{ActionSpeed=1 MoveSpeed=5.5 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
+13.35 StatusApplied P_ss P_ss "focusing"
+13.35 StatusTimer P_ss P_ss StatusTimerInfo{Id="focusing" ExpiresAt=14.85 Duration=1.5}
+13.35 ActionStarted P_ss - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+13.375 UnitReady R_d - null
+13.375 UnitReady E_b - null
+13.375 StrainChanged R_d - StrainInfo{Amount=35 Total=43}
+13.375 StatusApplied R_d R_d "blocking"
+13.375 StatusTimer R_d R_d StatusTimerInfo{Id="blocking" ExpiresAt=14.4 Duration=1.025}
+13.375 ActionStarted R_d R_d ActionStartedInfo{ActionId="block" Windup=0 Recovery=0.6667 TargetPos=(0,0,0) Free=0 Transcended=1 Range=15 Radius=0}
+13.375 MoveStarted E_b - MoveInfo{Path=[(-7.6778,0,8.3904);(-11.4194,0,5.8904)] Speed=7.5 Fly=0}
+13.4 ActionResolved R_d R_d ActionResolvedInfo{ActionId="block" Recovery=0.6667}
+13.425 ActionResolved P_pu R_d ActionResolvedInfo{ActionId="splinters" Recovery=0.1}
+13.425 StrainChanged R_d - StrainInfo{Amount=15 Total=58}
+13.425 Damage P_pu R_d DamageInfo{ActionId="splinters" Amount=0 BlockedAmount=5 ShieldedAmount=0 Impact=Light RemainingHealth=103.125 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+13.425 UnitReady R_d - null
+13.425 StatusApplied P_pu R_d "splinter"
+13.425 StatusStacks R_d R_d StatusStacksInfo{Id="splinter" Stacks=1}
+13.425 Dash R_d - DashInfo{From=(-15.0868,0,-5.0962) To=(-15.0868,0,-10.0962) Duration=0.1333 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0}
+13.425 ActionStarted R_d P_tk ActionStartedInfo{ActionId="joyous_dance" Windup=0.1333 Recovery=0.0667 TargetPos=(0,0,0) Free=0 Transcended=0 Range=11 Radius=0}
+13.475 AimLocked R_d P_tk (-12.5641,0.9,-0.4018)
+13.5 StrainChanged E_b - StrainInfo{Amount=-1.5 Total=91}
+13.525 UnitReady P_pu - null
+13.525 StrainChanged P_pu - StrainInfo{Amount=15 Total=20}
+13.525 ActionStarted P_pu R_d ActionStartedInfo{ActionId="amblivate" Windup=0.6 Recovery=0.3 TargetPos=(0,0,0) Free=0 Transcended=0 Range=15 Radius=0}
+13.575 ActionResolved R_d P_tk ActionResolvedInfo{ActionId="joyous_dance" Recovery=0.0667}
+13.575 StrainChanged P_tk - StrainInfo{Amount=5 Total=115}
+13.575 Damage R_d P_tk DamageInfo{ActionId="joyous_dance" Amount=10 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=110 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+13.575 StatusApplied R_d P_tk "marked"
+13.575 StatusTimer R_d P_tk StatusTimerInfo{Id="marked" ExpiresAt=15.075 Duration=1.5}
+13.575 Weakpoints P_tk - WeakpointsInfo{Directions=[(0.2385,0,0.9711)] ExpiresAt=[15.075] Broken=0 Shattered=0}
+13.65 MoveStarted P_tk - MoveInfo{Path=[(-13.0197,0,-1.2496);(-15.0868,0,-10.0962)] Speed=5.5 Fly=0}
+13.65 UnitReady R_d - null
+13.65 Dash R_d - DashInfo{From=(-15.0868,0,-10.0962) To=(-12.8002,0,-11.624) Duration=0.1333 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0}
+13.65 ActionStarted R_d P_tk ActionStartedInfo{ActionId="joyous_dance" Windup=0.1333 Recovery=0.0667 TargetPos=(0,0,0) Free=0 Transcended=0 Range=11 Radius=0}
+13.675 StatusExpired R_d - "festival_of_colors"
+13.675 SpeedChanged R_d - SpeedInfo{ActionSpeed=1 MoveSpeed=5.5 WindupEndsAt=13.8375 ReadyAt=13.9375 ChargeFullAt=-1}
+13.75 AimLocked R_d P_tk (-13.1449,0.9,-1.7852)
+13.75 UnitReady P_ss - null
+13.75 StrainChanged E_b - StrainInfo{Amount=-1.5 Total=89.5}
+13.75 QueuedActionChanged P_ss R_d QueuedActionInfo{ActionId="mark_of_the_unmaker" Chase=0}
+13.775 StatusExpired P_ss - "focusing"
+13.775 StatusApplied P_ss P_ss "focusing"
+13.775 StatusTimer P_ss P_ss StatusTimerInfo{Id="focusing" ExpiresAt=15.275 Duration=1.5}
+13.775 ActionStarted P_ss - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+13.85 ActionResolved R_d P_tk ActionResolvedInfo{ActionId="joyous_dance" Recovery=0.1}
+13.85 StrainChanged P_tk - StrainInfo{Amount=5 Total=120}
+13.85 Damage R_d P_tk DamageInfo{ActionId="joyous_dance" Amount=10 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=100 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+13.85 StatusApplied R_d P_tk "immobilized"
+13.85 StatusTimer R_d P_tk StatusTimerInfo{Id="immobilized" ExpiresAt=15.35 Duration=1.5}
+13.85 QueuedActionChanged P_tk - QueuedActionInfo{ActionId=null Chase=1}
+13.85 MoveEnded P_tk - MoveEndedInfo{Position=(-13.27,0,-2.3208)}
+13.85 UnitReady P_tk - null
+13.85 Weakpoints P_tk - WeakpointsInfo{Directions=[(0.2385,0,0.9711);(-0.9711,0,0.2385)] ExpiresAt=[15.075;15.35] Broken=0 Shattered=0}
+13.85 StatusApplied P_tk P_tk "focusing"
+13.85 StatusTimer P_tk P_tk StatusTimerInfo{Id="focusing" ExpiresAt=15.35 Duration=1.5}
+13.85 ActionStarted P_tk - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+13.95 UnitReady R_d - null
+13.95 ActionStarted R_d - ActionStartedInfo{ActionId="reduction_line" Windup=0.4 Recovery=0.2 TargetPos=(-13.27,0,-2.3208) Free=0 Transcended=0 Range=11 Radius=0}
+13.975 MoveEnded E_b - MoveEndedInfo{Position=(-11.4194,0,5.8904)}
+13.975 UnitReady E_b - null
+13.975 MoveStarted E_b - MoveInfo{Path=[(-11.4194,0,5.8904);(-15.161,0,3.3903)] Speed=7.5 Fly=0}
+14 StrainChanged E_b - StrainInfo{Amount=-1.5 Total=88}
+14.025 AimLocked P_pu R_d (-12.8002,0.9,-11.624)
+14.125 ActionResolved P_pu R_d ActionResolvedInfo{ActionId="amblivate" Recovery=0.3}
+14.125 Damage P_pu R_d DamageInfo{ActionId="amblivate" Amount=0 BlockedAmount=0 ShieldedAmount=0 Impact=Heavy RemainingHealth=103.125 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+14.125 ActionInterrupted R_d - InterruptInfo{Reason="heavy impact"}
+14.125 ActionStarted R_d P_tk ActionStartedInfo{ActionId="close_the_loop" Windup=0.5 Recovery=0.1 TargetPos=(0,0,0) Free=0 Transcended=0 Range=25 Radius=0}
+14.175 UnitReady P_ss - null
+14.175 ActionStarted P_ss - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+14.25 UnitReady P_tk - null
+14.25 StrainChanged E_b - StrainInfo{Amount=-1.5 Total=86.5}
+14.25 ActionStarted P_tk - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+14.4 StatusExpired R_d - "blocking"
+14.425 UnitReady P_pu - null
+14.425 StrainChanged P_pu - StrainInfo{Amount=10 Total=30}
+14.425 ActionStarted P_pu R_d ActionStartedInfo{ActionId="withering_end" Windup=0.2 Recovery=0.7 TargetPos=(0,0,0) Free=0 Transcended=0 Range=14 Radius=0}
+14.5 StrainChanged E_b - StrainInfo{Amount=-1.5 Total=85}
+14.525 AimLocked R_d P_tk (-13.27,0.9,-2.3208)
+14.575 UnitReady P_ss - null
+14.575 QueuedActionChanged P_ss - QueuedActionInfo{ActionId=null Chase=0}
+14.575 StrainChanged P_ss - StrainInfo{Amount=10 Total=10}
+14.575 ActionStarted P_ss R_d ActionStartedInfo{ActionId="dreadful_fixation" Windup=0.4 Recovery=1 TargetPos=(0,0,0) Free=0 Transcended=0 Range=17 Radius=0}
+14.6 StatusExpired P_ss - "focusing"
+14.6 MoveEnded E_b - MoveEndedInfo{Position=(-15.161,0,3.3903)}
+14.6 UnitReady E_b - null
+14.6 MoveStarted E_b - MoveInfo{Path=[(-15.161,0,3.3903);(-14.2831,0,-1.0232)] Speed=7.5 Fly=0}
+14.625 StatusApplied P_pu R_d "withering"
+14.625 StatusTimer P_pu R_d StatusTimerInfo{Id="withering" ExpiresAt=17.15 Duration=2.525}
+14.625 SpeedChanged R_d - SpeedInfo{ActionSpeed=1 MoveSpeed=3.3 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
+14.625 ActionResolved P_pu R_d ActionResolvedInfo{ActionId="withering_end" Recovery=0.7}
+14.625 ChannelStarted P_pu R_d ChannelInfo{ActionId="withering_end" Seconds=2.5 Recovery=0 Broken=0 Reason=null}
+14.625 ActionResolved R_d P_tk ActionResolvedInfo{ActionId="close_the_loop" Recovery=0.1}
+14.625 StrainChanged P_tk - StrainInfo{Amount=17 Total=137}
+14.625 Damage R_d P_tk DamageInfo{ActionId="close_the_loop" Amount=35 BlockedAmount=0 ShieldedAmount=0 Impact=Heavy RemainingHealth=65 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+14.625 StatusApplied P_tk P_tk "focusing"
+14.625 StatusTimer P_tk P_tk StatusTimerInfo{Id="focusing" ExpiresAt=16.125 Duration=1.5}
+14.625 Weakpoints P_tk - WeakpointsInfo{Directions=[(0.2385,0,0.9711);(-0.9711,0,0.2385);(0.9711,0,-0.2385);(-0.2385,0,-0.9711)] ExpiresAt=[15.075;15.35;16.125;16.125] Broken=0 Shattered=0}
+14.625 Stun R_d P_tk StunInfo{Duration=0.7}
+14.65 StatusExpired P_tk - "focusing"
+14.725 Damage P_pu R_d DamageInfo{ActionId="withering_end" Amount=1 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=102.125 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+14.725 UnitReady R_d - null
+14.725 MoveStarted R_d - MoveInfo{Path=[(-12.8002,0,-11.624);(-13.27,0,-2.3208)] Speed=3.3 Fly=0}
+14.725 QueuedActionChanged R_d P_tk QueuedActionInfo{ActionId="praas_hatred" Chase=1}
+14.75 StrainChanged E_b - StrainInfo{Amount=-1.5 Total=83.5}
+14.825 Damage P_pu R_d DamageInfo{ActionId="withering_end" Amount=1 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=101.125 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+14.875 AimLocked P_ss R_d (-12.8252,0.9,-11.1296)
+14.925 Damage P_pu R_d DamageInfo{ActionId="withering_end" Amount=1 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=100.125 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+14.975 Weakpoints R_d - WeakpointsInfo{Directions=[(-0.9666,0,0.2562)] ExpiresAt=[16.475] Broken=0 Shattered=0}
+14.975 ActionResolved P_ss R_d ActionResolvedInfo{ActionId="dreadful_fixation" Recovery=1}
+14.975 StatusApplied P_ss R_d "rooted"
+14.975 StatusTimer P_ss R_d StatusTimerInfo{Id="rooted" ExpiresAt=16.975 Duration=2}
+14.975 QueuedActionChanged R_d - QueuedActionInfo{ActionId=null Chase=1}
+14.975 MoveEnded R_d - MoveEndedInfo{Position=(-12.8418,0,-10.8)}
+14.975 UnitReady R_d - null
+14.975 ActionStarted R_d - ActionStartedInfo{ActionId="idle" Windup=0 Recovery=0.3 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+15 StrainChanged R_d - StrainInfo{Amount=-1.5 Total=56.5}
+15 StrainChanged E_b - StrainInfo{Amount=-1.5 Total=82}
+15.025 Damage P_pu R_d DamageInfo{ActionId="withering_end" Amount=1 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=99.125 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+15.075 StatusExpired P_tk - "marked"
+15.075 Weakpoints P_tk - WeakpointsInfo{Directions=[(-0.9711,0,0.2385);(0.9711,0,-0.2385);(-0.2385,0,-0.9711)] ExpiresAt=[15.35;16.125;16.125] Broken=0 Shattered=0}
+15.125 Damage P_pu R_d DamageInfo{ActionId="withering_end" Amount=1 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=98.125 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+15.225 MoveEnded E_b - MoveEndedInfo{Position=(-14.2831,0,-1.0232)}
+15.225 UnitReady E_b - null
+15.225 Damage P_pu R_d DamageInfo{ActionId="withering_end" Amount=1 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=97.125 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+15.225 MoveStarted E_b - MoveInfo{Path=[(-14.2831,0,-1.0232);(-16.7832,0,2.7184)] Speed=7.5 Fly=0}
+15.25 StrainChanged R_d - StrainInfo{Amount=-1.5 Total=55}
+15.25 StrainChanged E_b - StrainInfo{Amount=-1.5 Total=80.5}
+15.275 UnitReady R_d - null
+15.275 ActionStarted R_d - ActionStartedInfo{ActionId="idle" Windup=0 Recovery=0.3 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+15.325 Damage P_pu R_d DamageInfo{ActionId="withering_end" Amount=1 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=96.125 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+15.325 UnitReady P_tk - null
+15.325 ActionStarted P_tk E_b ActionStartedInfo{ActionId="chain_hook" Windup=0.6 Recovery=0.5 TargetPos=(0,0,0) Free=0 Transcended=0 Range=9 Radius=0}
+15.325 MoveEnded E_b - MoveEndedInfo{Position=(-14.6998,0,-0.3996)}
+15.325 UnitReady E_b - null
+15.325 MoveStarted E_b - MoveInfo{Path=[(-14.6998,0,-0.3996);(-17.1998,0,3.342)] Speed=7.5 Fly=0}
+15.35 StatusExpired P_tk - "immobilized"
+15.35 Weakpoints P_tk - WeakpointsInfo{Directions=[(0.9711,0,-0.2385);(-0.2385,0,-0.9711)] ExpiresAt=[16.125;16.125] Broken=0 Shattered=0}
+15.425 Damage P_pu R_d DamageInfo{ActionId="withering_end" Amount=1 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=95.125 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+15.5 StrainChanged R_d - StrainInfo{Amount=-1.5 Total=53.5}
+15.5 StrainChanged E_b - StrainInfo{Amount=-1.5 Total=79}
+15.525 Damage P_pu R_d DamageInfo{ActionId="withering_end" Amount=1 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=94.125 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+15.575 UnitReady R_d - null
+15.575 ActionStarted R_d - ActionStartedInfo{ActionId="idle" Windup=0 Recovery=0.3 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+15.625 Damage P_pu R_d DamageInfo{ActionId="withering_end" Amount=1 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=93.125 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+15.725 Damage P_pu R_d DamageInfo{ActionId="withering_end" Amount=1 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=92.125 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+15.75 StrainChanged R_d - StrainInfo{Amount=-1.5 Total=52}
+15.75 StrainChanged E_b - StrainInfo{Amount=-1.5 Total=77.5}
+15.825 Damage P_pu R_d DamageInfo{ActionId="withering_end" Amount=1 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=91.125 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+15.825 AimLocked P_tk E_b (-16.7832,0.9,2.7184)
+15.875 UnitReady R_d - null
+15.875 ActionStarted R_d - ActionStartedInfo{ActionId="idle" Windup=0 Recovery=0.3 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+15.925 MoveEnded E_b - MoveEndedInfo{Position=(-17.1998,0,3.342)}
+15.925 UnitReady E_b - null
+15.925 Damage P_pu R_d DamageInfo{ActionId="withering_end" Amount=1 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=90.125 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+15.925 ActionResolved P_tk E_b ActionResolvedInfo{ActionId="chain_hook" Recovery=0.5}
+15.925 StrainChanged E_b - StrainInfo{Amount=4 Total=81.5}
+15.925 Damage P_tk E_b DamageInfo{ActionId="chain_hook" Amount=4.8 BlockedAmount=1.2 ShieldedAmount=0 Impact=Light RemainingHealth=43.95 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+15.925 Dash E_b - DashInfo{From=(-17.1998,0,3.342) To=(-14.0682,0,-1.1706) Duration=0.3 Forced=1 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0}
+15.925 Stun P_tk E_b StunInfo{Duration=0.8}
+15.975 UnitReady P_ss - null
+15.975 QueuedActionChanged P_ss R_d QueuedActionInfo{ActionId="flickershots" Chase=0}
+16 StrainChanged P_pu - StrainInfo{Amount=-1.5 Total=28.5}
+16 StrainChanged R_d - StrainInfo{Amount=-1.5 Total=50.5}
+16 QueuedActionChanged P_ss E_b QueuedActionInfo{ActionId="rifle_shot" Chase=0}
+16.025 Damage P_pu R_d DamageInfo{ActionId="withering_end" Amount=1 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=89.125 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+16.025 QueuedActionChanged P_ss - QueuedActionInfo{ActionId=null Chase=0}
+16.025 Weakpoints P_ss - WeakpointsInfo{Directions=[(0.6779,0,-0.7352)] ExpiresAt=[17.525] Broken=0 Shattered=0}
+16.025 ActionStarted P_ss E_b ActionStartedInfo{ActionId="tracking_shot" Windup=2.2 Recovery=0.6 TargetPos=(0,0,0) Free=0 Transcended=0 Range=22 Radius=0}
+16.125 Damage P_pu R_d DamageInfo{ActionId="withering_end" Amount=1 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=88.125 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+16.125 Weakpoints P_tk - WeakpointsInfo{Directions=[] ExpiresAt=[] Broken=0 Shattered=0}
+16.175 UnitReady R_d - null
+16.175 ActionStarted R_d - ActionStartedInfo{ActionId="idle" Windup=0 Recovery=0.3 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+16.225 Damage P_pu R_d DamageInfo{ActionId="withering_end" Amount=1 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=87.125 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+16.25 StrainChanged P_ss - StrainInfo{Amount=-1.5 Total=8.5}
+16.25 StrainChanged P_pu - StrainInfo{Amount=-1.5 Total=27}
+16.25 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=135.5}
+16.25 StrainChanged R_d - StrainInfo{Amount=-1.5 Total=49}
+16.325 Damage P_pu R_d DamageInfo{ActionId="withering_end" Amount=1 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=86.125 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+16.425 Damage P_pu R_d DamageInfo{ActionId="withering_end" Amount=1 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=85.125 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+16.425 UnitReady P_tk - null
+16.425 MoveStarted P_tk - MoveInfo{Path=[(-13.27,0,-2.3208);(-12.8418,0,-10.8)] Speed=5.5 Fly=0}
+16.425 QueuedActionChanged P_tk R_d QueuedActionInfo{ActionId="mace_strike" Chase=1}
+16.475 UnitReady R_d - null
+16.475 Weakpoints R_d - WeakpointsInfo{Directions=[] ExpiresAt=[] Broken=0 Shattered=0}
+16.475 ActionStarted R_d - ActionStartedInfo{ActionId="idle" Windup=0 Recovery=0.3 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+16.5 StrainChanged P_ss - StrainInfo{Amount=-1.5 Total=7}
+16.5 StrainChanged P_pu - StrainInfo{Amount=-1.5 Total=25.5}
+16.5 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=134}
+16.5 StrainChanged R_d - StrainInfo{Amount=-1.5 Total=47.5}
+16.525 Damage P_pu R_d DamageInfo{ActionId="withering_end" Amount=1 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=84.125 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+16.625 Damage P_pu R_d DamageInfo{ActionId="withering_end" Amount=1 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=83.125 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+16.725 MoveStarted P_tk - MoveInfo{Path=[(-13.1868,0,-3.9687);(-12.8418,0,-10.8)] Speed=5.5 Fly=0}
+16.725 Damage P_pu R_d DamageInfo{ActionId="withering_end" Amount=1 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=82.125 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+16.725 UnitReady E_b - null
+16.725 MoveStarted E_b - MoveInfo{Path=[(-14.0682,0,-1.1706);(-14.9461,0,3.2429)] Speed=7.5 Fly=0}
+16.75 StrainChanged P_ss - StrainInfo{Amount=-1.5 Total=5.5}
+16.75 StrainChanged P_pu - StrainInfo{Amount=-1.5 Total=24}
+16.75 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=132.5}
+16.75 StrainChanged R_d - StrainInfo{Amount=-1.5 Total=46}
+16.775 UnitReady R_d - null
+16.775 ActionStarted R_d - ActionStartedInfo{ActionId="idle" Windup=0 Recovery=0.3 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+16.825 Damage P_pu R_d DamageInfo{ActionId="withering_end" Amount=1 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=81.125 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+16.925 Damage P_pu R_d DamageInfo{ActionId="withering_end" Amount=1 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=80.125 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+16.975 StatusExpired R_d - "rooted"
+17 StrainChanged P_ss - StrainInfo{Amount=-1.5 Total=4}
+17 StrainChanged P_pu - StrainInfo{Amount=-1.5 Total=22.5}
+17 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=131}
+17 StrainChanged R_d - StrainInfo{Amount=-1.5 Total=44.5}
+17.025 MoveStarted P_tk - MoveInfo{Path=[(-13.1036,0,-5.6166);(-12.8418,0,-10.8)] Speed=5.5 Fly=0}
+17.025 Damage P_pu R_d DamageInfo{ActionId="withering_end" Amount=1 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=79.125 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+17.075 UnitReady R_d - null
+17.075 StrainChanged R_d - StrainInfo{Amount=20 Total=64.5}
+17.075 ActionStarted R_d - ActionStartedInfo{ActionId="dash" Windup=0 Recovery=0 TargetPos=(-13.0267,0,-7.1396) Free=0 Transcended=0 Range=3.5 Radius=0}
+17.1 Dash R_d - DashInfo{From=(-12.8418,0,-10.8) To=(-13.0183,0,-7.3045) Duration=0.2 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0}
+17.1 ActionResolved R_d - ActionResolvedInfo{ActionId="dash" Recovery=0}
+17.1 UnitReady R_d - null
+17.125 Damage P_pu R_d DamageInfo{ActionId="withering_end" Amount=1 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=78.125 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+17.125 StrainChanged R_d - StrainInfo{Amount=8 Total=72.5}
+17.125 Damage P_pu R_d DamageInfo{ActionId="withering_end" Amount=11.25 BlockedAmount=3.75 ShieldedAmount=0 Impact=Heavy RemainingHealth=66.875 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+17.125 StatusApplied P_pu R_d "withering"
+17.125 StatusTimer P_pu R_d StatusTimerInfo{Id="withering" ExpiresAt=19.625 Duration=2.5}
+17.125 Weakpoints R_d - WeakpointsInfo{Directions=[(-0.995,0,0.0995)] ExpiresAt=[18.625] Broken=0 Shattered=0}
+17.125 Stun P_pu R_d StunInfo{Duration=0.9}
+17.125 StatusExpired R_d - "withering"
+17.125 SpeedChanged R_d - SpeedInfo{ActionSpeed=1 MoveSpeed=5.5 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
+17.125 ChannelEnded P_pu - ChannelInfo{ActionId="withering_end" Seconds=0 Recovery=0.7 Broken=0 Reason=null}
+17.25 StrainChanged P_ss - StrainInfo{Amount=-1.5 Total=2.5}
+17.25 StrainChanged P_pu - StrainInfo{Amount=-1.5 Total=21}
+17.25 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=129.5}
+17.275 QueuedActionChanged P_tk - QueuedActionInfo{ActionId=null Chase=1}
+17.275 MoveEnded P_tk - MoveEndedInfo{Position=(-13.0342,0,-6.9898)}
+17.275 Dash P_tk - DashInfo{From=(-13.0342,0,-6.9898) To=(-11.6342,0,-6.9898) Duration=0.2 Forced=1 Settle=1 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0}
+17.275 Dash P_tk - DashInfo{From=(-11.6342,0,-6.9898) To=(-11.7268,0,-7.0409) Duration=0.0192 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0}
+17.275 ActionStarted P_tk R_d ActionStartedInfo{ActionId="mace_strike" Windup=0.5 Recovery=0.5 TargetPos=(0,0,0) Free=0 Transcended=0 Range=1.9 Radius=0}
+17.35 MoveEnded E_b - MoveEndedInfo{Position=(-14.9461,0,3.2429)}
+17.35 UnitReady E_b - null
+17.35 MoveStarted E_b - MoveInfo{Path=[(-14.9461,0,3.2429);(-17.4462,0,-0.4987)] Speed=7.5 Fly=0}
+17.5 StrainChanged P_ss - StrainInfo{Amount=-1.5 Total=1}
+17.5 StrainChanged P_pu - StrainInfo{Amount=-1.5 Total=19.5}
+17.5 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=128}
+17.5 StrainChanged E_b - StrainInfo{Amount=-1.5 Total=80}
+17.525 Weakpoints P_ss - WeakpointsInfo{Directions=[] ExpiresAt=[] Broken=0 Shattered=0}
+17.75 StrainChanged P_ss - StrainInfo{Amount=-1 Total=0}
+17.75 StrainChanged P_pu - StrainInfo{Amount=-1.5 Total=18}
+17.75 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=126.5}
+17.75 StrainChanged E_b - StrainInfo{Amount=-1.5 Total=78.5}
+17.775 ActionResolved P_tk R_d ActionResolvedInfo{ActionId="mace_strike" Recovery=0.5}
+17.775 StrainChanged R_d - StrainInfo{Amount=5 Total=77.5}
+17.775 Damage P_tk R_d DamageInfo{ActionId="mace_strike" Amount=7.5 BlockedAmount=2.5 ShieldedAmount=0 Impact=Light RemainingHealth=59.375 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+17.775 Stun P_tk R_d StunInfo{Duration=0.4}
+17.825 UnitReady P_pu - null
+17.825 StatusApplied P_pu P_pu "focusing"
+17.825 StatusTimer P_pu P_pu StatusTimerInfo{Id="focusing" ExpiresAt=19.325 Duration=1.5}
+17.825 ActionStarted P_pu - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+17.95 MoveEnded E_b - MoveEndedInfo{Position=(-17.4462,0,-0.4987)}
+17.95 UnitReady E_b - null
+17.95 MoveStarted E_b - MoveInfo{Path=[(-17.4462,0,-0.4987);(-14.9461,0,-4.2403)] Speed=7.5 Fly=0}
+18 StrainChanged P_pu - StrainInfo{Amount=-1.5 Total=16.5}
+18 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=125}
+18 StrainChanged E_b - StrainInfo{Amount=-1.5 Total=77}
+18.125 AimLocked P_ss E_b (-16.717,0.9,-1.59)
+18.175 UnitReady R_d - null
+18.175 ActionStarted R_d P_tk ActionStartedInfo{ActionId="stitch" Windup=0.3 Recovery=0 TargetPos=(0,0,0) Free=0 Transcended=0 Range=2 Radius=0}
+18.225 ActionResolved P_ss E_b ActionResolvedInfo{ActionId="tracking_shot" Recovery=0.6}
+18.225 StrainChanged E_b - StrainInfo{Amount=20 Total=97}
+18.225 Damage P_ss E_b DamageInfo{ActionId="tracking_shot" Amount=31.5 BlockedAmount=3.5 ShieldedAmount=0 Impact=Heavy RemainingHealth=12.45 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+18.225 MoveEnded E_b - MoveEndedInfo{Position=(-16.3003,0,-2.2136)}
+18.225 Stun P_ss E_b StunInfo{Duration=0.8}
+18.225 UnitReady P_pu - null
+18.225 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="spark" Chase=0}
+18.25 StatusExpired P_pu - "focusing"
+18.25 StrainChanged P_pu - StrainInfo{Amount=-1.5 Total=15}
+18.25 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=123.5}
+18.25 QueuedActionChanged P_pu E_b QueuedActionInfo{ActionId="spark" Chase=0}
+18.275 UnitReady P_tk - null
+18.275 StatusApplied P_pu P_pu "focusing"
+18.275 StatusTimer P_pu P_pu StatusTimerInfo{Id="focusing" ExpiresAt=19.775 Duration=1.5}
+18.275 ActionStarted P_pu - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+18.275 ActionStarted P_tk R_d ActionStartedInfo{ActionId="shield_slam" Windup=0.7 Recovery=0.6 TargetPos=(0,0,0) Free=0 Transcended=0 Range=1.9 Radius=0}
+18.475 ActionResolved R_d P_tk ActionResolvedInfo{ActionId="stitch" Recovery=0}
+18.475 Damage R_d P_tk DamageInfo{ActionId="stitch" Amount=0 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=65 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+18.475 UnitReady R_d - null
+18.475 StrainChanged R_d - StrainInfo{Amount=35 Total=112.5}
+18.475 StatusApplied R_d R_d "blocking"
+18.475 StatusTimer R_d R_d StatusTimerInfo{Id="blocking" ExpiresAt=19.5 Duration=1.025}
+18.475 ActionStarted R_d R_d ActionStartedInfo{ActionId="block" Windup=0 Recovery=1 TargetPos=(0,0,0) Free=0 Transcended=1 Range=15 Radius=0}
+18.5 ActionResolved R_d R_d ActionResolvedInfo{ActionId="block" Recovery=1}
+18.5 StrainChanged P_pu - StrainInfo{Amount=-1.5 Total=13.5}
+18.5 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=122}
+18.625 Weakpoints R_d - WeakpointsInfo{Directions=[] ExpiresAt=[] Broken=0 Shattered=0}
+18.675 UnitReady P_pu - null
+18.675 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="stutter" Chase=0}
+18.7 StatusExpired P_pu - "focusing"
+18.7 QueuedActionChanged P_pu R_d QueuedActionInfo{ActionId="stutter" Chase=0}
+18.725 QueuedActionChanged P_pu - QueuedActionInfo{ActionId=null Chase=0}
+18.725 StrainChanged P_pu - StrainInfo{Amount=10 Total=23.5}
+18.725 ActionStarted P_pu R_d ActionStartedInfo{ActionId="mindshatter" Windup=0.9 Recovery=0.9 TargetPos=(0,0,0) Free=0 Transcended=0 Range=15 Radius=0}
+18.75 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=120.5}
+18.825 UnitReady P_ss - null
+18.825 StatusApplied P_ss P_ss "focusing"
+18.825 StatusTimer P_ss P_ss StatusTimerInfo{Id="focusing" ExpiresAt=20.325 Duration=1.5}
+18.825 ActionStarted P_ss - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+18.975 ActionResolved P_tk R_d ActionResolvedInfo{ActionId="shield_slam" Recovery=0.6}
+18.975 StrainChanged R_d - StrainInfo{Amount=20 Total=132.5}
+18.975 Damage P_tk R_d DamageInfo{ActionId="shield_slam" Amount=0 BlockedAmount=18 ShieldedAmount=0 Impact=Heavy RemainingHealth=59.375 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+18.975 UnitReady R_d - null
+18.975 StrainChanged R_d - StrainInfo{Amount=20 Total=152.5}
+18.975 StatusApplied R_d R_d "blocking"
+18.975 StatusTimer R_d R_d StatusTimerInfo{Id="blocking" ExpiresAt=20 Duration=1.025}
+18.975 ActionStarted R_d R_d ActionStartedInfo{ActionId="block" Windup=0 Recovery=1 TargetPos=(0,0,0) Free=0 Transcended=0 Range=15 Radius=0}
+19 ActionResolved R_d R_d ActionResolvedInfo{ActionId="block" Recovery=1}
+19 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=119}
+19.025 UnitReady E_b - null
+19.025 MoveStarted E_b - MoveInfo{Path=[(-16.3003,0,-2.2136);(-18.8004,0,1.528)] Speed=7.5 Fly=0}
+19.225 UnitReady P_ss - null
+19.225 QueuedActionChanged P_ss E_b QueuedActionInfo{ActionId="snapshot" Chase=0}
+19.25 StatusExpired P_ss - "focusing"
+19.25 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=117.5}
+19.25 QueuedActionChanged P_ss E_b QueuedActionInfo{ActionId="flickershots" Chase=0}
+19.275 QueuedActionChanged P_ss E_b QueuedActionInfo{ActionId="flickershots" Chase=0}
+19.3 StatusApplied P_ss P_ss "focusing"
+19.3 StatusTimer P_ss P_ss StatusTimerInfo{Id="focusing" ExpiresAt=20.8 Duration=1.5}
+19.3 ActionStarted P_ss - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+19.5 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=116}
+19.525 AimLocked P_pu R_d (-13.0183,0.9,-7.3045)
+19.575 UnitReady P_tk - null
+19.575 StrainChanged P_tk - StrainInfo{Amount=10 Total=126}
+19.575 ActionStarted P_tk R_d ActionStartedInfo{ActionId="delayed_crush" Windup=0.5 Recovery=0.2 TargetPos=(0,0,0) Free=0 Transcended=0 Range=2 Radius=0}
+19.625 MoveEnded E_b - MoveEndedInfo{Position=(-18.8004,0,1.528)}
+19.625 UnitReady E_b - null
+19.625 ActionResolved P_pu R_d ActionResolvedInfo{ActionId="mindshatter" Recovery=0.9}
+19.625 Miss P_pu R_d MissInfo{Reason="cover" ActionId="mindshatter" HitCover=0 CoverPoint=(0,0,0)}
+19.625 MoveStarted E_b - MoveInfo{Path=[(-18.8004,0,1.528);(-17.2094,0,-0.063)] Speed=7.5 Fly=0}
+19.7 UnitReady P_ss - null
+19.7 QueuedActionChanged P_ss E_b QueuedActionInfo{ActionId="pierce_the_wound" Chase=0}
+19.725 StatusExpired P_ss - "focusing"
+19.725 QueuedActionChanged P_ss E_b QueuedActionInfo{ActionId="marking_shot" Chase=0}
+19.75 StrainChanged E_b - StrainInfo{Amount=-1.5 Total=95.5}
+19.75 QueuedActionChanged P_ss E_b QueuedActionInfo{ActionId="mark_of_the_unmaker" Chase=0}
+19.775 QueuedActionChanged P_ss - QueuedActionInfo{ActionId=null Chase=0}
+19.775 ActionStarted P_ss R_d ActionStartedInfo{ActionId="soulseeker" Windup=0.75 Recovery=0.3 TargetPos=(0,0,0) Free=0 Transcended=0 Range=20 Radius=0}
+19.95 MoveEnded E_b - MoveEndedInfo{Position=(-17.2094,0,-0.063)}
+19.95 UnitReady E_b - null
+19.95 MoveStarted E_b - MoveInfo{Path=[(-17.2094,0,-0.063);(-14.7093,0,-3.8046)] Speed=7.5 Fly=0}
+20 StatusExpired R_d - "blocking"
+20 UnitReady R_d - null
+20 StrainChanged E_b - StrainInfo{Amount=-1.5 Total=94}
+20 ActionStarted R_d R_d ActionStartedInfo{ActionId="festival_of_colors" Windup=0.3 Recovery=0 TargetPos=(0,0,0) Free=0 Transcended=0 Range=15 Radius=0}
+20.075 ActionResolved P_tk R_d ActionResolvedInfo{ActionId="delayed_crush" Recovery=0.2}
+20.075 Damage P_tk R_d DamageInfo{ActionId="delayed_crush" Amount=0 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=59.375 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+20.075 StatusApplied P_tk R_d "ruptured"
+20.075 StatusTimer P_tk R_d StatusTimerInfo{Id="ruptured" ExpiresAt=21.575 Duration=1.5}
+20.075 Dash R_d - DashInfo{From=(-13.0183,0,-7.3045) To=(-18.8971,0,-8.5044) Duration=0.3 Forced=1 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0}
+20.25 StrainChanged P_pu - StrainInfo{Amount=-1.5 Total=22}
+20.25 StrainChanged E_b - StrainInfo{Amount=-1.5 Total=92.5}
+20.275 UnitReady P_tk - null

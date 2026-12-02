@@ -33,7 +33,7 @@ namespace TacticsGame.Core
         /// <summary>The unit is being shoved, pulled or knocked somewhere (BattleSimulation.Relocate).</summary>
         public virtual void OnShoved(BattleSimulation sim) { }
         /// <summary>Something else moved the unit: a shove, pull or knockback that took (BattleSimulation.Relocate), or a teleport
-        /// (BattleSimulation.TeleportUnit). Compositions of Destruction's projectile arms itself.</summary>
+        /// (BattleSimulation.TeleportUnit).</summary>
         public virtual void OnDisplaced(BattleSimulation sim) { }
     }
 

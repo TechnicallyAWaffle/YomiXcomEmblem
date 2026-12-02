@@ -81,7 +81,12 @@ namespace TacticsGame.Presentation
             if (Catalog == null) Catalog = CampaignCatalog();
             Launcher.OnEncounterFinished += Finished;
 
-            roster = RosterSave.Load(SaveFile);
+            var loaded = RosterSave.Load(SaveFile);
+            roster = loaded.Roster;
+            if (loaded.Status == SaveLoadStatus.Unreadable)   // a new campaign will overwrite it: say so, and where its copy is
+                saveNotice = loaded.BackupPath != null
+                    ? GameText.Format("campaign.save_unreadable", "Your saved campaign couldn't be read ({0}). A copy was kept at {1}.", loaded.Error, loaded.BackupPath)
+                    : GameText.Format("campaign.save_unreadable_nocopy", "Your saved campaign couldn't be read ({0}), and copying it aside failed: back up {1} before starting a new campaign.", loaded.Error, RosterSave.PathOf(SaveFile));
             if (roster == null || roster.Members.Count == 0) { screen = Screen.NewCampaign; return; }
             if (roster.Run == null) roster.Run = new MissionRunState();
             Show(roster.Stage == CampaignStage.Upgrading ? Screen.Upgrades : roster.Stage == CampaignStage.Finished || roster.Stage == CampaignStage.Lost ? Screen.Finished : Screen.Preparation);
@@ -97,7 +102,24 @@ namespace TacticsGame.Presentation
             return c;
         }
 
-        private void Save() { RosterSave.Save(roster, SaveFile); }
+        private void Save()
+        {
+            if (RosterSave.Save(roster, SaveFile)) return;
+            saveNotice = GameText.Format("campaign.save_failed", "The campaign couldn't be saved to {0}. Your last save is untouched.", RosterSave.PathOf(SaveFile));
+        }
+
+        /// <summary>A problem with the save file the player must know about (couldn't read it, couldn't write it), shown over
+        /// every screen until dismissed. Null: none.</summary>
+        private string saveNotice;
+
+        private void DrawSaveNotice()
+        {
+            if (string.IsNullOrEmpty(saveNotice)) return;
+            GUILayout.BeginArea(new Rect(20f, 20f, 620f, 110f), GUI.skin.box);
+            GUILayout.Label(saveNotice, wrapped);
+            if (GUILayout.Button(GameText.Get("campaign.save_notice_ok", "OK"), GUILayout.Width(80f))) saveNotice = null;
+            GUILayout.EndArea();
+        }
 
         // ------------------------------------------------------------------ dev menu (DevMenu)
 
@@ -381,6 +403,7 @@ namespace TacticsGame.Presentation
                 case Screen.Upgrades: Panel(new Vector2(1000f, 640f), true, DrawUpgrades); break;
                 case Screen.Finished: Panel(new Vector2(520f, 220f), true, DrawFinished); break;
             }
+            DrawSaveNotice();
             DrawHoverPopup();
         }
 

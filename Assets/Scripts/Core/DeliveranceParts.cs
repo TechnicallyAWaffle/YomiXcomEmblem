@@ -76,7 +76,7 @@ namespace TacticsGame.Core
             if (u == null || def == null || !CanImprint(u, def)) return false;
             u.Actions = new List<ActionDefinition>(u.Actions) { def };   // its own list (the opening snapshot keeps the old one)
             u.Imprinted = new HashSet<string>(u.Imprinted) { def.Id };
-            var mods = new List<ActionModifier>(u.UpgradeActionModifiers);
+            var mods = new List<ActionModifier>(u.GrowthActionModifiers);
             mods.AddRange(ImprintModifiers(u, def.Id));
             if (imprint != null)
             {
@@ -85,7 +85,7 @@ namespace TacticsGame.Core
                 mods.Add(new ActionModifier(imprint.Id, ActionStat.Range, ModOp.Add, -rangeStep));
                 mods.Add(new ActionModifier(imprint.Id, ActionStat.Cooldown, ModOp.Add, cooldownStep));
             }
-            u.UpgradeActionModifiers = mods;
+            u.GrowthActionModifiers = mods;
             AttachBehaviors(u);
             EmitFx(u, from, "imprint", def, u.Position, 0f, from.Position);
             return true;
@@ -235,14 +235,14 @@ namespace TacticsGame.Core
         private void CheapenGuard(Unit u)
         {
             u.SpentOnce.Add(DeliveranceParts.LastAttachments);
-            var mods = new List<ActionModifier>(u.UpgradeActionModifiers);
+            var mods = new List<ActionModifier>(u.GrowthActionModifiers);
             foreach (var a in u.Actions)
             {
                 if (a == null || a.BehaviorId != "block") continue;
                 mods.Add(new ActionModifier(a.Id, ActionStat.StrainOnSelf, ModOp.Multiply, WexBlockStrain));
                 mods.Add(new ActionModifier(a.Id, ActionStat.TranscendStrain, ModOp.Multiply, WexBlockStrain));
             }
-            u.UpgradeActionModifiers = mods;
+            u.GrowthActionModifiers = mods;
         }
 
         /// <summary>Allies within WexAuraRadius of 'wex' have its Block (+WexAuraBlock, not worn down by hits).</summary>

@@ -40,7 +40,6 @@ namespace TacticsGame.Core
             { WexAI.Style, () => new WexAI() },
             { HowlerAI.Style, () => new HowlerAI() },
             { MatriarchAI.Style, () => new MatriarchAI() },
-            { InertAI.Style, () => new InertAI() },
         };
 
         private static readonly Dictionary<string, IUnitAI> shared = new Dictionary<string, IUnitAI>();
@@ -59,13 +58,24 @@ namespace TacticsGame.Core
             return styles.TryGetValue(id ?? "", out make) ? make() : null;
         }
 
-        /// <summary>The shared instance of style 'id', or null (none, empty, or unknown).</summary>
+        /// <summary>The shared instance of style 'id', or null (none, empty, or unknown: an unknown one is reported once).</summary>
         public static IUnitAI Get(string id)
         {
             if (string.IsNullOrEmpty(id)) return null;
             IUnitAI ai;
             if (!shared.TryGetValue(id, out ai) && styles.ContainsKey(id)) shared[id] = ai = Create(id);
+            if (ai == null) ReportUnknown(id);
             return ai;
+        }
+
+        /// <summary>Is 'id' a style ("" and "auto" included)?</summary>
+        public static bool Has(string id) { return id == Auto || styles.ContainsKey(id ?? ""); }
+
+        /// <summary>An AI style id no style has (a typo in AIProfile, an AI asset's Style, or SummonAIStyle): reported once; the
+        /// unit is played by the basic AI.</summary>
+        public static void ReportUnknown(string id)
+        {
+            CoreLog.ErrorOnce("ai:" + id, "Unknown AI style '" + id + "': played by the basic AI. Check the unit's AIProfile / AI asset, or the summon's SummonAIStyle (Tools > Combat Test > Validate Content).");
         }
 
         /// <summary>
@@ -126,7 +136,8 @@ namespace TacticsGame.Core
                 IUnitAI ai;
                 if (!tuned.TryGetValue(key, out ai))
                 {
-                    ai = UnitAIs.Create(style) ?? new BasicEnemyAI();
+                    ai = UnitAIs.Create(style);
+                    if (ai == null) { UnitAIs.ReportUnknown(style); ai = new BasicEnemyAI(); }
                     asset.ApplyTo(ai);
                     tuned[key] = ai;
                 }

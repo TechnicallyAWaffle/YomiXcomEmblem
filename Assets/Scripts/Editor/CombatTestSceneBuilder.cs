@@ -169,7 +169,7 @@ public static class CombatTestSceneBuilder
             EditorUtility.SetDirty(director);
         }
 
-        // Player orders come from the order panel. AutoPlayerInput stays in the scene as a fallback you can drag back in.
+        // Player orders come from the order panel.
         var orders = Object.FindFirstObjectByType<PlayerOrdersUI>();
         if (orders == null)
         {
@@ -237,7 +237,6 @@ public static class CombatTestSceneBuilder
             e.Map = arena;
             e.Spec.Enemies.Add(new EnemyEntry { Unit = enemies.Caster, Count = 2 });
             e.Spec.Enemies.Add(new EnemyEntry { Unit = enemies.Brutebeast, Count = 2 });
-            e.Spec.Rewards.Currency = 100;
         });
         var openField = AssetDatabase.LoadAssetAtPath<MapTemplate>(OpenFieldMapPath) ?? arena;
         var ambush = GetOrCreate<EncounterDefinition>(EncountersFolder + "/Ambush.asset", e =>
@@ -347,7 +346,6 @@ public static class CombatTestSceneBuilder
         var startingSquad = new List<UnitDefinition> { squad.Sharpshooter, squad.Melee, squad.Tank, squad.Paradigm };
         var squadClasses = new List<UnitDefinition>(startingSquad) { squad.Strategist, squad.Duelist };   // every class a campaign can be started with
         var progression = GetOrCreate<ProgressionConfig>(CampaignFolder + "/Progression.asset", p => FillProgression(p, squadClasses));
-        EtchingAssets.MigrateLegacy(progression);   // inline Etchings from before they were assets
         if ((progression.Etchings == null || progression.Etchings.Count == 0) && !progression.OfferedRecorded)   // made before Etchings existed (an emptied list stays empty)
         {
             progression.FillDefaultEtchings();
@@ -355,7 +353,6 @@ public static class CombatTestSceneBuilder
             EditorUtility.SetDirty(progression);
         }
         AddNewEtchings(progression);
-        RetireEtchings(progression);
         AddClassStarts(progression, squadClasses);
         var campaign = GetOrCreate<CampaignDefinition>(CampaignFolder + "/Campaign.asset", c =>
         {
@@ -598,14 +595,6 @@ public static class CombatTestSceneBuilder
     /// <summary>An asset's GUID, the key OfferOnce records assets by.</summary>
     private static string GuidOf(Object o) { return o != null ? AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(o)) : null; }
 
-    /// <summary>Etchings no longer in the game (Symbols of Memory gave ability points, which are gone) leave the config.</summary>
-    private static readonly string[] RetiredEtchingIds = { "symbols_of_memory" };
-
-    private static void RetireEtchings(ProgressionConfig p)
-    {
-        if (p.Etchings.RemoveAll(e => e != null && System.Array.IndexOf(RetiredEtchingIds, e.Id) >= 0) > 0) EditorUtility.SetDirty(p);
-    }
-
     /// <summary>
     /// A new progression config's ballpark numbers: three starting abilities per class (its Default loadout) and the
     /// starting Etchings (Grasp, rituals and prices keep the config's defaults). Tune them on the asset.
@@ -688,17 +677,11 @@ public static class CombatTestSceneBuilder
     {
         var catalog = GetOrCreate<ContentCatalog>(CatalogPath, c => { });
         catalog.Units.RemoveAll(u => u == null);
-        catalog.Upgrades.RemoveAll(u => u == null);
         foreach (var u in classes) if (u != null && !catalog.Units.Contains(u)) catalog.Units.Add(u);
         foreach (string guid in AssetDatabase.FindAssets("t:UnitDefinition"))
         {
             var u = AssetDatabase.LoadAssetAtPath<UnitDefinition>(AssetDatabase.GUIDToAssetPath(guid));
             if (u != null && !catalog.Units.Contains(u)) catalog.Units.Add(u);
-        }
-        foreach (string guid in AssetDatabase.FindAssets("t:UpgradeDefinition"))
-        {
-            var u = AssetDatabase.LoadAssetAtPath<UpgradeDefinition>(AssetDatabase.GUIDToAssetPath(guid));
-            if (u != null && !catalog.Upgrades.Contains(u)) catalog.Upgrades.Add(u);
         }
         EditorUtility.SetDirty(catalog);
         return catalog;
@@ -1031,18 +1014,6 @@ public static class CombatTestSceneBuilder
 
     internal static void MarkDirty(Object asset) { EditorUtility.SetDirty(asset); }
 
-    /// <summary>Puts every serialized field of an asset back to its script default, keeping the asset's name.</summary>
-    internal static void ResetToDefaults(ScriptableObject asset)
-    {
-        var fresh = ScriptableObject.CreateInstance(asset.GetType());
-        try
-        {
-            string name = asset.name;
-            EditorUtility.CopySerialized(fresh, asset);
-            asset.name = name;
-        }
-        finally { Object.DestroyImmediate(fresh); }
-    }
 
     /// <summary>
     /// The asset made for 'path', created with 'init' if there is none. Found first by the GUID the builder recorded when it

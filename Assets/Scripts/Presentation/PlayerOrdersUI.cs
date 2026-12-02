@@ -26,8 +26,6 @@ namespace TacticsGame.Presentation
     {
         public BattleContext Context;
         public Camera Camera;
-        [Tooltip("Skip the panel and let the placeholder AI give the player team's orders too.")]
-        public bool AutoPlay;
         public float WaitSeconds = 0.5f;
         public float RaycastDistance = 500f;
         [Tooltip("The tactical camera rig; found automatically if left empty.")]
@@ -109,7 +107,6 @@ namespace TacticsGame.Presentation
 
         private readonly List<DecisionRequest> pending = new List<DecisionRequest>();
         private readonly List<PlannedOrder> plan = new List<PlannedOrder>();
-        private readonly IUnitAI ai = new AIRouter();   // Auto plays a unit the way its AI profile would
         private readonly List<Vector3> pathScratch = new List<Vector3>();
         private BattleSimulation sim;
         private System.Action onComplete;
@@ -151,13 +148,6 @@ namespace TacticsGame.Presentation
             // Dashes are reactions to an attack that just happened: answer those first.
             pending.AddRange(requests.OrderBy(r => r.Kind == DecisionKind.DodgeDash ? 0 : 1));
 
-            if (AutoPlay)
-            {
-                foreach (var r in pending) AutoDecide(r);
-                pending.Clear();
-                Finish();
-                return;
-            }
             BeginCurrent();
         }
 
@@ -613,18 +603,6 @@ namespace TacticsGame.Presentation
                 sim.SubmitCommand(cmd);
             }
             Next();
-        }
-
-        private void AutoDecide(DecisionRequest r)
-        {
-            var unit = sim.GetUnit(r.UnitId);
-            if (unit == null || !unit.IsAlive) return;
-            if (r.Kind == DecisionKind.DodgeDash)
-            {
-                sim.SubmitDodgeDash(unit.Id, sim.DodgeDirection(unit, r));
-            }
-            else if (r.Kind == DecisionKind.Redirect) sim.SubmitCommand(sim.AutoRedirect(unit));
-            else sim.SubmitCommand(ai.Decide(sim, unit));
         }
 
         // ------------------------------------------------------------------ planning from the end of the plan
@@ -1700,9 +1678,8 @@ namespace TacticsGame.Presentation
                     return GameText.Format("orders.popup.dodged", "{0} dodged {1}! Pick where to dash", unit.DisplayName, attacker != null ? attacker.DisplayName : GameText.Get("orders.popup.dodged_unknown", "an attack"));
                 }
                 default:
-                    return GameText.Format("orders.header.orders", "Orders for {0}    HP {1:0}/{2:0}   Strain {3:0}/{4:0}{5}",
-                        unit.DisplayName, unit.Health, unit.MaxHealth, unit.Strain, unit.MaxStrain,
-                        unit.MaxEnergy > 0f ? GameText.Format("orders.header.energy", "   Energy {0:0}/{1:0}", unit.Energy, unit.MaxEnergy) : "");
+                    return GameText.Format("orders.header.orders", "Orders for {0}    HP {1:0}/{2:0}   Strain {3:0}/{4:0}",
+                        unit.DisplayName, unit.Health, unit.MaxHealth, unit.Strain, unit.MaxStrain);
             }
         }
 
@@ -2048,13 +2025,11 @@ namespace TacticsGame.Presentation
             return new Rect(x + tileRowOffset + col * (tileWidth + ButtonGap), y + row * (ButtonHeight + ButtonGap), tileWidth, ButtonHeight);
         }
 
-        /// <summary>A tile's small line: energy and strain costs, or the time left on cooldown.</summary>
+        /// <summary>A tile's small line: its strain cost, or the time left on cooldown.</summary>
         private string ActionDetail(Unit unit, ActionDefinition def, out bool usable, out string why)
         {
             usable = true; why = null;
             var parts = new List<string>();
-            float cost = sim.EnergyCostOf(unit, def);
-            if (cost > 0f) parts.Add(GameText.Format("orders.button.energy", "{0:0} energy", cost));
             float strain = sim.StrainCostOf(unit, def, unit.LastActionTargetId);   // follow-up discounts are against the last target
             if (Mathf.Abs(strain) > 0.5f) parts.Add(GameText.Format("orders.button.strain", "{0:+0;-0} {1}", strain, StrainWord(unit)));
             string detail = string.Join(" · ", parts.ToArray());

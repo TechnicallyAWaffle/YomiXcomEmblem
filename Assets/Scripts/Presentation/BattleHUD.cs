@@ -26,7 +26,7 @@ namespace TacticsGame.Presentation
         {
             public string Name;
             public Team Team;
-            public float Health, MaxHealth, Strain, MaxStrain, Energy, MaxEnergy;
+            public float Health, MaxHealth, Strain, MaxStrain;
             public string StrainName;   // what its strain is called (the Forsaken: Entropy); empty: strain
             public float Shield;   // what its shields will still soak (ShieldChanged): a blue stretch of the health bar
             public readonly List<string> Statuses = new List<string>();
@@ -86,7 +86,7 @@ namespace TacticsGame.Presentation
                 {
                     Name = u.DisplayName, Team = u.Team,
                     Health = u.Health, MaxHealth = u.MaxHealth, Strain = u.Strain, MaxStrain = u.MaxStrain, StrainName = u.StrainName,
-                    Energy = u.Energy, MaxEnergy = u.MaxEnergy, Passives = u.Passives != null ? new List<string>(u.Passives) : new List<string>(), AlwaysOn = AlwaysOnOf(u),
+                    Passives = u.Passives != null ? new List<string>(u.Passives) : new List<string>(), AlwaysOn = AlwaysOnOf(u),
                     Makina = u.IsMakina,
                 };
                 foreach (var a in u.KnownActions())
@@ -264,9 +264,6 @@ namespace TacticsGame.Presentation
                 case TacticsGame.Core.EventType.Heal:
                     if (target != null) target.Health = Mathf.Min(target.MaxHealth, target.Health + (float)evt.Payload);
                     break;
-                case TacticsGame.Core.EventType.EnergyChanged:
-                    if (actor != null) actor.Energy = ((EnergyInfo)evt.Payload).Total;
-                    break;
                 case TacticsGame.Core.EventType.StatusApplied:
                 {
                     var id = (string)evt.Payload;
@@ -331,7 +328,7 @@ namespace TacticsGame.Presentation
                     var s = (SpawnInfo)evt.Payload;
                     var u = s.Unit;
                     if (u == null) break;
-                    units[u.Id] = new UnitReadout { Name = u.DisplayName, Team = u.Team, Health = u.Health, MaxHealth = u.MaxHealth, Strain = u.Strain, MaxStrain = u.MaxStrain, StrainName = u.StrainName, Energy = u.Energy, MaxEnergy = u.MaxEnergy, Passives = u.Passives != null ? new List<string>(u.Passives) : new List<string>(), AlwaysOn = AlwaysOnOf(u), Makina = u.IsMakina };
+                    units[u.Id] = new UnitReadout { Name = u.DisplayName, Team = u.Team, Health = u.Health, MaxHealth = u.MaxHealth, Strain = u.Strain, MaxStrain = u.MaxStrain, StrainName = u.StrainName, Passives = u.Passives != null ? new List<string>(u.Passives) : new List<string>(), AlwaysOn = AlwaysOnOf(u), Makina = u.IsMakina };
                     foreach (var a in u.KnownActions())
                         for (var d = a; d != null && !defs.ContainsKey(d.Id); d = d.LinkedAction) defs[d.Id] = d;
                     break;
@@ -379,7 +376,6 @@ namespace TacticsGame.Presentation
                 {
                     var r = Get(pair.Key);
                     if (r == null || pair.Value == null) continue;
-                    if (r.Statuses.Contains(StatusIds.Composition)) continue;
                     if (r.Dead && (r.Team != Team.Player || r.Makina)) continue;   // a fallen enemy or Makina: its name and bars go with it   // Compositions of Destruction's projectile: an object, no bars
                     Vector2 at;
                     if (!UiScale.WorldToGui(cam, pair.Value.transform.position + Vector3.up * BarHeightAboveUnit, out at)) continue;
@@ -467,11 +463,6 @@ namespace TacticsGame.Presentation
             HealthBar(new Rect(x, at.y, width, 7), r.Health, r.Dead ? 0f : r.Shield, r.MaxHealth, HealthColorOf(r.Team), r.Team == Team.Player && !r.Dead ? TemperanceDisplay.ExecuteThreshold : 0f);
             Bar(new Rect(x, at.y + 9, width, 4), r.MaxStrain > 0f ? r.Strain / r.MaxStrain : 0f, new Color(1f, 0.7f, 0.2f), r.MaxStrain);
             float below = at.y + 15f;
-            if (r.MaxEnergy > 0f)
-            {
-                Bar(new Rect(x, below, width, 4), r.Energy / r.MaxEnergy, new Color(0.35f, 0.6f, 1f));
-                below += 6f;
-            }
             if (!r.Dead) below = DrawImportantStatuses(r, x, below, width);
             if (declutter) return;
             if (r.Statuses.Count > 0 && !r.Dead)

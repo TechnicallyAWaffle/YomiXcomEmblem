@@ -14,7 +14,6 @@ namespace TacticsGame.Presentation
         public KeyCode ToggleKey = KeyCode.BackQuote;
         public BattleController Controller;
         public PlaybackDirector Director;
-        public PlayerOrdersUI Orders;
         public CampaignScreens Campaign;
 
         private bool open;
@@ -46,7 +45,6 @@ namespace TacticsGame.Presentation
         {
             if (Controller == null) Controller = GetComponent<BattleController>();
             if (Director == null) Director = FindFirstObjectByType<PlaybackDirector>();
-            if (Orders == null) Orders = FindFirstObjectByType<PlayerOrdersUI>();
             if (Campaign == null) Campaign = FindFirstObjectByType<CampaignScreens>();
         }
 
@@ -141,7 +139,6 @@ namespace TacticsGame.Presentation
             }
             godMode = GUILayout.Toggle(godMode, " God mode (squad takes no damage)");
             oneHitKills = GUILayout.Toggle(oneHitKills, " One-hit kills (squad's damage)");
-            if (Orders != null) Orders.AutoPlay = GUILayout.Toggle(Orders.AutoPlay, " Auto-play (AI gives the squad's orders)");
             if (Director != null)
             {
                 GUILayout.Label(string.Format("Playback speed: {0:0.##}x", Director.playbackSpeed), small);

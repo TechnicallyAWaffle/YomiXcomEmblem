@@ -126,7 +126,6 @@ namespace TacticsGame.Core
             { StatusIds.ConjectureReady, "Conjecture can be used." },
             { StatusIds.RavageReady, "Its follow-up strike can be used." },
             { "pyre_ready", "Light the Pyre can be used." },
-            { "amahaltel_poise", "Much more dodge while it winds up." },
             { "carapace", "A shield and faster walking while barbs stream out." },
             { "strife", "Slowed by the wave of strife." },
             { StatusIds.ClearAndSteady, "The next ability used while it lasts has no windup." },

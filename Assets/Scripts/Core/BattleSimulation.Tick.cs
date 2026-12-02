@@ -16,7 +16,6 @@ namespace TacticsGame.Core
             TickLifts();
             TickAerialSlams();
             AdvanceGlides();
-            TickCompositions();   // Compositions of Destruction drifting on, striking, or going off once displaced
             TickSweeps();     // after glides: a thrown unit's front is where it has flown to
             AdvanceMovement();
             TickGrapples();   // after movement, so the held unit is carried to where the grappler walked
@@ -250,7 +249,6 @@ namespace TacticsGame.Core
                 if (!a.Definition.SelfStatusesOnWindup)
                     foreach (var spec in a.Definition.SelfStatuses)
                         effects.Add(new ApplyStatusEffect { Source = a.Actor, TargetId = a.Actor.Id, Status = SelfStatus(a.Actor, a.Definition, spec) });
-                if (a.Definition.EnergyGain > 0f) AddEnergy(a.Actor, a.Definition.EnergyGain);
                 float recovery = a.IsFree || a.NoRecovery ? 0f : a.Stat(ActionStat.Recovery) * a.RecoveryScale / a.Actor.EffectiveActionSpeed();
                 Emit(EventType.ActionResolved, a.Actor.Id, a.TargetUnitId, new ActionResolvedInfo { ActionId = a.Definition.Id, Recovery = recovery });
                 if (!a.IsFree && !a.Behavior.KeepsQueuedOrder) OpenLinks(a);   // what it links to is open now

@@ -24,8 +24,6 @@ namespace TacticsGame.Core
         [Min(0)] public int MissionCooldown = 0;
         [Tooltip("Missions the squad must have got through before it can come (0: from the first).")]
         [Min(0)] public int MinimumMissionLevel = 0;
-        [Tooltip("Upgrades it fights with.")]
-        public List<UpgradeDefinition> Upgrades = new List<UpgradeDefinition>();
         [Tooltip("Objectives: conditions it puts on the mission it is in (MissionRules: reinforcements, ...).")]
         public List<MissionRule> Rules = new List<MissionRule>();
 

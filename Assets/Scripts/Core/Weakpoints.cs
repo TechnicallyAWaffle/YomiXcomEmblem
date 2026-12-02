@@ -205,7 +205,7 @@ namespace TacticsGame.Core
             Triggers.Fire(new TriggerContext { Type = TriggerType.WeakpointsBroken, Sim = this, Subject = by, Other = target, Amount = count });
         }
 
-        /// <summary>Break up to 'count' of 'target''s weakpoints at random, with no hit (Pressure Points). Returns how many broke;
+        /// <summary>Break up to 'count' of 'target''s weakpoints at random, with no hit (an ability or rule that breaks them). Returns how many broke;
         /// breaking the last one interrupts it.</summary>
         public int BreakWeakpoints(Unit target, int count, Unit by)
         {

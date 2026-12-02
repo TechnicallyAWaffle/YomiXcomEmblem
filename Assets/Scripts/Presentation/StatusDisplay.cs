@@ -109,7 +109,7 @@ namespace TacticsGame.Presentation
 
         /// <summary>Statuses that are bookkeeping, or AI state, not something the player needs to see (a last stand is the AI's
         /// secret). Follow-up chain windows ("..._chain", see ChainAttackBehavior) are hidden too.</summary>
-        private static readonly HashSet<string> Hidden = new HashSet<string> { DeliverancePassives.SplittingStatus, StatusIds.RapidChain, StatusIds.LastStand, StatusIds.RevengePrimed, EtchingTraits.MomentumStatus, EtchingTraits.MarchStatus, StatusIds.Apotheosis, StatusIds.Composition };   // Avidous March: a sub-second burst, seen in the walk itself
+        private static readonly HashSet<string> Hidden = new HashSet<string> { DeliverancePassives.SplittingStatus, StatusIds.RapidChain, StatusIds.LastStand, StatusIds.RevengePrimed, EtchingTraits.MomentumStatus, EtchingTraits.MarchStatus, StatusIds.Apotheosis };   // Avidous March: a sub-second burst, seen in the walk itself
 
         // Looks set on the loaded battle's statuses (Register), over the built-in ones.
         private static readonly Dictionary<string, Look> FromData = new Dictionary<string, Look>();

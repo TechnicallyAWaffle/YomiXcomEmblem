@@ -118,6 +118,5 @@ namespace TacticsGame.Core
         public const string Countersign = "countersign";   // Countersign, on an enemy (SourceId: the Duelist): its next hit on the Duelist's ally goes to the Duelist
         public const string WrathfulReflection = "wrathful_reflection";   // a shield that sends half of what its holder takes back at the attacker
         public const string StrangeAxis = "strange_axis";  // inside Strange Axis: damage taken comes as strain instead (DamageAsStrain)
-        public const string Composition = "composition";   // Compositions of Destruction's projectile (a unit: CompositionState), hidden
     }
 }
