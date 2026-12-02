@@ -45,12 +45,36 @@ namespace TacticsGame.Presentation
                 UnitLooks.Apply(p.View, p.Definition);
                 Registry[id] = p.View;
             }
+            state.Terrain = BuildTerrain();
+            return state;
+        }
+
+        /// <summary>The scene's ground: every ElevationBlock, and a blockout map's climbable heights.</summary>
+        public TerrainMap BuildTerrain()
+        {
+            var terrain = new TerrainMap();
             foreach (var block in FindObjectsByType<ElevationBlock>(FindObjectsSortMode.InstanceID))
-                if (block.isActiveAndEnabled) state.Terrain.Blocks.Add(block.ToBlock());
+                if (block.isActiveAndEnabled) terrain.Blocks.Add(block.ToBlock());
             // A blockout map's climbable ground: its sampled heights.
             var loader = FindFirstObjectByType<MapLoader>();
             if (loader != null && loader.Current != null && loader.Current.Blockout != null && loader.Current.Heights != null && !loader.Current.Heights.IsEmpty)
-                state.Terrain.Grid = loader.Current.Heights;
+                terrain.Grid = loader.Current.Heights;
+            return terrain;
+        }
+
+        /// <summary>A saved battle's opening state (its units exactly as they began, on the scene's ground), with the placed
+        /// views (Placements, one per unit in the record's order) registered under its units' ids.</summary>
+        public BattleState BuildRecordedState(BattleRecord record, IContentResolver resolver)
+        {
+            var state = record.OpeningState(resolver, BuildTerrain());
+            Registry = new Dictionary<string, UnitView>();
+            for (int i = 0; i < Placements.Count && i < state.Units.Count; i++)
+            {
+                var p = Placements[i];
+                p.View.UnitId = state.Units[i].Id;
+                UnitLooks.Apply(p.View, p.Definition);
+                Registry[state.Units[i].Id] = p.View;
+            }
             return state;
         }
     }

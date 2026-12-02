@@ -50,7 +50,6 @@ public class TuningWindow : EditorWindow
     private List<ActionDefinition> actions = new List<ActionDefinition>();
     private List<UnitDefinition> units = new List<UnitDefinition>();
     private BattleTuning tuning;
-    private BattleSimulation defaults;   // a blank simulation: BattleSimulation's own values, for the Battle Rules defaults
 
     [MenuItem("Tools/Combat Test/Tuning & Text")]
     public static void Open() { GetWindow<TuningWindow>("Tuning & Text").Show(); }
@@ -570,25 +569,41 @@ public class TuningWindow : EditorWindow
     {
         if (tuning == null)
         {
-            EditorGUILayout.HelpBox("No battle tuning asset yet: every battle uses BattleSimulation's own values.", MessageType.Info);
+            EditorGUILayout.HelpBox("No battle tuning asset yet: every battle uses BattleRules' defaults.", MessageType.Info);
             if (GUILayout.Button("Create " + TuningPath)) CreateTuning();
             return;
         }
-        if (defaults == null) defaults = new BattleSimulation(new BattleState(), 0);
-        EditorGUILayout.HelpBox("Tick a rule to override it for every battle; untick it to go back to the value in BattleSimulation (shown on the right).", MessageType.None);
-
-        foreach (var f in BattleTuning.TunableFields())
+        EditorGUILayout.HelpBox("Every battle plays by these numbers. A value that differs from BattleRules' default shows the default beside it, with Reset.", MessageType.None);
+        var defaults = new BattleRules();
+        var so = new SerializedObject(tuning);
+        var rules = so.FindProperty("Rules");
+        var end = rules.GetEndProperty();
+        var p = rules.Copy();
+        bool enter = true;
+        EditorGUI.BeginChangeCheck();
+        while (p.NextVisible(enter) && !SerializedProperty.EqualContents(p, end))
         {
-            if (!MatchesField(f)) continue;
-            float value;
-            bool on = tuning.TryGet(f.Name, out value), nowOn;
-            float now;
-            if (!OverrideRow(f, BattleTuning.Read(defaults, f), on, value, out nowOn, out now)) continue;
-            Undo.RecordObject(tuning, "Battle tuning");
-            if (nowOn) tuning.Set(f.Name, now);
-            else tuning.Clear(f.Name);
-            EditorUtility.SetDirty(tuning);
+            enter = false;
+            var field = typeof(BattleRules).GetField(p.name);
+            if (field == null || !MatchesField(field)) continue;
+            object def = field.GetValue(defaults);
+            bool differs = !Equals(def, field.GetValue(tuning.Rules));
+            EditorGUILayout.BeginHorizontal();
+            EditorGUILayout.PropertyField(p, new GUIContent(ObjectNames.NicifyVariableName(p.name), p.tooltip), GUILayout.MinWidth(320f));
+            if (differs)
+            {
+                GUILayout.Label("default " + (def is float ? ((float)def).ToString("0.###") : def.ToString()), EditorStyles.miniLabel, GUILayout.Width(90f));
+                if (GUILayout.Button("Reset", EditorStyles.miniButton, GUILayout.Width(44f)))
+                {
+                    if (p.propertyType == SerializedPropertyType.Float) p.floatValue = (float)def;
+                    else if (p.propertyType == SerializedPropertyType.Integer) p.intValue = (int)def;
+                    else if (p.propertyType == SerializedPropertyType.Boolean) p.boolValue = (bool)def;
+                }
+            }
+            else GUILayout.Space(138f);
+            EditorGUILayout.EndHorizontal();
         }
+        if (EditorGUI.EndChangeCheck()) so.ApplyModifiedProperties();
     }
 
     private bool MatchesField(System.Reflection.FieldInfo f)
@@ -599,11 +614,6 @@ public class TuningWindow : EditorWindow
     }
 
     /// <summary>One overridable number: a tick, its value (editable when ticked) and the default. True if anything changed.</summary>
-    private static bool OverrideRow(System.Reflection.FieldInfo f, float def, bool on, float value, out bool nowOn, out float now)
-    {
-        return OverrideRow(ObjectNames.NicifyVariableName(f.Name), f.FieldType == typeof(bool), f.FieldType == typeof(int), def, on, value, out nowOn, out now);
-    }
-
     private static bool OverrideRow(string label, bool isBool, bool isInt, float def, bool on, float value, out bool nowOn, out float now)
     {
         EditorGUILayout.BeginHorizontal();

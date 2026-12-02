@@ -29,8 +29,8 @@ static partial class Program
             flow.Params = saved;
             Check(Math.Abs(before - (flow.Windup - 0.2f)) < 1e-5f && Math.Abs(after - (flow.Windup - 0.3f)) < 1e-5f,
                 "Behavior numbers: an ability's Params override (Flowing Death 0.15s per stack: " + after.ToString("0.00") + "s at 2 stacks)");
-            var fields = BattleTuning.TunableFields().Select(f => f.Name).ToList();
-            Check(fields.Contains("ReactionWindup") && fields.Contains("DodgeStrainRelief"), "Battle rules: the reaction windup and the dodge passive's strain relief are tunable");
+            var rules = new BattleRules();
+            Check(rules.ReactionWindup > 0f && rules.DodgeStrainRelief > 0f, "Battle rules: the reaction windup and the dodge passive's strain relief are rules");
         }
 
         // --- The roster: deployable members with their loadouts and wounds; enemies expanded.

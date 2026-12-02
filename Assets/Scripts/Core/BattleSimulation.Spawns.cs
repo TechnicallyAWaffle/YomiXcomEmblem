@@ -36,7 +36,7 @@ namespace TacticsGame.Core
         /// waits for orders): its UnitSpawned event is at the current time.</summary>
         public void SpawnUnitNow(UnitDefinition def, Team team, Vector3 at)
         {
-            Recording(s => s.SpawnUnitNow(def, team, at));
+            Recording(BattleCall.Spawn(def, team, at));
             try
             {
             SpawnUnit(def, team, at, null);
@@ -143,7 +143,7 @@ namespace TacticsGame.Core
             for (int i = blasts.Count - 1; i >= 0; i--)
             {
                 var b = blasts[i];
-                if (!b.DodgesRolled && (b.Source != null || b.World) && b.At - Now <= DodgeLead + 1e-4f)
+                if (!b.DodgesRolled && (b.Source != null || b.World) && b.At - Now <= Rules.DodgeLead + 1e-4f)
                 {
                     // About to go off: those in it roll their dodge (a dash out of it; away from the centre for a world blast).
                     b.DodgesRolled = true;

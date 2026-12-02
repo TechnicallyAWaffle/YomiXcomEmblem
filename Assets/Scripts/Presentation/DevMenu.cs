@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using TacticsGame.Core;
@@ -77,6 +78,7 @@ namespace TacticsGame.Presentation
             GUILayout.BeginArea(new Rect(rect.x + 8f, rect.y + 6f, rect.width - 16f, rect.height - 12f));
             GUILayout.Label("Dev tools   (" + ToggleKey + " to close)", head);
             DrawBattle();
+            DrawReplays();
             DrawCampaign();
             GUILayout.FlexibleSpace();
             if (GUILayout.Button("Reload scene")) { SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex); GUIUtility.ExitGUI(); }
@@ -148,6 +150,60 @@ namespace TacticsGame.Presentation
                 GUILayout.EndHorizontal();
                 if (!Mathf.Approximately(speed, Director.playbackSpeed)) Director.SetPlaybackSpeed(speed);
             }
+        }
+
+        // ------------------------------------------------------------------ saved battles (BattleRecords)
+
+        private string replayMessage;
+        private Vector2 replayScroll;
+
+        private ContentCatalog Catalog
+        {
+            get { return Campaign != null && Campaign.Catalog != null ? Campaign.Catalog : Resources.Load<ContentCatalog>(ContentCatalog.ResourceName); }
+        }
+
+        private BattleLauncher Launcher
+        {
+            get { return Campaign != null && Campaign.Launcher != null ? Campaign.Launcher : FindFirstObjectByType<BattleLauncher>(); }
+        }
+
+        /// <summary>Save the battle that is running (or just ended) to a file, and play a saved one back.</summary>
+        private void DrawReplays()
+        {
+            GUILayout.Space(8f);
+            GUILayout.Label("Replays", head);
+            var launcher = Launcher;
+            var map = launcher != null && launcher.Maps != null ? launcher.Maps.Current : null;
+            GUI.enabled = Sim != null;
+            if (GUILayout.Button("Save this battle"))
+            {
+                var path = BattleRecords.Save(BattleRecords.Capture(Sim, map, new BattleRecords.CatalogResolver(Catalog)));
+                replayMessage = path != null ? "Saved: " + System.IO.Path.GetFileName(path) : "Couldn't save (see the Console).";
+            }
+            GUI.enabled = true;
+            var files = BattleRecords.List();
+            if (files.Count == 0) GUILayout.Label("No saved battles in " + BattleRecords.FolderPath, small);
+            replayScroll = GUILayout.BeginScrollView(replayScroll, GUILayout.MaxHeight(110f));
+            foreach (var file in files.Take(8))
+                if (GUILayout.Button("Play " + System.IO.Path.GetFileNameWithoutExtension(file))) { PlaySaved(file, map); GUIUtility.ExitGUI(); }
+            GUILayout.EndScrollView();
+            if (!string.IsNullOrEmpty(replayMessage)) GUILayout.Label(replayMessage, small);
+        }
+
+        private void PlaySaved(string file, MapTemplate current)
+        {
+            string error;
+            var record = BattleRecords.Load(file, out error);
+            if (record == null) { replayMessage = "Couldn't read it: " + error; return; }
+            var resolver = new BattleRecords.CatalogResolver(Catalog);
+            string refusal = BattleRecords.Refusal(record, resolver);
+            if (refusal != null) { replayMessage = "Not played: " + refusal + "."; return; }   // refused, never played
+            var map = BattleRecords.FindMap(record.MapName, Campaign != null ? Campaign.Campaign : null, current);
+            if (!string.IsNullOrEmpty(record.MapName) && map == null) { replayMessage = "Not played: its map (" + record.MapName + ") isn't one this campaign knows."; return; }
+            var launcher = Launcher;
+            if (launcher == null) { replayMessage = "No battle launcher in this scene."; return; }
+            launcher.PlayRecord(record, map, resolver);
+            replayMessage = "Playing " + System.IO.Path.GetFileNameWithoutExtension(file) + ".";
         }
 
         private void DrawCampaign()

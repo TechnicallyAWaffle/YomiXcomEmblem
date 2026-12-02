@@ -88,8 +88,8 @@ static partial class Program
                 var fi = (FallInfo)fall.Payload;
                 Check(Math.Abs(landing.SimTime - (fall.SimTime + fi.Duration)) < 0.03f, "landing comes when the fall ends");
                 var stun = Ev(sim, EventType.Stun).First(x => x.TargetId == "p" && x.SimTime >= fall.SimTime - 1e-4f);
-                Check(Math.Abs(((StunInfo)stun.Payload).Duration - (fi.Duration + sim.FallLandingSeconds)) < 0.01f, "stunned through the fall (" + ((StunInfo)stun.Payload).Duration.ToString("0.00") + "s)");
-                Check(Math.Abs(((DamageInfo)landing.Payload).Amount - (sim.FallDamageBase + sim.FallDamagePerMeter * fi.Height)) < 0.01f,
+                Check(Math.Abs(((StunInfo)stun.Payload).Duration - (fi.Duration + sim.Rules.FallLandingSeconds)) < 0.01f, "stunned through the fall (" + ((StunInfo)stun.Payload).Duration.ToString("0.00") + "s)");
+                Check(Math.Abs(((DamageInfo)landing.Payload).Amount - (sim.Rules.FallDamageBase + sim.Rules.FallDamagePerMeter * fi.Height)) < 0.01f,
                     "fall damage = base + per meter * " + fi.Height.ToString("0.00") + "m");
             }
             Check(sim.GetUnit("p").Position.y < 0.01f && sim.GetUnit("p").Position.z < 4f, "fell back down to the low side (" + sim.GetUnit("p").Position + ")");
@@ -130,7 +130,7 @@ static partial class Program
             var sim = new BattleSimulation(st, 34, enemyAI: new WaitAI());
             var su = sim.GetUnit("s"); var gu = sim.GetUnit("g");
             Check(Math.Abs(su.Position.y - 1.2f) < 0.01f, "a unit placed on raised ground starts on top of it");
-            Check(Math.Abs(sim.HeightAccuracyBonus(su, gu, A(su, "snipe")) - sim.HighGroundAccuracyBonus) < 1e-4f, "shooting down: +" + (sim.HighGroundAccuracyBonus * 100f).ToString("0") + "% hit");
+            Check(Math.Abs(sim.HeightAccuracyBonus(su, gu, A(su, "snipe")) - sim.Rules.HighGroundAccuracyBonus) < 1e-4f, "shooting down: +" + (sim.Rules.HighGroundAccuracyBonus * 100f).ToString("0") + "% hit");
             Check(sim.HeightAccuracyBonus(gu, su, rifle) == 0f, "shooting up: no bonus");
             Check(sim.HeightAccuracyBonus(su, gu, heavy) == 0f, "melee: no bonus");
             Vector3 dash = sim.DashDestination(gu, new Vector3(0, 0, 0));

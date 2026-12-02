@@ -122,10 +122,10 @@ static partial class Program
             float clear = new[] { Flat(rangedLand, new Vector3(0, 0, 0)), Flat(rangedLand, new Vector3(6, 0, -4)), Flat(rangedLand, meleeLand) }.Min();
             Check(waited && spawns.Count == 2 && Math.Abs(spawns[0].SimTime - 3f) < 0.05f && Math.Abs(up - 7f) < 0.3f && drops.Count == 2,
                 "Drops: with an enemy still up, two arrive at " + (spawns.Count > 0 ? spawns[0].SimTime.ToString("0.00") : "-") + "s, " + up.ToString("0.0") + "m up");
-            Check(melee != null && nearF <= sim.MeleeDropDistance + 0.1f && ranged != null && clear >= sim.RangedDropClearance - 0.1f,
+            Check(melee != null && nearF <= sim.Rules.MeleeDropDistance + 0.1f && ranged != null && clear >= sim.Rules.RangedDropClearance - 0.1f,
                 "Drop spots: the melee one lands " + nearF.ToString("0.0") + "m from the most hurt unit; the ranged one " + clear.ToString("0.0") + "m from everyone");
-            bool landed = melee != null && sim.Timeline.Events.Any(x => x.Type == EventType.MoveEnded && x.ActorId == melee.Id && x.SimTime >= 3f + sim.DropSeconds - 0.05f);
-            Check(landed, "Drop: it lands " + sim.DropSeconds.ToString("0.0") + "s later");
+            bool landed = melee != null && sim.Timeline.Events.Any(x => x.Type == EventType.MoveEnded && x.ActorId == melee.Id && x.SimTime >= 3f + sim.Rules.DropSeconds - 0.05f);
+            Check(landed, "Drop: it lands " + sim.Rules.DropSeconds.ToString("0.0") + "s later");
         }
 
         // --- Knocked out of the sky: a shot on the way down makes it fall (stun, fall damage).

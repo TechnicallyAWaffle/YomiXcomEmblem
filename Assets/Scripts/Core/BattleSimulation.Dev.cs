@@ -9,20 +9,12 @@ namespace TacticsGame.Core
     /// </summary>
     public partial class BattleSimulation
     {
-        /// <summary>Damage to this team's units is dropped (hits still land: stuns, statuses and knockback still apply).</summary>
-        public bool DevInvulnerablePlayers;
-        /// <summary>Any damage the player's units deal kills outright.</summary>
-        public bool DevOneHitKills;
-        /// <summary>Scripted battles (the tutorial): the player's units dodge every attack that rolls to hit.</summary>
-        public bool PlayersAlwaysDodge;
-        /// <summary>Scripted battles: damage can't take a player unit below this share of its max health (0 = off).</summary>
-        public float PlayerHealthFloor;
 
         /// <summary>Kills every living unit on 'team' now, and calls off its reinforcements still to drop in. With no one left on a
         /// side, the battle ends (Outcome is set).</summary>
         public void DevKillTeam(Team team)
         {
-            Recording(s => s.DevKillTeam(team));
+            Recording(BattleCall.ForTeam(BattleCallKind.DevKillTeam, team));
             try
             {
             if (Outcome != BattleOutcome.InProgress) return;
@@ -36,7 +28,7 @@ namespace TacticsGame.Core
         /// <summary>Kills one unit now.</summary>
         public void DevKillUnit(Unit u)
         {
-            var uid = u != null ? u.Id : null; Recording(s => s.DevKillUnit(s.GetUnit(uid)));
+            Recording(BattleCall.Unit(BattleCallKind.DevKillUnit, u != null ? u.Id : null));
             try
             {
             if (Outcome != BattleOutcome.InProgress || u == null || !u.IsAlive) return;
@@ -61,7 +53,7 @@ namespace TacticsGame.Core
         /// <summary>This team's living units back to full health, no strain, and every cooldown ready.</summary>
         public void DevRestoreTeam(Team team)
         {
-            Recording(s => s.DevRestoreTeam(team));
+            Recording(BattleCall.ForTeam(BattleCallKind.DevRestoreTeam, team));
             try
             {
             if (Outcome != BattleOutcome.InProgress) return;
@@ -83,7 +75,7 @@ namespace TacticsGame.Core
         /// <summary>This team's living units down to 1 health (for testing kills and low-health behavior).</summary>
         public void DevWeakenTeam(Team team)
         {
-            Recording(s => s.DevWeakenTeam(team));
+            Recording(BattleCall.ForTeam(BattleCallKind.DevWeakenTeam, team));
             try
             {
             if (Outcome != BattleOutcome.InProgress) return;

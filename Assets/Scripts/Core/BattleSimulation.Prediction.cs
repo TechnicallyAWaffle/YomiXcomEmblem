@@ -23,8 +23,6 @@ namespace TacticsGame.Core
     /// </summary>
     public partial class BattleSimulation
     {
-        /// <summary>No unit rolls to dodge (a prediction: it shows what lands if nothing is dodged).</summary>
-        public bool NoDodges;
 
         /// <summary>
         /// Fork the battle and run 'order' in it: the other decisions open now ('pending': the order panel's, the ordering

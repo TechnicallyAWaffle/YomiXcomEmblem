@@ -65,7 +65,7 @@ namespace TacticsGame.Core
             if (headbutt != null)
             {
                 tip.Stat("headbutt", tip.Who != null ? tip.Who.ActionStat(headbutt, ActionStat.Damage) : headbutt.Damage);
-                tip.Stat("headbutt_interval", tip.Sim != null ? tip.Sim.GrappleHeadbuttSeconds : 0.5f);
+                tip.Stat("headbutt_interval", tip.Sim != null ? tip.Sim.Rules.GrappleHeadbuttSeconds : 0.5f);
             }
             DescribeHit(tip, "throw_damage", "hold", false);
         }
@@ -93,11 +93,11 @@ namespace TacticsGame.Core
                 Vector3 dir = sim.GrappleFacing(actor);
                 sim.EndGrapple(actor);   // let go first: the throw's push moves it from here
                 if (target == null || !target.IsAlive) return;
-                Vector3 landed = sim.Paths.ClampDash(target.Position, target.Position + dir * sim.GrappleThrowDistance);
+                Vector3 landed = sim.Paths.ClampDash(target.Position, target.Position + dir * sim.Rules.GrappleThrowDistance);
                 effects.Add(new AttackEffect
                 {
                     Source = actor, TargetId = target.Id, Definition = def, DamageMultiplier = a.DamageMultiplier, Tag = BattleSimulation.ThrowTag,
-                    StunMultiplier = def.StunDuration > 0f ? sim.GrappleThrowStun / actor.ActionStat(def, ActionStat.StunDuration) : 0f,   // the throw stuns for GrappleThrowStun whatever the grab's stun
+                    StunMultiplier = def.StunDuration > 0f ? sim.Rules.GrappleThrowStun / actor.ActionStat(def, ActionStat.StunDuration) : 0f,   // the throw stuns for GrappleThrowStun whatever the grab's stun
                     AccuracyBonus = 1f, IgnoreRange = true, IgnoreCover = true, HasPush = true, PushTo = landed,   // it is in your hands: it can't miss
                 });
                 return;

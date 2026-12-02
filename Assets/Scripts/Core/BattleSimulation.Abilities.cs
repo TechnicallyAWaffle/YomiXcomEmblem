@@ -195,7 +195,7 @@ namespace TacticsGame.Core
         /// <summary>The player chose to stop a Mesmerize counter early.</summary>
         public void CancelMesmer(string unitId)
         {
-            Recording(s => s.CancelMesmer(unitId));
+            Recording(BattleCall.Unit(BattleCallKind.CancelMesmer, unitId));
             try
             {
             var u = GetUnit(unitId);

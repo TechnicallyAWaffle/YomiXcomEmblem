@@ -54,7 +54,7 @@ static partial class Program
             var timer = Ev(sim, EventType.StatusTimer).FirstOrDefault(x => x.TargetId == "p" && ((StatusTimerInfo)x.Payload).Id == StatusIds.Focusing);
             var focused = Ev(sim, EventType.StatusApplied).FirstOrDefault(x => x.TargetId == "p" && (string)x.Payload == StatusIds.ClearMind);
             var gone = Ev(sim, EventType.StatusExpired).FirstOrDefault(x => x.ActorId == "p" && (string)x.Payload == StatusIds.Focusing);
-            Check(timer.Type == EventType.StatusTimer && Math.Abs(((StatusTimerInfo)timer.Payload).Duration - sim.FocusDelay) < 0.01f, "focusing countdown of FocusDelay");
+            Check(timer.Type == EventType.StatusTimer && Math.Abs(((StatusTimerInfo)timer.Payload).Duration - sim.Rules.FocusDelay) < 0.01f, "focusing countdown of FocusDelay");
             Check(gone.Type == EventType.StatusExpired && Math.Abs(gone.SimTime - focused.SimTime) < 1e-3f, "the countdown ends as Focused starts (" + gone.SimTime.ToString("0.00") + " / " + focused.SimTime.ToString("0.00") + ")");
         }
 

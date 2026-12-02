@@ -43,7 +43,7 @@ namespace TacticsGame.Core
                     if (stance == null || stance.LinkedAction == null) continue;
                     if (!sim.InReach(aimer, stance.LinkedAction, actor)) continue;
                     sim.RemoveStatus(aimer, StatusIds.TakeAim);
-                    sim.QueueFreeAction(aimer, stance.LinkedAction, actor.Id, sim.ReactionWindup);
+                    sim.QueueFreeAction(aimer, stance.LinkedAction, actor.Id, sim.Rules.ReactionWindup);
                 }
             });
         }

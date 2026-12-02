@@ -9,13 +9,6 @@ namespace TacticsGame.Core
     {
         // ------------------------------------------------------------------ grapples (Subjugate)
 
-        // Holding someone: a headbutt (the Subjugate's LinkedAction) every GrappleHeadbuttSeconds while the grab's stun lasts,
-        // then (or when the holder lets go early) a GrappleThrowWindup windup and a throw GrappleThrowDistance onward that
-        // deals the Subjugate's own damage and stuns for GrappleThrowStun.
-        public float GrappleHeadbuttSeconds = 0.5f;
-        public float GrappleThrowWindup = 0.35f;
-        public float GrappleThrowDistance = 4f;
-        public float GrappleThrowStun = 0.5f;
         /// <summary>ActionInstance.Tag of Subjugate's throw (the same action, second stage).</summary>
         public const string ThrowTag = "subjugate_throw";
 
@@ -36,7 +29,7 @@ namespace TacticsGame.Core
             Vector3 facing = target.Position - unit.Position; facing.y = 0f;
             unit.AddState(new GrappleState
             {
-                TargetId = target.Id, Definition = def, NextHeadbuttAt = Now + GrappleHeadbuttSeconds, EndsAt = target.PhaseEndsAt,
+                TargetId = target.Id, Definition = def, NextHeadbuttAt = Now + Rules.GrappleHeadbuttSeconds, EndsAt = target.PhaseEndsAt,
                 Facing = facing.sqrMagnitude > 1e-6f ? facing.normalized : Vector3.forward,
             });
             target.AddState(new HeldState { HolderId = unit.Id });
@@ -65,7 +58,7 @@ namespace TacticsGame.Core
             Vector3 facing = ally.Position - unit.Position; facing.y = 0f;
             unit.AddState(new GrappleState
             {
-                TargetId = ally.Id, Definition = def, NextHeadbuttAt = Now + GrappleHeadbuttSeconds, EndsAt = Now + Mathf.Max(TickLength, seconds),
+                TargetId = ally.Id, Definition = def, NextHeadbuttAt = Now + Rules.GrappleHeadbuttSeconds, EndsAt = Now + Mathf.Max(TickLength, seconds),
                 Facing = facing.sqrMagnitude > 1e-6f ? facing.normalized : Vector3.forward,
             });
             ally.AddState(new HeldState { HolderId = unit.Id, Locked = true });
@@ -90,7 +83,7 @@ namespace TacticsGame.Core
         {
             var g = unit != null ? unit.Grapple : null;
             var t = ThrowActionOf(unit);
-            return g != null && t != null && t != g.Definition ? unit.ActionStat(t, ActionStat.Range) : GrappleThrowDistance;
+            return g != null && t != null && t != g.Definition ? unit.ActionStat(t, ActionStat.Range) : Rules.GrappleThrowDistance;
         }
 
         /// <summary>Does the unit holding someone headbutt them while it holds (Subjugate), rather than just hold (Grasp)?</summary>
@@ -128,7 +121,7 @@ namespace TacticsGame.Core
             unit.Waiting = false;
             // The throw: the grab itself again (Subjugate), or an ability of its own (Grasp and Impel's Impel), with its windup.
             var def = ActionBehaviors.Get(g.Definition.BehaviorId).GrappleThrow(g.Definition) ?? g.Definition;
-            float speed = unit.EffectiveActionSpeed(), windup = (def != g.Definition ? unit.ActionStat(def, ActionStat.Windup) : GrappleThrowWindup) / speed;
+            float speed = unit.EffectiveActionSpeed(), windup = (def != g.Definition ? unit.ActionStat(def, ActionStat.Windup) : Rules.GrappleThrowWindup) / speed;
             var inst = new ActionInstance
             {
                 Actor = unit, Definition = def, Behavior = ActionBehaviors.Get(def.BehaviorId), TargetUnitId = held.Id, TargetPos = held.Position,
@@ -227,7 +220,7 @@ namespace TacticsGame.Core
                 }
                 if (Now + 1e-4f >= g.NextHeadbuttAt)
                 {
-                    g.NextHeadbuttAt += GrappleHeadbuttSeconds;
+                    g.NextHeadbuttAt += Rules.GrappleHeadbuttSeconds;
                     var headbutt = ActionBehaviors.Get(g.Definition.BehaviorId).GrappleHeadbutt(g.Definition);
                     if (headbutt != null) QueueFreeAction(u, headbutt, held.Id, 0f);
                 }

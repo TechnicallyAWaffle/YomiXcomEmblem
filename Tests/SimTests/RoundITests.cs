@@ -68,14 +68,14 @@ static partial class Program
             Run(sim, u => n++ == 0 ? UnitCommand.Wait(u.Id, 0.3f) : n == 2 ? UnitCommand.UseAction(u.Id, A(u, "block"), u.Id) : UnitCommand.Wait(u.Id, 0.5f), 8);
             var on = Ev(sim, EventType.StatusApplied).FirstOrDefault(x => x.TargetId == "t" && (string)x.Payload == StatusIds.GuardBroken);
             var off = Ev(sim, EventType.StatusExpired).FirstOrDefault(x => x.ActorId == "t" && (string)x.Payload == StatusIds.GuardBroken);
-            Check(on.Type == EventType.StatusApplied && off.Type == EventType.StatusExpired && Math.Abs(off.SimTime - on.SimTime - sim.HeavyBlockCooldown) < 0.06f,
-                "Block: a heavy hit on the guard shows guard_broken for the " + sim.HeavyBlockCooldown.ToString("0.0") + "s cooldown");
+            Check(on.Type == EventType.StatusApplied && off.Type == EventType.StatusExpired && Math.Abs(off.SimTime - on.SimTime - sim.Rules.HeavyBlockCooldown) < 0.06f,
+                "Block: a heavy hit on the guard shows guard_broken for the " + sim.Rules.HeavyBlockCooldown.ToString("0.0") + "s cooldown");
         }
 
         // --- Fall damage: base + per metre (now 3 per metre).
         {
             var sim = new BattleSimulation(new BattleState(), 1);
-            Check(Math.Abs(sim.FallDamagePerMeter - 3f) < 1e-4f, "Fall damage: " + sim.FallDamageBase + " + " + sim.FallDamagePerMeter + " per metre");
+            Check(Math.Abs(sim.Rules.FallDamagePerMeter - 3f) < 1e-4f, "Fall damage: " + sim.Rules.FallDamageBase + " + " + sim.Rules.FallDamagePerMeter + " per metre");
         }
     }
 }

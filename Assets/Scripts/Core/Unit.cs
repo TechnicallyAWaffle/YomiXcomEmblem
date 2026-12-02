@@ -597,7 +597,7 @@ namespace TacticsGame.Core
             return new Unit
             {
                 Id = Id, DisplayName = DisplayName, Team = Team, BasicAttackId = BasicAttackId,
-                MaxHealth = MaxHealth, Health = Health, Block = Block, BaseDodge = BaseDodge,
+                MaxHealth = MaxHealth, Health = Health, Block = Block, BaseDodge = BaseDodge, ReactionSpeed = ReactionSpeed,
                 Strain = Strain, MaxStrain = MaxStrain, StrainRecoveryPerSecond = StrainRecoveryPerSecond, StrainRecoveryDelay = StrainRecoveryDelay, LastStrainGainAt = LastStrainGainAt,
                 ActionSpeed = ActionSpeed, MoveSpeed = MoveSpeed, DashDistance = DashDistance,
                 EyeHeight = EyeHeight, BodyHeight = BodyHeight, BodyRadius = BodyRadius,

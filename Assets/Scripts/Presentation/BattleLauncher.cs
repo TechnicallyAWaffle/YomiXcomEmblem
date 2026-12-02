@@ -64,6 +64,30 @@ namespace TacticsGame.Presentation
             for (int i = 0; i < placements.Count; i++) if (memberAt[i] != null) unitOfMember[memberAt[i]] = placements[i].View.UnitId;
         }
 
+        /// <summary>
+        /// Play a saved battle back: its map loaded ('map': the one it names, or null for the scene as it is), a view for each
+        /// of its units where it began, then the controller plays it (BattleController.PlayRecord). The record must already
+        /// have been checked (BattleRecords.Refusal).
+        /// </summary>
+        public void PlayRecord(BattleRecord record, MapTemplate map, IContentResolver resolver)
+        {
+            if (Maps != null && map != null && Maps.Current != map) Maps.Load(map);
+            if (PlayerMaterial == null) PlayerMaterial = SceneMaterial(Team.Player);
+            foreach (var p in Context.Placements) if (p.View != null) Destroy(p.View.gameObject);
+            foreach (var stray in FindObjectsByType<UnitView>(FindObjectsInactive.Include, FindObjectsSortMode.None)) if (stray != null) Destroy(stray.gameObject);
+            Controller.OnBattleFinished -= Finished;   // a replay isn't a fight: the roster is left alone
+            var placements = new List<BattleContext.Placement>();
+            foreach (var u in record.Units)
+            {
+                var def = resolver.Unit(u.DefinitionId);
+                var view = def != null ? Spawn(def, u.Team, u.Position, u.Team == Team.Player ? PlayerMaterial : EnemyMaterial, "Replay_" + u.Id) : null;
+                if (view == null) { Debug.LogError("Replay: no view for " + u.Id + " (" + u.DefinitionId + ")"); return; }
+                placements.Add(new BattleContext.Placement { View = view, Team = u.Team, Definition = def });
+            }
+            Context.Placements = placements;
+            Controller.PlayRecord(record, resolver);
+        }
+
         /// <summary>Set the encounter out without starting it (a mission's preparation screen shows the map and who is on it).</summary>
         public void Preview(SquadRoster squad, ContentCatalog catalog, EncounterDefinition encounter, ProgressionConfig progression = null)
         {

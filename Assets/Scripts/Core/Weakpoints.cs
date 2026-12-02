@@ -30,12 +30,6 @@ namespace TacticsGame.Core
     {
         /// <summary>The most a unit can have.</summary>
         public const int MaxWeakpoints = 4;
-        /// <summary>How long one lasts when its ability doesn't say (ActionDefinition.WeakpointSeconds).</summary>
-        public float WeakpointSeconds = 1.5f;
-        /// <summary>How much harder a hit that breaks one lands, per weakpoint broken: damage and stun (0.3: +30%).</summary>
-        public float WeakpointBonus = 0.3f;
-        /// <summary>A hit breaks the weakpoint whose side it comes from: within this many degrees of it (45: a quarter each).</summary>
-        public float WeakpointArc = 45f;
 
         // ------------------------------------------------------------------ opening them
 
@@ -52,7 +46,7 @@ namespace TacticsGame.Core
                 firstSide.y = 0f;
                 u.WeakpointBasis = firstSide.sqrMagnitude > 1e-6f ? firstSide.normalized : Vector3.forward;
             }
-            float until = bound != null ? float.MaxValue : Now + (seconds > 0f ? seconds : WeakpointSeconds);
+            float until = bound != null ? float.MaxValue : Now + (seconds > 0f ? seconds : Rules.WeakpointSeconds);
             int opened = 0;
             for (int i = 0; i < count && u.Weakpoints.Count < MaxWeakpoints; i++)
             {
@@ -127,7 +121,7 @@ namespace TacticsGame.Core
             Vector3 d = from - u.Position; d.y = 0f;
             if (d.sqrMagnitude < 1e-6f) return null;
             d.Normalize();
-            float cos = Mathf.Cos(WeakpointArc * Mathf.Deg2Rad) - 1e-4f;
+            float cos = Mathf.Cos(Rules.WeakpointArc * Mathf.Deg2Rad) - 1e-4f;
             Weakpoint best = null; float bestDot = cos;
             foreach (var w in u.Weakpoints)
             {
@@ -189,7 +183,7 @@ namespace TacticsGame.Core
             if (broke == 0) return;
             hit.WeakpointsBroken = broke;
             hit.Shattered = target.Weakpoints.Count == 0;
-            hit.DamageMultiplier *= 1f + WeakpointBonus * broke;
+            hit.DamageMultiplier *= 1f + Rules.WeakpointBonus * broke;
             EmitWeakpoints(target, broke, hit.Shattered);
             WeakpointsBrokenBy(hit.Source, target, broke);
         }
@@ -255,7 +249,7 @@ namespace TacticsGame.Core
             if (!CanUse(unit, dash, null, out why)) return null;
             float reach = DashReach(unit), range = unit.ActionStat(def, ActionStat.Range);
             Vector3 gap = t.Position - unit.Position; gap.y = 0f;
-            float keep = Mathf.Clamp(gap.magnitude, unit.BodyRadius + t.BodyRadius + MeleeApproachGap, Mathf.Max(unit.BodyRadius + t.BodyRadius + 0.1f, range * 0.9f));
+            float keep = Mathf.Clamp(gap.magnitude, unit.BodyRadius + t.BodyRadius + Rules.MeleeApproachGap, Mathf.Max(unit.BodyRadius + t.BodyRadius + 0.1f, range * 0.9f));
             Vector3 best = Vector3.zero; float bestDist = float.MaxValue;
             foreach (var w in t.Weakpoints)
             {

@@ -22,9 +22,6 @@ namespace TacticsGame.Core
         public const float DashDuration = 0.2f;
         /// <summary>Seconds a dodge's dash takes (out of an attack's way; see DodgeTo).</summary>
         public const float DodgeDuration = 0.1f;
-        /// <summary>Seconds before an attack would land that the units it is going to hit roll their dodge (a dodge is a dash
-        /// out of the way: it doesn't stop the hit, so a dash that doesn't get out of reach in time is hit anyway).</summary>
-        public float DodgeLead = 0.1f;
         public const float DisplaceDuration = 0.3f;
         public const float StandingGap = 0.2f;     // kept between bodies where units stop (see FreeSpotNear)
         public const float SettleDuration = 0.2f;  // shuffle out of an overlap (see SettleOutOfBodies)
@@ -36,12 +33,12 @@ namespace TacticsGame.Core
         public const float RateStepSeconds = 0.25f;
         public const int RateTicks = 10;   // RateStepSeconds / TickLength
         public const float ChaseRepathSeconds = 0.3f;   // a melee chase re-plans its path toward the target this often
-        /// <summary>Longest a melee chase runs, or a queued ranged ability waits, for its out-of-range target before giving up.</summary>
-        public float MaxRangeWait = 10f;
         public const float RangeTolerance = 1.15f;
 
         public readonly BattleState State;
         public readonly BattleTimeline Timeline;
+        /// <summary>The rule numbers this battle plays by (BattleRules): its own copy, fixed for the whole battle.</summary>
+        public readonly BattleRules Rules;
         public readonly TriggerBus Triggers = new TriggerBus();
         public IVisibilityService Visibility;
         public IPathService Paths;
@@ -55,13 +52,50 @@ namespace TacticsGame.Core
         public event System.Action<UnitCommand> CommandSubmitted;
         public event System.Action<Unit> MoveCancelled;
         public event System.Action<Unit> WaitStopped;   // a held Focus stopped early from the stop menu (StopWait)
+        // ------------------------------------------------------------------ battle settings (BattleFlag)
+        // Per-battle switches the encounter, the tutorial, a prediction or the dev menu set, before or during the battle.
+        // Every change goes through SetFlag, which journals it, so a fork or a saved battle makes the same change at the same
+        // point. The properties below read and set them by their old names.
+
+        private readonly float[] flags = new float[System.Enum.GetValues(typeof(BattleFlag)).Length];
+
+        public float Flag(BattleFlag flag) { return flags[(int)flag]; }
+
+        /// <summary>Change a battle setting (journaled; nothing happens if it already has that value).</summary>
+        public void SetFlag(BattleFlag flag, float value)
+        {
+            if (flags[(int)flag] == value) return;
+            Recording(BattleCall.Flag(flag, value));
+            try { flags[(int)flag] = value; }
+            finally { EndRecording(); }
+        }
+
+        private bool On(BattleFlag flag) { return flags[(int)flag] != 0f; }
+        private void Set(BattleFlag flag, bool on) { SetFlag(flag, on ? 1f : 0f); }
+
         /// <summary>
         /// A scripted battle (the tutorial): defeating every enemy does not end it, so more can arrive (SpawnUnit); it ends
         /// when the squad falls or FinishBattle is called.
         /// </summary>
-        public bool HoldVictory;
+        public bool HoldVictory { get { return On(BattleFlag.HoldVictory); } set { Set(BattleFlag.HoldVictory, value); } }
         /// <summary>Not won while scheduled reinforcements (ScheduleDrop, not the endless waves) are still to come (EncounterSpec.AwaitReinforcements).</summary>
-        public bool AwaitReinforcements;
+        public bool AwaitReinforcements { get { return On(BattleFlag.AwaitReinforcements); } set { Set(BattleFlag.AwaitReinforcements, value); } }
+        /// <summary>Damage to the player's units is dropped (hits still land: stuns, statuses and knockback still apply). Dev menu.</summary>
+        public bool DevInvulnerablePlayers { get { return On(BattleFlag.DevInvulnerablePlayers); } set { Set(BattleFlag.DevInvulnerablePlayers, value); } }
+        /// <summary>Any damage the player's units deal kills outright. Dev menu.</summary>
+        public bool DevOneHitKills { get { return On(BattleFlag.DevOneHitKills); } set { Set(BattleFlag.DevOneHitKills, value); } }
+        /// <summary>Scripted battles (the tutorial): the player's units dodge every attack that rolls to hit.</summary>
+        public bool PlayersAlwaysDodge { get { return On(BattleFlag.PlayersAlwaysDodge); } set { Set(BattleFlag.PlayersAlwaysDodge, value); } }
+        /// <summary>Scripted battles: damage can't take a player unit below this share of its max health (0 = off).</summary>
+        public float PlayerHealthFloor { get { return Flag(BattleFlag.PlayerHealthFloor); } set { SetFlag(BattleFlag.PlayerHealthFloor, value); } }
+        /// <summary>No unit rolls to dodge (a prediction: it shows what lands if nothing is dodged).</summary>
+        public bool NoDodges { get { return On(BattleFlag.NoDodges); } set { Set(BattleFlag.NoDodges, value); } }
+        /// <summary>Scripted battles (the tutorial): the enemy side's units stand still (they idle when they would decide), until
+        /// it is set off again.</summary>
+        public bool HoldEnemies { get { return On(BattleFlag.HoldEnemies); } set { Set(BattleFlag.HoldEnemies, value); } }
+
+        /// <summary>What a held enemy does when it would decide (HoldEnemies).</summary>
+        private readonly IUnitAI heldAI = new IdleAI();
 
         public BattleOutcome Outcome { get; private set; }
         public float Now { get { return tick * TickLength; } }
@@ -73,43 +107,9 @@ namespace TacticsGame.Core
         private int deployCounter;
         private int trapCounter;
 
-        // Elevation (see TerrainMap). A fall: shoved off a ledge, or hit out of a jump. The unit is stunned until it lands
-        // plus FallLandingSeconds, and takes FallDamageBase + FallDamagePerMeter * the height it fell.
-        public float FallGravity = 12f;            // m/s^2: how long a fall takes (gentler than real gravity, so it reads)
-        public float FallLandingSeconds = 0.25f;
-        public float FallDamageBase = 3f;
-        public float FallDamagePerMeter = 3f;      // was 6: an 8m drop (Skyward Demise) did 51
-        /// <summary>Ranged attacks from at least HighGroundMinHeight above their target get this much extra hit chance.</summary>
-        public float HighGroundAccuracyBonus = 0.15f;
-        public float HighGroundMinHeight = 0.75f;
-        /// <summary>Wake waiting (or walking) enemy-team units when an attack starts winding up on them (AlertTarget).</summary>
-        public bool AlertAiTargets = true;
-
-        // Focus (the Wait order): FocusDelay seconds of unbroken focusing, and strain drains at FocusStrainPerSecond on top
-        // of normal recovery (no recovery delay) until the unit does anything else. Taking damage restarts the count.
-        public float FocusDelay = 1.5f;
-        /// <summary>A charging unit may walk (a Move order keeps the charge going until the walk ends), at this share of its
-        /// move speed (0.2: 80% slower).</summary>
-        public float ChargeMoveSpeedMultiplier = 0.2f;
-        /// <summary>The shortest a unit can take to reach Clear Mind, however much its Etchings cut FocusDelay (two Mantras of
-        /// Focus would otherwise make it instant).</summary>
-        public float MinFocusDelay = 0.1f;
-        public float FocusStrainPerSecond = 35f;
 
 
-        // Transcend (UnitCommand.Transcend). The strain price is per ability (ActionDefinition.TranscendStrain).
-        /// <summary>A Heavy hit that lands on a (plain) Block puts Block on cooldown this long.</summary>
-        public float HeavyBlockCooldown = 1f;
-        /// <summary>A hit on a raised Block knocks its holder back this many metres per point of the hit's damage, before block
-        /// (GuardKnockback): a 15-damage blow, 1.5m.</summary>
-        public float BlockKnockbackPerDamage = 0.1f;
-        /// <summary>Windup of a stance's reaction shot (Take Aim's snipe at the first enemy to act).</summary>
-        public float ReactionWindup = 0.1f;
-        /// <summary>Strain shed on every dodge by a unit with the strain_relief_on_dodge passive (the Fighter).</summary>
-        public float DodgeStrainRelief = 15f;
-        /// <summary>Transcended Dash: this many times the dash distance, covered in TranscendDashSeconds.</summary>
-        public float TranscendDashDistanceMult = 1.8f;
-        public float TranscendDashSeconds = 0.1f;
+
 
         public TerrainMap Terrain { get { return State.Terrain; } }
         private TerrainPaths terrainPaths;
@@ -126,8 +126,9 @@ namespace TacticsGame.Core
         };
 
         public BattleSimulation(BattleState start, int seed, IStaticOcclusion staticOcclusion = null,
-                                IPathService paths = null, IUnitAI enemyAI = null)
+                                IPathService paths = null, IUnitAI enemyAI = null, BattleRules rules = null)
         {
+            Rules = rules != null ? rules.Clone() : new BattleRules();
             Timeline = new BattleTimeline { InitialState = start.Clone() };
             State = start.Clone();
             if (State.Terrain == null) State.Terrain = Timeline.InitialState.Terrain = new TerrainMap();
@@ -195,7 +196,7 @@ namespace TacticsGame.Core
         /// the moment the unit is ready. A queued order that turns out invalid clears the rest of that queue.</summary>
         public void SubmitCommand(UnitCommand cmd)
         {
-            var copy = cmd != null ? cmd.Clone() : null; Recording(s => s.SubmitCommand(copy.Clone()));
+            Recording(BattleCall.Submit(cmd));
             try
             {
             Queue<UnitCommand> q;
@@ -256,7 +257,7 @@ namespace TacticsGame.Core
         /// Clear Mind is kept if the next order is Focus too. Clears its queue by default.</summary>
         public bool StopWait(string unitId, bool clearQueue = true)
         {
-            Recording(s => s.StopWait(unitId, clearQueue));
+            Recording(BattleCall.Unit(BattleCallKind.StopWait, unitId, 0, clearQueue));
             try
             {
             string reason;
@@ -284,7 +285,7 @@ namespace TacticsGame.Core
         /// <summary>Stops the unit where it stands (it becomes ready for new orders), for free. Clears its queue by default.</summary>
         public bool CancelMove(string unitId, bool clearQueue = true)
         {
-            Recording(s => s.CancelMove(unitId, clearQueue));
+            Recording(BattleCall.Unit(BattleCallKind.CancelMove, unitId, 0, clearQueue));
             try
             {
             string reason;
@@ -300,7 +301,7 @@ namespace TacticsGame.Core
 
         public void SubmitDodgeDash(string unitId, int direction8)
         {
-            Recording(s => s.SubmitDodgeDash(unitId, direction8));
+            Recording(BattleCall.Unit(BattleCallKind.SubmitDodgeDash, unitId, direction8));
             try
             {
             int idx = pendingDashes.FindIndex(d => d.UnitId == unitId);
@@ -316,7 +317,7 @@ namespace TacticsGame.Core
         /// dodge always moves: a point it can't get anywhere toward (its own spot) dashes the best way instead.</summary>
         public void SubmitDodgeDashTo(string unitId, Vector3 point)
         {
-            Recording(s => s.SubmitDodgeDashTo(unitId, point));
+            Recording(BattleCall.At(BattleCallKind.SubmitDodgeDashTo, unitId, point));
             try
             {
             int idx = pendingDashes.FindIndex(d => d.UnitId == unitId);
@@ -340,7 +341,7 @@ namespace TacticsGame.Core
             Vector3 to = DashDestination(unit, point, transcended);
             if ((to - unit.Position).sqrMagnitude <= 1e-4f) return;
             if (transcended && EtchingTraits.DashBlinks(unit)) { TeleportUnit(unit, to, unit); return; }   // Acceleration Bypass: a blink
-            Relocate(unit, to, (transcended ? TranscendDashSeconds : DashDuration) / EtchingTraits.DashSpeedup(unit), false);
+            Relocate(unit, to, (transcended ? Rules.TranscendDashSeconds : DashDuration) / EtchingTraits.DashSpeedup(unit), false);
         }
 
         /// <summary>How far the unit's Dash (and its dodge dashes) reach: its dash distance, with the Dash ability's Range
@@ -349,7 +350,7 @@ namespace TacticsGame.Core
         {
             var dash = unit.DashAction();
             float reach = dash != null ? unit.RangeOf(dash) : unit.DashDistanceNow();
-            return reach * (transcended ? TranscendDashDistanceMult : 1f);
+            return reach * (transcended ? Rules.TranscendDashDistanceMult : 1f);
         }
 
         /// <summary>Where a dash toward 'point' lands: capped at the unit's dash distance and clamped to walkable space.</summary>
@@ -361,18 +362,12 @@ namespace TacticsGame.Core
             return Paths.ClampDash(unit.Position, unit.Position + d);
         }
 
-        /// <summary>
-        /// The Enemy side would rather fight the squad than a third side (Deliverance's): a target that isn't the squad's
-        /// counts as SquadTargetPreference farther off, or worth that much less, wherever an AI picks one by distance or value
-        /// (TargetWeight), so they are about that much likelier to go for the squad.
-        /// </summary>
-        public float SquadTargetPreference = 0.2f;
 
         /// <summary>How much less 'chooser' wants 'target' than its distance or worth says: 1, or 1 + SquadTargetPreference
         /// for an enemy weighing a unit that isn't the squad's. Divide a target's value by it, multiply its distance.</summary>
         public float TargetWeight(Unit chooser, Unit target)
         {
-            return chooser != null && target != null && chooser.Team == Team.Enemy && target.Team != Team.Player ? 1f + SquadTargetPreference : 1f;
+            return chooser != null && target != null && chooser.Team == Team.Enemy && target.Team != Team.Player ? 1f + Rules.SquadTargetPreference : 1f;
         }
 
         /// <summary>The nearest unit 'unit' can target (TargetWeight: an enemy counts a non-squad unit as farther).</summary>
@@ -467,10 +462,10 @@ namespace TacticsGame.Core
         }
 
         /// <summary>How long 'u' focuses before it enters Clear Mind (FocusDelay, with its FocusDelay modifiers: Mantra of Focus).</summary>
-        public float FocusDelayOf(Unit u) { return Mathf.Max(Mathf.Min(MinFocusDelay, FocusDelay), u.Stat(StatId.FocusDelay, FocusDelay)); }
+        public float FocusDelayOf(Unit u) { return Mathf.Max(Mathf.Min(Rules.MinFocusDelay, Rules.FocusDelay), u.Stat(StatId.FocusDelay, Rules.FocusDelay)); }
 
         /// <summary>Strain 'u' sheds per second while in Clear Mind (FocusStrainPerSecond, with its modifiers).</summary>
-        public float FocusStrainOf(Unit u) { return Mathf.Max(0f, u.Stat(StatId.FocusStrainRelief, FocusStrainPerSecond)); }
+        public float FocusStrainOf(Unit u) { return Mathf.Max(0f, u.Stat(StatId.FocusStrainRelief, Rules.FocusStrainPerSecond)); }
 
         /// <summary>What an order's windup is scaled by for how close its target is (Senses of Closure; 1 = unchanged). The
         /// target is its unit, else its point; aimed at the actor itself, it isn't targeted.</summary>
@@ -512,12 +507,12 @@ namespace TacticsGame.Core
         }
 
         /// <summary>Standing at least HighGroundMinHeight above the target.</summary>
-        public bool HasHighGround(Unit attacker, Unit target) { return attacker.Position.y - target.Position.y >= HighGroundMinHeight - 1e-3f; }
+        public bool HasHighGround(Unit attacker, Unit target) { return attacker.Position.y - target.Position.y >= Rules.HighGroundMinHeight - 1e-3f; }
 
         /// <summary>Extra hit chance this attack gets from height: HighGroundAccuracyBonus for a ranged one from high ground.</summary>
         public float HeightAccuracyBonus(Unit attacker, Unit target, ActionDefinition def)
         {
-            return def != null && def.IsRanged && HasHighGround(attacker, target) ? HighGroundAccuracyBonus : 0f;
+            return def != null && def.IsRanged && HasHighGround(attacker, target) ? Rules.HighGroundAccuracyBonus : 0f;
         }
 
         private static float FlatDistance(Vector3 a, Vector3 b) { a.y = 0f; b.y = 0f; return Vector3.Distance(a, b); }
@@ -536,9 +531,6 @@ namespace TacticsGame.Core
                 if (u.IsAlive && u.Team != unit.Team && IsTargetableBy(u, unit)) yield return u;
         }
 
-        /// <summary>A line can pass a unit this far below its feet and still catch it (and up to LineReachUp of its height above).</summary>
-        public float LineReachDown = 0.5f;
-        public float LineReachUp = 0.75f;   // fraction of BodyHeight
 
         /// <summary>
         /// Height of a ranged Line attack 'along' metres out: a straight line from the actor's feet through the aimed point,
@@ -580,7 +572,7 @@ namespace TacticsGame.Core
                 if (along < -bodyRadius || along > actor.ActionStat(def, ActionStat.Range) + bodyRadius || side > def.LineWidth / 2f + bodyRadius) return false;
                 // Ranged lines (spells, projectiles) fly at the aimed elevation; a melee sweep catches anyone in reach.
                 float h = def.IsRanged ? LineHeightAt(origin, targetPos, along) : p.y;
-                return h >= p.y - LineReachDown && h <= p.y + bodyHeight * LineReachUp;
+                return h >= p.y - Rules.LineReachDown && h <= p.y + bodyHeight * Rules.LineReachUp;
             }
             if (def.Shape == AreaShape.Cone)
             {

@@ -31,10 +31,6 @@ namespace TacticsGame.Core
     /// </summary>
     public partial class BattleSimulation
     {
-        /// <summary>Seconds between a walking enemy's looks for hazards around it (it also looks each time it is ready).</summary>
-        public float EvasionCheckSeconds = 0.5f;
-        /// <summary>Reaction roll ranges, as multiples of the unit's ReactionSpeed: area attacks, then projectiles.</summary>
-        public float AreaReactionMin = 0.5f, AreaReactionMax = 1.5f, ProjectileReactionMin = 1f, ProjectileReactionMax = 2f;
 
         private class Noticed { public float ReactAt; public bool Answered; }
         // Per unit: the hazards it has noticed (by Hazard.Id), when it reacts to each, and whether its AI has answered it.
@@ -145,7 +141,7 @@ namespace TacticsGame.Core
             {
                 live.Add(h.Id);
                 if (seen.ContainsKey(h.Id)) continue;
-                float lo = h.IsProjectile ? ProjectileReactionMin : AreaReactionMin, hi = h.IsProjectile ? ProjectileReactionMax : AreaReactionMax;
+                float lo = h.IsProjectile ? Rules.ProjectileReactionMin : Rules.AreaReactionMin, hi = h.IsProjectile ? Rules.ProjectileReactionMax : Rules.AreaReactionMax;
                 seen[h.Id] = new Noticed { ReactAt = Now + Mathf.Max(0f, u.ReactionSpeed) * Mathf.Lerp(lo, hi, HashRoll(u.Id, h.Id)) };
             }
             // Forget what no longer threatens it (landed, gone, or it is out of it), so a later one is noticed afresh.
@@ -168,7 +164,7 @@ namespace TacticsGame.Core
                     float next;
                     if (!nextHazardCheck.TryGetValue(u.Id, out next) || Now + 1e-4f >= next)
                     {
-                        nextHazardCheck[u.Id] = Now + EvasionCheckSeconds;
+                        nextHazardCheck[u.Id] = Now + Rules.EvasionCheckSeconds;
                         NoticeHazards(u);
                     }
                 }

@@ -17,13 +17,6 @@ namespace TacticsGame.Core
     /// </summary>
     public partial class BattleSimulation
     {
-        public float TemperanceBlastEvery = 1f, TemperanceBlastDelay = 0.75f, TemperanceBlastRadius = 9f, TemperanceBlastSpread = 10f;
-        public float TemperanceBlastDamage = 20f, TemperanceBlastStun = 1f;
-        /// <summary>Seconds before it arrives that the warning (the screen brightening, TEMPERANCE APPROACHES) starts.</summary>
-        public float TemperanceWarningSeconds = 15f;
-        /// <summary>Execution threshold: this share of max health at arrival, plus this much more every second after.</summary>
-        public float TemperanceExecuteThreshold = 0.15f, TemperanceExecuteGrowth = 0.01f;
-        public float TemperanceExecuteWindup = 1f;
 
         public const string TemperanceBlastId = "temperance_blast", TemperanceExecutionId = "temperance_execution";
 
@@ -38,7 +31,7 @@ namespace TacticsGame.Core
         /// <summary>Temperance arrives 'arriveAfter' seconds from now.</summary>
         public void StartTemperance(float arriveAfter)
         {
-            Recording(s => s.StartTemperance(arriveAfter));
+            Recording(BattleCall.Number(BattleCallKind.StartTemperance, arriveAfter));
             try
             {
             TemperanceComing = true;
@@ -64,7 +57,7 @@ namespace TacticsGame.Core
         /// <summary>The share of max health below which damage gets a squad unit executed now (0 before Temperance arrives).</summary>
         public float ExecutionThreshold
         {
-            get { return TemperanceArrived ? Mathf.Clamp01(TemperanceExecuteThreshold + TemperanceExecuteGrowth * (Now - TemperanceArrivesAt)) : 0f; }
+            get { return TemperanceArrived ? Mathf.Clamp01(Rules.TemperanceExecuteThreshold + Rules.TemperanceExecuteGrowth * (Now - TemperanceArrivesAt)) : 0f; }
         }
 
         /// <summary>Is a beam already on its way to 'u'?</summary>
@@ -74,8 +67,8 @@ namespace TacticsGame.Core
         {
             Emit(type, by != null ? by.Id : null, null, new TemperanceInfo
             {
-                StartedAt = temperanceStartedAt, ArrivesAt = TemperanceArrivesAt, WarningSeconds = TemperanceWarningSeconds,
-                ThresholdStart = TemperanceExecuteThreshold, ThresholdPerSecond = TemperanceExecuteGrowth,
+                StartedAt = temperanceStartedAt, ArrivesAt = TemperanceArrivesAt, WarningSeconds = Rules.TemperanceWarningSeconds,
+                ThresholdStart = Rules.TemperanceExecuteThreshold, ThresholdPerSecond = Rules.TemperanceExecuteGrowth,
             });
         }
 
@@ -92,7 +85,7 @@ namespace TacticsGame.Core
             }
             if (Now + 1e-4f >= nextTemperanceBlastAt)
             {
-                nextTemperanceBlastAt = Now + Mathf.Max(TickLength, TemperanceBlastEvery);
+                nextTemperanceBlastAt = Now + Mathf.Max(TickLength, Rules.TemperanceBlastEvery);
                 PlaceTemperanceBlast();
             }
             if (executions.Count == 0) return;
@@ -107,13 +100,13 @@ namespace TacticsGame.Core
             var alive = State.Units.FindAll(u => u.IsAlive && !IsVoided(u));
             if (alive.Count == 0) return;
             var on = alive[rng.Next(alive.Count)];
-            float angle = (float)rng.NextDouble() * Mathf.PI * 2f, off = (float)rng.NextDouble() * TemperanceBlastSpread;
+            float angle = (float)rng.NextDouble() * Mathf.PI * 2f, off = (float)rng.NextDouble() * Rules.TemperanceBlastSpread;
             Vector3 at = on.Position + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * off;
             at = WalkablePointNear(at, on.Position);   // never off the map
             var b = new Blast
             {
-                Id = "blast_" + (++blastCounter), World = true, ActionId = TemperanceBlastId, Center = Terrain.OnGround(at), Radius = TemperanceBlastRadius,
-                At = Now + TemperanceBlastDelay, Damage = TemperanceBlastDamage, Stun = TemperanceBlastStun,
+                Id = "blast_" + (++blastCounter), World = true, ActionId = TemperanceBlastId, Center = Terrain.OnGround(at), Radius = Rules.TemperanceBlastRadius,
+                At = Now + Rules.TemperanceBlastDelay, Damage = Rules.TemperanceBlastDamage, Stun = Rules.TemperanceBlastStun,
             };
             blasts.Add(b);
             Emit(EventType.BlastPending, null, null, new BlastInfo { Id = b.Id, ActionId = b.ActionId, Center = b.Center, Radius = b.Radius, At = b.At });
@@ -132,8 +125,8 @@ namespace TacticsGame.Core
             if (!TemperanceArrived || u == null || !u.IsAlive || u.Health <= 0f || executions.ContainsKey(u.Id)) return;
             if (u.Team != Team.Player && u.HomeTeam != Team.Player) return;
             if (u.Health >= u.MaxHealth * ExecutionThreshold) return;
-            executions[u.Id] = Now + TemperanceExecuteWindup;
-            Emit(EventType.TemperanceExecution, null, u.Id, new ExecutionInfo { At = Now + TemperanceExecuteWindup });
+            executions[u.Id] = Now + Rules.TemperanceExecuteWindup;
+            Emit(EventType.TemperanceExecution, null, u.Id, new ExecutionInfo { At = Now + Rules.TemperanceExecuteWindup });
         }
 
         /// <summary>The beam lands: the unit dies, whatever it is doing (only out of the world, VOIDED, is it spared).</summary>

@@ -76,7 +76,7 @@ namespace TacticsGame.Presentation
             sim = s;
             sim.HoldVictory = true;
             sim.PlayerHealthFloor = tutorial.SquadHealthFloor;
-            sim.EnemyAI = new HeldAI(this, sim.EnemyAI);
+            sim.HoldEnemies = true;   // until a step lets them fight (StartStep)
             sim.CommandSubmitted += OnCommand;
             sim.MoveCancelled += OnMoveCancelled;
             Director.OnEventDispatched -= OnEvent;
@@ -121,7 +121,7 @@ namespace TacticsGame.Presentation
             justDodged.Clear();
             collapsed = false; expandedAt = Time.unscaledTime; camAtExpand = CameraTotal();
             var step = Current;
-            if (step == null) { done = true; sim.PlayersAlwaysDodge = false; Hold(true); return; }
+            if (step == null) { done = true; sim.PlayersAlwaysDodge = false; sim.HoldEnemies = true; Hold(true); return; }
             stepStartClock = Director.PlaybackClock;
             if (CameraRig != null) { panAt = CameraRig.PannedByInput; rotateAt = CameraRig.RotatedByInput; zoomAt = CameraRig.ZoomedByInput; }
             if (step.RemoveEnemies)
@@ -132,6 +132,7 @@ namespace TacticsGame.Presentation
             if (step.RestoreSquad) sim.DevRestoreTeam(Team.Player);
             foreach (var spawn in step.Spawns) Place(spawn);
             sim.PlayersAlwaysDodge = step.SquadAlwaysDodges;
+            sim.HoldEnemies = step.Enemies != TutorialEnemies.Fight;   // battle settings: recorded, so forks and saved battles match
             Hold(step.Goal == TutorialGoal.Continue);
             Director.PlayUntil(sim.Now);   // so what was just placed or healed shows now, while the battle waits for orders
         }
@@ -440,25 +441,6 @@ namespace TacticsGame.Presentation
             }
             if (y + h > bottom) y = Mathf.Max(4f, bottom - h);
             return new Rect(Mathf.Clamp(x, 4f, Mathf.Max(4f, W - w - 4f)), Mathf.Clamp(y, 4f, Mathf.Max(4f, H - h - 4f)), w, h);
-        }
-
-        // ------------------------------------------------------------------ the enemies' orders
-
-        /// <summary>The enemies' AI while the tutorial runs: they stand still (IdleAI) unless the step lets them fight.</summary>
-        private class HeldAI : IUnitAI
-        {
-            private readonly TutorialRunner runner;
-            private readonly IUnitAI fight;
-            private readonly IdleAI idle = new IdleAI();
-
-            public HeldAI(TutorialRunner runner, IUnitAI fight) { this.runner = runner; this.fight = fight ?? new AIRouter(); }
-
-            public UnitCommand Decide(BattleSimulation sim, Unit unit)
-            {
-                var step = runner.Current;
-                bool fighting = step != null && step.Enemies == TutorialEnemies.Fight && !runner.done;
-                return fighting ? fight.Decide(sim, unit) : idle.Decide(sim, unit);
-            }
         }
     }
 }

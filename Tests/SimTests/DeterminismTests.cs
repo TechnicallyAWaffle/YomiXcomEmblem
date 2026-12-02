@@ -25,7 +25,9 @@ static partial class Program
     {
         Console.WriteLine("\nDeterminism: opening state untouched, forks equal, golden timelines");
         OpeningStateTests();
+        SnapshotFieldTests();
         ForkAfterMutationTests();
+        SettingsTests();
         GoldenTimelineTests();
     }
 
@@ -62,6 +64,16 @@ static partial class Program
             Check(after == opening, "S9: the opening state is untouched by the proximity grant\n" +
                                     "        opening " + opening + "\n        now     " + after);
         }
+    }
+
+    static void SnapshotFieldTests()
+    {
+        // --- A battle's units keep what was set on them before it began (Unit.Snapshot copies every opening field):
+        //     a unit's own reaction speed (UnitDefinition.ReactionSpeed) was once dropped there.
+        var quick = U(enemies.Caster, "E_c", Team.Enemy, 0, 6); quick.ReactionSpeed = 0.05f;
+        var sim = AISim(1, U(squad.Tank, "P_tk", Team.Player, 0, -6), quick);
+        Check(Mathf.Abs(sim.GetUnit("E_c").ReactionSpeed - 0.05f) < 1e-6f && Mathf.Abs(sim.Timeline.InitialState.GetUnit("E_c").ReactionSpeed - 0.05f) < 1e-6f,
+              "Snapshot: a unit's own reaction speed reaches the battle (" + sim.GetUnit("E_c").ReactionSpeed + ")");
     }
 
     // ------------------------------------------------------------------ 2. forks after the opening lists changed
@@ -108,6 +120,42 @@ static partial class Program
             string b = fork != null ? StateOf(fork) + " | " + ActionIds(fork.GetUnit("P_f")) : "(no fork)";
             Check(diverged, "seed " + seed + ": the Forsaken changed form before the fork");
             Check(a == b, "seed " + seed + ": a fork after the form change is the same battle\n        live " + a + "\n        fork " + b);
+        }
+    }
+
+    // ------------------------------------------------------------------ 2b. battle settings changed mid-battle
+
+    static void SettingsTests()
+    {
+        // --- A setting changed mid-battle (the dev menu's one-hit kills) is journaled: a fork is still the same battle.
+        {
+            var sim = AISim(5, U(squad.Tank, "P_tk", Team.Player, 0, -6), U(squad.Sharpshooter, "P_ss", Team.Player, 4, -8),
+                               U(enemies.Brutebeast, "E_b", Team.Enemy, 0, 6), U(enemies.Caster, "E_c", Team.Enemy, 5, 8));
+            var pick = new System.Random(55);
+            var log = new List<Action<BattleSimulation>>();
+            for (int guard = 0; guard < 400 && sim.Now < 6f && sim.Outcome == BattleOutcome.InProgress; guard++)
+            {
+                if (sim.Now >= 2f) sim.DevOneHitKills = true;
+                var seg = sim.RunUntilDecision(30f);
+                if (seg.End != SegmentEnd.DecisionNeeded) continue;
+                foreach (var d in seg.Decisions) Answer(sim, d, pick, log);
+            }
+            var fork = sim.Fork();
+            string a = StateOf(sim), b = fork != null ? StateOf(fork) : "(no fork)";
+            Check(sim.DevOneHitKills && fork != null && fork.DevOneHitKills && a == b, "Settings: one-hit kills switched on mid-battle; the fork has it, at the same point\n        live " + a + "\n        fork " + b);
+        }
+
+        // --- Held enemies idle (the tutorial's hold) until they are let go.
+        {
+            var sim = AISim(6, Dummy("p", Team.Player, 0, 0, 5000f), U(enemies.Brutebeast, "E_b", Team.Enemy, 0, 4));
+            sim.HoldEnemies = true;
+            RunAI(sim, 3f);
+            Func<TimelineEvent, bool> acted = e => e.ActorId == "E_b" && (e.Type == EventType.MoveStarted || (e.Type == EventType.ActionStarted && ((ActionStartedInfo)e.Payload).ActionId != "idle"));   // an idle pause isn't acting
+            bool stood = !sim.Timeline.Events.Any(acted);
+            sim.HoldEnemies = false;
+            RunAI(sim, 6f);
+            bool fought = sim.Timeline.Events.Any(acted);
+            Check(stood && fought, "Settings: held enemies stand still (" + stood + "), and act once let go (" + fought + ")");
         }
     }
 

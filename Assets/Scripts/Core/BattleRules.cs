@@ -1,0 +1,172 @@
+using UnityEngine;
+
+namespace TacticsGame.Core
+{
+    /// <summary>
+    /// The battle's rule numbers (fall damage, focus, grapple timings, Temperance...): every number the battle plays by that
+    /// isn't on an ability or a unit. A battle is made with one (BattleSimulation.Rules) and never changes it; the game's live
+    /// on the BattleTuning asset (Assets/Resources/BattleTuning.asset), edited in Tools > Combat Test > Tuning &amp; Text >
+    /// Battle Rules. The values written here are the defaults (a fresh asset, and the tests).
+    /// Flat for now, grouped by headers; Phase 6 of the architecture refactor gives each subsystem its own settings.
+    /// A renamed field keeps its tuned value with [FormerlySerializedAs].
+    /// </summary>
+    [System.Serializable]
+    public class BattleRules
+    {
+        /// <summary>Seconds before an attack would land that the units it is going to hit roll their dodge (a dodge is a dash
+        /// out of the way: it doesn't stop the hit, so a dash that doesn't get out of reach in time is hit anyway).</summary>
+        [Header("Core: dodges, focus, falls, guards, high ground, Transcend")]
+        public float DodgeLead = 0.1f;
+        /// <summary>Longest a melee chase runs, or a queued ranged ability waits, for its out-of-range target before giving up.</summary>
+        public float MaxRangeWait = 10f;
+        // Elevation (see TerrainMap). A fall: shoved off a ledge, or hit out of a jump. The unit is stunned until it lands
+        // plus FallLandingSeconds, and takes FallDamageBase + FallDamagePerMeter * the height it fell.
+        public float FallGravity = 12f;            // m/s^2: how long a fall takes (gentler than real gravity, so it reads)
+        public float FallLandingSeconds = 0.25f;
+        public float FallDamageBase = 3f;
+        public float FallDamagePerMeter = 3f;      // was 6: an 8m drop (Skyward Demise) did 51
+        /// <summary>Ranged attacks from at least HighGroundMinHeight above their target get this much extra hit chance.</summary>
+        public float HighGroundAccuracyBonus = 0.15f;
+        public float HighGroundMinHeight = 0.75f;
+        /// <summary>Wake waiting (or walking) enemy-team units when an attack starts winding up on them (AlertTarget).</summary>
+        public bool AlertAiTargets = true;
+        // Focus (the Wait order): FocusDelay seconds of unbroken focusing, and strain drains at FocusStrainPerSecond on top
+        // of normal recovery (no recovery delay) until the unit does anything else. Taking damage restarts the count.
+        public float FocusDelay = 1.5f;
+        /// <summary>A charging unit may walk (a Move order keeps the charge going until the walk ends), at this share of its
+        /// move speed (0.2: 80% slower).</summary>
+        public float ChargeMoveSpeedMultiplier = 0.2f;
+        /// <summary>The shortest a unit can take to reach Clear Mind, however much its Etchings cut FocusDelay (two Mantras of
+        /// Focus would otherwise make it instant).</summary>
+        public float MinFocusDelay = 0.1f;
+        public float FocusStrainPerSecond = 35f;
+        // Transcend (UnitCommand.Transcend). The strain price is per ability (ActionDefinition.TranscendStrain).
+        /// <summary>A Heavy hit that lands on a (plain) Block puts Block on cooldown this long.</summary>
+        public float HeavyBlockCooldown = 1f;
+        /// <summary>A hit on a raised Block knocks its holder back this many metres per point of the hit's damage, before block
+        /// (GuardKnockback): a 15-damage blow, 1.5m.</summary>
+        public float BlockKnockbackPerDamage = 0.1f;
+        /// <summary>Windup of a stance's reaction shot (Take Aim's snipe at the first enemy to act).</summary>
+        public float ReactionWindup = 0.1f;
+        /// <summary>Strain shed on every dodge by a unit with the strain_relief_on_dodge passive (the Fighter).</summary>
+        public float DodgeStrainRelief = 15f;
+        /// <summary>Transcended Dash: this many times the dash distance, covered in TranscendDashSeconds.</summary>
+        public float TranscendDashDistanceMult = 1.8f;
+        public float TranscendDashSeconds = 0.1f;
+        /// <summary>
+        /// The Enemy side would rather fight the squad than a third side (Deliverance's): a target that isn't the squad's
+        /// counts as SquadTargetPreference farther off, or worth that much less, wherever an AI picks one by distance or value
+        /// (TargetWeight), so they are about that much likelier to go for the squad.
+        /// </summary>
+        public float SquadTargetPreference = 0.2f;
+        /// <summary>A line can pass a unit this far below its feet and still catch it (and up to LineReachUp of its height above).</summary>
+        public float LineReachDown = 0.5f;
+        public float LineReachUp = 0.75f;   // fraction of BodyHeight
+
+        /// <summary>Metres off the line of fire a hitscan shot still catches a body (beyond its radius).</summary>
+        [Header("Hits")]
+        public float HitscanTolerance = 0.1f;
+
+        /// <summary>A chase only strikes once inside this fraction of the ability's range, so a target stepping back doesn't
+        /// leave it swinging at the edge (never closer than the two bodies allow). Abilities that close the distance themselves
+        /// (ActionBehavior.ClosesDistance: Phantom Strike) go as soon as the target is in range.</summary>
+        [Header("Chasing a target")]
+        public float ChaseStrikeFraction = 0.25f;
+
+        /// <summary>A melee windup carries its user toward the target until their bodies are this far apart.</summary>
+        [Header("Melee approach")]
+        public float MeleeApproachGap = 0.5f;
+        /// <summary>Only abilities with at most this much range step in (a "melee" ability that reaches further stays put).</summary>
+        public float MeleeApproachMaxRange = 4f;
+        /// <summary>The target has to move this far from where it was aimed at before the step is aimed again.</summary>
+        public float MeleeApproachRetarget = 0.25f;
+
+        /// <summary>How long a lifted unit takes to rise to its height.</summary>
+        [Header("Lifts and hovers")]
+        public float LiftRiseSeconds = 0.4f;
+        /// <summary>Seconds a leap takes to rise to its hover point, and a hover's gentle way down.</summary>
+        public float HoverRiseSeconds = 0.5f, HoverDescendSeconds = 0.45f;
+
+        /// <summary>Seconds between a walking enemy's looks for hazards around it (it also looks each time it is ready).</summary>
+        [Header("AI evasion")]
+        public float EvasionCheckSeconds = 0.5f;
+        /// <summary>Reaction roll ranges, as multiples of the unit's ReactionSpeed: area attacks, then projectiles.</summary>
+        public float AreaReactionMin = 0.5f, AreaReactionMax = 1.5f, ProjectileReactionMin = 1f, ProjectileReactionMax = 2f;
+
+        // Holding someone: a headbutt (the Subjugate's LinkedAction) every GrappleHeadbuttSeconds while the grab's stun lasts,
+        // then (or when the holder lets go early) a GrappleThrowWindup windup and a throw GrappleThrowDistance onward that
+        // deals the Subjugate's own damage and stuns for GrappleThrowStun.
+        [Header("Grapples")]
+        public float GrappleHeadbuttSeconds = 0.5f;
+        public float GrappleThrowWindup = 0.35f;
+        public float GrappleThrowDistance = 4f;
+        public float GrappleThrowStun = 0.5f;
+
+        [Header("Reinforcements")]
+        public float DropHeight = 7f;
+        public float DropSeconds = 1.2f;
+        public float MeleeDropDistance = 4f;
+        public float RangedDropClearance = 10f;
+        /// <summary>Clearance from every unit a random drop looks for (it takes the clearest spot it finds).</summary>
+        public float RandomDropClearance = 5f;
+
+        [Header("Temperance")]
+        public float TemperanceBlastEvery = 1f, TemperanceBlastDelay = 0.75f, TemperanceBlastRadius = 9f, TemperanceBlastSpread = 10f;
+        public float TemperanceBlastDamage = 20f, TemperanceBlastStun = 1f;
+        /// <summary>Seconds before it arrives that the warning (the screen brightening, TEMPERANCE APPROACHES) starts.</summary>
+        public float TemperanceWarningSeconds = 15f;
+        /// <summary>Execution threshold: this share of max health at arrival, plus this much more every second after.</summary>
+        public float TemperanceExecuteThreshold = 0.15f, TemperanceExecuteGrowth = 0.01f;
+        public float TemperanceExecuteWindup = 1f;
+
+        /// <summary>Seconds a snapped chain takes to drag its unit back.</summary>
+        [Header("Tethers")]
+        public float TetherYankSeconds = 0.15f;
+
+        /// <summary>How long one lasts when its ability doesn't say (ActionDefinition.WeakpointSeconds).</summary>
+        [Header("Weakpoints")]
+        public float WeakpointSeconds = 1.5f;
+        /// <summary>How much harder a hit that breaks one lands, per weakpoint broken: damage and stun (0.3: +30%).</summary>
+        public float WeakpointBonus = 0.3f;
+        /// <summary>A hit breaks the weakpoint whose side it comes from: within this many degrees of it (45: a quarter each).</summary>
+        public float WeakpointArc = 45f;
+
+        /// <summary>Freedom's Embrace: real-time seconds the player has to give orders before Deliverance takes the moment.</summary>
+        [Header("Deliverance")]
+        public float FreedomsEmbraceSeconds = 20f;
+        /// <summary>Freedom's Embrace: how long it stuns the squad, and how long its user is Unstoppable.</summary>
+        public float FreedomsEmbraceStun = 1.5f, FreedomsEmbraceUnstoppable = 1f;
+        /// <summary>Phase two (UnboundTime): while orders are given, time runs at this share of normal speed (0.01: 1%), however
+        /// long the orders take.</summary>
+        public float DecisionCreepRate = 0.01f;
+        /// <summary>HuntsTheSquad: a squad unit counts as this many times nearer when its holder picks a foe.</summary>
+        public float SquadHuntBias = 1.25f;
+        /// <summary>Freedom's Embrace: orders that are only plain moves and run for less than this (sim seconds, from them to the
+        /// next call for orders) don't reset its clock, so a string of tiny moves can't hold it off; any other order does. The presentation keeps the clock (BattleController).</summary>
+        public float FreedomsEmbraceResetAfter = 0.5f;
+        /// <summary>Split The Minds: how far from where it stood the parts appear, and how high it rises over the windup.</summary>
+        public float SplitSpread = 2.5f, SplitRiseHeight = 6f;
+        /// <summary>Split The Minds: as each part appears it dashes its own way out (ScatterLanes), at least PartScatterDistance
+        /// from the body where there is the room, over PartScatterSeconds. The pulse's shove takes as long.</summary>
+        public float PartScatterDistance = 20f, PartScatterSeconds = 0.5f;
+
+        [Header("Deliverance's parts")]
+        public float PathRangeBonus = 0.75f, SeeEvery = 5f;
+        public int SeeMax = 3;
+        public float PlightStrain = 0.5f, PlightCooldown = 0.5f;
+        public float RevlSpeed = 0.7f;
+        public float WexBlockStrain = 0.25f, WexAuraRadius = 15f, WexAuraBlock = 0.5f;
+
+        /// <summary>Ascension (the Monarch): the share of max health it triggers below, how high it flies, and how long it stays
+        /// up there (Unstoppable, flying about) before it glides back down.</summary>
+        [Header("Passives")]
+        public float AscensionHealth = 0.3f, AscensionHeight = 8f, AscensionSeconds = 2.5f;
+        /// <summary>Karranos Sigil (the Duelist): how long NEMESIS lasts, and how much more damage the Duelist deals its NEMESIS.</summary>
+        public float NemesisSeconds = 5f, NemesisDamageBonus = 0.3f;
+        /// <summary>unravel_resistance (Deliverance): an Unravel stuns it for this share as long.</summary>
+        public float UnravelResistanceScale = 0.5f;
+
+        /// <summary>A copy (a fork, a record) that later edits to this one don't reach.</summary>
+        public BattleRules Clone() { return (BattleRules)MemberwiseClone(); }
+    }
+}

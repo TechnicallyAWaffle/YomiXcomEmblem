@@ -9,8 +9,6 @@ namespace TacticsGame.Core
     {
         // ------------------------------------------------------------------ lifts (Amblivate) and teleports (Wrinkles of Reality)
 
-        /// <summary>How long a lifted unit takes to rise to its height.</summary>
-        public float LiftRiseSeconds = 0.4f;
 
         /// <summary>
         /// Raise a stunned unit 'height' metres straight up and hold it there until its stun runs out, then drop it: a fall
@@ -20,7 +18,7 @@ namespace TacticsGame.Core
         /// <param name="riseSeconds">How long it takes to rise (0: LiftRiseSeconds). Stitch raises its target over the meld.</param>
         public void LiftUnit(Unit target, float height, Unit source, float riseSeconds = 0f)
         {
-            float rise = riseSeconds > 0f ? riseSeconds : LiftRiseSeconds;
+            float rise = riseSeconds > 0f ? riseSeconds : Rules.LiftRiseSeconds;
             if (!target.IsAlive || target.Phase != UnitPhase.Stunned || target.IsLifted || target.FallLandAt >= 0f || height <= 0f || !CanDisplace(target, source)) return;
             if (target.HeldById != null) ReleaseHeld(target);
             if (target.Grapple != null) EndGrapple(target);
@@ -53,8 +51,6 @@ namespace TacticsGame.Core
             }
         }
 
-        /// <summary>Seconds a leap takes to rise to its hover point, and a hover's gentle way down.</summary>
-        public float HoverRiseSeconds = 0.5f, HoverDescendSeconds = 0.45f;
 
         /// <summary>
         /// Leap 'unit' up to 'to' (in the air) and hover there until 'until' (Skyward Demise). Unlike a lift it is free to act
@@ -72,7 +68,7 @@ namespace TacticsGame.Core
             if (unit.HeldById != null) ReleaseHeld(unit);
             if (unit.Phase == UnitPhase.Moving) EndMove(unit, false);
             unit.GlideEnd = -1f;
-            float rise = riseSeconds > 0f ? riseSeconds : HoverRiseSeconds;
+            float rise = riseSeconds > 0f ? riseSeconds : Rules.HoverRiseSeconds;
             var hover = unit.AddState(new HoverState { From = unit.Position, To = to, Start = Now, RiseEnd = Now + rise, SourceId = unit.Id, Statuses = statuses, DescendSeconds = descendSeconds, OutlastsActions = outlastsActions, Flies = flies });
             hover.DropAt = Mathf.Max(hover.RiseEnd, until);
             Emit(EventType.Lift, unit.Id, unit.Id,
@@ -84,7 +80,7 @@ namespace TacticsGame.Core
         internal void EndHover(Unit u, bool knockedDown, Unit source)
         {
             if (!u.Hovering) return;
-            float descend = u.Hover.DescendSeconds > 0f ? u.Hover.DescendSeconds : HoverDescendSeconds;
+            float descend = u.Hover.DescendSeconds > 0f ? u.Hover.DescendSeconds : Rules.HoverDescendSeconds;
             ClearHover(u);
             if (!u.IsAlive) return;
             Vector3 ground = Terrain.OnGround(u.Position);

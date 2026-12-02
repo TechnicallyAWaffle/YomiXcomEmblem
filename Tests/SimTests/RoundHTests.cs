@@ -125,7 +125,7 @@ static partial class Program
             Run(sim, u => n++ == 0 ? UnitCommand.UseActionAt(u.Id, A(u, "skyward_demise"), new Vector3(0, 0, 10)) : UnitCommand.Wait(u.Id, 0.3f), 30);
             var fall = Ev(sim, EventType.Fall).FirstOrDefault(x => x.TargetId == "s");
             var fallHit = Ev(sim, EventType.Damage).FirstOrDefault(x => x.TargetId == "s" && ((DamageInfo)x.Payload).ActionId == "fall");
-            Check(fall.Type == EventType.Fall && fallHit.Type == EventType.Damage && Math.Abs(((DamageInfo)fallHit.Payload).Amount - (sim.FallDamageBase + sim.FallDamagePerMeter * 8f)) < 0.5f,
+            Check(fall.Type == EventType.Fall && fallHit.Type == EventType.Damage && Math.Abs(((DamageInfo)fallHit.Payload).Amount - (sim.Rules.FallDamageBase + sim.Rules.FallDamagePerMeter * 8f)) < 0.5f,
                 "Skyward Demise: hit in the air, it falls and takes " + (fallHit.Type == EventType.Damage ? ((DamageInfo)fallHit.Payload).Amount.ToString("0") : "-") + " fall damage");
 
             var st2 = new BattleState(); st2.Units.AddRange(new[] { U(squad.Sharpshooter, "s", Team.Player, 0, 0), Dummy("e", Team.Enemy, 0, 40) });

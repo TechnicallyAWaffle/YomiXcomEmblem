@@ -18,7 +18,7 @@ namespace TacticsGame.Core
         public override void Describe(AbilityTip tip)
         {
             base.Describe(tip);
-            tip.Stat("heavy_block_cooldown", tip.Sim != null ? tip.Sim.HeavyBlockCooldown : 1f);
+            tip.Stat("heavy_block_cooldown", tip.Sim != null ? tip.Sim.Rules.HeavyBlockCooldown : 1f);
         }
 
         public override AbilityRole DefaultRoles(ActionDefinition def) { return base.DefaultRoles(def) | AbilityRole.Guard; }
@@ -36,7 +36,7 @@ namespace TacticsGame.Core
                 var u = ctx.Subject;
                 var guard = u.GetStatus(StatusIds.Blocking);
                 if (guard == null) return;
-                if (ctx.Impact == ImpactType.Heavy && guard.Stacks < TranscendedGuard) sim.BlockDownFor(u, sim.HeavyBlockCooldown);
+                if (ctx.Impact == ImpactType.Heavy && guard.Stacks < TranscendedGuard) sim.BlockDownFor(u, sim.Rules.HeavyBlockCooldown);
                 if (u.IsAlive && u.Phase == UnitPhase.Recovery) sim.EndRecoveryNow(u);
             });
         }
@@ -76,7 +76,7 @@ namespace TacticsGame.Core
         {
             base.Describe(tip);
             if (tip.Who != null) tip.Stat("dash", tip.Who.DashDistanceNow());
-            if (tip.Who != null ? tip.Who.CanTranscend(tip.Def) : tip.Def.CanTranscend) tip.Stat("transcend_distance", tip.Sim != null ? tip.Sim.TranscendDashDistanceMult : 1.8f);
+            if (tip.Who != null ? tip.Who.CanTranscend(tip.Def) : tip.Def.CanTranscend) tip.Stat("transcend_distance", tip.Sim != null ? tip.Sim.Rules.TranscendDashDistanceMult : 1.8f);
         }
 
         public override AbilityRole DefaultRoles(ActionDefinition def) { return base.DefaultRoles(def) | AbilityRole.Dash; }

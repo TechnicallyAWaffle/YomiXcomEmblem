@@ -13,25 +13,20 @@ namespace TacticsGame.Core
         public const string Ascension = "ascension";   // Monarch: below AscensionHealth, shakes off stuns and takes to the air, Unstoppable, for AscensionSeconds
         public const string KarranosSigil = "karranos_sigil";   // Duelist: breaking a weakpoint makes that enemy its NEMESIS (see AttachKarranosSigil)
 
-        /// <summary>Ascension: the share of max health it triggers below, how high it flies, and how long it stays up there
-        /// (Unstoppable, flying about) before it glides back down.</summary>
-        public static float AscensionHealth = 0.3f, AscensionHeight = 8f, AscensionSeconds = 2.5f;
 
-        /// <summary>Karranos Sigil: how long NEMESIS lasts, and how much more damage the Duelist deals its NEMESIS.</summary>
-        public static float NemesisSeconds = 5f, NemesisDamageBonus = 0.3f;
 
         public static void Attach(BattleSimulation sim)
         {
             AttachKarranosSigil(sim);
             sim.Triggers.Subscribe(TriggerType.Dodged, ctx =>
             {
-                if (ctx.Subject.Passives.Contains(StrainReliefOnDodge)) sim.AddStrain(ctx.Subject, -sim.DodgeStrainRelief);
+                if (ctx.Subject.Passives.Contains(StrainReliefOnDodge)) sim.AddStrain(ctx.Subject, -sim.Rules.DodgeStrainRelief);
             });
             sim.Triggers.Subscribe(TriggerType.DamageTaken, ctx =>
             {
                 var u = ctx.Subject;
                 if (!u.IsAlive || !u.Passives.Contains(Ascension) || u.HasStatus(StatusIds.Ascended)) return;
-                if (u.Health >= u.MaxHealth * AscensionHealth) return;
+                if (u.Health >= u.MaxHealth * sim.Rules.AscensionHealth) return;
                 sim.Ascend(u);
             });
         }
@@ -58,12 +53,12 @@ namespace TacticsGame.Core
                 if (duelist == null || foe == null || !foe.IsAlive || foe.Team == duelist.Team || !duelist.Passives.Contains(KarranosSigil)) return;
                 foreach (var u in sim.State.Units)
                     if (u != foe && NemesisOf(u, duelist) != null) sim.RemoveStatus(u, StatusIds.Nemesis);   // one NEMESIS at a time
-                sim.ApplyStatus(foe, new StatusEffect { Id = StatusIds.Nemesis, SourceId = duelist.Id, ExpiresAt = sim.Now + NemesisSeconds }, duelist);
+                sim.ApplyStatus(foe, new StatusEffect { Id = StatusIds.Nemesis, SourceId = duelist.Id, ExpiresAt = sim.Now + sim.Rules.NemesisSeconds }, duelist);
             });
             sim.AddHitRule(HitStage.Damage, (s, hit) =>
             {
                 if (hit.Source != null && hit.Source.Passives.Contains(KarranosSigil) && NemesisOf(hit.Target, hit.Source) != null)
-                    hit.DamageMultiplier *= 1f + NemesisDamageBonus;
+                    hit.DamageMultiplier *= 1f + s.Rules.NemesisDamageBonus;
             });
             // Before the hit roll: the NEMESIS's attack meets a parry, whatever it would have rolled. The parry is put up for
             // that hit alone (taken down again as it lands), unless the Duelist was parrying anyway.
@@ -93,13 +88,13 @@ namespace TacticsGame.Core
     {
         /// <summary>
         /// The Monarch's Ascension, once a battle: every stun on it is gone at once (a lift or a fall too), and it flies
-        /// Passives.AscensionHeight up for Passives.AscensionSeconds, Unstoppable meanwhile (so nothing knocks it out of the
+        /// Rules.AscensionHeight up for Rules.AscensionSeconds, Unstoppable meanwhile (so nothing knocks it out of the
         /// air). Up there it flies about (moves are flights) and its abilities don't bring it down; then it glides down.
         /// The Ascended status stays as the mark that it has happened.
         /// </summary>
         internal void Ascend(Unit u)
         {
-            float until = Now + Passives.AscensionSeconds;
+            float until = Now + Rules.AscensionSeconds;
             ApplyStatus(u, new StatusEffect { Id = StatusIds.Ascended, SourceId = u.Id, ExpiresAt = float.MaxValue }, u);
             ApplyStatus(u, new StatusEffect { Id = StatusIds.Unstoppable, SourceId = u.Id, ExpiresAt = until, Flags = StatusFlags.Unstoppable }, u);
             if (u.HeldById != null) ReleaseHeld(u);
@@ -107,7 +102,7 @@ namespace TacticsGame.Core
             if (u.FallLandAt >= 0f || u.GlideEnd >= 0f) { u.FallLandAt = -1f; u.GlideEnd = -1f; }
             if (u.Phase == UnitPhase.Stunned) u.PhaseEndsAt = Now;   // free at the end of this tick
             Vector3 ground = Terrain.OnGround(u.Position);
-            HoverUnit(u, ground + Vector3.up * Passives.AscensionHeight, until, null, 0f, 0f, true, true);
+            HoverUnit(u, ground + Vector3.up * Rules.AscensionHeight, until, null, 0f, 0f, true, true);
         }
     }
 }

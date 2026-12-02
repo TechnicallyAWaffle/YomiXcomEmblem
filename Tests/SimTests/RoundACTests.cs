@@ -218,7 +218,7 @@ static partial class Program
             bool syneActed = Ev(sim, EventType.ActionStarted).Any(x => x.ActorId == "s" && x.SimTime > t0) || Ev(sim, EventType.MoveStarted).Any(x => x.ActorId == "s" && x.SimTime > t0);
             bool fIdle = !Ev(sim, EventType.ActionStarted).Any(x => x.ActorId == "f" && x.SimTime > t0) && !Ev(sim, EventType.MoveStarted).Any(x => x.ActorId == "f" && x.SimTime > t0);   // it may be hit, or dodge: it starts nothing itself
             Check(sim.Now - t0 >= 9.9f && fIdle, "Time creep: " + (sim.Now - t0).ToString("0.0") + "s passed while deciding; Syne acted: " + syneActed);
-            Check(syneActed && Math.Abs(sim.DecisionCreepRate - 0.01f) < 1e-6f, "Time creep: a flat 1% of speed; the boss acts through it");
+            Check(syneActed && Math.Abs(sim.Rules.DecisionCreepRate - 0.01f) < 1e-6f, "Time creep: a flat 1% of speed; the boss acts through it");
         }
 
         // --- Endless waves: random drops on a timer, never past the cap.

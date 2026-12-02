@@ -41,6 +41,10 @@ Checks that unknown behavior and AI ids are reported once and still fall back as
 
 Core reports content mistakes through `CoreLog.Error`, which `Program.Main` points at the console (Unity's logger isn't available outside Unity).
 
+### Battle record round (`ONLY=rec`, `RecordTests.cs`)
+
+A unit's record turned back into a unit equals its `Snapshot()` on every public field (so a field added to one and not the other is caught), and a battle replayed from its `BattleRecord` gives the same events. Saving as JSON and the content-hash checks need Unity; they were verified with an Editor eval (see the Phase 4 entry in the audit).
+
 ### Notes
 
 - Tests still mostly use `SquadAssets`' in-memory content, not the shipped `.asset` files (audit C1). New tests should build their own small fixtures: see `TestFixtures.cs` (`ProbeStrike`, `StrategistWithProbe`, `FixtureCatalog`: the status catalog asset can't be loaded outside Unity, so a test that needs looks or descriptions sets one with `StatusCatalog.Use`) and the helpers `Dummy`, `DSim`, `AISim`.

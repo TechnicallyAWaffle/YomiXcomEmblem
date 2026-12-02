@@ -16,7 +16,7 @@ static partial class Program
         var sim = new BattleSimulation(st, 3, enemyAI: new WaitAI());
         Run(sim, u => UnitCommand.Wait(u.Id, 0.1f), 30);
         var plain = Ev(sim, EventType.StatusApplied).FirstOrDefault(x => x.TargetId == "q" && (string)x.Payload == StatusIds.ClearMind);
-        Check(StatusIds.ClearMind == "clear_mind" && Math.Abs(plain.SimTime - sim.FocusDelay) < 0.03f, "0.1s Focus steps: Clear Mind at " + plain.SimTime.ToString("0.00") + "s (1.5)");
+        Check(StatusIds.ClearMind == "clear_mind" && Math.Abs(plain.SimTime - sim.Rules.FocusDelay) < 0.03f, "0.1s Focus steps: Clear Mind at " + plain.SimTime.ToString("0.00") + "s (1.5)");
 
         // A Wait marked Transcended is an ordinary one: it lasts its own seconds.
         var p = U(gunner, "p", Team.Player, 0, 0);

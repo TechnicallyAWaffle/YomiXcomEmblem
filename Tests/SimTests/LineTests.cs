@@ -51,7 +51,7 @@ static partial class Program
             var stop = Ev(csim, EventType.MoveEnded).Where(x => x.ActorId == "f" && x.SimTime <= started.SimTime + 1e-4f).Select(x => ((MoveEndedInfo)x.Payload).Position).LastOrDefault();
             float d = Vector3.Distance(stop, csim.GetUnit("e").Position);
             bool dash = id == "phantom_strike";
-            float want = dash ? def.Range : Mathf.Max(def.Range * csim.ChaseStrikeFraction, f.BodyRadius + e.BodyRadius + 0.15f);
+            float want = dash ? def.Range : Mathf.Max(def.Range * csim.Rules.ChaseStrikeFraction, f.BodyRadius + e.BodyRadius + 0.15f);
             Check(started.Type == EventType.ActionStarted && d <= want + 0.1f && (!dash || d > def.Range - 0.5f), id + ": chase strikes from " + d.ToString("0.00") + "m (range " + def.Range + ", wants <= " + want.ToString("0.00") + ")");
         }
 

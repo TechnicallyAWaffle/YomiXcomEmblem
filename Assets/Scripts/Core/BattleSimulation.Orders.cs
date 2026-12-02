@@ -13,7 +13,7 @@ namespace TacticsGame.Core
         /// </summary>
         public SimSegmentResult RunUntilDecision(float maxSimSeconds = 300f)
         {
-            Recording(s => s.RunUntilDecision(maxSimSeconds));
+            Recording(BattleCall.Run(maxSimSeconds));
             try
             {
             long deadline = tick + (long)(maxSimSeconds / TickLength);
@@ -105,7 +105,7 @@ namespace TacticsGame.Core
                 }
                 else
                 {
-                    var ai = unit.AIControlled && unit.Team == Team.Player ? AllyAI : EnemyAI;
+                    var ai = unit.AIControlled && unit.Team == Team.Player ? AllyAI : HoldEnemies ? heldAI : EnemyAI;
                     cmd = (charging ? null : EvadeHazards(unit, ai))   // out of an area or a projectile's way first (BattleSimulation.Evasion)
                           ?? ai.Decide(this, unit) ?? (charging ? UnitCommand.ContinueCharge(unit.Id, 0.25f) : UnitCommand.Idle(unit.Id, 0.5f));
                     cmd = FlankWeakpoint(unit, cmd) ?? cmd;   // a weakpoint on its target, on another side: dash round to it first

@@ -19,7 +19,7 @@ namespace TacticsGame.Core
             Emit(EventType.Unravel, source != null ? source.Id : null, target.Id);
             if (target.SwayedFrom.HasValue) ChangeSides(target, target.SwayedFrom.Value);   // a Makina that went over (the Obliterator) goes back
             if (target.Slam != null) BreakAerialSlam(target, source);   // unravelled in mid-air: it drops what it carries, and falls
-            float stun = UnravelStunSeconds * EtchingTraits.UnravelStunScale(target);   // Untethered To Sanity: shorter
+            float stun = UnravelStunSeconds * EtchingTraits.UnravelStunScale(this, target);   // Untethered To Sanity: shorter
             // Desecrate Your Being: health and a damage surge, not a stun.
             if (!EtchingTraits.Desecrate(this, target, stun)) ApplyStun(target, stun, source, true, true);
             BlowStormAway(target, stun);   // its storm (Mnemonic Storm) is gone for the stun
@@ -46,7 +46,7 @@ namespace TacticsGame.Core
             EtchingTraits.BeginMarch(this, unit);   // a chase is a new walk too (its re-paths aren't)
             if (!RepathChase(unit, target, cmd.Action)) { reason = "no path"; return false; }
             unit.Chase = cmd;
-            unit.ChaseUntil = Now + MaxRangeWait;
+            unit.ChaseUntil = Now + Rules.MaxRangeWait;
             Emit(EventType.QueuedActionChanged, unit.Id, target.Id, new QueuedActionInfo { ActionId = cmd.Action.Id, Chase = true });
             return true;
         }
@@ -69,23 +69,19 @@ namespace TacticsGame.Core
         private Vector3 LandingWaitSpot(Unit u, ActionDefinition def, Unit target)
         {
             Vector3 land = LandingPoint(target);
-            float dist = Mathf.Max(u.ActionStat(def, ActionStat.Range) * ChaseStrikeFraction, u.BodyRadius + target.BodyRadius + StandingGap);
+            float dist = Mathf.Max(u.ActionStat(def, ActionStat.Range) * Rules.ChaseStrikeFraction, u.BodyRadius + target.BodyRadius + StandingGap);
             Vector3 d = u.Position - land; d.y = 0f;
             d = d.sqrMagnitude > 1e-6f ? d.normalized : Vector3.forward;
             Vector3 spot = Terrain.OnGround(land + d * dist);
             return FreeSpotNear(u, spot, u.Position, true);
         }
 
-        /// <summary>A chase only strikes once inside this fraction of the ability's range, so a target stepping back doesn't
-        /// leave it swinging at the edge (never closer than the two bodies allow). Abilities that close the distance themselves
-        /// (ActionBehavior.ClosesDistance: Phantom Strike) go as soon as the target is in range.</summary>
-        public float ChaseStrikeFraction = 0.25f;
 
         private bool ChaseCloseEnough(Unit u, ActionDefinition def, Unit target)
         {
             if (ActionBehaviors.Get(def.BehaviorId).ClosesDistance) return true;   // CanUse already found it in range
             float range = u.ActionStat(def, ActionStat.Range);
-            float close = Mathf.Min(range, Mathf.Max(range * ChaseStrikeFraction, u.BodyRadius + target.BodyRadius + 0.15f));
+            float close = Mathf.Min(range, Mathf.Max(range * Rules.ChaseStrikeFraction, u.BodyRadius + target.BodyRadius + 0.15f));
             if (Vector3.Distance(u.Position, target.Position) <= close) return true;
             return u.Move == null || u.Move.NextIndex >= u.Move.Path.Count;   // can't get any closer on this path: strike from here
         }
@@ -110,7 +106,7 @@ namespace TacticsGame.Core
         private void QueueRanged(Unit unit, UnitCommand cmd, Unit target)
         {
             unit.Queued = cmd;
-            unit.QueuedUntil = Now + MaxRangeWait;
+            unit.QueuedUntil = Now + Rules.MaxRangeWait;
             Emit(EventType.QueuedActionChanged, unit.Id, target.Id, new QueuedActionInfo { ActionId = cmd.Action.Id });
         }
 

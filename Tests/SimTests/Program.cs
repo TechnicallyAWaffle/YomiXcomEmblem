@@ -145,6 +145,7 @@ static partial class Program
         if (Environment.GetEnvironmentVariable("ONLY") == "bp") { RoundBPTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
         if (Environment.GetEnvironmentVariable("ONLY") == "bo") { RoundBOTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
         if (Environment.GetEnvironmentVariable("ONLY") == "bs") { RoundBSTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
+        if (Environment.GetEnvironmentVariable("ONLY") == "rec") { RecordTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
         if (Environment.GetEnvironmentVariable("ONLY") == "ids") { ContentIdTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
         if (Environment.GetEnvironmentVariable("ONLY") == "det") { DeterminismTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
         if (Environment.GetEnvironmentVariable("ONLY") == "bt") { RoundBTTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
@@ -303,6 +304,7 @@ static partial class Program
         RoundBTTests();
         DeterminismTests();
         ContentIdTests();
+        RecordTests();
         AIBattles(100);
         RandomBattles(300);
 
@@ -652,7 +654,7 @@ static partial class Program
             var e = U(gunner, "e", Team.Enemy, 0, 40);
             var st = new BattleState(); st.Units.AddRange(new[] { f, e });
             var sim = new BattleSimulation(st, 41, enemyAI: new WaitAI());
-            sim.FocusStrainPerSecond = 0f;   // plain recovery only: these waits would otherwise Focus
+            sim.Rules.FocusStrainPerSecond = 0f;   // plain recovery only: these waits would otherwise Focus
             Run(sim, u => UnitCommand.Wait(u.Id, 1f), 4);   // ~4s of waiting
             float t = sim.Now, strain = sim.GetUnit("f").Strain;
             float expected = 60f - f.StrainRecoveryPerSecond * t;
@@ -766,7 +768,7 @@ static partial class Program
             var e = U(gunner, "e", Team.Enemy, 0, 60);
             var st = new BattleState(); st.Units.AddRange(new[] { s, e });
             var sim = new BattleSimulation(st, 81, enemyAI: new WaitAI());
-            sim.FocusStrainPerSecond = 0f;   // the waits after it would Focus the strain away
+            sim.Rules.FocusStrainPerSecond = 0f;   // the waits after it would Focus the strain away
             var dash = A(s, "dash");
             var decisions = new List<float>();
             Run(sim, u => { decisions.Add(sim.Now); return decisions.Count == 1 ? UnitCommand.UseActionAt(u.Id, dash, new Vector3(100, 0, 0)) : UnitCommand.Wait(u.Id, 1f); }, 3);

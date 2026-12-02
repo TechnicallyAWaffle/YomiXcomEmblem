@@ -19,7 +19,7 @@ static partial class Program
             float gap = FlatD(f.Position, e.Position) - f.BodyRadius - e.BodyRadius;
             var steps = EvAF(sim, EventType.Dash).Where(x => x.ActorId == "f").Select(x => (DashInfo)x.Payload).ToList();
             bool hit = EvAF(sim, EventType.Damage).Any(x => x.ActorId == "f" && x.TargetId == "e");
-            Check(steps.Count >= 1 && steps.All(s => s.Step && !s.Forced) && Mathf.Abs(gap - sim.MeleeApproachGap) < 0.08f && hit,
+            Check(steps.Count >= 1 && steps.All(s => s.Step && !s.Forced) && Mathf.Abs(gap - sim.Rules.MeleeApproachGap) < 0.08f && hit,
                 "Slash from 1.75m: the Fighter steps in during the windup and strikes from " + gap.ToString("0.00") + "m off");
 
             var sim2 = DSim(U(squad.Melee, "f", Team.Player, 0, 0), Dummy("e", Team.Enemy, 0, 1.75f, 5000f));

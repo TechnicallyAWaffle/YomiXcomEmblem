@@ -40,7 +40,7 @@ Passives, Etching traits, boss parts and class-wide rules are **`BattleRule` mod
 - **One status, one identity:** a status's look and description live once, in the status catalog, keyed by id. Abilities set only how it's applied (duration, modifiers, flags).
 - **AI** is configured one way: an `AIProfileDefinition` (none → the basic AI). AI instances are created per battle and keep their state in the sim.
 - **Saves** store ids, carry a `SaveVersion`, are written atomically, and are never overwritten after a failed read.
-- **Replays** carry a content hash. Ids that appear in saves or replays are never renamed without an alias.
+- **Replays** carry a content hash; a replay whose hash, platform or build doesn't match the running game is refused, never played (replays are shared on the same platform only; the sim keeps `float` math). Ids that appear in saves or replays are never renamed without an alias.
 
 ## 5. Presentation
 

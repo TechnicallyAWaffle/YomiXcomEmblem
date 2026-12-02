@@ -213,7 +213,7 @@ namespace TacticsGame.Core
         /// </summary>
         public void StartFifthNotion(UnitDefinition carrier, ActionDefinition ascensionDef, float strikeAfter, float hastenSeconds)
         {
-            Recording(s => s.StartFifthNotion(carrier, ascensionDef, strikeAfter, hastenSeconds));
+            Recording(BattleCall.FifthNotion(carrier, ascensionDef, strikeAfter, hastenSeconds));
             try
             {
             if (carrier == null || ascensionDef == null) return;

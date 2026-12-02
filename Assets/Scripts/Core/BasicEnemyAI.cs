@@ -429,7 +429,7 @@ namespace TacticsGame.Core
             Vector3 exit = exits[0];
             foreach (var p in exits) if (Flat(unit.Position, p) < Flat(unit.Position, exit)) exit = p;
             int needed = Mathf.CeilToInt(Flat(unit.Position, exit) / longest);
-            float each = sim.WindupOf(unit, dash) + (transcended ? sim.TranscendDashSeconds : BattleSimulation.DashDuration);
+            float each = sim.WindupOf(unit, dash) + (transcended ? sim.Rules.TranscendDashSeconds : BattleSimulation.DashDuration);
             if (needed * each > time || unit.Strain + needed * cost > unit.MaxStrain) return null;
             Vector3 d = exit - unit.Position; d.y = 0f;
             return UnitCommand.UseActionAt(unit.Id, dash, sim.DashDestination(unit, unit.Position + d.normalized * 100f, transcended)).Transcended(transcended);

@@ -269,15 +269,13 @@ namespace TacticsGame.Core
 
         private void RollDodgesFor(ActionInstance a)
         {
-            if (a.DodgesRolled || a.ResolveAt - Now > DodgeLead + 1e-4f) return;
+            if (a.DodgesRolled || a.ResolveAt - Now > Rules.DodgeLead + 1e-4f) return;
             a.DodgesRolled = true;
             LockAim(a);   // before the dodges: a dodge dashes off the line it is now set on
             if (a.Actor == null || !a.Behavior.RollsToHit(a.Definition)) return;
             foreach (var t in IncomingTargets(a)) RollDodgeAgainst(a.Actor, t, a.Definition);
         }
 
-        /// <summary>Metres off the line of fire a hitscan shot still catches a body (beyond its radius).</summary>
-        public float HitscanTolerance = 0.1f;
 
         /// <summary>A hitscan shot stops tracking: from now it fires at where its target's chest is now.</summary>
         private void LockAim(ActionInstance a)
@@ -306,9 +304,9 @@ namespace TacticsGame.Core
             float along = Vector3.Dot(v, f);
             if (along < -target.BodyRadius || along > reach) return false;
             float side = (v - f * along).magnitude;
-            if (side > target.BodyRadius + HitscanTolerance) return false;
+            if (side > target.BodyRadius + Rules.HitscanTolerance) return false;
             float h = from.y + dir.y * (along / flat.magnitude);   // the line's height over the target
-            return h >= target.Position.y - HitscanTolerance && h <= target.Position.y + target.BodyHeight + HitscanTolerance;
+            return h >= target.Position.y - Rules.HitscanTolerance && h <= target.Position.y + target.BodyHeight + Rules.HitscanTolerance;
         }
 
         /// <summary>Who 'a' is going to hit, as things stand: those in its area, else its target unit.</summary>
@@ -472,7 +470,7 @@ namespace TacticsGame.Core
                 if (pick != null && pick.AppliesToUnit(src, target)) ApplyStatus(target, pick.Create(Now, src.Id, null, src.DurationScale(def)), src);
             }
             if (def.Displace == DisplaceMode.TowardSource || def.Displace == DisplaceMode.AwayFromSource) DisplaceUnit(target, src, def);
-            hit.StunFor = (atk.FlatStun >= 0f ? atk.FlatStun : src.ActionStat(def, ActionStat.StunDuration)) * atk.StunMultiplier * (1f + WeakpointBonus * hit.WeakpointsBroken);
+            hit.StunFor = (atk.FlatStun >= 0f ? atk.FlatStun : src.ActionStat(def, ActionStat.StunDuration)) * atk.StunMultiplier * (1f + Rules.WeakpointBonus * hit.WeakpointsBroken);
             // A channeling unit whose shields soaked the hit whole keeps channeling: the shield takes its stun too (ChannelState).
             if (target.Phase == UnitPhase.Channeling && hit.Shielded > 0f && hit.Dealt <= 1e-4f) hit.StunFor = 0f;
             // Weakpoints the hit opens: the ability's own (when its hits carry them), what its user's Etchings add (on enemies:
@@ -513,7 +511,7 @@ namespace TacticsGame.Core
             if (src == null || src == target || hit.Raw <= 0f || !target.HasStatus(StatusIds.Blocking)) return;
             Vector3 away = target.Position - src.Position; away.y = 0f;
             if (away.sqrMagnitude < 1e-6f) return;
-            float distance = hit.Raw * BlockKnockbackPerDamage;
+            float distance = hit.Raw * Rules.BlockKnockbackPerDamage;
             if (distance < 0.05f) return;
             Relocate(target, target.Position + away.normalized * distance, DisplaceDuration, true, src);
         }

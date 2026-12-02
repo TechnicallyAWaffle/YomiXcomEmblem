@@ -148,7 +148,7 @@ static partial class Program
                 var z = U(gunner, "z", Team.Enemy, 8, 0);
                 var st = new BattleState(); st.Units.AddRange(new[] { t, e, z });
                 var s = new BattleSimulation(st, seed, enemyAI: new FuncAI((ss, u) => u.Id == "z" ? UnitCommand.UseAction(u.Id, zap, "t") : UnitCommand.Wait(u.Id, 5f)));
-                s.AlertAiTargets = false;
+                s.Rules.AlertAiTargets = false;
                 int n = 0;
                 Run(s, u => n++ == 0 ? UnitCommand.UseAction(u.Id, A(u, "subjugate"), "e") : u.Grapple != null ? UnitCommand.ReleaseGrapple(u.Id) : UnitCommand.Wait(u.Id, 5f), 12);
                 return s;
@@ -238,7 +238,7 @@ static partial class Program
             var landed = Ev(sim, EventType.Damage).FirstOrDefault(x => x.TargetId == "e" && ((DamageInfo)x.Payload).ActionId == "fall");
             Check(Math.Abs(info.To.y - info.From.y - 7f) < 0.01f, "Amblivate: lifted 7m");
             Check(fall.Type == EventType.Fall && Math.Abs(fall.SimTime - lift.SimTime - 1.5f) < 0.05f && Math.Abs(((FallInfo)fall.Payload).Height - 7f) < 0.05f, "Amblivate: dropped from 7m when the 1.5s stun ends");
-            float want = sim.FallDamageBase + sim.FallDamagePerMeter * 7f;
+            float want = sim.Rules.FallDamageBase + sim.Rules.FallDamagePerMeter * 7f;
             Check(landed.Type == EventType.Damage && Math.Abs(((DamageInfo)landed.Payload).Amount - want) < 0.2f && landed.ActorId == "p", "Amblivate: fall damage " + want + " credited to the caster");
             Check(Math.Abs(sim.GetUnit("e").Position.y) < 0.01f, "Amblivate: back on the ground");
         }

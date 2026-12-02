@@ -25,7 +25,6 @@ namespace TacticsGame.Core
         public const string HuntsTheSquad = "hunts_the_squad";
 
         /// <summary>Unravel's stun on a unit with UnravelResistance is scaled by this.</summary>
-        public static float UnravelResistanceScale = 0.5f;
 
         /// <summary>The status a splitting unit holds through its windup: Unkillable, Unstoppable, no dodging, no stun lands.</summary>
         public const string SplittingStatus = "splitting";
@@ -50,23 +49,6 @@ namespace TacticsGame.Core
     {
         // ------------------------------------------------------------------ the boss's rule numbers (tunable)
 
-        /// <summary>Freedom's Embrace: real-time seconds the player has to give orders before Deliverance takes the moment.</summary>
-        public float FreedomsEmbraceSeconds = 20f;
-        /// <summary>Freedom's Embrace: how long it stuns the squad, and how long its user is Unstoppable.</summary>
-        public float FreedomsEmbraceStun = 1.5f, FreedomsEmbraceUnstoppable = 1f;
-        /// <summary>Phase two (UnboundTime): while orders are given, time runs at this share of normal speed (0.01: 1%), however
-        /// long the orders take.</summary>
-        public float DecisionCreepRate = 0.01f;
-        /// <summary>HuntsTheSquad: a squad unit counts as this many times nearer when its holder picks a foe.</summary>
-        public float SquadHuntBias = 1.25f;
-        /// <summary>Freedom's Embrace: orders that are only plain moves and run for less than this (sim seconds, from them to the
-        /// next call for orders) don't reset its clock, so a string of tiny moves can't hold it off; any other order does. The presentation keeps the clock (BattleController).</summary>
-        public float FreedomsEmbraceResetAfter = 0.5f;
-        /// <summary>Split The Minds: how far from where it stood the parts appear, and how high it rises over the windup.</summary>
-        public float SplitSpread = 2.5f, SplitRiseHeight = 6f;
-        /// <summary>Split The Minds: as each part appears it dashes its own way out (ScatterLanes), at least PartScatterDistance
-        /// from the body where there is the room, over PartScatterSeconds. The pulse's shove takes as long.</summary>
-        public float PartScatterDistance = 20f, PartScatterSeconds = 0.5f;
 
         // ------------------------------------------------------------------ holding on (Unkillable, Split The Minds)
 
@@ -112,7 +94,7 @@ namespace TacticsGame.Core
             ForceAction(u, split, u.Id);
             float windup = u.ActiveAction != null ? Mathf.Max(TickLength, u.ActiveAction.ResolveAt - Now) : TickLength;
             StunAllBut(u, windup);
-            HoverUnit(u, Terrain.OnGround(u.Position) + Vector3.up * SplitRiseHeight, float.MaxValue, null, windup, 0f, true);
+            HoverUnit(u, Terrain.OnGround(u.Position) + Vector3.up * Rules.SplitRiseHeight, float.MaxValue, null, windup, 0f, true);
         }
 
         /// <summary>Stun every living unit but 'u' for 'seconds', whatever it is immune to (Unstoppable too): Freedom's Embrace
@@ -175,7 +157,7 @@ namespace TacticsGame.Core
             for (int i = 0; i < parts.Count; i++)
             {
                 var dir = lanes[i];
-                SpawnUnit(parts[i], PartsTeam, body + dir * SplitSpread, u, null, p => SlideUnitTo(p, ScatterEnd(body, dir), PartScatterSeconds));
+                SpawnUnit(parts[i], PartsTeam, body + dir * Rules.SplitSpread, u, null, p => SlideUnitTo(p, ScatterEnd(body, dir), Rules.PartScatterSeconds));
             }
             StopReinforcementWaves(true);
             drops.RemoveAll(d => d.Team != Team.Player && d.Team != u.Team);
@@ -186,7 +168,7 @@ namespace TacticsGame.Core
                 if (pulsed.Contains(o)) PulseDamage(u, o, def, healthShare);   // every other enemy that isn't the squad (not the parts)
                 if (!o.IsAlive || o.GetState<DropState>() != null) continue;   // still in the sky: nothing to shove yet
                 Vector3 away = o.Position - body; away.y = 0f;
-                PushUnit(o, o.Position + (away.sqrMagnitude > 1e-6f ? away.normalized : Vector3.forward) * shove, PartScatterSeconds, u);
+                PushUnit(o, o.Position + (away.sqrMagnitude > 1e-6f ? away.normalized : Vector3.forward) * shove, Rules.PartScatterSeconds, u);
             }
             // It is gone into its parts: not a kill anyone made.
             RemoveStatus(u, DeliverancePassives.SplittingStatus);
@@ -206,7 +188,7 @@ namespace TacticsGame.Core
         }
 
         /// <summary>Where a part dashing out of 'body' along 'dir' stops: a little past PartScatterDistance, or at the map's edge.</summary>
-        private Vector3 ScatterEnd(Vector3 body, Vector3 dir) { return Paths.ClampDash(body, body + dir * (PartScatterDistance + 2f)); }
+        private Vector3 ScatterEnd(Vector3 body, Vector3 dir) { return Paths.ClampDash(body, body + dir * (Rules.PartScatterDistance + 2f)); }
 
         /// <summary>
         /// The way each of 'count' parts dashes out of 'body', no two the same. Each starts from its own share of the circle
@@ -232,7 +214,7 @@ namespace TacticsGame.Core
                 {
                     int k = (home + ((t + 1) / 2) * (t % 2 == 0 ? 1 : -1) + Rays) % Rays;   // home, one to the right, one to the left, ...
                     if (closed[k]) continue;
-                    if (reach[k] >= PartScatterDistance) { best = k; break; }
+                    if (reach[k] >= Rules.PartScatterDistance) { best = k; break; }
                     if (best < 0 || reach[k] > reach[best]) best = k;
                 }
                 if (best < 0) best = home;   // more parts than directions
@@ -257,7 +239,7 @@ namespace TacticsGame.Core
         /// </summary>
         public void UnleashFreedomsEmbrace(Unit u)
         {
-            var uid = u != null ? u.Id : null; Recording(s => s.UnleashFreedomsEmbrace(s.GetUnit(uid)));
+            Recording(BattleCall.Unit(BattleCallKind.UnleashFreedomsEmbrace, u != null ? u.Id : null));
             try
             {
             if (u == null || !u.IsAlive || Outcome != BattleOutcome.InProgress) return;
@@ -268,8 +250,8 @@ namespace TacticsGame.Core
                 queues.Remove(p.Id);
                 pendingDashes.RemoveAll(d => d.UnitId == p.Id);
             }
-            StunAllBut(u, FreedomsEmbraceStun);
-            ApplyStatus(u, new StatusEffect { Id = StatusIds.Unstoppable, SourceId = u.Id, ExpiresAt = Now + FreedomsEmbraceUnstoppable, Flags = StatusFlags.Unstoppable }, u);
+            StunAllBut(u, Rules.FreedomsEmbraceStun);
+            ApplyStatus(u, new StatusEffect { Id = StatusIds.Unstoppable, SourceId = u.Id, ExpiresAt = Now + Rules.FreedomsEmbraceUnstoppable, Flags = StatusFlags.Unstoppable }, u);
             if (u.Phase == UnitPhase.Recovery || u.Phase == UnitPhase.Stunned) { u.PhaseEndsAt = Now; u.Phase = UnitPhase.Ready; u.Waiting = false; }
             }
             finally { EndRecording(); }
@@ -290,7 +272,7 @@ namespace TacticsGame.Core
         /// </summary>
         public void CreepWhileDeciding(float simSeconds)
         {
-            Recording(s => s.CreepWhileDeciding(simSeconds));
+            Recording(BattleCall.Number(BattleCallKind.CreepWhileDeciding, simSeconds));
             try
             {
             if (Outcome != BattleOutcome.InProgress || simSeconds <= 0f) return;

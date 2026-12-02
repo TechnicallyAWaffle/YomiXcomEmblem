@@ -59,7 +59,7 @@ static partial class Program
         {
             var p = U(gunner, "p", Team.Player, 0, 0); p.MaxHealth = 100f; p.Health = 100f;
             var sim = DSim(p, Dummy("e", Team.Enemy, 0, 30f, 5000f));
-            sim.TemperanceBlastEvery = 999f; sim.TemperanceBlastDamage = 0f; sim.TemperanceBlastStun = 0f;   // no explosions in the way
+            sim.Rules.TemperanceBlastEvery = 999f; sim.Rules.TemperanceBlastDamage = 0f; sim.Rules.TemperanceBlastStun = 0f;   // no explosions in the way
             sim.StartTemperance(0.5f);
             RunTo(sim, 1f, u => UnitCommand.Idle(u.Id, 0.2f));
             var pu = sim.GetUnit("p");
@@ -84,12 +84,12 @@ static partial class Program
         {
             var e = U(gunner, "e", Team.Enemy, 0, 30f); e.MaxHealth = e.Health = 100f;
             var sim = DSim(Dummy("p", Team.Player, 0, 0, 5000f), e);
-            sim.TemperanceBlastEvery = 999f;
+            sim.Rules.TemperanceBlastEvery = 999f;
             sim.StartTemperance(0f);
             RunTo(sim, 0.2f, u => UnitCommand.Idle(u.Id, 0.2f));
             var eu = sim.GetUnit("e"); eu.Health = 5f;
             sim.DealTickDamage(sim.GetUnit("p"), eu, 1f, null);
-            sim.TemperanceExecuteGrowth = 1f;
+            sim.Rules.TemperanceExecuteGrowth = 1f;
             RunTo(sim, 2f, u => UnitCommand.Idle(u.Id, 0.2f));
             Check(!sim.MarkedForExecution(eu) && eu.IsAlive && Mathf.Abs(sim.ExecutionThreshold - 1f) < 1e-4f, "Execution: only the squad's units; the threshold stops at 100%");
         }
@@ -98,7 +98,7 @@ static partial class Program
         {
             var o = U(enemies.Omen, "o", Team.Enemy, 0, 10f);
             var sim = DSim(Dummy("p", Team.Player, 0, 0, 5000f), o);
-            sim.TemperanceBlastEvery = 999f;
+            sim.Rules.TemperanceBlastEvery = 999f;
             sim.StartTemperance(60f);
             var ou = sim.GetUnit("o");
             var args = new object[] { ou, UnitCommand.MoveTo("o", new Vector3(3f, 0f, 10f)), null };
@@ -128,7 +128,7 @@ static partial class Program
             var e = Dummy("e", Team.Enemy, 5f, 10f, 50f);
             var st = new BattleState(); st.Units.AddRange(new[] { Dummy("p", Team.Player, 0, 0, 5000f), o, e });
             var sim = new BattleSimulation(st, 7, enemyAI: new AIRouter());
-            sim.TemperanceBlastEvery = 999f;
+            sim.Rules.TemperanceBlastEvery = 999f;
             sim.StartTemperance(0f);
             RunWithAI(sim, 3f, new AIRouter(), u => UnitCommand.Idle(u.Id, 0.2f));
             Check(!Ev(sim, EventType.ActionStarted).Any(x => x.ActorId == "o" && x.SimTime > 0.05f && ((ActionStartedInfo)x.Payload).ActionId == "converge_realities"), "Omen: with Temperance already here it doesn't cast");

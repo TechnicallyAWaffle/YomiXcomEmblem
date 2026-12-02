@@ -985,7 +985,7 @@ namespace TacticsGame.Presentation
             if (!CanTarget(planned, def, target, out reason))
                 return reason == "out of range"
                     ? (def.IsRanged
-                        ? GameText.Format("orders.preview.queue", "{0}: out of range\nClick to queue it: fires once in range while you keep moving (up to {1:0}s)", target.DisplayName, sim.MaxRangeWait)
+                        ? GameText.Format("orders.preview.queue", "{0}: out of range\nClick to queue it: fires once in range while you keep moving (up to {1:0}s)", target.DisplayName, sim.Rules.MaxRangeWait)
                         : GameText.Format("orders.preview.chase", "{0}: out of reach\nClick to chase: walks at them and strikes once in range", target.DisplayName))
                     : target.DisplayName + ": " + reason;
             if (def.Targeting != TargetType.Enemy) return target.DisplayName;
@@ -1653,7 +1653,7 @@ namespace TacticsGame.Presentation
                         : GameText.Format("orders.header.pick_target", "{0}: click a target for {1} (range {2:0.#}m)", unit.DisplayName, name, range);
                 }
                 case Mode.PickMove:
-                    if (releasing) return GameText.Format("orders.header.move_charging", "{0}: click the ground to walk there charging ({1:0}% speed)", unit.DisplayName, sim.ChargeMoveSpeedMultiplier * 100f);
+                    if (releasing) return GameText.Format("orders.header.move_charging", "{0}: click the ground to walk there charging ({1:0}% speed)", unit.DisplayName, sim.Rules.ChargeMoveSpeedMultiplier * 100f);
                     return unit.Grapple != null ? GameText.Format("orders.header.move_carrying", "{0}: click the ground to move there, carrying {1}", unit.DisplayName, HeldName(unit))
                                                 : GameText.Format("orders.header.move", "{0}: click the ground to move there (lit units: in sight from there)", unit.DisplayName);
                 case Mode.PickDestination:

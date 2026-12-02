@@ -160,7 +160,7 @@ static partial class Program
             float peak = 0f;
             for (float t = p.Start; t <= AerialSlamPath.End(p); t += 0.05f) peak = Mathf.Max(peak, AerialSlamPath.HeldFeet(p, t).y);
             Check(ended.Type == EventType.AerialSlamEnded && !(bool)ended.Payload && Math.Abs(ended.SimTime - slam.SimTime - 2f) < 0.03f
-                  && fall.Type == EventType.Damage && Math.Abs(((DamageInfo)fall.Payload).Amount - (sim.FallDamageBase + sim.FallDamagePerMeter * 5f)) < 0.01f
+                  && fall.Type == EventType.Damage && Math.Abs(((DamageInfo)fall.Payload).Amount - (sim.Rules.FallDamageBase + sim.Rules.FallDamagePerMeter * 5f)) < 0.01f
                   && !tankHurt && stun.Type == EventType.Stun && Math.Abs(((StunInfo)stun.Payload).Duration - 0.5f) < 0.03f,
                 "Heretic's Ascent: slams 2s after the grab for " + (fall.Type == EventType.Damage ? ((DamageInfo)fall.Payload).Amount.ToString("0") : "?") + " fall damage and a 0.5s stun; the Tank is unhurt");
             var t0 = sim.GetUnit("t"); var e0 = sim.GetUnit("e");
@@ -196,17 +196,14 @@ static partial class Program
                 "Heretic's Ascent: shot on the way up, both drop and take fall damage");
         }
 
-        // --- Battle tuning: overrides land on the simulation's fields; others keep theirs.
+        // --- Battle rules: a battle plays by its own copy of the rules it was made with.
         {
-            var tuning = Fake.Make<BattleTuning>();
-            tuning.Set("FallDamagePerMeter", 7f);
-            tuning.Set("AlertAiTargets", 0f);
-            tuning.Set("NoSuchField", 1f);
-            var sim = new BattleSimulation(new BattleState(), 1);
-            float baseBefore = sim.FallDamageBase;
-            tuning.ApplyTo(sim);
-            Check(Math.Abs(sim.FallDamagePerMeter - 7f) < 1e-4f && !sim.AlertAiTargets && sim.FallDamageBase == baseBefore && BattleTuning.TunableFields().Count > 20,
-                "Battle tuning: overrides set the sim's fields (" + BattleTuning.TunableFields().Count + " tunable), the rest untouched");
+            var rules = new BattleRules { FallDamagePerMeter = 7f, AlertAiTargets = false };
+            var sim = new BattleSimulation(new BattleState(), 1, rules: rules);
+            rules.FallDamagePerMeter = 99f;   // an edit after the battle was made doesn't reach it
+            var plain = new BattleSimulation(new BattleState(), 1);
+            Check(Math.Abs(sim.Rules.FallDamagePerMeter - 7f) < 1e-4f && !sim.Rules.AlertAiTargets && sim.Rules.FallDamageBase == plain.Rules.FallDamageBase && plain.Rules.AlertAiTargets,
+                "Battle rules: a battle takes its own copy of the rules (7/m fall damage, AI alerts off); the defaults otherwise");
         }
     }
 }

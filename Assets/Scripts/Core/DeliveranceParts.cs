@@ -56,11 +56,6 @@ namespace TacticsGame.Core
     {
         // ------------------------------------------------------------------ the parts' numbers (tunable)
 
-        public float PathRangeBonus = 0.75f, SeeEvery = 5f;
-        public int SeeMax = 3;
-        public float PlightStrain = 0.5f, PlightCooldown = 0.5f;
-        public float RevlSpeed = 0.7f;
-        public float WexBlockStrain = 0.25f, WexAuraRadius = 15f, WexAuraBlock = 0.5f;
 
         // ------------------------------------------------------------------ Imprint Upon Itself
 
@@ -115,17 +110,17 @@ namespace TacticsGame.Core
         public List<ActionModifier> ImprintModifiers(Unit u, string actionId)
         {
             var list = new List<ActionModifier>();
-            if (u.Passives.Contains(DeliveranceParts.PathToVictory)) list.Add(new ActionModifier(actionId, ActionStat.Range, ModOp.Multiply, 1f + PathRangeBonus));
+            if (u.Passives.Contains(DeliveranceParts.PathToVictory)) list.Add(new ActionModifier(actionId, ActionStat.Range, ModOp.Multiply, 1f + Rules.PathRangeBonus));
             if (u.Passives.Contains(DeliveranceParts.PlightUponStructure))
             {
-                list.Add(new ActionModifier(actionId, ActionStat.StrainOnSelf, ModOp.Multiply, PlightStrain));
-                list.Add(new ActionModifier(actionId, ActionStat.TranscendStrain, ModOp.Multiply, PlightStrain));
-                list.Add(new ActionModifier(actionId, ActionStat.Cooldown, ModOp.Multiply, PlightCooldown));
+                list.Add(new ActionModifier(actionId, ActionStat.StrainOnSelf, ModOp.Multiply, Rules.PlightStrain));
+                list.Add(new ActionModifier(actionId, ActionStat.TranscendStrain, ModOp.Multiply, Rules.PlightStrain));
+                list.Add(new ActionModifier(actionId, ActionStat.Cooldown, ModOp.Multiply, Rules.PlightCooldown));
             }
             if (u.Passives.Contains(DeliveranceParts.SingleMindedPerfection))
             {
-                list.Add(new ActionModifier(actionId, ActionStat.Windup, ModOp.Multiply, RevlSpeed));
-                list.Add(new ActionModifier(actionId, ActionStat.Recovery, ModOp.Multiply, RevlSpeed));
+                list.Add(new ActionModifier(actionId, ActionStat.Windup, ModOp.Multiply, Rules.RevlSpeed));
+                list.Add(new ActionModifier(actionId, ActionStat.Recovery, ModOp.Multiply, Rules.RevlSpeed));
             }
             return list;
         }
@@ -208,9 +203,9 @@ namespace TacticsGame.Core
         private void TickSeeBeforeItself(Unit u)
         {
             float next;
-            if (!u.Timers.TryGetValue(DeliveranceParts.SeeBeforeItself, out next)) { u.Timers[DeliveranceParts.SeeBeforeItself] = Now + SeeEvery; return; }
+            if (!u.Timers.TryGetValue(DeliveranceParts.SeeBeforeItself, out next)) { u.Timers[DeliveranceParts.SeeBeforeItself] = Now + Rules.SeeEvery; return; }
             if (Now + 1e-4f < next) return;
-            u.Timers[DeliveranceParts.SeeBeforeItself] = Now + SeeEvery;
+            u.Timers[DeliveranceParts.SeeBeforeItself] = Now + Rules.SeeEvery;
             var s = u.GetStatus(DeliveranceParts.SeeBeforeItself);
             if (s == null)
             {
@@ -218,7 +213,7 @@ namespace TacticsGame.Core
                 ApplyStatus(u, s, u);
                 SetStacks(u, s, 1);
             }
-            else if (s.Stacks < SeeMax) SetStacks(u, s, s.Stacks + 1);
+            else if (s.Stacks < Rules.SeeMax) SetStacks(u, s, s.Stacks + 1);
         }
 
         /// <summary>Singleminded Perfection: EQUIPOSE now (its Equipose ability), unless it is already under way.</summary>
@@ -239,8 +234,8 @@ namespace TacticsGame.Core
             foreach (var a in u.Actions)
             {
                 if (a == null || a.BehaviorId != "block") continue;
-                mods.Add(new ActionModifier(a.Id, ActionStat.StrainOnSelf, ModOp.Multiply, WexBlockStrain));
-                mods.Add(new ActionModifier(a.Id, ActionStat.TranscendStrain, ModOp.Multiply, WexBlockStrain));
+                mods.Add(new ActionModifier(a.Id, ActionStat.StrainOnSelf, ModOp.Multiply, Rules.WexBlockStrain));
+                mods.Add(new ActionModifier(a.Id, ActionStat.TranscendStrain, ModOp.Multiply, Rules.WexBlockStrain));
             }
             u.GrowthActionModifiers = mods;
         }
@@ -252,11 +247,11 @@ namespace TacticsGame.Core
             {
                 if (!o.IsAlive || o == wex || o.Team != wex.Team) continue;
                 Vector3 d = o.Position - wex.Position; d.y = 0f;
-                if (d.magnitude > WexAuraRadius || o.HasStatus(DeliveranceParts.AttachmentsStatus)) continue;
+                if (d.magnitude > Rules.WexAuraRadius || o.HasStatus(DeliveranceParts.AttachmentsStatus)) continue;
                 ApplyStatus(o, new StatusEffect
                 {
                     Id = DeliveranceParts.AttachmentsStatus, SourceId = wex.Id, ExpiresAt = float.MaxValue, Flags = StatusFlags.KeepsBlock,
-                    Modifiers = new List<Modifier> { Modifier.Add(StatId.Block, WexAuraBlock) },
+                    Modifiers = new List<Modifier> { Modifier.Add(StatId.Block, Rules.WexAuraBlock) },
                 }, wex);
             }
         }
@@ -268,7 +263,7 @@ namespace TacticsGame.Core
             {
                 if (!o.IsAlive || !o.HasStatus(DeliveranceParts.AttachmentsStatus)) continue;
                 bool held = State.Units.Any(w => w.IsAlive && w != o && w.Team == o.Team && w.Passives.Contains(DeliveranceParts.LastAttachments) &&
-                                                 Vector3.Distance(new Vector3(w.Position.x, 0f, w.Position.z), new Vector3(o.Position.x, 0f, o.Position.z)) <= WexAuraRadius);
+                                                 Vector3.Distance(new Vector3(w.Position.x, 0f, w.Position.z), new Vector3(o.Position.x, 0f, o.Position.z)) <= Rules.WexAuraRadius);
                 if (!held) RemoveStatus(o, DeliveranceParts.AttachmentsStatus);
             }
         }

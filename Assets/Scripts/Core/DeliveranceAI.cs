@@ -102,7 +102,7 @@ namespace TacticsGame.Core
         /// </summary>
         public static Unit PickTarget(BattleSimulation sim, Unit unit)
         {
-            float bias = unit.Passives.Contains(DeliverancePassives.HuntsTheSquad) ? Mathf.Max(0.01f, sim.SquadHuntBias) : 1f;
+            float bias = unit.Passives.Contains(DeliverancePassives.HuntsTheSquad) ? Mathf.Max(0.01f, sim.Rules.SquadHuntBias) : 1f;
             Unit best = null; float bestScore = float.MaxValue;
             foreach (var e in sim.EnemiesOf(unit))
             {

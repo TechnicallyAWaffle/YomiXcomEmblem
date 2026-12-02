@@ -124,11 +124,11 @@ static partial class Program
             var started = Ev(sim, EventType.ActionStarted).First(x => x.ActorId == "p");
             var focused = Ev(sim, EventType.StatusApplied).First(x => x.TargetId == "p" && (string)x.Payload == StatusIds.ClearMind);
             var drains = Ev(sim, EventType.StrainChanged).Where(x => x.ActorId == "p" && ((StrainInfo)x.Payload).Amount < 0f).Take(6).ToList();
-            float rate = mantra ? sim.FocusStrainPerSecond + 5f : sim.FocusStrainPerSecond;
+            float rate = mantra ? sim.Rules.FocusStrainPerSecond + 5f : sim.Rules.FocusStrainPerSecond;
             bool steps = drains.Count == 6 && Enumerable.Range(1, 5).All(i => Math.Abs(drains[i].SimTime - drains[i - 1].SimTime - BattleSimulation.RateStepSeconds) < 1e-3f)
                          && drains.All(x => Math.Abs(((StrainInfo)x.Payload).Amount + rate * BattleSimulation.RateStepSeconds) < 1e-3f);
             float delay = focused.SimTime - started.SimTime;
-            Check(steps && Math.Abs(delay - (mantra ? sim.FocusDelay - 0.75f : sim.FocusDelay)) < 0.03f,
+            Check(steps && Math.Abs(delay - (mantra ? sim.Rules.FocusDelay - 0.75f : sim.Rules.FocusDelay)) < 0.03f,
                 (mantra ? "Mantra of Focus: " : "Focus: ") + "Focused after " + delay.ToString("0.00") + "s, then -" + (rate * BattleSimulation.RateStepSeconds).ToString("0.0#") + " strain every " + BattleSimulation.RateStepSeconds + "s (" + rate + "/s)");
         }
 

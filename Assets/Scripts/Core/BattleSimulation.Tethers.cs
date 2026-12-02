@@ -13,8 +13,6 @@ namespace TacticsGame.Core
     /// </summary>
     public partial class BattleSimulation
     {
-        /// <summary>Seconds a snapped chain takes to drag its unit back.</summary>
-        public float TetherYankSeconds = 0.15f;
 
         /// <summary>
         /// Chain 'target' to 'anchor' (the anchor's ability 'def' is the hit a snap lands) for 'seconds': 'length' metres of
@@ -75,7 +73,7 @@ namespace TacticsGame.Core
             Vector3 to = anchor.Position + away.normalized * back;
             to.y = u.Position.y;
             EmitFx(anchor, u, "chain_snap", t.Definition, u.Position, t.Length, anchor.Position);
-            PushUnit(u, to, TetherYankSeconds, anchor);   // a forced move: not past an Unstoppable unit
+            PushUnit(u, to, Rules.TetherYankSeconds, anchor);   // a forced move: not past an Unstoppable unit
             if (t.Definition != null)
                 StrikeNow(new AttackEffect { Source = anchor, TargetId = u.Id, Definition = t.Definition, IgnoreRange = true, IgnoreCover = true, Unerring = true, Tag = "chain_snap" });
             if (t.SnapsLeft <= 0 && u.Tether == t) EndTether(u);

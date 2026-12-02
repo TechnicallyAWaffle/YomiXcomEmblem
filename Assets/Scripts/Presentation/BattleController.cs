@@ -50,19 +50,43 @@ namespace TacticsGame.Presentation
         public void StartBattle()
         {
             var state = Context.BuildBattleState();
-
-            IStaticOcclusion staticOcclusion = null;
-            IPathService paths = null;
-            if (UseUnityServices)
-            {
-                staticOcclusion = new PhysicsStaticOcclusion(EnvironmentMask);
-                paths = new NavMeshPathService();
-            }
-
-            Sim = new BattleSimulation(state, Seed, staticOcclusion, paths);
+            IStaticOcclusion staticOcclusion; IPathService paths;
+            Services(out staticOcclusion, out paths);
             var tuning = Resources.Load<BattleTuning>(BattleTuning.ResourceName);   // battle rule numbers (Tools > Combat Test > Tuning & Text)
-            if (tuning != null) tuning.ApplyTo(Sim);
+            Sim = new BattleSimulation(state, Seed, staticOcclusion, paths, rules: tuning != null ? tuning.Rules : null);
             if (OnSimCreated != null) OnSimCreated(Sim);
+            SetUpScene();
+            StartCoroutine(BattleLoop());
+        }
+
+        /// <summary>
+        /// Play a saved battle back (BattleRecord): its units are already placed (BattleLauncher.PlayRecord); the battle is made
+        /// again from the record, its calls made in order to the end, and the whole timeline is played as a replay. Nothing
+        /// is asked of the player, and the campaign isn't told (OnBattleFinished doesn't fire).
+        /// </summary>
+        public void PlayRecord(BattleRecord record, IContentResolver resolver)
+        {
+            StopAllCoroutines();
+            var state = Context.BuildRecordedState(record, resolver);
+            IStaticOcclusion staticOcclusion; IPathService paths;
+            Services(out staticOcclusion, out paths);
+            Sim = record.Replay(state, resolver, staticOcclusion, paths);
+            SetUpScene();
+            Director.PlayReplay(1f);
+        }
+
+        private void Services(out IStaticOcclusion staticOcclusion, out IPathService paths)
+        {
+            staticOcclusion = null;
+            paths = null;
+            if (!UseUnityServices) return;
+            staticOcclusion = new PhysicsStaticOcclusion(EnvironmentMask);
+            paths = new NavMeshPathService();
+        }
+
+        /// <summary>The battle's presentation pieces, bound to this battle, and the timeline loaded into the director.</summary>
+        private void SetUpScene()
+        {
             var distortion = GetComponent<DeliveranceDistortion>();
             if (distortion == null) distortion = gameObject.AddComponent<DeliveranceDistortion>();
             distortion.Controller = this;
@@ -81,7 +105,6 @@ namespace TacticsGame.Presentation
             UiDeclutter.Set(false);   // every battle starts in the normal view, never the tactical one (Alt) left on from before
             Director.Load(Sim.Timeline, Context.Registry);
             foreach (var view in Context.Registry.Values) view.Director = Director;
-            StartCoroutine(BattleLoop());
         }
 
         // Freedom's Embrace: real seconds its order clock has run. Plain moves that run for less than
@@ -107,7 +130,7 @@ namespace TacticsGame.Presentation
             {
                 float ordersAt = Sim.Now;
                 SimSegmentResult seg = Sim.RunUntilDecision();   // instant: no waiting on animation
-                if (!onlyMoves || seg.Time - ordersAt >= Sim.FreedomsEmbraceResetAfter) embraceClock = 0f;
+                if (!onlyMoves || seg.Time - ordersAt >= Sim.Rules.FreedomsEmbraceResetAfter) embraceClock = 0f;
                 onlyMoves = true;
 
                 // A stretch ending in a dodge eases to its stop, the screen darkening on the dodger (DodgeMoment).
@@ -150,8 +173,8 @@ namespace TacticsGame.Presentation
                 if (Director.Paused) continue;   // a tutorial popup being read stops every clock
                 var embrace = Sim.FreedomsEmbraceHolder();
                 if (embrace != null) embraceClock += Time.unscaledDeltaTime;
-                EmbraceProgress = embrace != null ? Mathf.Clamp01(embraceClock / Mathf.Max(0.1f, Sim.FreedomsEmbraceSeconds)) : 0f;
-                if (embrace != null && embraceClock >= Sim.FreedomsEmbraceSeconds && !done())
+                EmbraceProgress = embrace != null ? Mathf.Clamp01(embraceClock / Mathf.Max(0.1f, Sim.Rules.FreedomsEmbraceSeconds)) : 0f;
+                if (embrace != null && embraceClock >= Sim.Rules.FreedomsEmbraceSeconds && !done())
                 {
                     embraceClock = 0f;
                     Sim.UnleashFreedomsEmbrace(embrace);
@@ -160,7 +183,7 @@ namespace TacticsGame.Presentation
                 TimeUnbound = Sim.DecisionCreepActive;
                 if (TimeUnbound && canCreep && !Director.InBranch)   // not under a prediction (it plays a branch on the views)
                 {
-                    float rate = Sim.DecisionCreepRate;
+                    float rate = Sim.Rules.DecisionCreepRate;
                     Sim.CreepWhileDeciding(Time.unscaledDeltaTime * rate);
                     Director.CreepTo(Sim.Now, rate);
                 }

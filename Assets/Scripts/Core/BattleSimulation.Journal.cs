@@ -1,9 +1,15 @@
 using System.Collections.Generic;
-using System.Reflection;
 using UnityEngine;
 
 namespace TacticsGame.Core
 {
+    /// <summary>A per-battle setting (BattleSimulation.SetFlag): on/off ones are 0 or 1. New ones go at the end (a saved
+    /// battle names them by number).</summary>
+    public enum BattleFlag
+    {
+        HoldVictory, AwaitReinforcements, DevInvulnerablePlayers, DevOneHitKills, PlayersAlwaysDodge, PlayerHealthFloor, NoDodges, HoldEnemies,
+    }
+
     /// <summary>
     /// BattleSimulation: a journal of every call from outside that moved the battle on or changed it (orders, dodges, stops,
     /// time running, the encounter's setup: drops, waves, Temperance, mission rules, dev tools), in order. The battle is
@@ -15,19 +21,25 @@ namespace TacticsGame.Core
     /// </summary>
     public partial class BattleSimulation
     {
-        private readonly List<System.Action<BattleSimulation>> journal = new List<System.Action<BattleSimulation>>();
+        private readonly List<BattleCall> journal = new List<BattleCall>();
         private int journalDepth;
         private bool replayingJournal;
         private int seed;
+
+        /// <summary>The seed of the battle's one random stream.</summary>
+        public int Seed { get { return seed; } }
         private IPathService pathService;
 
         /// <summary>Calls written down so far (for tests).</summary>
         public int JournalLength { get { return journal.Count; } }
 
-        /// <summary>Note 'again' (the same call, for a fork to make) if this is a call from outside; pair with EndRecording.</summary>
-        private void Recording(System.Action<BattleSimulation> again)
+        /// <summary>The calls written down so far, in order (a saved battle: BattleRecord).</summary>
+        public IReadOnlyList<BattleCall> Journal { get { return journal; } }
+
+        /// <summary>Note 'call' (the same call, as data, for a fork to make) if this is a call from outside; pair with EndRecording.</summary>
+        private void Recording(BattleCall call)
         {
-            if (journalDepth == 0 && !replayingJournal) journal.Add(again);
+            if (journalDepth == 0 && !replayingJournal) journal.Add(call);
             journalDepth++;
         }
 
@@ -40,12 +52,11 @@ namespace TacticsGame.Core
         /// </summary>
         public BattleSimulation Fork()
         {
-            var b = new BattleSimulation(Timeline.InitialState, seed, staticOcclusion, pathService, FreshAI(EnemyAI));
+            var b = new BattleSimulation(Timeline.InitialState, seed, staticOcclusion, pathService, FreshAI(EnemyAI), Rules);
             b.AllyAI = FreshAI(AllyAI);
             b.MaddenedAI = new MaddenedAI();
-            CopySettings(this, b);
             b.replayingJournal = true;
-            try { foreach (var call in journal) call(b); }
+            try { foreach (var call in journal) call.Apply(b); }
             finally { b.replayingJournal = false; }
             return b;
         }
@@ -56,18 +67,6 @@ namespace TacticsGame.Core
             if (ai == null) return new AIRouter();
             var ctor = ai.GetType().GetConstructor(System.Type.EmptyTypes);
             return ctor != null ? (IUnitAI)ctor.Invoke(null) : new AIRouter();
-        }
-
-        /// <summary>Every public setting of plain data (numbers, flags, names) from 'from' onto 'to': what the encounter, the
-        /// tutorial or the dev menu set on the battle.</summary>
-        private static void CopySettings(BattleSimulation from, BattleSimulation to)
-        {
-            foreach (var f in typeof(BattleSimulation).GetFields(BindingFlags.Public | BindingFlags.Instance))
-            {
-                if (f.IsInitOnly || f.IsLiteral) continue;
-                var t = f.FieldType;
-                if (t.IsPrimitive || t.IsEnum || t == typeof(string) || t == typeof(Vector2) || t == typeof(Vector3)) f.SetValue(to, f.GetValue(from));
-            }
         }
     }
 }

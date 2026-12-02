@@ -275,7 +275,7 @@ namespace TacticsGame.Core
         /// <summary>Whoever it will touch within DodgeLead, flying on as it is, rolls a dodge against it (once each).</summary>
         private void RollDodgesAhead(Projectile p)
         {
-            float ahead = p.Speed * DodgeLead;
+            float ahead = p.Speed * Rules.DodgeLead;
             int steps = Mathf.Max(1, Mathf.CeilToInt(ahead / 0.25f));
             for (int s = 1; s <= steps; s++)
             {

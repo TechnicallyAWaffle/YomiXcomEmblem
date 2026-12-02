@@ -34,10 +34,6 @@ namespace TacticsGame.Core
     /// </summary>
     public partial class BattleSimulation
     {
-        public float DropHeight = 7f;
-        public float DropSeconds = 1.2f;
-        public float MeleeDropDistance = 4f;
-        public float RangedDropClearance = 10f;
 
         private class PendingDrop { public UnitDefinition Definition; public Team Team; public float At; public bool Anywhere; }
         private readonly List<PendingDrop> drops = new List<PendingDrop>();
@@ -47,7 +43,7 @@ namespace TacticsGame.Core
         /// <param name="anywhere">Land at a random open spot (RandomDropClearance from everyone), whatever the unit prefers.</param>
         public void ScheduleDrop(UnitDefinition def, Team team, float at, bool anywhere = false)
         {
-            Recording(s => s.ScheduleDrop(def, team, at, anywhere));
+            Recording(BattleCall.Drop(def, team, at, anywhere));
             try
             {
             if (def == null) return;
@@ -58,8 +54,6 @@ namespace TacticsGame.Core
 
         // ---- endless waves (the final encounter): every 'every' seconds, 'count' of the pool drop in at random spots
 
-        /// <summary>Clearance from every unit a random drop looks for (it takes the clearest spot it finds).</summary>
-        public float RandomDropClearance = 5f;
         private List<UnitDefinition> wavePool;
         private Team waveTeam;
         private float waveEvery, waveNext;
@@ -72,7 +66,7 @@ namespace TacticsGame.Core
         /// </summary>
         public void StartReinforcementWaves(IList<UnitDefinition> pool, Team team, float firstAt, float every, int count, int cap)
         {
-            var poolCopy = pool != null ? new List<UnitDefinition>(pool) : null; Recording(s => s.StartReinforcementWaves(poolCopy, team, firstAt, every, count, cap));
+            Recording(BattleCall.Waves(pool, team, firstAt, every, count, cap));
             try
             {
             wavePool = pool != null ? pool.Where(p => p != null).ToList() : null;
@@ -85,7 +79,7 @@ namespace TacticsGame.Core
         /// <summary>No more waves; the drops already on their way still come, unless 'cancelPending' (Split The Minds).</summary>
         public void StopReinforcementWaves(bool cancelPending)
         {
-            Recording(s => s.StopReinforcementWaves(cancelPending));
+            Recording(BattleCall.Number(BattleCallKind.StopReinforcementWaves, 0f, cancelPending));
             try
             {
             wavePool = null;
@@ -127,16 +121,16 @@ namespace TacticsGame.Core
         {
             string id = (!string.IsNullOrEmpty(d.Definition.Id) ? d.Definition.Id : !string.IsNullOrEmpty(d.Definition.DisplayName) ? d.Definition.DisplayName : "Reinforcement") + "_drop_" + (++dropCounter);
             var u = Unit.FromDefinition(d.Definition, id, d.Team, Vector3.zero);
-            Vector3 landing = Terrain.OnGround(d.Anywhere ? OpenSpot(u, RandomDropClearance) : DropPoint(u));
-            u.Position = landing + Vector3.up * DropHeight;
+            Vector3 landing = Terrain.OnGround(d.Anywhere ? OpenSpot(u, Rules.RandomDropClearance) : DropPoint(u));
+            u.Position = landing + Vector3.up * Rules.DropHeight;
             State.Units.Add(u);
             AttachBehaviors(u);
             Emit(EventType.UnitSpawned, null, u.Id, new SpawnInfo { Unit = u.Snapshot(), Definition = d.Definition });
             Arrive(u);
-            u.AddState(new DropState { From = u.Position, To = landing, Start = Now, RiseEnd = Now + DropSeconds, DropAt = Now + DropSeconds });
+            u.AddState(new DropState { From = u.Position, To = landing, Start = Now, RiseEnd = Now + Rules.DropSeconds, DropAt = Now + Rules.DropSeconds });
             u.Phase = UnitPhase.Recovery;   // nothing to do until it lands
-            u.PhaseEndsAt = Now + DropSeconds;
-            Emit(EventType.DropStarted, null, u.Id, new DropInfo { From = u.Position, To = landing, Seconds = DropSeconds });
+            u.PhaseEndsAt = Now + Rules.DropSeconds;
+            Emit(EventType.DropStarted, null, u.Id, new DropInfo { From = u.Position, To = landing, Seconds = Rules.DropSeconds });
         }
 
         /// <summary>A dropping unit lands where it was headed and is ready once its phase runs out.</summary>
@@ -182,9 +176,9 @@ namespace TacticsGame.Core
             {
                 for (int i = 0; i < 24; i++)
                 {
-                    float ang = RandomValue() * Mathf.PI * 2f, dist = Mathf.Lerp(1.5f, Mathf.Max(1.5f, MeleeDropDistance), RandomValue());
+                    float ang = RandomValue() * Mathf.PI * 2f, dist = Mathf.Lerp(1.5f, Mathf.Max(1.5f, Rules.MeleeDropDistance), RandomValue());
                     var p = WalkablePointNear(near.Position + new Vector3(Mathf.Cos(ang), 0f, Mathf.Sin(ang)) * dist, near.Position);
-                    if (InArea(p) && Flat(p, near.Position) <= MeleeDropDistance + 0.05f && !Crowded(p, u)) return p;
+                    if (InArea(p) && Flat(p, near.Position) <= Rules.MeleeDropDistance + 0.05f && !Crowded(p, u)) return p;
                 }
                 return near.Position + Vector3.forward * 1.5f;
             }
@@ -195,7 +189,7 @@ namespace TacticsGame.Core
                 var p = WalkablePointNear(new Vector3(Mathf.Lerp(a.x, b.x, RandomValue()), 0f, Mathf.Lerp(a.y, b.y, RandomValue())), Vector3.zero);
                 if (!InArea(p)) continue;
                 float clear = State.Units.Where(o => o.IsAlive && o != u).Select(o => Flat(p, o.Position)).DefaultIfEmpty(float.MaxValue).Min();
-                if (clear >= RangedDropClearance) return p;
+                if (clear >= Rules.RangedDropClearance) return p;
                 if (clear > bestClear) { bestClear = clear; best = p; }
             }
             return best;

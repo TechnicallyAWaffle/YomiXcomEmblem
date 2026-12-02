@@ -382,7 +382,7 @@ namespace TacticsGame.Core
             // The carrier lands unhurt and recovers; the one it slammed takes the fall from the top and is stunned.
             carrier.PhaseEndsAt = Now + carrier.ActionStat(s.Definition, ActionStat.Recovery) / carrier.EffectiveActionSpeed();
             held.PhaseEndsAt = Now;
-            TakeFallDamage(held, FallDamageBase + FallDamagePerMeter * s.Path.Height, carrier);
+            TakeFallDamage(held, Rules.FallDamageBase + Rules.FallDamagePerMeter * s.Path.Height, carrier);
             float stun = carrier.ActionStat(s.Definition, ActionStat.StunDuration);
             if (held.IsAlive && stun > 0f) ApplyStun(held, stun, carrier, true);
             SettleOutOfBodies(held);

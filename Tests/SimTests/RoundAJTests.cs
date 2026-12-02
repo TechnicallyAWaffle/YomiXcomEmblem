@@ -45,7 +45,7 @@ static partial class Program
             var d = (DamageInfo)dmg.Payload; float raw = d.Amount + d.BlockedAmount;
             var shoves = Shoves(sim);
             bool away = shoves.Count == 1 && shoves[0].To.z < shoves[0].From.z - 0.1f && Mathf.Abs(shoves[0].To.x - shoves[0].From.x) < 0.05f;
-            Check(up && d.BlockedAmount > 0.5f && away && Mathf.Abs(Len(shoves[0]) - raw * sim.BlockKnockbackPerDamage) < 0.05f,
+            Check(up && d.BlockedAmount > 0.5f && away && Mathf.Abs(Len(shoves[0]) - raw * sim.Rules.BlockKnockbackPerDamage) < 0.05f,
                 "Block: a " + raw.ToString("0") + "-damage hit (" + d.BlockedAmount.ToString("0") + " blocked) knocks it " + (shoves.Count > 0 ? Len(shoves[0]).ToString("0.00") : "0") + "m straight back");
         }
 

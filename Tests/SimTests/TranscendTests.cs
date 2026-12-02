@@ -26,12 +26,12 @@ static partial class Program
             float strainAtDelay = -1f;
             Run(sim, u =>
             {
-                if (sim.Now <= sim.FocusDelay - 0.2f) strainAtDelay = u.Strain;
+                if (sim.Now <= sim.Rules.FocusDelay - 0.2f) strainAtDelay = u.Strain;
                 return sim.Now < 3f ? UnitCommand.Wait(u.Id, 0.25f) : UnitCommand.Wait(u.Id, 10f);
             }, 20);
             var focused = Ev(sim, EventType.StatusApplied).Where(x => x.TargetId == "p" && (string)x.Payload == StatusIds.ClearMind).Select(x => x.SimTime).ToList();
             Check(Math.Abs(strainAtDelay - 60f) < 0.01f, "no fast drain before FocusDelay (" + strainAtDelay + ")");
-            Check(focused.Count == 1 && Math.Abs(focused[0] - sim.FocusDelay) < 0.03f, "Focused after " + (focused.Count > 0 ? focused[0].ToString("0.00") : "-") + "s of back-to-back Focus");
+            Check(focused.Count == 1 && Math.Abs(focused[0] - sim.Rules.FocusDelay) < 0.03f, "Focused after " + (focused.Count > 0 ? focused[0].ToString("0.00") : "-") + "s of back-to-back Focus");
             Check(sim.GetUnit("p").Strain < 0.01f, "strain drained to 0 (" + sim.GetUnit("p").Strain.ToString("0.0") + ")");
         }
 
@@ -57,7 +57,7 @@ static partial class Program
             var sim = new BattleSimulation(st, 73, enemyAI: new FuncAI((s, u) => { if (!shot) { shot = true; return UnitCommand.UseAction(u.Id, zap, "p"); } return UnitCommand.Wait(u.Id, 9f); }));
             Run(sim, u => sim.Now < 3f ? UnitCommand.Wait(u.Id, 0.25f) : UnitCommand.Wait(u.Id, 10f), 20);
             var focused = Ev(sim, EventType.StatusApplied).Where(x => x.TargetId == "p" && (string)x.Payload == StatusIds.ClearMind).Select(x => x.SimTime).FirstOrDefault();
-            Check(Math.Abs(focused - (0.5f + sim.FocusDelay)) < 0.05f, "hit at 0.5s: Focused at " + focused.ToString("0.00") + "s instead of " + sim.FocusDelay + "s");
+            Check(Math.Abs(focused - (0.5f + sim.Rules.FocusDelay)) < 0.05f, "hit at 0.5s: Focused at " + focused.ToString("0.00") + "s instead of " + sim.Rules.FocusDelay + "s");
         }
 
         // --- Block: a heavy hit on a plain guard puts Block on cooldown; a Transcended guard takes no damage and stays ready.
@@ -88,7 +88,7 @@ static partial class Program
                 Check(dmg.Amount > 0f, "Block: some damage still gets through (" + dmg.Amount.ToString("0.0") + ")");
                 Check(!afterHitUsable, "Block: on cooldown right after a heavy hit");
                 float ready; sim.GetUnit("f").CooldownReadyAt.TryGetValue("block", out ready);
-                Check(Math.Abs(ready - (hit.SimTime + sim.HeavyBlockCooldown)) < 0.03f, "Block: for HeavyBlockCooldown (" + (ready - hit.SimTime).ToString("0.00") + "s)");
+                Check(Math.Abs(ready - (hit.SimTime + sim.Rules.HeavyBlockCooldown)) < 0.03f, "Block: for HeavyBlockCooldown (" + (ready - hit.SimTime).ToString("0.00") + "s)");
             }
             else
             {
@@ -109,8 +109,8 @@ static partial class Program
             int n = 0;
             Run(sim, u => n++ == 0 ? UnitCommand.UseActionAt(u.Id, dash, new Vector3(50, 0, 0)).Transcended(transcend) : UnitCommand.Wait(u.Id, 5f), 4);
             var d = Ev(sim, EventType.Dash).Where(x => x.ActorId == "p").Select(x => (DashInfo)x.Payload).FirstOrDefault();
-            float want = p.DashDistance * (transcend ? sim.TranscendDashDistanceMult : 1f);
-            float secs = transcend ? sim.TranscendDashSeconds : BattleSimulation.DashDuration;
+            float want = p.DashDistance * (transcend ? sim.Rules.TranscendDashDistanceMult : 1f);
+            float secs = transcend ? sim.Rules.TranscendDashSeconds : BattleSimulation.DashDuration;
             Check(Math.Abs(Vector3.Distance(d.From, d.To) - want) < 0.01f && Math.Abs(d.Duration - secs) < 0.001f,
                 (transcend ? "Transcended " : "") + "Dash: " + Vector3.Distance(d.From, d.To).ToString("0.00") + "m in " + d.Duration + "s");
         }

@@ -55,18 +55,18 @@ namespace TacticsGame.Core
         private void StartFall(Unit unit, Vector3 landing, float drop, float leadSeconds, Unit source, bool fromJump, float speed = 1f, float damageMult = 1f)
         {
             drop = Mathf.Max(0f, drop);
-            float seconds = Mathf.Max(TickLength, leadSeconds + Mathf.Sqrt(2f * drop / Mathf.Max(0.1f, FallGravity)) / Mathf.Max(0.01f, speed));
+            float seconds = Mathf.Max(TickLength, leadSeconds + Mathf.Sqrt(2f * drop / Mathf.Max(0.1f, Rules.FallGravity)) / Mathf.Max(0.01f, speed));
             landing = Terrain.OnGround(landing);
             unit.GlideFrom = unit.Position;
             unit.GlideTo = landing;
             unit.GlideStart = Now;
             unit.GlideEnd = Now + seconds;
             unit.FallLandAt = unit.GlideEnd;
-            unit.FallDamage = (FallDamageBase + FallDamagePerMeter * drop) * damageMult;
+            unit.FallDamage = (Rules.FallDamageBase + Rules.FallDamagePerMeter * drop) * damageMult;
             unit.FallSourceId = source != null ? source.Id : null;
             Emit(EventType.Dash, unit.Id, null, new DashInfo { From = unit.Position, To = landing, Duration = seconds, Forced = true, Fall = true });
             Emit(EventType.Fall, source != null ? source.Id : null, unit.Id, new FallInfo { Height = drop, Duration = seconds, FromJump = fromJump });
-            ApplyStun(unit, seconds + FallLandingSeconds, source, true);
+            ApplyStun(unit, seconds + Rules.FallLandingSeconds, source, true);
         }
 
         /// <summary>A falling unit hits the ground: fall damage, credited to whoever knocked it down.</summary>
@@ -116,7 +116,7 @@ namespace TacticsGame.Core
         public float WalkSpeedOf(Unit u)
         {
             float speed = u.EffectiveMoveSpeed();
-            return u.Phase == UnitPhase.Charging ? Mathf.Max(0.1f, speed * Mathf.Max(0f, ChargeMoveSpeedMultiplier)) : speed;
+            return u.Phase == UnitPhase.Charging ? Mathf.Max(0.1f, speed * Mathf.Max(0f, Rules.ChargeMoveSpeedMultiplier)) : speed;
         }
 
         /// <summary>Walking now: on a walk of its own (Moving), or walking while it charges (Charging, with a Move).</summary>
@@ -264,7 +264,7 @@ namespace TacticsGame.Core
         /// </summary>
         private void AlertTarget(Unit attacker, string targetId)
         {
-            if (!AlertAiTargets) return;
+            if (!Rules.AlertAiTargets) return;
             var t = GetUnit(targetId);
             if (t == null || !t.IsAlive || t.Team == attacker.Team || t.Team == Team.Player) return;
             if (t.Phase == UnitPhase.Recovery && t.Waiting) { EndRecoveryNow(t); return; }

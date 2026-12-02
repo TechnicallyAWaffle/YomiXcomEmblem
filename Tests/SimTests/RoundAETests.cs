@@ -153,7 +153,7 @@ static partial class Program
             sim.ApplyStatus(e2, new StatusEffect { Id = StatusIds.Unstoppable, SourceId = "e2", ExpiresAt = float.MaxValue, Flags = StatusFlags.Unstoppable }, e2);
             sim.UnleashFreedomsEmbrace(sim.GetUnit("d"));
             bool all = new[] { "f", "e1", "e2" }.All(id => sim.GetUnit(id).Phase == UnitPhase.Stunned);
-            Check(all && sim.GetUnit("d").Phase != UnitPhase.Stunned && Math.Abs(sim.FreedomsEmbraceResetAfter - 0.5f) < 1e-4f,
+            Check(all && sim.GetUnit("d").Phase != UnitPhase.Stunned && Math.Abs(sim.Rules.FreedomsEmbraceResetAfter - 0.5f) < 1e-4f,
                 "Freedom's Embrace: the squad, both enemies (one Unstoppable) stunned; Deliverance free; orders under 0.5s don't reset its clock");
         }
 
@@ -177,13 +177,13 @@ static partial class Program
                 stunned = new[] { "f", "t", "e1" }.All(id => Ev(sim, EventType.Stun).Any(x => x.TargetId == id && Math.Abs(x.SimTime - start.SimTime) < 1e-3f && ((StunInfo)x.Payload).Duration >= windup - 0.05f));
             }
             var rise = Ev(sim, EventType.Lift).Where(x => x.ActorId == "d" && ((LiftInfo)x.Payload).Hover).Select(x => (LiftInfo)x.Payload).FirstOrDefault();
-            bool rose = rise.To.y - rise.From.y >= sim.SplitRiseHeight - 0.01f && Math.Abs(rise.RiseSeconds - windup) < 0.1f;
+            bool rose = rise.To.y - rise.From.y >= sim.Rules.SplitRiseHeight - 0.01f && Math.Abs(rise.RiseSeconds - windup) < 0.1f;
             var parts = sim.State.Units.Where(u => u.Team == Team.Enemy && u.IsAlive && new[] { enemies.Syne, enemies.Alio, enemies.Revl, enemies.Wex }.Contains(u.Definition)).ToList();
             var dist = parts.Select(p => FlatD(p.Position, Vector3.zero)).ToList();
             bool landed = parts.All(p => Math.Abs(p.Position.y) < 0.1f);
             Check(stunned && windup > 1f, "Split The Minds: the squad and the enemy are stunned for the whole " + windup.ToString("0.0") + "s windup");
             Check(rose, "Split The Minds: Deliverance rises " + (rise.To.y - rise.From.y).ToString("0.#") + "m over " + rise.RiseSeconds.ToString("0.0") + "s");
-            Check(parts.Count == 4 && landed && dist.All(x => x >= sim.PartScatterDistance - 0.05f), "Split The Minds: the parts land and dash out to " + string.Join(", ", dist.Select(x => x.ToString("0.#") + "m")));
+            Check(parts.Count == 4 && landed && dist.All(x => x >= sim.Rules.PartScatterDistance - 0.05f), "Split The Minds: the parts land and dash out to " + string.Join(", ", dist.Select(x => x.ToString("0.#") + "m")));
         }
 
         // --- Enemies would rather fight the squad than Deliverance's side: 20% by distance.
