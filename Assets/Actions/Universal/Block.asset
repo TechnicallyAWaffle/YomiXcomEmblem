@@ -16,12 +16,13 @@ MonoBehaviour:
   DisplayName: Block
   BehaviorId: block
   Roles: 0
-  Description: Raise your guard for 1 second, halving incoming damage and how long
-    incoming stuns last. Blocking Heavy Impacts put this ability on a cooldown. Transcend
-    this ability to raise your Block to 100% and ignore stuns (block-piercing hits
+  Description: Raise your guard briefly, halving incoming damage and how long incoming
+    stuns last. Blocking Heavy Impacts put this ability on a cooldown. Transcend
+    this ability to raise your Block to full and ignore stuns (block-piercing hits
     still get through).
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 1
   Range: 15
@@ -170,6 +171,7 @@ MonoBehaviour:
   TranscendStrain: 20
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  Icon: {fileID: 2800000, guid: b64893993db5a894fbeaad6d39924bd7, type: 3}
   ExtraCinematic: 0
   Visuals:
     Kind: 8

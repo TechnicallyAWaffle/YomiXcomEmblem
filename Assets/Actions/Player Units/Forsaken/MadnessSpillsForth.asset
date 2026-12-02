@@ -16,11 +16,12 @@ MonoBehaviour:
   DisplayName: Madness Spills Forth
   BehaviorId: madness_spills
   Roles: 0
-  Description: Gain 5 HYSTERIA during the windup, then dash at the nearest target,
-    ally or enemy, and strike them three times with your basic attack at increased
+  Description: Gain HYSTERIA during the windup, then dash at the nearest target,
+    ally or enemy, and strike them several times with your basic attack at increased
     action speed, chasing them as you go.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 1
   Range: 15
@@ -177,7 +178,7 @@ MonoBehaviour:
   InterruptedByStun: 0
   Params:
   - Key: hysteria
-    Value: 5
+    Value: 3
   - Key: strikes
     Value: 3
   DataVersion: 16

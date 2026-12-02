@@ -16,10 +16,11 @@ MonoBehaviour:
   DisplayName: Counterpoise
   BehaviorId: aura
   Roles: 0
-  Description: 'Inscribe an area on the ground: for 1.5 seconds, every ally within
-    it has 100% Block.'
+  Description: 'Inscribe an area on the ground: briefly, every ally within it has
+    full Block.'
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 4
   Range: 5

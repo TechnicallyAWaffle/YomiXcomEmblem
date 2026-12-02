@@ -59,8 +59,8 @@ namespace TacticsGame.Presentation
         private Vector3 shownFocus, focusVelocity;
         private float shownDistance, shownYaw, shownPitch, distanceVelocity, yawVelocity, pitchVelocity;
 
-        // FocusOn glide
-        private bool gliding;
+        // FocusOn glide ('glideLocked': the player's camera input waits until it has arrived and settled)
+        private bool gliding, glideLocked;
         private float glideT;
         private Vector3 glideFromFocus, glideToFocus;
         private float glideFromYaw, glideToYaw, glideFromPitch, glideToPitch;
@@ -81,10 +81,12 @@ namespace TacticsGame.Presentation
         }
 
         /// <summary>Glide to center 'point', keeping the current rotation and zoom (resetRotation: back to the starting
-        /// rotation too). Any camera input cancels it.</summary>
-        public void FocusOn(Vector3 point, bool resetRotation = false)
+        /// rotation too). Any camera input cancels it, unless 'locked': then the player's camera controls are ignored until
+        /// the point is centred on screen (a unit ready for orders: PlayerOrdersUI).</summary>
+        public void FocusOn(Vector3 point, bool resetRotation = false, bool locked = false)
         {
             gliding = true;
+            glideLocked = locked;
             glideT = 0f;
             glideFromFocus = focus;
             // The point's height counts: a unit on raised ground is centred, not the ground below it.
@@ -107,8 +109,11 @@ namespace TacticsGame.Presentation
                 pitch = Mathf.Lerp(glideFromPitch, glideToPitch, s);
                 if (glideT >= 1f) gliding = false;
             }
+            // A locked glide holds the controls until the view has settled on its point (the smoothing has caught up too).
+            if (glideLocked && !gliding && (shownFocus - focus).magnitude < 0.05f && Mathf.Abs(Mathf.DeltaAngle(shownYaw, yaw)) < 0.5f) glideLocked = false;
+            bool held = glideLocked;
 
-            if (!InputEnabled) { lastMouse = Input.mousePosition; Apply(); return; }
+            if (!InputEnabled || held) { lastMouse = Input.mousePosition; Apply(); return; }
             float dt = Time.unscaledDeltaTime;
             Quaternion flat = Quaternion.Euler(0f, yaw, 0f);
             Vector3 forward = flat * Vector3.forward;

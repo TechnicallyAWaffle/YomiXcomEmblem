@@ -17,10 +17,10 @@ MonoBehaviour:
   BehaviorId: countersign
   Roles: 0
   Description: Apply COUNTERSIGN to an enemy. The next time they deal damage to an
-    ally, you blink in front of that ally and take the hit instead. Against your
-    NEMESIS, the hit meets your free parry.
+    ally, you blink in front of that ally and redirect the hit to yourself.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 2
   Range: 12

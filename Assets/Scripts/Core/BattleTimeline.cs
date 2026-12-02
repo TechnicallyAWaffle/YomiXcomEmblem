@@ -64,6 +64,9 @@ namespace TacticsGame.Core
         TemperanceArrived,     // Temperance is over the map; payload TemperanceInfo
         TemperanceExecution,   // Temperance's beam started winding up on target (it dies at ExecutionInfo.At); payload ExecutionInfo
         AimLocked,             // actor's hitscan shot stopped tracking target: it fires at the payload point (Vector3)
+        SkyBeam,               // a beam of light from the sky on target (Fifth Notion: BROKEN ASCENSION), Temperance's look; payload ExecutionInfo (when it lands)
+        StormChanged,          // actor's storm (UnitDefinition.StormRadius) came up or was blown away; payload StormInfo
+        MaximaChanged,         // actor's maximum health or strain changed mid-battle (BROKEN ASCENSION); payload MaximaInfo
     }
 
     /// <summary>
@@ -146,7 +149,9 @@ namespace TacticsGame.Core
     public struct MoveEndedInfo { public Vector3 Position; }
     public struct DeathInfo { public Team Team; }   // the side the fallen unit was on (an enemy's body crumbles away: UnitView)
     public struct StrainInfo { public float Amount; public float Total; }
-    public struct SpeedInfo { public float ActionSpeed; public float MoveSpeed; }
+    /// <summary>A unit's speeds changed. What that moved, for the view to follow (-1: nothing of that kind under way): the
+    /// windup's new end, when it is free to act again (a windup's or recovery's end), and when a charge is now full.</summary>
+    public struct SpeedInfo { public float ActionSpeed; public float MoveSpeed; public float WindupEndsAt; public float ReadyAt; public float ChargeFullAt; }
     public struct DeployableInfo { public string Id; public Vector3 Position; public float Radius; public float Height; public float ExpiresAt; }
     public struct EnergyInfo { public float Amount; public float Total; }
     public struct ChargeInfo { public string ActionId; public float MaxSeconds; }
@@ -161,6 +166,9 @@ namespace TacticsGame.Core
     /// ThresholdStart of max health at ArrivesAt, ThresholdPerSecond more each second after, up to all of it.</summary>
     public struct TemperanceInfo { public float StartedAt; public float ArrivesAt; public float WarningSeconds; public float ThresholdStart; public float ThresholdPerSecond; }
     public struct ExecutionInfo { public float At; }
+    // A storm around a unit (Mnemonic Storm): Radius wide, up (Active) or blown away until it reforms.
+    public struct StormInfo { public float Radius; public bool Active; }
+    public struct MaximaInfo { public float MaxHealth; public float MaxStrain; }
     // A wall from From to To (its ends), Height tall and Thickness thick, up until EndsAt (Obstruction).
     public struct WallInfo { public string Id; public string ActionId; public Vector3 From; public Vector3 To; public float Height; public float Thickness; public float EndsAt; }
     // Kind: which look ("rift", "unmade"...); From: where it starts, for one drawn between two points.

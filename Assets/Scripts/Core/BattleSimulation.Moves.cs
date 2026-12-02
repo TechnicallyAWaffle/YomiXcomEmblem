@@ -149,6 +149,7 @@ namespace TacticsGame.Core
                          && StrainCostOf(unit, def, cmd.TargetUnitId) > 0f;
             if (ghost) transcend = false;
             var grant = transcend ? unit.GrantOf(def) : TranscendGrant.None;   // a Transcend an Etching gave it
+            if (!resuming) { if (transcend) unit.TranscendedUses.Add(def.Id); else unit.TranscendedUses.Remove(def.Id); }   // its hits carry it, however late
             // Freely aimed, it has no target to read: only the Etchings that don't look at one (Revenge Maxim) change its windup.
             float etched = cmd.FreeAim ? EtchingTraits.RevengeScale(unit) : EtchingWindupScale(unit, def, cmd);
             float windup = resuming ? windupLeft : WindupOf(unit, def) * (transcend && def.CanTranscend ? def.TranscendWindupMultiplier : 1f) * etched
@@ -187,6 +188,7 @@ namespace TacticsGame.Core
                 PayCosts(unit, def, behavior, cmd.TargetUnitId, inst.Transcended);
                 NoteRecastStart(unit, cmd, recast);   // after the costs: they read the open recast
                 if (!behavior.KeepsQueuedOrder) BreakLinks(unit);   // after the costs (they read the run): any ability but a dash ends a linked run, and opens its own as it lands
+                if (!behavior.KeepsQueuedOrder) BreakFollowups(unit, def);   // and loses every follow-up but its own
                 if (unit.Hover != null && !unit.Hover.OutlastsActions) unit.Hover.EndsAfterAction = true;   // one ability from the air, then it comes down
             }
             var mesmer = unit.Mesmer;
@@ -210,7 +212,7 @@ namespace TacticsGame.Core
             if (!resuming) OpenOwnWeakpoints(inst);
             Emit(EventType.ActionStarted, unit.Id, cmd.TargetUnitId,
                 new ActionStartedInfo { ActionId = def.Id, Windup = windup, Recovery = inst.NoRecovery ? 0f : inst.Stat(ActionStat.Recovery) * inst.RecoveryScale / speed, TargetPos = inst.TargetPos, Transcended = inst.Transcended,
-                    Range = unit.RangeOf(def), Radius = unit.ActionStat(def, ActionStat.AreaRadius) });   // inst.TargetPos: where OnWindupStart aimed it (the smite's circle)
+                    Range = unit.RangeOf(def) * behavior.ChargeRangeScale(def, charge), Radius = unit.ActionStat(def, ActionStat.AreaRadius) });   // inst.TargetPos: where OnWindupStart aimed it (the smite's circle); a released charge's reach as charged
             ApplyWindupStatuses(inst);
             Triggers.Fire(new TriggerContext { Type = TriggerType.ActionStarted, Sim = this, Subject = unit, Action = def });
             if (!resuming) AlertTarget(unit, cmd.TargetUnitId);

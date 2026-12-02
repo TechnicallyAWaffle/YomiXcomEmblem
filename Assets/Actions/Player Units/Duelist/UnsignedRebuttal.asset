@@ -17,9 +17,11 @@ MonoBehaviour:
   BehaviorId: parry
   Roles: 0
   Description: Ready a parry that nullifies attacks and relieves strain. If the parry
-    is successful, you may parry again with zero windup.
+    is successful, you may parry again with zero windup. Transcend for +15 Strain
+    to remove this ability's windup, but incurring a brief cooldown.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 1
   Range: 15
@@ -118,9 +120,10 @@ MonoBehaviour:
   LinkedAbilities: []
   RequiresLink: 0
   CanTranscend: 1
-  TranscendStrain: 0
+  TranscendStrain: 15
   TranscendWindupMultiplier: 0
   TranscendCooldown: 4
+  Icon: {fileID: 2800000, guid: 33cda847dce52f94796d17a2ec34389a, type: 3}
   ExtraCinematic: 0
   Visuals:
     Kind: 8

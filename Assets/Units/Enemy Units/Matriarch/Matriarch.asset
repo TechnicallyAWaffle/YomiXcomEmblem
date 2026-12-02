@@ -15,7 +15,7 @@ MonoBehaviour:
   Id: 
   DisplayName: Matriarch
   MaxHealth: 75
-  BaseDodge: 0.15
+  BaseDodge: 0.1
   BaseBlock: 0
   MaxStrain: 90
   StrainRecoveryPerSecond: 6
@@ -28,7 +28,7 @@ MonoBehaviour:
   EyeHeight: 2.3
   BodyHeight: 2.8
   BodyRadius: 0.7
-  ReactionSpeed: 0.25
+  ReactionSpeed: 0.3
   BasicAttack: {fileID: 0}
   Makina: 0
   CannotBlock: 0

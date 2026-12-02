@@ -24,6 +24,8 @@ namespace TacticsGame.Presentation
         [Tooltip("Units past the map's spawns line up in rows behind them: spacing between units and between rows. RowCenter is the first enemy row's centre when there is no map.")]
         public Vector3 EnemyRowCenter = new Vector3(0f, 0f, 9f);
         public float Spacing = 4f, RowSpacing = 3f;
+        [Tooltip("How far apart objectives stand on a map without objective spawn points (on the enemy side).")]
+        public float ObjectiveSpread = 6f;
         public int PerRow = 4;
 
         /// <summary>The battle just finished: how it went (already written into the roster).</summary>
@@ -112,10 +114,10 @@ namespace TacticsGame.Presentation
             if (encounterSpec.Objectives != null)
                 foreach (var o in encounterSpec.Objectives)
                 {
-                    if (o == null || o.Unit == null) continue;
-                    var view = Spawn(o.Unit, Team.Enemy, ObjectiveSpawn(objectiveMap, o.SpawnPoint), EnemyMaterial, "Objective_" + o.Unit.DisplayName);
+                    if (o == null || o.Unit == null || o.Unit.Bodiless) continue;   // a bodiless one (Fifth Notion) is only its conditions
+                    var view = Spawn(o.Unit, o.Side, ObjectiveSpawn(objectiveMap, o.SpawnPoint), EnemyMaterial, "Objective_" + o.Unit.DisplayName);
                     if (view == null) continue;
-                    placements.Add(new BattleContext.Placement { View = view, Team = Team.Enemy, Definition = o.Unit, Upgrades = o.Upgrades });
+                    placements.Add(new BattleContext.Placement { View = view, Team = o.Side, Definition = o.Unit, Upgrades = o.Upgrades });
                     memberAt.Add(null);
                 }
 
@@ -139,10 +141,24 @@ namespace TacticsGame.Presentation
         }
 
         /// <summary>Objective spawn point 'index' on 'map' (past the last: the enemies' rows, so it still stands somewhere).</summary>
+        /// <summary>
+        /// Where objective spawn point 'index' is: the map's own, or, past them (a map with none), a spot on the enemy side: a
+        /// quarter of the way from the enemy start toward the squad's, the k-th past the map's alternating either side of
+        /// the middle, ObjectiveSpread apart.
+        /// </summary>
         private Vector3 ObjectiveSpawn(MapTemplate map, int index)
         {
             if (map != null && index >= 0 && index < map.ObjectiveSpawns.Count) return map.ObjectiveSpawns[index];
-            return StartBattle(Team.Enemy, 1000 + index, 1001 + index);
+            int k = Mathf.Max(0, index - (map != null ? map.ObjectiveSpawns.Count : 0));
+            var enemy = map != null ? map.Spawns(Team.Enemy) : null;
+            var squad = map != null ? map.Spawns(Team.Player) : null;
+            Vector3 own = enemy != null && enemy.Count > 0 ? Centroid(enemy) : EnemyRowCenter;
+            Vector3 theirs = squad != null && squad.Count > 0 ? Centroid(squad) : new Vector3(EnemyRowCenter.x, EnemyRowCenter.y, -EnemyRowCenter.z);
+            Vector3 toward = theirs - own; toward.y = 0f;
+            if (toward.sqrMagnitude < 1e-4f) toward = Vector3.back;
+            Vector3 side = Vector3.Cross(Vector3.up, toward.normalized);
+            float offset = (k + 1) / 2 * (k % 2 == 1 ? -1f : 1f) * ObjectiveSpread;   // 0, -1, +1, -2, +2 ... spreads
+            return own + toward * 0.25f + side * offset;
         }
 
         private void Finished(BattleOutcome outcome)

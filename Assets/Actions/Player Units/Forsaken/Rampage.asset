@@ -17,9 +17,10 @@ MonoBehaviour:
   BehaviorId: rampage
   Roles: 0
   Description: Dash in a direction, damaging every enemy in your path. Each enemy
-    struck grants 1 HYSTERIA.
+    struck grants HYSTERIA.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 4
   Range: 6

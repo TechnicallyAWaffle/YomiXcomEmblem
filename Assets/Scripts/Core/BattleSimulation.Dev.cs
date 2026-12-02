@@ -22,18 +22,28 @@ namespace TacticsGame.Core
         /// side, the battle ends (Outcome is set).</summary>
         public void DevKillTeam(Team team)
         {
+            Recording(s => s.DevKillTeam(team));
+            try
+            {
             if (Outcome != BattleOutcome.InProgress) return;
             drops.RemoveAll(d => d.Team == team);   // reinforcements still on their way don't come (so Win Battle wins)
             foreach (var u in State.Units.Where(x => x.Team == team && x.IsAlive).ToList()) DevKill(u);
             ProcessDeaths();
+            }
+            finally { EndRecording(); }
         }
 
         /// <summary>Kills one unit now.</summary>
         public void DevKillUnit(Unit u)
         {
+            var uid = u != null ? u.Id : null; Recording(s => s.DevKillUnit(s.GetUnit(uid)));
+            try
+            {
             if (Outcome != BattleOutcome.InProgress || u == null || !u.IsAlive) return;
             DevKill(u);
             ProcessDeaths();
+            }
+            finally { EndRecording(); }
         }
 
         private void DevKill(Unit u)
@@ -51,6 +61,9 @@ namespace TacticsGame.Core
         /// <summary>This team's living units back to full health, no strain, and every cooldown ready.</summary>
         public void DevRestoreTeam(Team team)
         {
+            Recording(s => s.DevRestoreTeam(team));
+            try
+            {
             if (Outcome != BattleOutcome.InProgress) return;
             foreach (var u in State.Units)
             {
@@ -63,11 +76,16 @@ namespace TacticsGame.Core
                 if (strain > 0f) Emit(EventType.StrainChanged, u.Id, null, new StrainInfo { Amount = -strain, Total = 0f });
                 u.CooldownReadyAt.Clear();
             }
+            }
+            finally { EndRecording(); }
         }
 
         /// <summary>This team's living units down to 1 health (for testing kills and low-health behavior).</summary>
         public void DevWeakenTeam(Team team)
         {
+            Recording(s => s.DevWeakenTeam(team));
+            try
+            {
             if (Outcome != BattleOutcome.InProgress) return;
             foreach (var u in State.Units)
             {
@@ -76,6 +94,8 @@ namespace TacticsGame.Core
                 u.Health = 1f;
                 Emit(EventType.Damage, null, u.Id, new DamageInfo { ActionId = "dev", Amount = amount, Impact = ImpactType.Light, RemainingHealth = 1f });
             }
+            }
+            finally { EndRecording(); }
         }
 
         /// <summary>DealDamage's dev overrides: god mode for the player's units, one-hit kills from them.</summary>

@@ -16,10 +16,10 @@ MonoBehaviour:
   DisplayName: Dreadful Fixation
   BehaviorId: status_spell
   Roles: 0
-  Description: Set a piercing gaze on a target, ROOTING them for 2 seconds. Guaranteed
-    to hit.
+  Description: Set a piercing gaze on a target, ROOTING them. Guaranteed to hit.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 2
   Range: 17

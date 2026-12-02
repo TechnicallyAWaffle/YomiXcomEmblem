@@ -16,11 +16,12 @@ MonoBehaviour:
   DisplayName: Take Aim
   BehaviorId: take_aim
   Roles: 0
-  Description: Take aim for up to 3 seconds. The first enemy that starts an action
-    within Snipe's range and sight gets sniped as a reaction. You can keep acting
-    while aiming.
+  Description: Take aim for a while. The first enemy that starts an action within
+    Snipe's range and sight gets sniped as a reaction. You can keep acting while
+    aiming.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 1
   Range: 15

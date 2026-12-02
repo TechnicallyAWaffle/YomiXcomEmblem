@@ -14,10 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.UnitDefinition
   Id: 
   DisplayName: Eviscerim
-  MaxHealth: 80
-  BaseDodge: 0.25
+  MaxHealth: 70
+  BaseDodge: 0.2
   BaseBlock: 0
-  MaxStrain: 80
+  MaxStrain: 70
   StrainRecoveryPerSecond: 6
   StrainRecoveryDelay: 0.5
   MaxEnergy: 0
@@ -28,7 +28,7 @@ MonoBehaviour:
   EyeHeight: 1.6
   BodyHeight: 1.8
   BodyRadius: 0.4
-  ReactionSpeed: 0.25
+  ReactionSpeed: 0.2
   BasicAttack: {fileID: 11400000, guid: 1865a39aea825314c9cd3d0cb7e13148, type: 2}
   Makina: 0
   CannotBlock: 0

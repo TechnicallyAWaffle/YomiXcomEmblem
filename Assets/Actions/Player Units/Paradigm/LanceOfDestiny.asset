@@ -20,6 +20,7 @@ MonoBehaviour:
     a heavy lance that deals more damage and stun based on charge time.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 4
   Range: 16
@@ -28,7 +29,7 @@ MonoBehaviour:
   DestinationRange: 0
   Windup: 0
   Recovery: 1
-  Cooldown: 0
+  Cooldown: 6
   EnergyCost: 0
   EnergyGain: 0
   RequiredStatus: 
@@ -121,6 +122,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  Icon: {fileID: 0}
   ExtraCinematic: 0
   Visuals:
     Kind: 4

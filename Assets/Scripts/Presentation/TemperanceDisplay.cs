@@ -94,6 +94,7 @@ namespace TacticsGame.Presentation
                     if (Director.PlaybackClock - e.SimTime < 0.5f) flashAt = Time.unscaledTime;   // not when jumping far past it
                     break;
                 case TacticsGame.Core.EventType.TemperanceExecution:
+                case TacticsGame.Core.EventType.SkyBeam:   // Fifth Notion's beam on BROKEN ASCENSION's user: the same look
                     beams.Add(new Beam { TargetId = e.TargetId, From = e.SimTime, At = ((ExecutionInfo)e.Payload).At });
                     break;
             }

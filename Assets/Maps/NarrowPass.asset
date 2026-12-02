@@ -39,12 +39,12 @@ MonoBehaviour:
     Yaw: 0
   - Name: Steps_SW
     Kind: 1
-    Position: {x: -8.5, y: 0, z: -16}
+    Position: {x: -8.5, y: -0, z: -16}
     Size: {x: 2, y: 0.9, z: 2}
     Yaw: 0
   - Name: Steps_NE
     Kind: 1
-    Position: {x: 8.5, y: 0, z: 16}
+    Position: {x: 8.5, y: -0, z: 16}
     Size: {x: 2, y: 0.9, z: 2}
     Yaw: 0
   - Name: LowWall_S
@@ -101,3 +101,15 @@ MonoBehaviour:
   - {x: -1.5, y: 0, z: 25}
   - {x: 1.5, y: 0, z: 25}
   - {x: 4.5, y: 0, z: 25}
+  ObjectiveSpawns:
+  - {x: 0, y: 0, z: -3}
+  - {x: 1, y: 0, z: 18}
+  Blockout: {fileID: 0}
+  Heights:
+    MinX: 0
+    MinZ: 0
+    Cell: 0.25
+    Width: 0
+    Depth: 0
+    Heights: []
+    Under: []

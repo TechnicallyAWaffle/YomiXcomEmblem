@@ -26,8 +26,15 @@ namespace TacticsGame.Presentation
         public ContentCatalog Catalog;
         [Tooltip("Encounters to pick from (missions). Custom battles use the map and enemy pickers instead.")]
         public List<EncounterDefinition> Encounters = new List<EncounterDefinition>();
+        // The encounters and maps Build Scene has put on Encounters and MapChoices (asset GUIDs), so one taken off stays off.
+        [HideInInspector] public List<string> OfferedEncounters = new List<string>();
+        [HideInInspector] public List<string> OfferedMaps = new List<string>();
+        [HideInInspector] public bool OfferedListsRecorded;
         [Tooltip("Classes a custom battle's enemies can be. The first entries are the defaults for the starting lineup.")]
         public List<UnitDefinition> EnemyClasses = new List<UnitDefinition>();
+        // Every enemy Build Scene has put on EnemyClasses, so it only adds new ones: one taken off the list stays off.
+        [HideInInspector] public List<UnitDefinition> OfferedEnemyClasses = new List<UnitDefinition>();
+        [HideInInspector] public bool OfferedRecorded;
         public int MaxEnemies = 8;
         [Tooltip("Builds the chosen map. Leave empty to fight on whatever is in the scene.")]
         public MapLoader Maps;

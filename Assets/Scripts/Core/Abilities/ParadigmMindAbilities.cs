@@ -31,10 +31,9 @@ namespace TacticsGame.Core
         {
             var def = tip.Def;
             float tick = Param(def, "tick_damage"), every = Param(def, "tick_seconds");
-            float scaled = tip.Who != null ? tip.Who.ActionStat(def, ActionStat.Damage, tick) : tick;
-            tip.Add("Decay", string.Format("{0:0.#} damage every {1}", scaled, AbilityTip.Secs(every)));
-            tip.Add("Channel", "up to " + AbilityTip.Secs(def.ChannelSeconds) + " while they stay in sight; damage on you breaks it");
-            DescribeHit(tip, "Final burst", "Final stun", false);
+            tip.Stat("damage_per_hit", tip.Who != null ? tip.Who.ActionStat(def, ActionStat.Damage, tick) : tick);
+            tip.Stat("interval", every);
+            DescribeHit(tip, "burst_damage", "burst_stun", false);
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -99,7 +98,8 @@ namespace TacticsGame.Core
         public override void Describe(AbilityTip tip)
         {
             base.Describe(tip);
-            tip.Add("On Unravel", string.Format("{0:0} damage and +{1} stun per SPLINTER", Param(tip.Def, "unravel_damage"), AbilityTip.Secs(Param(tip.Def, "unravel_stun"))));
+            tip.Stat("unravel_damage", Param(tip.Def, "unravel_damage"));
+            tip.Stat("unravel_stun", Param(tip.Def, "unravel_stun"));
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -180,10 +180,11 @@ namespace TacticsGame.Core
         {
             base.Describe(tip);
             var def = tip.Def;
-            tip.Add("Zone", string.Format("{0} wide for {1}", AbilityTip.Metres(tip.V(ActionStat.AreaRadius)), AbilityTip.Secs(def.AuraSeconds * (tip.Who != null ? tip.Who.DurationScale(def) : 1f))));
-            float dps = tip.Who != null ? tip.Who.ActionStat(def, ActionStat.Damage, def.AuraDamagePerSecond) : def.AuraDamagePerSecond;
-            tip.Add("Damage", string.Format("{0:0.#}/s, +{1:0}% for each second it's up", dps, def.AuraDamageGrowth * 100f));
-            tip.Add("Recast", string.Format("while it's up: renews it, +{0:0} strain", Param(def, "followup_strain")));
+            tip.StatOf("radius", ActionStat.AreaRadius);
+            tip.Stat("zone_duration", def.AuraSeconds * (tip.Who != null ? tip.Who.DurationScale(tip.Def) : 1f));
+            tip.Stat("damage_per_second", tip.Who != null ? tip.Who.ActionStat(def, ActionStat.Damage, def.AuraDamagePerSecond) : def.AuraDamagePerSecond);
+            if (def.AuraDamageGrowth > 0f) tip.Stat("growth", def.AuraDamageGrowth);
+            tip.Stat("recast_cost", Param(def, "followup_strain"));
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -215,8 +216,8 @@ namespace TacticsGame.Core
         {
             base.Describe(tip);
             if (!tip.Def.CanTranscend) return;
-            tip.Add("Transcended", string.Format("+{0:0.#}% damage per strain on the target, +{1:0.#}% per strain on you; then you UNRAVEL",
-                Param(tip.Def, "target_strain_bonus") * 100f, Param(tip.Def, "own_strain_bonus") * 100f));
+            tip.Stat("target_strain_bonus", Param(tip.Def, "target_strain_bonus"));
+            tip.Stat("own_strain_bonus", Param(tip.Def, "own_strain_bonus"));
         }
 
         /// <summary>What a Transcended Mindshatter's damage is multiplied by, from 'actor' at 'target' as things stand.</summary>

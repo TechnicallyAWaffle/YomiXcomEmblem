@@ -21,22 +21,48 @@ namespace TacticsGame.Core
             unit.Waiting = false;
             ClearQueued(unit, null);
             BreakLinks(unit);   // charging is using an ability
+            BreakFollowups(unit, def);
             PayCosts(unit, def, behavior, null);
-            unit.ActiveAction = new ActionInstance { Actor = unit, Definition = def, Behavior = behavior, StartedAt = Now, ResolveAt = float.MaxValue };
+            unit.ActiveAction = new ActionInstance { Actor = unit, Definition = def, Behavior = behavior, StartedAt = Now, ResolveAt = float.MaxValue, ChargeSince = Now };
             unit.Phase = UnitPhase.Charging;
             unit.PhaseEndsAt = float.MaxValue;
             unit.ChargeDecisionAt = Now;
             unit.LastActionId = def.Id;
             unit.LastActionTargetId = null;
-            Emit(EventType.ChargeStarted, unit.Id, null, new ChargeInfo { ActionId = def.Id, MaxSeconds = def.MaxChargeSeconds });
+            Emit(EventType.ChargeStarted, unit.Id, null, new ChargeInfo { ActionId = def.Id, MaxSeconds = def.MaxChargeSeconds / unit.EffectiveActionSpeed() });   // at the speed it has now
         }
 
-        /// <summary>0..1: how far a charging unit is toward full power.</summary>
+        /// <summary>The reach 'def' has for 'u' right now: its Range, scaled by how far 'u''s charge of it has come
+        /// (ActionBehavior.ChargeRangeScale: Howling End's grows as it charges). The aiming markers show this.</summary>
+        public float ReachNow(Unit u, ActionDefinition def)
+        {
+            float r = u.ActionStat(def, ActionStat.Range);
+            if (u.Phase == UnitPhase.Charging && u.ActiveAction != null && u.ActiveAction.Definition == def)
+                r *= ActionBehaviors.Get(def.BehaviorId).ChargeRangeScale(def, ChargeLevel(u));
+            return r;
+        }
+
+        /// <summary>0..1: how far a charging unit is toward full power. A charge builds at its user's action speed (x1.5: full in
+        /// two thirds of MaxChargeSeconds); a change of speed mid-charge changes how fast the rest builds (HandleSpeedChange).</summary>
         public float ChargeLevel(Unit unit)
         {
             if (unit.Phase != UnitPhase.Charging || unit.ActiveAction == null) return 0f;
             var def = unit.ActiveAction.Definition;
-            return def.MaxChargeSeconds > 0f ? Mathf.Clamp01((Now - unit.ActiveAction.StartedAt) / def.MaxChargeSeconds) : 1f;
+            return def.MaxChargeSeconds > 0f ? Mathf.Clamp01(ChargeSeconds(unit, unit.EffectiveActionSpeed()) / def.MaxChargeSeconds) : 1f;
+        }
+
+        /// <summary>Charge-seconds a charging unit has built so far, the time since its speed last changed counted at 'speed'.</summary>
+        private float ChargeSeconds(Unit unit, float speed)
+        {
+            var a = unit.ActiveAction;
+            return a.ChargeBanked + Mathf.Max(0f, Now - a.ChargeSince) * speed;
+        }
+
+        /// <summary>When a charging unit's charge is full at its speed now (Now if it already is).</summary>
+        private float ChargeFullAt(Unit unit)
+        {
+            float speed = unit.EffectiveActionSpeed();
+            return Now + Mathf.Max(0f, unit.ActiveAction.Definition.MaxChargeSeconds - ChargeSeconds(unit, speed)) / speed;
         }
 
         private bool ReleaseCharge(Unit unit, UnitCommand cmd, out string reason)
@@ -156,7 +182,6 @@ namespace TacticsGame.Core
             HaltWalk(unit);
             ClearChase(unit);
             unit.Waiting = false;
-            unit.ResumeAction = null;
             unit.Phase = UnitPhase.Ready;
             unit.PhaseEndsAt = Now;
             EndMesmer(unit);
@@ -170,8 +195,13 @@ namespace TacticsGame.Core
         /// <summary>The player chose to stop a Mesmerize counter early.</summary>
         public void CancelMesmer(string unitId)
         {
+            Recording(s => s.CancelMesmer(unitId));
+            try
+            {
             var u = GetUnit(unitId);
             if (u != null) EndMesmer(u);
+            }
+            finally { EndRecording(); }
         }
 
         /// <summary>A Mesmerize counter is over (stopped, another order given, or its target gone).</summary>

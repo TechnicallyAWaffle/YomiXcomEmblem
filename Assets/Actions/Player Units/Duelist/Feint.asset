@@ -17,9 +17,10 @@ MonoBehaviour:
   BehaviorId: feint
   Roles: 0
   Description: Feint at a target, making them Block. If they can't act or can't Block
-    when it lands, they gain 25 strain instead.
+    when it lands, they gain strain instead.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 2
   Range: 2.5

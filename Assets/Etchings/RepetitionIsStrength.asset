@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 58818de1a28ff864da5c7c6800353b4e, type: 3}
+  m_Name: RepetitionIsStrength
+  m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
+  Id: repetition_is_strength
+  Name: Repetition Is Strength
+  Description: Gain ramping movement speed while moving. After 1 second of moving
+    you become Unstoppable until you stop.
+  Weight: 1
+  Scope: 0
+  UnitModifiers: []
+  ActionModifiers: []
+  Trait: repetition_is_strength
+  Params:
+  - Key: speed_per_second
+    Value: 0.25
+  - Key: unstoppable_after
+    Value: 1
+  - Key: faster
+    Value: 0.3
+  - Key: max_seconds
+    Value: 8
+  Grant: 0
+  GrantStrain: 15
+  GrantsFollowup: 0
+  FollowupStrain: 25
+  FallbackActionModifiers: []
+  RemovesBehaviors: []

@@ -16,9 +16,10 @@ MonoBehaviour:
   DisplayName: Wasteful Thought
   BehaviorId: aura
   Roles: 0
-  Description: Permanently has 25% Block and causes enemies near it to gain Strain.
+  Description: Permanently has Block and causes enemies near it to gain Strain.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 1
   Range: 15

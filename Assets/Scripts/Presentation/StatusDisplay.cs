@@ -89,7 +89,6 @@ namespace TacticsGame.Presentation
             { StatusIds.Beckoned, new Look(new Color(0.75f, 0.85f, 1f), "BECKONED", "beckoned") { Important = true } },
             { StatusIds.Incessant, new Look(new Color(1f, 0.75f, 0.35f), "INCESSANT", "can re-cast") },
             { StatusIds.Dereliction, new Look(new Color(0.85f, 0.5f, 0.95f), "DERELICTION", "slowed") },
-            { StatusIds.ScepterStage, new Look(new Color(0.6f, 0.45f, 1f), "SCEPTER READY", "scepter") },
             { StatusIds.BeyondThresholds, new Look(new Color(0.6f, 0.8f, 1f), "BEYOND THRESHOLDS", "beyond") { Important = true } },
             { StatusIds.Parrying, new Look(new Color(0.9f, 0.95f, 1f), "PARRY", "parrying") { Important = true } },
             { StatusIds.Rebuttal, new Look(new Color(0.9f, 0.95f, 1f), "REBUTTAL", "rebuttal") },

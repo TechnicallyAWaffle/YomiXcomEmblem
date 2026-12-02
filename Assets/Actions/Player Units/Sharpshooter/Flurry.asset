@@ -16,10 +16,11 @@ MonoBehaviour:
   DisplayName: Flurry
   BehaviorId: self_buff
   Roles: 0
-  Description: Enter a Flurry, gaining bonus movement speed and faster actions, but
-    you can only use your basic attack.
+  Description: Enter a Flurry, gaining HASTE, but you can only use your basic attack
+    and move slower.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 1
   Range: 15
@@ -88,7 +89,7 @@ MonoBehaviour:
       Value: 2.5
     - Stat: 7
       Op: 1
-      Value: 1.25
+      Value: 0.8
     ActionModifiers: []
     Flags: 512
     ForbidsActions: []
@@ -168,6 +169,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  Icon: {fileID: 0}
   ExtraCinematic: 0
   Visuals:
     Kind: 8

@@ -16,11 +16,12 @@ MonoBehaviour:
   DisplayName: Cognitive Burden
   BehaviorId: strain_burden
   Roles: 0
-  Description: Take up to 50 of an ally's strain onto yourself and become Burdened
-    for 3 seconds. The first hit an enemy lands on you while Burdened hands them
-    that strain, and Burdened ends.
+  Description: Take some of an ally's strain onto yourself and become Burdened. The
+    first hit an enemy lands on you while Burdened hands them that strain, and Burdened
+    ends.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 3
   Range: 10

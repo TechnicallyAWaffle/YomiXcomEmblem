@@ -121,6 +121,7 @@ namespace TacticsGame.Core
         public bool AppliesToUnit(Unit source, Unit target)
         {
             if (AppliesTo == StatusTarget.Any || source == null) return true;
+            if (target.Team == Team.Rogue && source.Team != Team.Rogue) return true;   // a neutral unit takes either side's (an ally ability may target it)
             return (target.Team == source.Team) == (AppliesTo == StatusTarget.Allies);
         }
 
@@ -225,6 +226,8 @@ namespace TacticsGame.Core
         public bool CacophonyPending;        // Miserable Cacophony: it took damage, and casts it once free
         public float PsycheHysteria;         // Wretched Visions: HYSTERIA building toward its next stack
         public Team? HomeTeam;               // INSANITY: the side it belongs to, while it is on none (Team.Rogue: everyone's enemy) for now
+        public Team? SwayedFrom;             // a Makina gone over to another side at max strain (MaxStrainRule.ChangeSides): its own side, which an Unravel gives back
+        public float StormDownUntil = -1f;   // its storm (UnitDefinition.StormRadius) is blown away until then (an Unravel)
         public float StrainDrift;            // strain it gains every second, always (UnitDefinition.StrainPerSecond)
         public float StrainRecoveryPerSecond;
         public float StrainRecoveryDelay;
@@ -257,8 +260,6 @@ namespace TacticsGame.Core
         public UnitPhase Phase = UnitPhase.Ready;
         public float PhaseEndsAt;
         public ActionInstance ActiveAction;
-        public ActionInstance ResumeAction;   // windup cut short by a dodge dash; retried when the dash ends
-        public float ResumeWindupLeft;
         // Out-of-range orders (UnitCommand.WaitForRange). Melee: walk at the target and strike once in reach (Chase).
         // Ranged: a standing order that fires once the target is in range while the unit moves or waits (Queued).
         public UnitCommand Chase;
@@ -267,6 +268,7 @@ namespace TacticsGame.Core
         public float QueuedUntil;
         public bool Waiting;                  // in the recovery of a Wait (Focus) order (a queued ranged ability may fire through it)
         public bool Idling;                   // ...and that Wait is an Idle pause: it doesn't count toward Focus
+        public bool StoppableWait;            // ...and the player may stop it early (UnitCommand.Stoppable: a held Focus)
         public float FocusSince = -1f;        // sim time an unbroken run of Focus orders began (-1 = not focusing); see BattleSimulation.TickFocus
 
         // Dash / shove / pull in progress: the unit slides From -> To over [GlideStart, GlideEnd) and can't start anything.
@@ -303,6 +305,8 @@ namespace TacticsGame.Core
                 if (Definition.DivergeAction != null) yield return Definition.DivergeAction;
                 if (Definition.RegressAction != null) yield return Definition.RegressAction;
                 if (Definition.InsanityAction != null) yield return Definition.InsanityAction;
+                if (Definition.ProximityAction != null) yield return Definition.ProximityAction;   // given to the squad near it (Overwrite)
+                if (Definition.LastStandAction != null) yield return Definition.LastStandAction;   // cast instead of dying (ANAMNESIS)
             }
         }
 
@@ -331,7 +335,7 @@ namespace TacticsGame.Core
         /// <summary>Hovering in a flight that lets it move about up there (the Monarch's Ascension): moves fly straight, at its height.</summary>
         public bool CanFly { get { var h = Hover; return h != null && h.Flies; } }
         /// <summary>It can't walk: a Makina, or a unit whose definition says so (a map objective).</summary>
-        public bool CannotMove { get { return IsMakina || (Definition != null && Definition.CannotMove); } }
+        public bool CannotMove { get { return (IsMakina && (Definition == null || !Definition.MakinaWalks)) || (Definition != null && Definition.CannotMove); } }
         /// <summary>It never dodges (UnitDefinition.CannotDodge).</summary>
         public bool CannotDodge { get { return Definition != null && Definition.CannotDodge; } }
         /// <summary>A map objective (UnitDefinition.MapObjective): it doesn't count toward victory.</summary>
@@ -442,6 +446,12 @@ namespace TacticsGame.Core
 
         /// <summary>Transcends its Etchings gave abilities that have none of their own (Body On Strings, Uncloud The Mind, Echo).</summary>
         public Dictionary<string, GrantedTranscend> GrantedTranscends = new Dictionary<string, GrantedTranscend>();
+        /// <summary>Abilities (by id) whose latest use was Transcended: every hit that use makes, later ones too (a channel's,
+        /// a projectile's, a redirect's), carries an Etching's granted Transcend (BattleSimulation.ApplyGrantedTranscend).</summary>
+        public HashSet<string> TranscendedUses = new HashSet<string>();
+        /// <summary>Abilities (by id) the unit has only for now, not from its class (Overwrite near an Obliterator:
+        /// BattleSimulation.TickProximityGrants). The order panel shows them with the universal actions.</summary>
+        public HashSet<string> TemporaryActions = new HashSet<string>();
 
         /// <summary>Follow-ups its Etchings gave abilities that have none of their own (Incessant), by ability id.</summary>
         public Dictionary<string, GrantedFollowup> GrantedFollowups = new Dictionary<string, GrantedFollowup>();
@@ -664,7 +674,7 @@ namespace TacticsGame.Core
                 ActionSpeed = ActionSpeed, MoveSpeed = MoveSpeed, DashDistance = DashDistance,
                 EyeHeight = EyeHeight, BodyHeight = BodyHeight, BodyRadius = BodyRadius,
                 Position = Position, Actions = Actions, Passives = Passives, AIProfile = AIProfile, AI = AI, AIControlled = AIControlled, IsBoss = IsBoss,
-                Definition = Definition, Imprinted = Imprinted, IsGhost = IsGhost, StrainName = StrainName,
+                Definition = Definition, Imprinted = Imprinted, IsGhost = IsGhost, StrainName = StrainName, IsMakina = IsMakina, StrainDrift = StrainDrift,
                 UpgradeModifiers = UpgradeModifiers, UpgradeActionModifiers = UpgradeActionModifiers, Traits = Traits, Etchings = Etchings,
                 GrantedTranscends = GrantedTranscends, GrantedFollowups = GrantedFollowups,
             };
@@ -677,10 +687,13 @@ namespace TacticsGame.Core
         public List<Occluder> Occluders = new List<Occluder>();   // deployables/smoke/walls that block sight
         public List<Trap> Traps = new List<Trap>();
         public TerrainMap Terrain = new TerrainMap();   // fixed for the whole battle: clones share it
+        /// <summary>Abilities cast in this battle that no unit lists (Fifth Notion's BROKEN ASCENSION), for the views to know
+        /// them by id. Clones share the list, so one added after the start still reaches the timeline's first state.</summary>
+        public List<ActionDefinition> ExtraActions = new List<ActionDefinition>();
 
         public BattleState Clone()
         {
-            var clone = new BattleState { Terrain = Terrain };
+            var clone = new BattleState { Terrain = Terrain, ExtraActions = ExtraActions };
             foreach (var u in Units) clone.Units.Add(u.Snapshot());
             foreach (var o in Occluders) clone.Occluders.Add(o.Clone());
             foreach (var t in Traps) clone.Traps.Add(t.Clone());

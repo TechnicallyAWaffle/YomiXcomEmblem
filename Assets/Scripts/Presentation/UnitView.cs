@@ -570,5 +570,18 @@ namespace TacticsGame.Presentation
         }
 
         private void Trigger(string name) { if (Animator != null && (Animator.runtimeAnimatorController == null || HasParam(name))) Animator.SetTrigger(name); }
+
+        /// <summary>
+        /// After a rebuild from the start (PlaybackDirector.ScrubTo): the moment-long reactions its replayed events set off (a
+        /// lunge, a flinch, a wobble, the model's hit / dodge / attack triggers) are dropped, so they don't all play now. A
+        /// windup, a stun or a death it is still in stays.
+        /// </summary>
+        public void SettleAfterCatchUp()
+        {
+            lungeStart = flinchStart = wobbleStart = -1f;
+            if (Animator == null || Animator.runtimeAnimatorController == null) return;
+            foreach (var p in Animator.parameters)
+                if (p.type == AnimatorControllerParameterType.Trigger) Animator.ResetTrigger(p.name);
+        }
     }
 }

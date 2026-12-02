@@ -42,6 +42,11 @@ namespace TacticsGame.Core
         public UnitDefinition Unit;
         [Tooltip("Which of the map's objective spawn points it stands on.")]
         [Min(0)] public int SpawnPoint;
+        [Tooltip("An objective one of the mission's enemies carries (Fifth Notion): that enemy's kind.")]
+        public UnitDefinition Carrier;
+
+        /// <summary>The side it stands on: neutral (Team.Rogue) for one whose definition says so (Convergence), else the enemies'.</summary>
+        public Team Side { get { return Unit != null && Unit.NeutralObjective ? Team.Rogue : Team.Enemy; } }
         public List<UpgradeDefinition> Upgrades = new List<UpgradeDefinition>();
     }
 

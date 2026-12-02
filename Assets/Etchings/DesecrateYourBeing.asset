@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 58818de1a28ff864da5c7c6800353b4e, type: 3}
+  m_Name: DesecrateYourBeing
+  m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
+  Id: desecrate_your_being
+  Name: Desecrate Your Being
+  Description: Becoming Unraveled deals 35% maximum health damage to you but no longer
+    stuns you. Instead, you deal 50% more damage for as long as the stun would have
+    lasted.
+  Weight: 1
+  Scope: 0
+  UnitModifiers: []
+  ActionModifiers: []
+  Trait: desecrate_your_being
+  Params:
+  - Key: health_share
+    Value: 0.35
+  - Key: damage_bonus
+    Value: 0.5
+  Grant: 0
+  GrantStrain: 15
+  GrantsFollowup: 0
+  FollowupStrain: 25
+  FallbackActionModifiers: []
+  RemovesBehaviors: []

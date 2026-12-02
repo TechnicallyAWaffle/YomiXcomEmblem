@@ -39,6 +39,14 @@ namespace TacticsGame.Core
     /// </summary>
     public class FlowingDeathBehavior : BasicAttackBehavior
     {
+        public override void Describe(AbilityTip tip)
+        {
+            base.Describe(tip);
+            tip.Stat("step_windup", -Param(tip.Def, "windup_step"));
+            tip.Stat("min_windup", Param(tip.Def, "min_windup"));
+            tip.Stat("follow_up_window", Param(tip.Def, "chain_window"));
+        }
+
         public override AbilityRole DefaultRoles(ActionDefinition def) { return base.DefaultRoles(def) | AbilityRole.Chain; }
 
         public const string FlowStatus = StatusIds.Flow;

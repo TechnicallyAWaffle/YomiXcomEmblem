@@ -77,6 +77,7 @@ namespace TacticsGame.Core
         private bool HoldsOn(Unit u)
         {
             if (u.HasFlag(StatusFlags.Unkillable)) { BackToOne(u); return true; }
+            if (LastStand(u)) return true;   // a last-stand ability instead of death (ANAMNESIS)
             if (u.Passives.Contains(DeliverancePassives.SplitTheMinds) && !u.SpentOnce.Contains(DeliverancePassives.SplitTheMinds))
             {
                 var split = u.Actions.FirstOrDefault(a => a != null && a.BehaviorId == "split_the_minds");
@@ -145,18 +146,22 @@ namespace TacticsGame.Core
             u.RemoveState<LiftState>();
             if (u.IsJumping) { u.Position = u.JumpTo; u.JumpEnd = -1f; }
             if (u.FallLandAt >= 0f || u.GlideEnd >= 0f) { u.Position = Terrain.OnGround(u.GlideEnd >= 0f ? u.GlideTo : u.Position); u.FallLandAt = -1f; u.GlideEnd = -1f; }
-            u.ResumeAction = null;
             pendingDashes.RemoveAll(d => d.UnitId == u.Id);
             u.Phase = UnitPhase.Ready;
             var behavior = ActionBehaviors.Get(def.BehaviorId);
             StartAction(u, UnitCommand.UseAction(u.Id, def, targetId), behavior, WindupOf(u, def));   // a "resumed" start: no costs
         }
 
+        /// <summary>The side Deliverance's parts fight on in phase two: the enemies' (phase one, Deliverance itself is on a side
+        /// of its own, Team.Rogue, against everyone).</summary>
+        public const Team PartsTeam = Team.Enemy;
+
         /// <summary>
-        /// Split The Minds lands: the parts (the ability's SummonUnits) appear around 'u' on its side, on the ground under it,
-        /// and each dashes out its own way (ScatterLanes). A pulse takes 'healthShare' of its maximum health from every unit on
-        /// the field that is neither the squad's nor 'u''s, and shoves every other unit, the squad's too, the ability's
-        /// DisplaceDistance straight away from 'u'. The endless reinforcements stop, and 'u' itself is gone.
+        /// Split The Minds lands: the parts (the ability's SummonUnits) appear around 'u' on PartsTeam (the enemies' side), on
+        /// the ground under it, and each dashes out its own way (ScatterLanes). A pulse takes 'healthShare' of its maximum health
+        /// from every unit that was on the field before them and is neither the squad's nor 'u''s (the other enemies; never the
+        /// parts), and shoves every other unit, the squad's too, the ability's DisplaceDistance straight away from 'u'. The
+        /// endless reinforcements stop, and 'u' itself is gone.
         /// </summary>
         public void SplitTheMinds(Unit u, ActionDefinition def, float healthShare)
         {
@@ -165,10 +170,12 @@ namespace TacticsGame.Core
             var parts = def.SummonUnits != null ? def.SummonUnits.Where(p => p != null).ToList() : new List<UnitDefinition>();
             Vector3 body = Terrain.OnGround(u.Position);   // it hangs in the air: the parts land below
             var lanes = ScatterLanes(body, parts.Count);
+            // Who the pulse hits, taken before the parts arrive: they come on the other enemies' side, and the pulse isn't theirs.
+            var pulsed = new HashSet<Unit>(State.Units.Where(o => o != u && o.IsAlive && o.Team != Team.Player && o.Team != u.Team));
             for (int i = 0; i < parts.Count; i++)
             {
                 var dir = lanes[i];
-                SpawnUnit(parts[i], u.Team, body + dir * SplitSpread, u, null, p => SlideUnitTo(p, ScatterEnd(body, dir), PartScatterSeconds));
+                SpawnUnit(parts[i], PartsTeam, body + dir * SplitSpread, u, null, p => SlideUnitTo(p, ScatterEnd(body, dir), PartScatterSeconds));
             }
             StopReinforcementWaves(true);
             drops.RemoveAll(d => d.Team != Team.Player && d.Team != u.Team);
@@ -176,7 +183,7 @@ namespace TacticsGame.Core
             foreach (var o in State.Units.ToArray())
             {
                 if (o == u || !o.IsAlive) continue;
-                if (o.Team != Team.Player && o.Team != u.Team) PulseDamage(u, o, def, healthShare);   // every enemy that isn't the squad
+                if (pulsed.Contains(o)) PulseDamage(u, o, def, healthShare);   // every other enemy that isn't the squad (not the parts)
                 if (!o.IsAlive || o.GetState<DropState>() != null) continue;   // still in the sky: nothing to shove yet
                 Vector3 away = o.Position - body; away.y = 0f;
                 PushUnit(o, o.Position + (away.sqrMagnitude > 1e-6f ? away.normalized : Vector3.forward) * shove, PartScatterSeconds, u);
@@ -250,6 +257,9 @@ namespace TacticsGame.Core
         /// </summary>
         public void UnleashFreedomsEmbrace(Unit u)
         {
+            var uid = u != null ? u.Id : null; Recording(s => s.UnleashFreedomsEmbrace(s.GetUnit(uid)));
+            try
+            {
             if (u == null || !u.IsAlive || Outcome != BattleOutcome.InProgress) return;
             EmitFx(u, null, "freedoms_embrace", null, u.Position, 30f);
             foreach (var p in State.Units.ToArray())
@@ -261,6 +271,8 @@ namespace TacticsGame.Core
             StunAllBut(u, FreedomsEmbraceStun);
             ApplyStatus(u, new StatusEffect { Id = StatusIds.Unstoppable, SourceId = u.Id, ExpiresAt = Now + FreedomsEmbraceUnstoppable, Flags = StatusFlags.Unstoppable }, u);
             if (u.Phase == UnitPhase.Recovery || u.Phase == UnitPhase.Stunned) { u.PhaseEndsAt = Now; u.Phase = UnitPhase.Ready; u.Waiting = false; }
+            }
+            finally { EndRecording(); }
         }
 
         // ------------------------------------------------------------------ phase two: time creeps while orders are given
@@ -278,6 +290,9 @@ namespace TacticsGame.Core
         /// </summary>
         public void CreepWhileDeciding(float simSeconds)
         {
+            Recording(s => s.CreepWhileDeciding(simSeconds));
+            try
+            {
             if (Outcome != BattleOutcome.InProgress || simSeconds <= 0f) return;
             creepCarry += simSeconds;
             while (creepCarry >= TickLength && Outcome == BattleOutcome.InProgress)
@@ -286,6 +301,8 @@ namespace TacticsGame.Core
                 ProcessReadyUnits(true);
                 Step();
             }
+            }
+            finally { EndRecording(); }
         }
 
         // ------------------------------------------------------------------ after a unit settles

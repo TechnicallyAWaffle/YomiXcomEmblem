@@ -19,15 +19,16 @@ MonoBehaviour:
   Description: Rip into reality randomly within a large area.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 4
-  Range: 35
+  Range: 40
   IsRanged: 1
   CannotTargetSelf: 0
   DestinationRange: 0
-  Windup: 2
+  Windup: 1.5
   Recovery: 1
-  Cooldown: 13
+  Cooldown: 11
   EnergyCost: 0
   EnergyGain: 0
   RequiredStatus: 
@@ -120,6 +121,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  Icon: {fileID: 0}
   ExtraCinematic: 1
   Visuals:
     Kind: 8
@@ -133,7 +135,7 @@ MonoBehaviour:
   - Key: explosions
     Value: 10
   - Key: explosion_delay
-    Value: 0.5
+    Value: 0.4
   - Key: explosion_radius
     Value: 7
   DataVersion: 16

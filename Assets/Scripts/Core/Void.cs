@@ -46,7 +46,6 @@ namespace TacticsGame.Core
             if (u.IsLifted) { u.RemoveState<LiftState>(); u.Position = Terrain.OnGround(u.Position); }
             if (u.IsJumping) { u.Position = u.JumpTo; u.JumpEnd = -1f; }
             if (u.FallLandAt >= 0f || u.GlideEnd >= 0f) { u.Position = Terrain.OnGround(u.GlideEnd >= 0f ? u.GlideTo : u.Position); u.FallLandAt = -1f; u.GlideEnd = -1f; }
-            u.ResumeAction = null;
             pendingDashes.RemoveAll(d => d.UnitId == u.Id);
             u.AddState(new VoidState { EndsAt = seconds >= UntimedStatus ? float.MaxValue : Now + Mathf.Max(TickLength, seconds), SourceId = source != null ? source.Id : null });
             ApplyStatus(u, new StatusEffect

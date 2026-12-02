@@ -116,6 +116,8 @@ namespace TacticsGame.Presentation
             SetUpInk();
             var tactical = gameObject.AddComponent<TacticalView>();   // Alt in battle: the see-through view (DrawTactical)
             tactical.Director = Director;
+            gameObject.AddComponent<MnemonicStormView>().Director = Director;   // storms units carry (Convergence)
+            gameObject.AddComponent<AscensionLook>().Director = Director;   // BROKEN ASCENSION: larger, a golden crackle
         }
 
         private void OnEnable()
@@ -123,6 +125,7 @@ namespace TacticsGame.Presentation
             if (Director == null) return;
             Director.OnPlaybackReset += ResetAll;
             Director.OnEventDispatched += OnEvent;
+            Director.OnCaughtUp += ClearMomentary;
         }
 
         private void OnDisable()
@@ -130,6 +133,32 @@ namespace TacticsGame.Presentation
             if (Director == null) return;
             Director.OnPlaybackReset -= ResetAll;
             Director.OnEventDispatched -= OnEvent;
+            Director.OnCaughtUp -= ClearMomentary;
+        }
+
+        /// <summary>A windup marker whose end moved (action speed changed mid-windup): as far along as it was at 'now', ending at 'end'.</summary>
+        private static void Retime(Windup w, float now, float end)
+        {
+            float done = Mathf.Clamp01((now - w.Start) / Mathf.Max(0.01f, w.Duration));
+            if (done >= 1f - 1e-3f) return;
+            w.Duration = Mathf.Max(0.01f, (end - now) / (1f - done));
+            w.Start = end - w.Duration;
+        }
+
+        /// <summary>
+        /// After a rebuild from the start (PlaybackDirector.OnCaughtUp): every effect that only lasts a moment, set off by events
+        /// long past (lines, rings, words over heads, flashes, slash streaks, sparks and smoke, glow, ink splats, point lights),
+        /// is cleared. What still stands at this moment (windups, charges, domes, walls, blasts to come, beams, statuses,
+        /// corpses, projectiles in flight) stays.
+        /// </summary>
+        private void ClearMomentary()
+        {
+            lines.Clear(); rings.Clear(); texts.Clear(); flashes.Clear(); slashRun.Clear(); slashAt.Clear();
+            if (sparks != null) sparks.Clear();
+            if (puffs != null) puffs.Clear();
+            if (glow != null) glow.Clear();
+            foreach (var f in flashPool) { f.Light.enabled = false; f.Age = f.Life = 0f; }
+            ResetInk();
         }
 
         private void ResetAll()
@@ -150,6 +179,7 @@ namespace TacticsGame.Presentation
                 heights[u.Id] = u.BodyHeight;
                 foreach (var a in u.KnownActions()) AddDef(a);
             }
+            foreach (var a in Director.Timeline.InitialState.ExtraActions) AddDef(a);   // BROKEN ASCENSION
         }
 
         private void AddDef(ActionDefinition a)
@@ -261,7 +291,6 @@ namespace TacticsGame.Presentation
                     charges.Remove(evt.ActorId);
                     if (actor == null) break;
                     var reason = ((InterruptInfo)evt.Payload).Reason ?? "";
-                    if (reason == "dodge") break;   // the windup resumes after the dash; DODGE already says enough
                     Burst(sparks, Chest(actor), 14, new Color(0.75f, 0.75f, 0.8f), 3f, 0.12f, 0.4f);
                     string word = reason == "charge broken" ? "CHARGE BROKEN" : reason == "stutter" ? "STUTTERED" : reason == "mesmerize" ? "MESMERIZE!" : reason == "condition lost" ? "CANCELLED" : reason.StartsWith("resume failed") ? "CAN'T FOLLOW UP" : reason == "never came in range" ? "OUT OF REACH" : reason == "target lost" ? "TARGET LOST" : "INTERRUPTED";
                     AddText(Head(actor), word, new Color(0.8f, 0.8f, 0.85f), 15f);
@@ -510,6 +539,20 @@ namespace TacticsGame.Presentation
                 {
                     var f = (FxInfo)evt.Payload;
                     if (f.Kind == "howl") PlayHowl(f);
+                    else if (f.Kind == "purge_minds")
+                    {
+                        // PURGE MINDS: a white-violet shock rolling out over the map, and a flash at the Obliterator.
+                        var c = new Color(0.85f, 0.75f, 1f);
+                        rings.Add(new RingFx { Center = f.Center, From = 0.5f, To = f.Radius * 1.5f, Width = 0.35f, Life = 0.6f, Color = c, Segments = 72 });
+                        rings.Add(new RingFx { Center = f.Center, From = 0.3f, To = f.Radius * 0.5f, Width = 0.15f, Life = 0.4f, Color = Color.white, Segments = 48 });
+                        Burst(sparks, f.Center + Vector3.up * 1f, 30, c, 6f, 0.12f, 0.5f, Vector3.up);
+                    }
+                    else if (f.Kind == "storm_rise")
+                    {
+                        // The Mnemonic Storm raises the fallen: grey smoke pulled up off the body.
+                        rings.Add(new RingFx { Center = f.Center, From = 1.6f, To = 0.2f, Width = 0.1f, Life = 0.5f, Color = new Color(0.7f, 0.75f, 0.85f), Segments = 24 });
+                        Burst(puffs, f.Center + Vector3.up * 0.3f, 16, new Color(0.55f, 0.6f, 0.7f, 0.7f), 1.4f, 0.5f, 0.8f, Vector3.up * 1.5f);
+                    }
                     else if (f.Kind == "rift")
                     {
                         // Distortion's rift: rings collapsing inward where the caster stood, and a dark spray.
@@ -852,6 +895,16 @@ namespace TacticsGame.Presentation
                     HashSet<string> set;
                     if (evt.ActorId != null && statuses.TryGetValue(evt.ActorId, out set)) set.Remove((string)evt.Payload);
                     if (evt.ActorId != null && (string)evt.Payload == StatusIds.Splinter) splinters.Remove(evt.ActorId);
+                    break;
+                }
+                case TacticsGame.Core.EventType.SpeedChanged:
+                {
+                    // A windup or charge sped up or slowed down: its marker carries on from where it is, toward the new end.
+                    var s = (SpeedInfo)evt.Payload;
+                    if (s.WindupEndsAt >= 0f)
+                        foreach (var w in windups) if (w.ActorId == evt.ActorId) Retime(w, evt.SimTime, s.WindupEndsAt);
+                    Windup ch;
+                    if (s.ChargeFullAt >= 0f && charges.TryGetValue(evt.ActorId ?? "", out ch)) Retime(ch, evt.SimTime, s.ChargeFullAt);
                     break;
                 }
                 case TacticsGame.Core.EventType.ChargeStarted:
@@ -1589,7 +1642,7 @@ namespace TacticsGame.Presentation
                 float range = RangeOr(w.Range, def), radius = RadiusOr(w.Radius, def);
                 if (def.Shape == AreaShape.Circle && radius > 0f)
                 {
-                    Vector3 center = def.Targeting == TargetType.Self ? actor.transform.position : w.TargetPos;
+                    Vector3 center = ActionBehaviors.Get(def.BehaviorId).AreaAroundUser(def) ? actor.transform.position : w.TargetPos;
                     if (Inked)
                     {
                         // The area: a soft painted band inside the edge, the edge itself crisp (AreaEdge), and a sigil
@@ -1769,7 +1822,7 @@ namespace TacticsGame.Presentation
             const float body = 0.4f;
             if (def.Shape == AreaShape.Circle)
             {
-                Vector3 center = Flat(def.Targeting == TargetType.Self ? actor.transform.position : w.TargetPos);
+                Vector3 center = Flat(ActionBehaviors.Get(def.BehaviorId).AreaAroundUser(def) ? actor.transform.position : w.TargetPos);
                 return Vector3.Distance(p, center) <= RadiusOr(w.Radius, def) + body;
             }
             Vector3 origin = Flat(actor.transform.position), dir = Flat(w.TargetPos) - origin;

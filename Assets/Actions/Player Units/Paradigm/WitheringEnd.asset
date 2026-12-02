@@ -16,12 +16,13 @@ MonoBehaviour:
   DisplayName: Withering End
   BehaviorId: withering_end
   Roles: 0
-  Description: Channel cognitive decay on a target for up to 2.5 seconds while they
-    stay in your sight, dealing damage over time and slowing their movement. If the
-    channel runs its course, a final heavy burst damages and stuns them. Damage on
-    you breaks the channel.
+  Description: Channel cognitive decay on a target while they stay in your sight,
+    dealing damage over time and slowing their movement. If the channel runs its
+    course, a final heavy burst damages and stuns them. Damage on you breaks the
+    channel.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 2
   Range: 14

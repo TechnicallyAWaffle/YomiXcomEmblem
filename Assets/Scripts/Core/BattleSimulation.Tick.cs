@@ -234,6 +234,7 @@ namespace TacticsGame.Core
                     {
                         // A Transcend an Etching gave it, for weakpoints: carried on each of its hits.
                         var grant = a.Actor.GrantOf(a.Definition);
+                        atk.GrantApplied = true;   // set here for this use (ApplyGrantedTranscend does the later hits)
                         if (grant == TranscendGrant.BreakWeakpoints) atk.BreakWeakpoints = Mathf.RoundToInt(a.Actor.GrantParam(a.Definition, "breaks", 2f));
                         if (grant == TranscendGrant.ExposeWeakpoints)
                         {
@@ -337,6 +338,7 @@ namespace TacticsGame.Core
                 queues.Remove(u.Id);
                 Emit(EventType.Death, u.LastAttackerId, u.Id, new DeathInfo { Team = u.Team });
                 Triggers.Fire(new TriggerContext { Type = TriggerType.Killed, Sim = this, Subject = u, Other = GetUnit(u.LastAttackerId), Action = u.LastHitAction, Tag = u.LastHitTag });
+                RiseInStorm(u);   // died in a storm (Mnemonic Storm): it rises on the enemies' side
             }
 
             bool playersAlive = State.Units.Any(u => (u.Team == Team.Player || u.HomeTeam == Team.Player) && u.IsAlive && !u.AIControlled && !u.IsMakina);   // AI-played summons and Makina don't hold the field for a fallen squad; an INSANE squad member still does
@@ -346,7 +348,8 @@ namespace TacticsGame.Core
                 ? State.Units.Any(u => u.IsBoss && u.IsAlive) || drops.Exists(d => d.Definition.Boss) || spawns.Exists(s => s.Definition.Boss)   // a boss's next phase on its way
                 : State.Units.Any(u => u.Team != Team.Player && u.HomeTeam != Team.Player && u.IsAlive && !u.IsMapObjective)   // map objectives (the Omen) don't count
                   || (!State.Units.Any(u => u.Team != Team.Player) && drops.Exists(d => d.Team != Team.Player))   // every foe down wins, reinforcements still to come or not; with none fielded yet, wait for them
-                  || (AwaitReinforcements && drops.Exists(d => d.Team != Team.Player && !d.Anywhere));   // ... unless the encounter says to fight them all
+                  || (AwaitReinforcements && drops.Exists(d => d.Team != Team.Player && !d.Anywhere))   // ... unless the encounter says to fight them all
+                  || spawns.Exists(s => s.Team != Team.Player && !s.Definition.MapObjective);   // one rising this very tick (a storm's Wraith)
             if (playersAlive && (enemiesAlive || HoldVictory)) return;   // a scripted battle goes on with no enemies left
             Outcome = !playersAlive && !enemiesAlive ? BattleOutcome.Draw
                     : playersAlive ? BattleOutcome.PlayerVictory : BattleOutcome.PlayerDefeat;
@@ -409,7 +412,6 @@ namespace TacticsGame.Core
                 {
                     u.Phase = UnitPhase.Ready;
                     u.Waiting = false;
-                    if (u.ResumeAction != null && TryResume(u)) continue;
                     Emit(EventType.UnitReady, u.Id, null);
                     Triggers.Fire(new TriggerContext { Type = TriggerType.UnitReady, Sim = this, Subject = u });
                 }

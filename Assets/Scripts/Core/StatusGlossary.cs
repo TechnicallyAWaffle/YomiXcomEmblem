@@ -134,7 +134,7 @@ namespace TacticsGame.Core
             { StatusIds.Countersign, "The next time it damages one of the Duelist's allies, the Duelist blinks in front of that ally and takes the hit instead (against the Duelist's NEMESIS: parried)." },
             { StatusIds.WrathfulReflection, "A shield. While it holds, half of the damage and stun taken from each attack goes back at the attacker a moment later." },
             { StatusIds.Diverged, "The Forsaken's Diverged form: much faster walking and more Block. Strain drains every second; at 0 it returns to Composed form (REGRESSION)." },
-            { StatusIds.Hysteria, "Builds every second in Diverged form, and with abilities that give it (Devour, Rampage, Wretched Visions...). Each stack costs 1 health a second while Diverged, which Block can't stop. At 20 it builds no further, Strain drains twice as fast, and as soon as the Forsaken can act it casts SHATTERED MIND: INSANITY until Composed again." },
+            { StatusIds.Hysteria, "Builds every second in Diverged form, and with abilities that give it (Devour, Rampage, Wretched Visions...). Each stack costs 1 health a second while Diverged, which Block can't stop. At 20 it builds no further, and as soon as the Forsaken can act it casts SHATTERED MIND: INSANITY until Composed again, with Strain draining twice as fast." },
             { StatusIds.Insanity, "Faster and stronger, but on no side: both teams can damage it, and it attacks the nearest unit, ally or enemy." },
             { StatusIds.Measured, "Walks much slower." },
             { StatusIds.StrangeAxis, "Damage taken costs no health: 75% of it is added as strain instead (the hit's own strain still lands)." },

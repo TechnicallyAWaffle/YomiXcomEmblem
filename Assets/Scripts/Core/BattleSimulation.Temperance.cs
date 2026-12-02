@@ -38,6 +38,9 @@ namespace TacticsGame.Core
         /// <summary>Temperance arrives 'arriveAfter' seconds from now.</summary>
         public void StartTemperance(float arriveAfter)
         {
+            Recording(s => s.StartTemperance(arriveAfter));
+            try
+            {
             TemperanceComing = true;
             TemperanceArrived = false;
             temperanceStartedAt = Now;
@@ -46,6 +49,8 @@ namespace TacticsGame.Core
             if (temperanceWatching) return;
             temperanceWatching = true;
             Triggers.Subscribe(TriggerType.DamageTaken, ctx => MarkForExecution(ctx.Subject));
+            }
+            finally { EndRecording(); }
         }
 
         /// <summary>CONVERGE REALITIES: Temperance comes 'seconds' sooner (not before now). Nothing once it is here.</summary>

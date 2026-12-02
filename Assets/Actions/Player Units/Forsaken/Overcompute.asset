@@ -19,6 +19,7 @@ MonoBehaviour:
   Description: Fire a swarm of bullets that home towards the target
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 2
   Range: 12
@@ -27,7 +28,7 @@ MonoBehaviour:
   DestinationRange: 0
   Windup: 0.3
   Recovery: 0.6
-  Cooldown: 7
+  Cooldown: 4
   EnergyCost: 0
   EnergyGain: 0
   RequiredStatus: 
@@ -40,7 +41,7 @@ MonoBehaviour:
   BaseAccuracy: 1
   StunDuration: 0.2
   StrainOnTarget: 2
-  StrainOnSelf: 0
+  StrainOnSelf: 35
   HealthCost: 0
   HysteriaOnUse: 0
   UnravelsOverMaxStrain: 0
@@ -120,6 +121,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  Icon: {fileID: 0}
   ExtraCinematic: 0
   Visuals:
     Kind: 8

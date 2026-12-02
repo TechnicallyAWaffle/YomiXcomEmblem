@@ -16,12 +16,13 @@ MonoBehaviour:
   DisplayName: Madness
   BehaviorId: status_spell
   Roles: 0
-  Description: 'Afflict an enemy or an ally with MADNESS for 3 seconds: 50% more
-    damage, 75% faster actions and 50% faster movement, but they can only use their
-    basic attack, again and again, on the nearest enemy. Without a basic attack,
-    they gain Wild Swing, a weak, inaccurate melee attack, for as long as it lasts.'
+  Description: 'Afflict an enemy or an ally with MADNESS: more damage, much faster
+    actions and faster movement, but they can only use their basic attack, again
+    and again, on the nearest enemy. Without a basic attack, they gain Wild Swing,
+    a weak, inaccurate melee attack, for as long as it lasts.'
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 5
   Range: 10

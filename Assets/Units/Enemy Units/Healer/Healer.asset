@@ -28,7 +28,7 @@ MonoBehaviour:
   EyeHeight: 1.6
   BodyHeight: 1.8
   BodyRadius: 0.4
-  ReactionSpeed: 0.25
+  ReactionSpeed: 0.4
   BasicAttack: {fileID: 11400000, guid: a01374bb1507aab49b7b253195fec0c7, type: 2}
   Makina: 0
   CannotBlock: 0

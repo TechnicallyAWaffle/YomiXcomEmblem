@@ -16,10 +16,11 @@ MonoBehaviour:
   DisplayName: Miserable Cacophony
   BehaviorId: cacophony
   Roles: 0
-  Description: Heal and raise your strain and the strain of nearby allies. Casts
-    itself when you take damage while it is off cooldown.
+  Description: Heal yourself and raise the strain of yourself and nearby allies.
+    If this ability is available and you take damage, it is automatically cast.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 1
   Range: 0

@@ -45,12 +45,12 @@ MonoBehaviour:
   - Name: LowWall_E
     Kind: 0
     Position: {x: 8.5, y: -0.55, z: -6.5}
-    Size: {x: 7.594, y: 4.0989, z: 0.5}
+    Size: {x: 7.5940013, y: 4.0989, z: 0.5}
     Yaw: 34
   - Name: LowWall_E (1)
     Kind: 0
     Position: {x: -8.5, y: -0.55, z: -6.5}
-    Size: {x: 7.594, y: 4.0989, z: 0.5}
+    Size: {x: 7.594001, y: 4.0989, z: 0.5}
     Yaw: 332
   - Name: LowWall_FarW
     Kind: 0
@@ -64,12 +64,12 @@ MonoBehaviour:
     Yaw: 340
   - Name: Pillar_W
     Kind: 0
-    Position: {x: -4, y: 0, z: -0}
+    Position: {x: -4, y: 0, z: 0}
     Size: {x: 1.2, y: 3, z: 1.2}
     Yaw: 0
   - Name: Pillar_E
     Kind: 0
-    Position: {x: 4, y: 0, z: -0}
+    Position: {x: 4, y: 0, z: 0}
     Size: {x: 1.2, y: 3, z: 1.2}
     Yaw: 0
   - Name: Crates_W
@@ -79,7 +79,7 @@ MonoBehaviour:
     Yaw: 0
   - Name: Ridge (1.2m)
     Kind: 1
-    Position: {x: 14.5, y: 0, z: -0}
+    Position: {x: 14.5, y: 0, z: 0}
     Size: {x: 6, y: 1.2, z: 2.6933}
     Yaw: 0
   - Name: Ridge (1.2m)
@@ -105,3 +105,15 @@ MonoBehaviour:
   - {x: -15, y: 0, z: 6}
   - {x: -2, y: 1, z: 5.5}
   - {x: 20, y: 0, z: 15.5}
+  ObjectiveSpawns:
+  - {x: 1, y: 4.6, z: 16}
+  - {x: 0, y: 0, z: -1}
+  Blockout: {fileID: 0}
+  Heights:
+    MinX: 0
+    MinZ: 0
+    Cell: 0.25
+    Width: 0
+    Depth: 0
+    Heights: []
+    Under: []

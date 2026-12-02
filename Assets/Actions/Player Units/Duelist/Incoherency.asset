@@ -16,9 +16,10 @@ MonoBehaviour:
   DisplayName: Incoherency
   BehaviorId: basic_attack
   Roles: 0
-  Description: A rapid strike that opens up 2 weakpoints.
+  Description: A rapid strike that opens up weakpoints.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 2
   Range: 2

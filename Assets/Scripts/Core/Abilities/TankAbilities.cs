@@ -63,8 +63,11 @@ namespace TacticsGame.Core
         {
             var headbutt = tip.Def.LinkedAction;
             if (headbutt != null)
-                tip.Add("Headbutts", string.Format("{0:0} / {1:0.##}s", tip.Who != null ? tip.Who.ActionStat(headbutt, ActionStat.Damage) : headbutt.Damage, tip.Sim != null ? tip.Sim.GrappleHeadbuttSeconds : 0.5f));
-            DescribeHit(tip, "Throw", "Hold", false);
+            {
+                tip.Stat("headbutt", tip.Who != null ? tip.Who.ActionStat(headbutt, ActionStat.Damage) : headbutt.Damage);
+                tip.Stat("headbutt_interval", tip.Sim != null ? tip.Sim.GrappleHeadbuttSeconds : 0.5f);
+            }
+            DescribeHit(tip, "throw_damage", "hold", false);
         }
 
         public override void OnWindupStart(BattleSimulation sim, ActionInstance a)
@@ -117,7 +120,7 @@ namespace TacticsGame.Core
     {
         protected override void DescribeMovement(AbilityTip tip)
         {
-            if (tip.V(ActionStat.DisplaceDistance) > 0f) tip.Add("Slam", string.Format("from {0:0.#}m up", tip.V(ActionStat.DisplaceDistance)));
+            if (tip.V(ActionStat.DisplaceDistance) > 0f) tip.StatOf("slam_height", ActionStat.DisplaceDistance);
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -145,7 +148,7 @@ namespace TacticsGame.Core
 
         protected override void DescribeMovement(AbilityTip tip)
         {
-            if (tip.V(ActionStat.DisplaceDistance) > 0f) tip.Add("Lift", AbilityTip.Metres(tip.V(ActionStat.DisplaceDistance)));
+            if (tip.V(ActionStat.DisplaceDistance) > 0f) tip.StatOf("lift", ActionStat.DisplaceDistance);
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -181,8 +184,8 @@ namespace TacticsGame.Core
         public override void Describe(AbilityTip tip)
         {
             base.Describe(tip);
-            tip.Add("Takes on", string.Format("up to {0:0} strain", Param(tip.Def, "transfer")));
-            tip.Add("Burdened", AbilityTip.Secs(Param(tip.Def, "seconds") * (tip.Who != null ? tip.Who.DurationScale(tip.Def) : 1f)));
+            tip.Stat("strain_taken", Param(tip.Def, "transfer"));
+            tip.Stat("status_duration", Param(tip.Def, "seconds") * (tip.Who != null ? tip.Who.DurationScale(tip.Def) : 1f), "Burdened");
         }
 
         public override void Attach(BattleSimulation sim)
@@ -246,9 +249,9 @@ namespace TacticsGame.Core
         public override void Describe(AbilityTip tip)
         {
             base.Describe(tip);
-            tip.Add("Pull", string.Format("{0:0.#} m/s, up to {1}", Param(tip.Def, "pull_speed"), AbilityTip.Secs(tip.Def.ChannelSeconds)));
-            tip.Add("Airborne target", string.Format("slammed down x{0:0.#} speed, x{1:0.#} fall damage", Param(tip.Def, "air_speed"), Param(tip.Def, "air_fall_damage")));
-            tip.Add("Windup", "breaks if it loses sight of the target");
+            tip.Stat("pull_speed", Param(tip.Def, "pull_speed"));
+            tip.Stat("air_speed", Param(tip.Def, "air_speed"));
+            tip.Stat("fall_damage", Param(tip.Def, "air_fall_damage"));
         }
 
         public override bool OnWindupTick(BattleSimulation sim, ActionInstance a)

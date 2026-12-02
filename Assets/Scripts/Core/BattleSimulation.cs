@@ -54,6 +54,7 @@ namespace TacticsGame.Core
         /// <summary>A player unit was given an order (SubmitCommand), or a walk was stopped (CancelMove): for watchers such as the tutorial.</summary>
         public event System.Action<UnitCommand> CommandSubmitted;
         public event System.Action<Unit> MoveCancelled;
+        public event System.Action<Unit> WaitStopped;   // a held Focus stopped early from the stop menu (StopWait)
         /// <summary>
         /// A scripted battle (the tutorial): defeating every enemy does not end it, so more can arrive (SpawnUnit); it ends
         /// when the squad falls or FinishBattle is called.
@@ -133,8 +134,10 @@ namespace TacticsGame.Core
             foreach (var u in State.Units) u.Position = Terrain.OnGround(u.Position);   // everyone starts standing on the ground
             foreach (var u in Timeline.InitialState.Units) u.Position = Terrain.OnGround(u.Position);
             rng = new System.Random(seed);
+            this.seed = seed;
+            pathService = paths;   // kept for Fork
             this.staticOcclusion = staticOcclusion ?? new NoStaticOcclusion();
-            Visibility = new SimVisibility(this.staticOcclusion, State);
+            Visibility = new SimVisibility(this.staticOcclusion, State) { Blocks = (a, b) => StormSeparates(a.Position, b.Position) };
             Paths = terrainPaths = new TerrainPaths(paths ?? new StraightLinePathService(), State.Terrain);
             EnemyAI = enemyAI ?? new AIRouter();   // each unit's AIProfile (UnitAIs), else BasicEnemyAI
             Outcome = BattleOutcome.InProgress;
@@ -152,9 +155,12 @@ namespace TacticsGame.Core
 
         private readonly HashSet<ActionBehavior> attached = new HashSet<ActionBehavior>();
 
-        /// <summary>The behaviors a unit's abilities use subscribe their reactions once per battle (a summon's too, on arrival).</summary>
+        /// <summary>The behaviors a unit's abilities use subscribe their reactions once per battle (a summon's too, on arrival),
+        /// and it takes the statuses it comes onto the field with (UnitDefinition.StartingStatuses).</summary>
         private void AttachBehaviors(Unit u)
         {
+            if (u.Definition != null && u.Definition.StartingStatuses != null)
+                foreach (var spec in u.Definition.StartingStatuses) if (spec != null) ApplyStatus(u, spec.Create(Now, u.Id, null), u);
             if (u.Passives.Contains(DeliveranceParts.LastAttachments) && !u.SpentOnce.Contains(DeliveranceParts.LastAttachments)) CheapenGuard(u);   // Wex: from the moment it is on the field
             foreach (var def in u.Actions)
             {
@@ -162,7 +168,7 @@ namespace TacticsGame.Core
                 if (def != null) AttachBehavior(def.LinkedAction);   // Take Aim's Snipe, Retaliate's shot
                 if (def != null) AttachBehavior(def.DivergedVersion);   // the Forsaken's other form of it
             }
-            if (u.Definition != null) { AttachBehavior(u.Definition.DivergeAction); AttachBehavior(u.Definition.RegressAction); AttachBehavior(u.Definition.InsanityAction); }
+            if (u.Definition != null) { AttachBehavior(u.Definition.DivergeAction); AttachBehavior(u.Definition.RegressAction); AttachBehavior(u.Definition.InsanityAction); AttachBehavior(u.Definition.ProximityAction); AttachBehavior(u.Definition.LastStandAction); }
         }
 
         private void AttachBehavior(ActionDefinition def)
@@ -189,11 +195,16 @@ namespace TacticsGame.Core
         /// the moment the unit is ready. A queued order that turns out invalid clears the rest of that queue.</summary>
         public void SubmitCommand(UnitCommand cmd)
         {
+            var copy = cmd != null ? cmd.Clone() : null; Recording(s => s.SubmitCommand(copy.Clone()));
+            try
+            {
             Queue<UnitCommand> q;
             if (!queues.TryGetValue(cmd.UnitId, out q)) queues[cmd.UnitId] = q = new Queue<UnitCommand>();
             q.Enqueue(cmd);
             var u = GetUnit(cmd.UnitId);
             if (CommandSubmitted != null && u != null && u.Team == Team.Player && !u.AIControlled) CommandSubmitted(cmd);
+            }
+            finally { EndRecording(); }
         }
 
         public void ClearQueue(string unitId) { queues.Remove(unitId); }
@@ -227,9 +238,55 @@ namespace TacticsGame.Core
             return true;
         }
 
+        /// <summary>
+        /// Can this player unit's stoppable Focus (UnitCommand.Stoppable: a held Focus) be stopped right now? Like a walk, only
+        /// while the sim is paused on a friendly unit's turn.
+        /// </summary>
+        public bool CanStopWait(string unitId, out string reason)
+        {
+            reason = null;
+            var u = GetUnit(unitId);
+            if (u == null || !u.IsAlive || u.Team != Team.Player || u.AIControlled) { reason = "invalid unit"; return false; }
+            if (u.Phase != UnitPhase.Recovery || !u.Waiting || !u.StoppableWait) { reason = "not focusing"; return false; }
+            if (!playerTurnOpen) { reason = "only on a friendly unit's turn"; return false; }
+            return true;
+        }
+
+        /// <summary>Ends the unit's stoppable Focus now (it is asked for orders next), for free; its run of Focus goes on, so
+        /// Clear Mind is kept if the next order is Focus too. Clears its queue by default.</summary>
+        public bool StopWait(string unitId, bool clearQueue = true)
+        {
+            Recording(s => s.StopWait(unitId, clearQueue));
+            try
+            {
+            string reason;
+            if (!CanStopWait(unitId, out reason)) return false;
+            var u = GetUnit(unitId);
+            if (clearQueue) queues.Remove(unitId);
+            u.StoppableWait = false;
+            EndRecoveryNow(u);
+            if (WaitStopped != null) WaitStopped(u);
+            return true;
+            }
+            finally { EndRecording(); }
+        }
+
+        /// <summary>Can the player stop this unit's order now: a walk (CanCancelMove) or a held Focus (CanStopWait)?</summary>
+        public bool CanStopOrder(string unitId)
+        {
+            float cost; string reason;
+            return CanCancelMove(unitId, out cost, out reason) || CanStopWait(unitId, out reason);
+        }
+
+        /// <summary>Stop the unit's walk or held Focus (whichever it is doing); false if neither can be stopped.</summary>
+        public bool StopOrder(string unitId) { return CancelMove(unitId) || StopWait(unitId); }
+
         /// <summary>Stops the unit where it stands (it becomes ready for new orders), for free. Clears its queue by default.</summary>
         public bool CancelMove(string unitId, bool clearQueue = true)
         {
+            Recording(s => s.CancelMove(unitId, clearQueue));
+            try
+            {
             float cost; string reason;
             if (!CanCancelMove(unitId, out cost, out reason)) return false;
             var u = GetUnit(unitId);
@@ -237,21 +294,31 @@ namespace TacticsGame.Core
             EndMove(u);
             if (MoveCancelled != null) MoveCancelled(u);
             return true;
+            }
+            finally { EndRecording(); }
         }
 
         public void SubmitDodgeDash(string unitId, int direction8)
         {
+            Recording(s => s.SubmitDodgeDash(unitId, direction8));
+            try
+            {
             int idx = pendingDashes.FindIndex(d => d.UnitId == unitId);
             if (idx < 0) return;
             pendingDashes.RemoveAt(idx);
             var unit = GetUnit(unitId);
             if (unit != null && unit.IsAlive) ExecuteDash(unit, direction8);
+            }
+            finally { EndRecording(); }
         }
 
         /// <summary>Dash toward any point: stops there if it is within dash range, otherwise goes the full range that way. A
         /// dodge always moves: a point it can't get anywhere toward (its own spot) dashes the best way instead.</summary>
         public void SubmitDodgeDashTo(string unitId, Vector3 point)
         {
+            Recording(s => s.SubmitDodgeDashTo(unitId, point));
+            try
+            {
             int idx = pendingDashes.FindIndex(d => d.UnitId == unitId);
             if (idx < 0) return;
             var d = pendingDashes[idx];
@@ -261,6 +328,8 @@ namespace TacticsGame.Core
             Vector3 to = DashDestination(unit, point);
             if ((to - unit.Position).sqrMagnitude <= 0.25f) { ExecuteDash(unit, BestDashDirection(unit, GetUnit(d.AttackerId))); return; }
             DodgeTo(unit, to);
+            }
+            finally { EndRecording(); }
         }
 
         /// <summary>The Dash ability: slide toward 'point' like a dodge (same speed and reach), or Transcended: further and
@@ -355,7 +424,7 @@ namespace TacticsGame.Core
             else if (def.Targeting == TargetType.Ally || def.Targeting == TargetType.AnyUnit)
             {
                 if (target == null || !target.IsAlive) { reason = "invalid target"; return false; }
-                if (def.Targeting == TargetType.Ally && target.Team != actor.Team) { reason = "invalid target"; return false; }
+                if (def.Targeting == TargetType.Ally && !AllyTargetable(actor, target)) { reason = "invalid target"; return false; }
                 if (def.CannotTargetSelf && target.Id == actor.Id) { reason = "can't target yourself"; return false; }
                 if (!IsTargetableBy(target, actor)) { reason = "target hidden"; return false; }
                 if (Vector3.Distance(actor.Position, target.Position) > actor.ActionStat(def, ActionStat.Range)) { reason = "out of range"; return false; }
@@ -383,7 +452,8 @@ namespace TacticsGame.Core
             if (def.Form != FormLock.Any && (def.Form == FormLock.Diverged) != actor.HasStatus(StatusIds.Diverged)) { reason = def.Form == FormLock.Diverged ? "Diverged form only" : "Composed form only"; return false; }
             if (EnergyCostOf(actor, def) > actor.Energy + 1e-4f) { reason = "not enough energy"; return false; }
             float strain = StrainCostOf(actor, def, targetId, transcend);
-            if (strain > 0f && actor.Strain + strain > actor.MaxStrain + 1e-4f && !behavior.AllowsStrainOverflow && !def.UnravelsOverMaxStrain && !EtchingTraits.SuffersPastMax(actor) && !ForsakenRules.CapsEntropy(actor, def)) { reason = "too much strain"; return false; }
+            bool overflows = behavior.AllowsStrainOverflow && !ForsakenRules.HeldToLimit(actor);   // Block may go past max, but not for a Diverged Forsaken
+            if (strain > 0f && actor.Strain + strain > actor.MaxStrain + 1e-4f && !overflows && !def.UnravelsOverMaxStrain && !EtchingTraits.SuffersPastMax(actor) && !ForsakenRules.CapsEntropy(actor, def)) { reason = "too much strain"; return false; }
             return true;
         }
 
@@ -432,6 +502,12 @@ namespace TacticsGame.Core
         public bool IsTargetableBy(Unit target, Unit actor) { return target.Team == actor.Team || !target.IsHidden; }
 
         /// <summary>Can the actor see this unit to target it with 'def'? Abilities that pierce terrain don't need to.</summary>
+        /// <summary>Can an ally-targeted ability of 'actor' go on 'target': its own side's units, and neutral ones (Team.Rogue).</summary>
+        public static bool AllyTargetable(Unit actor, Unit target)
+        {
+            return actor != null && target != null && (target.Team == actor.Team || (target.Team == Team.Rogue && actor.Team != Team.Rogue));
+        }
+
         public bool HasSightOf(Unit actor, ActionDefinition def, Unit target)
         {
             return (def != null && def.PiercesTerrain) || target.Id == actor.Id || Visibility.HasLineOfSight(actor, target);

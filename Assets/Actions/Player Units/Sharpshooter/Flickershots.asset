@@ -16,10 +16,10 @@ MonoBehaviour:
   DisplayName: Flickershots
   BehaviorId: chain_attack
   Roles: 0
-  Description: Fire a quick shot. Followup with up to 2 additional shots on the same
-    target.
+  Description: Fire a quick shot. Followup with additional shots on the same target.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 2
   Range: 10
@@ -105,7 +105,7 @@ MonoBehaviour:
   StageNames: []
   ChainFollowups: 2
   ChainCostMultiplier: 1
-  ChainWindow: 1
+  ChainWindow: 1.5
   ProjectileSpeed: 7
   ProjectileAcceleration: 16
   ProjectileMaxSpeed: 26

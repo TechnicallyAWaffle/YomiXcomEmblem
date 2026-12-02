@@ -96,7 +96,7 @@ namespace TacticsGame.Core
     {
         protected override void DescribeMovement(AbilityTip tip)
         {
-            if (tip.V(ActionStat.DisplaceDistance) > 0f) tip.Add("Leap height", AbilityTip.Metres(tip.V(ActionStat.DisplaceDistance)));
+            if (tip.V(ActionStat.DisplaceDistance) > 0f) tip.StatOf("height", ActionStat.DisplaceDistance);
         }
 
         public override bool MovesUser { get { return true; } }
@@ -136,7 +136,7 @@ namespace TacticsGame.Core
         public override void Describe(AbilityTip tip)
         {
             base.Describe(tip);
-            tip.Add("Recoil", AbilityTip.Metres(Param(tip.Def, "recoil")) + " back");
+            tip.Stat("recoil", Param(tip.Def, "recoil"));
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -174,8 +174,8 @@ namespace TacticsGame.Core
         public override void Describe(AbilityTip tip)
         {
             base.Describe(tip);
-            tip.Add("Unmake", string.Format("+1 stack; at {0:0}, Fated {1} then Unravel", Param(tip.Def, "stacks"), AbilityTip.Secs(Param(tip.Def, "fated_seconds"))));
-            tip.Add("Transcended", "hidden while winding up");
+            tip.Stat("stacks", Param(tip.Def, "stacks"));
+            tip.Stat("status_duration", Param(tip.Def, "fated_seconds"), "Fated");
         }
 
         public override void OnWindupStart(BattleSimulation sim, ActionInstance a)

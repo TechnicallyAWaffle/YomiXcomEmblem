@@ -16,10 +16,12 @@ MonoBehaviour:
   DisplayName: Perfect Edge
   BehaviorId: steady_strikes
   Roles: 0
-  Description: 'A deliberate, steady melee strike that pierces 50% block and stuns
-    for a long duration. Can be Transcended to make it pierce 100% Block instead. '
+  Description: 'A deliberate, steady melee strike that pierces much of the target''s
+    block and stuns for a long duration. Can be Transcended to make it pierce all
+    of their Block instead. '
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 2
   Range: 3.25

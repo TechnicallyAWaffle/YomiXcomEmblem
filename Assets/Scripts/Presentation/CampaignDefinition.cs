@@ -28,6 +28,9 @@ namespace TacticsGame.Presentation
         public List<UnitDefinition> Squad = new List<UnitDefinition>();
         [Tooltip("Every class a new campaign can be started with. With more of them than Squad Size, the player picks the squad on a class selection screen; otherwise Squad is used as it is.")]
         public List<UnitDefinition> Classes = new List<UnitDefinition>();
+        // The classes Build Scene has put on Classes, so one taken off the pool in the Inspector stays off.
+        [HideInInspector] public List<string> OfferedClasses = new List<string>();
+        [HideInInspector] public bool OfferedRecorded;
         [Tooltip("How many classes the player picks for a squad.")]
         [Min(1)] public int SquadSize = 4;
         public ProgressionConfig Progression;

@@ -47,8 +47,13 @@ namespace TacticsGame.Core
         /// <param name="anywhere">Land at a random open spot (RandomDropClearance from everyone), whatever the unit prefers.</param>
         public void ScheduleDrop(UnitDefinition def, Team team, float at, IList<UpgradeDefinition> upgrades = null, bool anywhere = false)
         {
+            var upsCopy = upgrades != null ? new List<UpgradeDefinition>(upgrades) : null; Recording(s => s.ScheduleDrop(def, team, at, upsCopy, anywhere));
+            try
+            {
             if (def == null) return;
             drops.Add(new PendingDrop { Definition = def, Team = team, At = at, Upgrades = upgrades != null ? new List<UpgradeDefinition>(upgrades) : null, Anywhere = anywhere });
+            }
+            finally { EndRecording(); }
         }
 
         // ---- endless waves (the final encounter): every 'every' seconds, 'count' of the pool drop in at random spots
@@ -67,16 +72,26 @@ namespace TacticsGame.Core
         /// </summary>
         public void StartReinforcementWaves(IList<UnitDefinition> pool, Team team, float firstAt, float every, int count, int cap)
         {
+            var poolCopy = pool != null ? new List<UnitDefinition>(pool) : null; Recording(s => s.StartReinforcementWaves(poolCopy, team, firstAt, every, count, cap));
+            try
+            {
             wavePool = pool != null ? pool.Where(p => p != null).ToList() : null;
             if (wavePool == null || wavePool.Count == 0 || every <= 0f || count <= 0) { wavePool = null; return; }
             waveTeam = team; waveNext = firstAt; waveEvery = every; waveCount = count; waveCap = cap;
+            }
+            finally { EndRecording(); }
         }
 
         /// <summary>No more waves; the drops already on their way still come, unless 'cancelPending' (Split The Minds).</summary>
         public void StopReinforcementWaves(bool cancelPending)
         {
+            Recording(s => s.StopReinforcementWaves(cancelPending));
+            try
+            {
             wavePool = null;
             if (cancelPending) drops.RemoveAll(d => d.Team == waveTeam && d.Anywhere);
+            }
+            finally { EndRecording(); }
         }
 
         /// <summary>Are endless waves running?</summary>

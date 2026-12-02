@@ -16,10 +16,11 @@ MonoBehaviour:
   DisplayName: Contempt
   BehaviorId: contempt
   Roles: 0
-  Description: Dash to an enemy and IMMOBILIZE them. Against your NEMESIS, it lasts
-    longer.
+  Description: Dash to an enemy and IMMOBILIZE them. Against your NEMESIS, the duration
+    is increased.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 2
   Range: 9
@@ -173,5 +174,5 @@ MonoBehaviour:
   InterruptedByStun: 0
   Params:
   - Key: nemesis_duration
-    Value: 1.5
+    Value: 2
   DataVersion: 16

@@ -22,8 +22,8 @@ namespace TacticsGame.Core
             foreach (var s in tip.Def.TargetStatusesOnHit)
             {
                 if (s == null) continue;
-                if (s.Shield > 0f) tip.Add("Shield", string.Format("{0:0} for {1}", s.Shield, AbilityTip.Secs(s.Duration * (tip.Who != null ? tip.Who.DurationScale(tip.Def) : 1f))));
-                if (s.ReflectShare > 0f) tip.Add("Reflects", string.Format("{0:0}% of damage and stun, {1} later", s.ReflectShare * 100f, AbilityTip.Secs(s.ReflectDelay)));
+                if (s.Shield > 0f) { tip.Stat("shield", s.Shield); tip.Stat("duration", s.Duration * (tip.Who != null ? tip.Who.DurationScale(tip.Def) : 1f)); }
+                if (s.ReflectShare > 0f) { tip.Stat("reflect", s.ReflectShare); tip.Stat("delay", s.ReflectDelay); }
             }
         }
 
@@ -69,9 +69,9 @@ namespace TacticsGame.Core
         public override void Describe(AbilityTip tip)
         {
             var d = tip.Def;
-            tip.Add("Wall", string.Format("{0:0.#}m long, {1:0.#}m tall, for {2}", Param(d, "length"), Param(d, "height"), AbilityTip.Secs(Param(d, "seconds") * (tip.Who != null ? tip.Who.DurationScale(d) : 1f))));
-            tip.Add("Blocks", "line of sight");
-            tip.Add("Placing", "hold R to turn it");
+            tip.Stat("length", Param(d, "length"));
+            tip.Stat("height", Param(d, "height"));
+            tip.Stat("duration", Param(d, "seconds") * (tip.Who != null ? tip.Who.DurationScale(tip.Def) : 1f));
         }
 
         /// <summary>Which way the wall runs (flat, unit length): 'facing' in degrees if set, else across the line from 'from' to 'at'.</summary>
@@ -140,9 +140,11 @@ namespace TacticsGame.Core
         public override void Describe(AbilityTip tip)
         {
             var d = tip.Def;
-            DescribeHit(tip, "Damage", "Stun", true);
-            tip.Add("Projectile", string.Format("{0:0.#} m/s, hits within {1:0.#}m", Param(d, "speed"), Param(d, "impact_radius")));
-            tip.Add("Displaced", string.Format("explodes {0} after, {1:0.#}m wide", AbilityTip.Secs(Param(d, "blast_delay")), Param(d, "blast_radius")));
+            DescribeHit(tip);
+            tip.Stat("projectile_speed", Param(d, "speed"));
+            tip.Stat("projectile_radius", Param(d, "impact_radius"));
+            tip.Stat("delay", Param(d, "blast_delay"));
+            tip.Stat("blast_radius", Param(d, "blast_radius"));
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)

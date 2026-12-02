@@ -19,6 +19,7 @@ MonoBehaviour:
   Description: Blink to a point.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 4
   Range: 12
@@ -120,6 +121,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  Icon: {fileID: 2800000, guid: 7213ec6f63e5bc848870310b36c969c9, type: 3}
   ExtraCinematic: 0
   Visuals:
     Kind: 8

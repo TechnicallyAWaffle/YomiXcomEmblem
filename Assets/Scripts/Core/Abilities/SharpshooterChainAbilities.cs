@@ -31,8 +31,9 @@ namespace TacticsGame.Core
         public override void Describe(AbilityTip tip)
         {
             base.Describe(tip);
-            tip.Add("Redirects", string.Format("up to {0:0}, {1} from the bullet, every {2}", Param(tip.Def, "max_redirects"),
-                AbilityTip.Metres(Param(tip.Def, "redirect_range")), AbilityTip.Secs(Param(tip.Def, "redirect_delay"))));
+            tip.Stat("redirects", Param(tip.Def, "max_redirects"));
+            tip.Stat("redirect_range", Param(tip.Def, "redirect_range"));
+            tip.Stat("delay", Param(tip.Def, "redirect_delay"));
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -114,10 +115,8 @@ namespace TacticsGame.Core
         public override void Describe(AbilityTip tip)
         {
             base.Describe(tip);
-            if (tip.V(ActionStat.DisplaceDistance) > 0f) tip.Add("Flies", AbilityTip.Metres(tip.V(ActionStat.DisplaceDistance)) + " up");
-            if (tip.Def.MissingHealthDamage > 0f) tip.Add("Missing health", "+" + (tip.Def.MissingHealthDamage * 100f).ToString("0") + "% as damage");
-            if (tip.Def.LinkedAbilities != null && tip.Def.LinkedAbilities.Count > 0)
-                tip.Add("Linked", string.Join(", ", tip.Def.LinkedAbilities.Where(f => f != null).Select(f => f.DisplayName).ToArray()) + " (straight after it)");
+            if (tip.V(ActionStat.DisplaceDistance) > 0f) tip.StatOf("fly_height", ActionStat.DisplaceDistance);
+            if (tip.Def.MissingHealthDamage > 0f) tip.Stat("missing_health_damage", tip.Def.MissingHealthDamage);
         }
 
         public override void Attach(BattleSimulation sim)

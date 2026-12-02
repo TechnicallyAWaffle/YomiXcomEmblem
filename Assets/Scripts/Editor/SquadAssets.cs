@@ -12,7 +12,7 @@ using TacticsGame.Core;
 public static class SquadAssets
 {
     public struct Squad { public UnitDefinition Sharpshooter, Melee, Tank, Paradigm, Strategist, Duelist, Forsaken; }
-    public struct Enemies { public UnitDefinition Sniper, Assassin, Skirmisher, Healer, Caster, Brutebeast, Wraith, Monarch, Zola, Primavaeran, Exemplar, Deliverance, Syne, Alio, Revl, Wex, Howler, Matriarch, Omen; }
+    public struct Enemies { public UnitDefinition Sniper, Assassin, Skirmisher, Healer, Caster, Brutebeast, Wraith, Monarch, Zola, Primavaeran, Exemplar, Deliverance, Syne, Alio, Revl, Wex, Howler, Matriarch, Omen, FifthNotion, Obliterator, Convergence; }
 
     /// <summary>
     /// FROZEN at 15: assets are now the source of truth, so changes go into the assets and no new versions are added. New
@@ -169,7 +169,7 @@ public static class SquadAssets
         {
             Attack(a, "flickershots", "Flickershots", "chain_attack", range: 10f, windup: 0.3f, recovery: 0.2f, damage: 8f, accuracy: 1f, stun: 0.2f, strain: 4f);
             a.Cooldown = 8f;
-            a.ChainFollowups = 2; a.ChainCostMultiplier = 1f; a.ChainWindow = 1f;   // two more on the same target, cooldown or not
+            a.ChainFollowups = 2; a.ChainCostMultiplier = 1f; a.ChainWindow = 1.5f;   // two more on the same target, cooldown or not
             a.IsFollowup = true;
         });
 
@@ -881,22 +881,37 @@ public static class SquadAssets
     private static UnitDefinition CreateStrategist(GameObject viewPrefab)
     {
         const string c = "Strategist";
-        var scepter = Action(c, "ScepterOfTyranny", a =>
+        // Scepter of Tyranny: three linked abilities (ScepterBehavior, by their 'stage' param). Each opens the next as it lands,
+        // usable at anyone until the Strategist starts another ability: a blink to a picked point; then haste and weakpoints;
+        // then MADNESS (the Madness ability's own status and Wild Swing), after which the first goes on a short cooldown.
+        System.Action<ActionDefinition> scepterStage = a =>
         {
-            // A follow-up in three stages (ScepterBehavior): a blink to a picked point; then haste and weakpoints; then
-            // MADNESS (the Madness ability's own status and Wild Swing) and a short cooldown.
-            a.Id = "scepter_of_tyranny"; a.DisplayName = "Scepter of Tyranny"; a.BehaviorId = "scepter";
-            a.Targeting = TargetType.AnyUnit; a.CannotTargetSelf = true; a.Range = 11f; a.DestinationRange = 5f; a.IsRanged = true;
+            a.BehaviorId = "scepter";
+            a.Targeting = TargetType.AnyUnit; a.CannotTargetSelf = true; a.Range = 11f; a.IsRanged = true;
             a.Windup = 0.3f; a.Recovery = 0.3f; a.Cooldown = 0f;
             a.Damage = 0f; a.StunDuration = 0f;
-            a.IsFollowup = true; a.ChainWindow = 1.5f;   // how long after its recovery the next stage waits
-            a.StageNames = new List<string> { "Scepter of Neglect", "Scepter of Insanity" };
+        };
+        var insanity = Action(c, "ScepterOfInsanity", a =>
+        {
+            scepterStage(a);
+            a.Id = "scepter_of_insanity"; a.DisplayName = "Scepter of Insanity"; a.RequiresLink = true;
             a.TargetStatusesOnHit = new List<StatusSpec> { new StatusSpec { Id = StatusIds.Madness, Duration = 2f }.Mult(StatId.DamageDealt, 1.5f).Mult(StatId.ActionSpeed, 1.75f).Mult(StatId.MoveSpeed, 1.5f).With(StatusFlags.Maddened) };
             a.LinkedAction = sharedMadness != null ? sharedMadness.LinkedAction : null;   // Wild Swing, for a target with no basic attack
-            a.Params = new List<BehaviorParam>
-            {
-                new BehaviorParam("haste", 1.5f), new BehaviorParam("haste_seconds", 1.5f), new BehaviorParam("haste_weakpoints", 2f), new BehaviorParam("final_cooldown", 2f),
-            };
+            a.Params = new List<BehaviorParam> { new BehaviorParam("stage", 2f), new BehaviorParam("final_cooldown", 2f) };
+        });
+        var neglect = Action(c, "ScepterOfNeglect", a =>
+        {
+            scepterStage(a);
+            a.Id = "scepter_of_neglect"; a.DisplayName = "Scepter of Neglect"; a.RequiresLink = true;
+            a.LinkedAbilities = new List<ActionDefinition> { insanity };
+            a.Params = new List<BehaviorParam> { new BehaviorParam("stage", 1f), new BehaviorParam("haste", 1.5f), new BehaviorParam("haste_seconds", 1.5f), new BehaviorParam("haste_weakpoints", 2f) };
+        });
+        var scepter = Action(c, "ScepterOfTyranny", a =>
+        {
+            scepterStage(a);
+            a.Id = "scepter_of_tyranny"; a.DisplayName = "Scepter of Tyranny"; a.DestinationRange = 5f;
+            a.LinkedAbilities = new List<ActionDefinition> { neglect };
+            a.Params = new List<BehaviorParam> { new BehaviorParam("stage", 0f) };
         });
         var chrysalis = Action(c, "SpatialChrysalis", a =>
         {
@@ -1675,7 +1690,7 @@ public static class SquadAssets
             a.SelfStatuses = new List<StatusSpec>
             {
                 new StatusSpec { Id = StatusIds.Diverged, Duration = 100000f, Look = new StatusLook { Name = "Diverged", Word = "DIVERGED", Color = new Color(0.55f, 0.2f, 0.65f), Important = true } }
-                    .Add(StatId.MoveSpeed, 5f).Add(StatId.Block, 0.5f),
+                    .Add(StatId.MoveSpeed, 5f).Add(StatId.Block, 0.3f),
             };
             a.Params = new List<BehaviorParam>
             {
@@ -1738,6 +1753,7 @@ public static class SquadAssets
             Wraith = wraith, Monarch = CreateMonarch(viewPrefab, wraith), Zola = CreateZola(viewPrefab), Primavaeran = CreatePrimavaeran(viewPrefab), Exemplar = CreateExemplar(viewPrefab),
             Deliverance = CreateDeliverance(viewPrefab, syne, alio, revl, wex), Syne = syne, Alio = alio, Revl = revl, Wex = wex,
             Howler = CreateHowler(viewPrefab), Matriarch = CreateMatriarch(viewPrefab), Omen = CreateOmen(viewPrefab),
+            FifthNotion = CreateFifthNotion(), Obliterator = CreateObliterator(viewPrefab), Convergence = CreateConvergence(viewPrefab, wraith),
         };
     }
 
@@ -1769,6 +1785,108 @@ public static class SquadAssets
         });
     }
 
+    /// <summary>
+    /// Fifth Notion: a map objective with no body (UnitDefinition.Bodiless). The mission builder picks it only with an enemy of
+    /// 5+ points in the mission (CarrierMinCost), for 2 + half that enemy's points; its condition (MissionRules "fifth_notion",
+    /// given by MissionBuilderAssets) casts BROKEN ASCENSION for one of them 3s in.
+    /// </summary>
+    public static UnitDefinition CreateFifthNotion()
+    {
+        const string c = "FifthNotion";
+        var ascension = Action(c, "BrokenAscension", a =>
+        {
+            a.Id = "broken_ascension"; a.DisplayName = "BROKEN ASCENSION"; a.BehaviorId = "broken_ascension";
+            a.Targeting = TargetType.Self; a.IsRanged = false;
+            a.Windup = 3f; a.Recovery = 0f; a.Cooldown = 0f; a.Damage = 0f; a.StunDuration = 0f;
+            a.SelfStatusesDuringWindup = new List<StatusSpec> { UnstoppableWindup() };
+            var boon = new StatusSpec
+            {
+                Id = BrokenAscensionBehavior.StatusId, Duration = 100000f,
+                Look = new StatusLook { Name = "Broken Ascension", Word = "ASCENDED", Color = new Color(1f, 0.9f, 0.55f), Important = true },
+            }.Mult(StatId.ActionSpeed, 1.5f);   // a status's action speed speeds its walking too
+            boon.ActionModifiers.Add(new ActionModifier("", ActionStat.Cooldown, ModOp.Multiply, 0.5f));
+            a.SelfStatuses = new List<StatusSpec> { boon };
+            a.Params = new List<BehaviorParam> { new BehaviorParam("max_health", 150f), new BehaviorParam("max_strain", 100f) };
+        });
+        return Unit(c, u =>
+        {
+            u.DisplayName = "Fifth Notion"; u.MaxHealth = 1f; u.MaxStrain = 1f; u.MoveSpeed = 0f;
+            u.MapObjective = true; u.Bodiless = true; u.CarrierMinCost = 5; u.CarrierCostShare = 0.5f;
+            u.CannotMove = true; u.CannotBlock = true; u.CannotDash = true; u.CannotDodge = true; u.CannotFocus = true;
+            u.Description = "Three seconds in, a beam of light strikes one of the strongest enemies, which casts BROKEN ASCENSION: far faster and tougher for the rest of the battle. Whoever kills it is struck in turn, and TEMPERANCE comes sooner.";
+            u.Actions = new List<ActionDefinition> { ascension };
+        });
+    }
+
+    /// <summary>
+    /// The Obliterator: a map objective, a Makina that stands still (the Omen's rules: no walking, Block, Dash, dodge or Focus)
+    /// and never sheds strain. It casts PURGE MINDS again and again. The squad's units within 5m of it have Overwrite; at
+    /// max strain it goes over to the squad (MaxStrainRule.ChangeSides), until an Unravel sends it back.
+    /// </summary>
+    public static UnitDefinition CreateObliterator(GameObject viewPrefab)
+    {
+        const string c = "Obliterator";
+        var purge = Action(c, "PurgeMinds", a =>
+        {
+            a.Id = "purge_minds"; a.DisplayName = "PURGE MINDS"; a.BehaviorId = "purge_minds";
+            a.Targeting = TargetType.Self; a.IsRanged = false;
+            a.Windup = 2f; a.Recovery = 0f; a.Cooldown = 5f; a.Damage = 0f; a.StunDuration = 0f;
+            a.Impact = ImpactType.Heavy; a.WindupDisplay = WindupDisplay.Heavy;
+            a.Params = new List<BehaviorParam> { new BehaviorParam("min_stun", 0.5f), new BehaviorParam("max_stun", 2f), new BehaviorParam("near", 5f), new BehaviorParam("far", 20f) };
+        });
+        var overwrite = Action(c, "Overwrite", a =>
+        {
+            a.Id = "overwrite"; a.DisplayName = "Overwrite"; a.BehaviorId = "overwrite";
+            a.Targeting = TargetType.Self; a.IsRanged = false;
+            a.Windup = 0f; a.Recovery = 0f; a.Cooldown = 0f; a.Damage = 0f; a.StunDuration = 0f;
+            a.ChannelSeconds = 60f;   // at most: it ends as the Obliterator goes over
+            a.Params = new List<BehaviorParam> { new BehaviorParam("strain_per_second", 20f) };
+        });
+        return Unit(c, u =>
+        {
+            u.DisplayName = "Obliterator"; u.MaxHealth = 300f; u.MaxStrain = 100f; u.BaseDodge = 0f; u.MoveSpeed = 0f; u.AIProfile = ObjectiveAI.Style;
+            u.Makina = true; u.StrainPerSecond = 0f; u.StrainRecoveryPerSecond = 0f; u.AtMaxStrain = MaxStrainRule.ChangeSides;
+            u.ProximityAction = overwrite; u.ProximityRadius = 5f;
+            u.CannotMove = true; u.CannotBlock = true; u.CannotDash = true; u.CannotDodge = true; u.CannotFocus = true; u.MapObjective = true;
+            u.Description = "A Makina that stuns the squad again and again, longer the closer they stand. Near it, a unit can Overwrite it: at maximum strain it fights for the squad, until an enemy Unravels it.";
+            u.Actions = new List<ActionDefinition> { purge };
+            u.ViewPrefab = viewPrefab;
+        });
+    }
+
+    /// <summary>
+    /// Convergence: a neutral map objective (NeutralObjective: Team.Rogue), a Makina that walks (MakinaWalks) but can't Dash,
+    /// Block or Focus, wandering within 30m of the map's centre (WanderAI). Its Mnemonic Storm (25m) cuts sight in and out and
+    /// raises the fallen in it as Wraiths. A killing blow makes it cast ANAMNESIS instead (LastStandAction).
+    /// </summary>
+    public static UnitDefinition CreateConvergence(GameObject viewPrefab, UnitDefinition wraith)
+    {
+        const string c = "Convergence";
+        var anamnesis = Action(c, "Anamnesis", a =>
+        {
+            a.Id = "anamnesis"; a.DisplayName = "ANAMNESIS"; a.BehaviorId = "anamnesis";
+            a.Targeting = TargetType.Self; a.IsRanged = false;
+            a.Windup = 0.5f; a.Recovery = 0f; a.Cooldown = 0f; a.Damage = 0f; a.StunDuration = 0f;
+            a.SelfStatusesDuringWindup = new List<StatusSpec> { new StatusSpec { Id = StatusIds.Unkillable, Duration = 0f }.With(StatusFlags.Unkillable) };
+            a.SelfStatuses = new List<StatusSpec> { new StatusSpec { Id = StatusIds.Shielded, Duration = 10f, Shield = 50f } };
+            a.ChannelSeconds = 10f;
+            a.SummonUnit = wraith;
+            a.Params = new List<BehaviorParam> { new BehaviorParam("spawn_every", 0.5f) };
+        });
+        return Unit(c, u =>
+        {
+            u.DisplayName = "Convergence"; u.MaxHealth = 300f; u.MaxStrain = 100f; u.BaseDodge = 0f; u.MoveSpeed = 3f; u.AIProfile = WanderAI.Style;
+            u.Makina = true; u.MakinaWalks = true; u.StrainPerSecond = 0f; u.StrainRecoveryPerSecond = 0f; u.AtMaxStrain = MaxStrainRule.Nothing;
+            u.CannotBlock = true; u.CannotDash = true; u.CannotFocus = true; u.MapObjective = true; u.NeutralObjective = true;
+            u.StormRadius = 25f; u.ReviveAs = wraith; u.ReviveShare = 0.5f; u.WanderRadius = 30f;
+            u.LastStandAction = anamnesis;
+            u.StartingStatuses = new List<StatusSpec> { new StatusSpec { Id = StatusIds.Hidden, Duration = 10f }.With(StatusFlags.Untargetable | StatusFlags.BreaksOnDamage) };
+            u.Description = "A neutral Makina wandering the middle of the map inside the Mnemonic Storm: sight can't pass in or out, and anyone who falls inside rises as an enemy Wraith. Unravelling it blows the storm away for a while. Struck down, it casts ANAMNESIS and pours out Wraiths before it dies.";
+            u.Actions = new List<ActionDefinition>();
+            u.ViewPrefab = viewPrefab;
+        });
+    }
+
     // ------------------------------------------------------------------ Howler, Matriarch
 
     /// <summary>Howling Lament's slow on everyone it reaches.</summary>
@@ -1794,7 +1912,7 @@ public static class SquadAssets
             a.Id = "howling_lament"; a.DisplayName = "Howling Lament"; a.BehaviorId = "howl";
             a.Targeting = TargetType.Enemy; a.Range = 30f; a.IsRanged = true; a.PiercesTerrain = true;
             a.Shape = AreaShape.Circle; a.AreaRadius = 30f;
-            a.Windup = 0.75f; a.Recovery = 0f; a.Cooldown = 9f;
+            a.Windup = 0.75f; a.Recovery = 0f; a.Cooldown = 9f; a.StartsOnCooldown = true;
             a.Impact = ImpactType.Light; a.Damage = 0f; a.StunDuration = 0f;
             a.AuraStatuses = new List<StatusSpec>
             {
@@ -2020,6 +2138,7 @@ public static class SquadAssets
         return Unit(c, u =>
         {
             u.DisplayName = "Wraith"; u.MaxHealth = 30f; u.BaseDodge = 0.1f; u.MoveSpeed = 9f; u.AIProfile = "wraith";
+            u.CannotBeRevived = true;   // a storm (Mnemonic Storm) never raises a Wraith
             u.BasicAttack = rend;
             u.Actions = new List<ActionDefinition>();
             u.ViewPrefab = viewPrefab;
@@ -2523,168 +2642,170 @@ public static class SquadAssets
         { "RifleShot", "Basic ranged attack. Always available." },
         { "Snipe", "Enter an aiming stance and snipe a target. Cancels if the target leaves line of sight." },
         { "Snapshot", "Quickly enter a sniping stance and fire a shot. Fast, but less accurate." },
-        { "TakeAim", "Take aim for up to 3 seconds. The first enemy that starts an action within Snipe's range and sight gets sniped as a reaction. You can keep acting while aiming." },
+        { "TakeAim", "Take aim for a while. The first enemy that starts an action within Snipe's range and sight gets sniped as a reaction. You can keep acting while aiming." },
         { "MarkingShot", "Fire a shot that marks the target (attacks hit it more easily) and become undetectable for a short time. Taking damage reveals you." },
-        { "TrackingShot", "Enter intense focus, tracking your target. If you aren't interrupted by damage or crowd control, fire a shot that pierces terrain and 50% block." },
+        { "TrackingShot", "Enter intense focus, tracking your target. If you aren't interrupted by damage or crowd control, fire a shot that pierces terrain and some of their block." },
         { "Retaliate", "Increase dodge chance and dodge distance. Gain a free Snapshot at every attacker you dodge." },
-        { "SkywardDemise", "Leap forward and high into the air and hover there for 2.5 seconds, dealing 50% more damage. You can act but not move up there. Using an ability from the air ends the hover once it lands; taking damage knocks you down, with fall damage." },
+        { "SkywardDemise", "Leap forward and high into the air and hover there, dealing more damage. You can act but not move up there. Using an ability from the air ends the hover once it lands; taking damage knocks you down, with fall damage." },
         { "Flickershots", "Fire a quick shot. Follow-up: shoot the same target up to two more times right after, cooldown or not." },
         { "Trap", "Toss out a trap that arms after a short delay. The first enemy to step in is immobilized and marked." },
-        { "Flurry", "Enter a Flurry for 4 seconds: 150% faster actions and +50% dodge, but every ability except your basic attack is locked." },
+        { "Flurry", "Enter a Flurry: much faster actions and more dodge, but every ability except your basic attack is locked." },
         { "PierceTheWound", "Fire a fast shot that deals double damage if the target is stunned." },
-        { "Extricate", "Fire a heavy shot whose recoil blasts you 5m backwards, away from the target." },
-        { "MarkOfTheUnmaker", "Fire a shot that applies a stack of Unmake. If the target already has 3 stacks, they are spent instead: the target is Fated for 1 second, then Unravels, whatever its strain. Transcend (hold its key, +15 strain): you are hidden while you wind up." },
+        { "Extricate", "Fire a heavy shot whose recoil blasts you backwards, away from the target." },
+        { "MarkOfTheUnmaker", "Fire a shot that applies a stack of Unmake. Once the target has enough stacks, they are spent instead: the target is Fated, then Unravels, whatever its strain. Transcend: you are hidden while you wind up." },
         // Melee Fighter
         { "Slash", "Basic melee attack. Always available." },
-        { "RapidSlices", "Quick melee attack that costs strain. Follow-up: press Space to slice again. Slicing the same target again halves the strain cost, up to 4 more slices." },
-        { "SteadyStrikes", "A deliberate, steady melee strike. Transcend (hold its key, 20 strain): an empowered blow that always hits and pierces 25% block." },
+        { "RapidSlices", "Quick melee attack that costs strain. Follow-up: press Space to slice again. Slicing the same target again costs less strain, for several more slices." },
+        { "SteadyStrikes", "A deliberate, steady melee strike. Transcend: an empowered blow that always hits and pierces some of the target's block." },
         { "EvasiveStrike", "Melee attack. Increases your dodge while you swing and for a short time afterwards." },
         { "BattleTrance", "Briefly enter a trance: sheds strain and speeds up your actions. Enables Final Cut and Fatebreak. Can't be used during Wrath." },
-        { "Wrath", "Enter Wrath for 6 seconds: your abilities cost no strain and deal 40% more damage, but you can't Block. Can't be used during Battle Trance, and Battle Trance can't be used during Wrath." },
+        { "Wrath", "Enter Wrath: your abilities cost no strain and deal more damage, but you can't Block. Can't be used during Battle Trance, and Battle Trance can't be used during Wrath." },
         { "Fatebreak", "Trance or Wrath only, and ends it. Heavily slows the target while you wind up, then strikes it with a massive blow that knocks it far back." },
         { "PraasTruth", "A powerful melee blow that costs a lot of strain. It can take you past max strain, but then you Unravel as soon as it lands. Transcend (hold its key): no windup, for double the strain." },
-        { "EtchingOfVoracity", "Sacrifice 25 health to shed 35 strain." },
+        { "EtchingOfVoracity", "Sacrifice health to shed strain." },
         { "LethalPrescience", "A slow, deliberate strike that deals triple damage to a stunned target." },
-        { "SwiftEngagement", "An incredibly fast strike that costs 15 strain." },
-        { "FinalCut", "Trance or Wrath only. A finishing blow that deals more damage the more health the target is missing. A kill extends your Trance or Wrath by 3 seconds." },
+        { "SwiftEngagement", "An incredibly fast strike that costs strain." },
+        { "FinalCut", "Trance or Wrath only. A finishing blow that deals more damage the more health the target is missing. A kill extends your Trance or Wrath." },
         // Tank
         { "MaceStrike", "Basic melee attack. Always available." },
         { "ShieldSlam", "Heavy shield blow: a long stun that interrupts windups and builds strain." },
         { "ChainHook", "Hook an enemy and drag them to you, stunning them briefly." },
         { "Shockwave", "Slam the ground, stunning every enemy around you and building their strain." },
         { "Bash", "Shove enemies in front of you back and damage them. Anyone driven into a wall takes double damage and stun." },
-        { "BehemothsArrival", "Blink to a point and slam down: every enemy within 3m takes a heavy hit, is stunned and is knocked into the air, taking fall damage when it lands." },
-        { "Sanctity", "Emit a dome of protection around you for 1.5 seconds. Projectiles headed into it are drawn to you, and melee attacks on allies inside it hit you instead." },
+        { "BehemothsArrival", "Blink to a point and slam down: every enemy nearby takes a heavy hit, is stunned and is knocked into the air, taking fall damage when it lands." },
+        { "Sanctity", "Emit a brief dome of protection around you. Projectiles headed into it are drawn to you, and melee attacks on allies inside it hit you instead." },
         { "HereticsAscent", "Grab a target, interrupting and stunning it, and carry it up into the air. After a moment at the top, slam it into the ground behind you: it takes fall damage and is stunned. You land unhurt, but taking damage on the way up drops you both, stunned, and you both take fall damage." },
-        { "Brace", "Raise your guard for +50% block for 5 seconds and become immune to stun (except Unravel). Hits don't wear it down." },
-        { "Subjugate", "Become Unstoppable while you wind up (no stun or interrupt can stop you, except Unravel), then grab a target, stunning it for 2.5s and carrying it with you. While you hold it you are immune to stun and can only move, and you headbutt it every 0.5s for 10 damage; after each headbutt you can let go early. When you let go or the stun ends, pick a direction and wind up a short throw that hurls it away for 15 damage." },
+        { "Brace", "Raise your guard for extra block and become immune to stun (except Unravel). Hits don't wear it down." },
+        { "Subjugate", "Become Unstoppable while you wind up (no stun or interrupt can stop you, except Unravel), then grab a target, stunning it and carrying it with you. While you hold it you are immune to stun and can only move, and you headbutt it again and again; after each headbutt you can let go early. When you let go or the stun ends, pick a direction and wind up a short throw that hurls it away." },
         { "SubjugateHeadbutt", "Subjugate's headbutt at the unit you are holding." },
-        { "TorrentOfStrife", "Emit a wave of strife in front of you, adding 40 strain to every enemy it hits." },
+        { "TorrentOfStrife", "Emit a wave of strife in front of you, adding strain to every enemy it hits." },
         { "PhantomStrike", "Phase to the target, straight through walls and cover, and slash it, marking it (attacks hit it more easily)." },
-        { "Mesmerize", "Drastically raise your dodge for a moment. The first attack on you is countered before any dodge, blinking you to the attacker for up to 4 rapid strikes." },
+        { "Mesmerize", "Drastically raise your dodge for a moment. The first attack on you is countered before any dodge, blinking you to the attacker for a flurry of rapid strikes." },
         { "MesmerStrike", "Mesmerize's counter: a rapid strike at the attacker you dodged." },
-        { "AMillionCuts", "Dash to a target and strike it 15 times over 2 seconds, each strike a small hit and a brief stun. Once started it can't be cancelled (damage on you still breaks it)." },
+        { "AMillionCuts", "Dash to a target and strike it many times in quick succession, each strike a small hit and a brief stun. Once started it can't be cancelled (damage on you still breaks it)." },
         { "Polystep", "Blink to a point." },
         { "TheEndlessHunt", "Slow the target's actions while you wind up (Fated), then blink to it. Doesn't need line of sight." },
-        { "You", "Attach a chain to an enemy for 3 seconds. If it ends up more than 5m from you by any means, it is yanked back after a short delay, taking damage and a stun." },
-        { "CognitiveBurden", "Take up to 50 of an ally's strain onto yourself and become Burdened for 3 seconds. The first hit an enemy lands on you while Burdened hands them that strain, and Burdened ends." },
-        { "Banishment", "Punch an enemy extremely high into the air: it falls 9m and takes the fall damage." },
-        { "Savior", "Dash to an ally, granting them 50% Block, while you wind up a stomp that damages, stuns and pushes away every enemy within 7m." },
-        { "DeathSentence", "Wind up (losing sight of the target breaks it), then telekinetically grab the enemy and channel for up to 3 seconds, pulling it to you. An airborne target is instead pulled straight to the ground at quadruple speed and takes double fall damage." },
-        { "RegenerationSeal", "Etch a healing seal onto an ally: it heals 50 health over 4 seconds. If they take damage the seal breaks, ending the heal early but stunning the attacker for 1 second." },
+        { "You", "Attach a chain to an enemy. If it ends up too far from you by any means, it is yanked back after a short delay, taking damage and a stun." },
+        { "CognitiveBurden", "Take some of an ally's strain onto yourself and become Burdened. The first hit an enemy lands on you while Burdened hands them that strain, and Burdened ends." },
+        { "Banishment", "Punch an enemy extremely high into the air: it falls back down and takes the fall damage." },
+        { "Savior", "Dash to an ally, granting them Block, while you wind up a stomp that damages, stuns and pushes away every enemy around you." },
+        { "DeathSentence", "Wind up (losing sight of the target breaks it), then telekinetically grab the enemy and channel, pulling it to you. An airborne target is instead slammed straight to the ground, far faster, and takes extra fall damage." },
+        { "RegenerationSeal", "Etch a healing seal onto an ally: it heals them over time. If they take damage the seal breaks, ending the heal early but stunning the attacker." },
         { "RecollectionsOfSelf", "Summon two Wraiths beside you. They fight on your side by themselves, going for the nearest enemy with Rend." },
-        { "UnmakeTheHarm", "Target an ally or yourself: after 2 seconds they heal 15 plus 30% of their missing health." },
-        { "Soulseeker", "Fire a shot and project your mind into it, beginning a CHANNEL. While channeling, send the bullet on up to 4 times to an enemy it can see (not the one it just hit), each a moment after the last, damaging and stunning each one." },
-        { "RefractionCloak", "Become Hidden for 5 seconds: enemies can't target you. Taking damage ends it early." },
+        { "UnmakeTheHarm", "Target an ally or yourself: after a delay they heal, more the more health they are missing." },
+        { "Soulseeker", "Fire a shot and project your mind into it, beginning a CHANNEL. While channeling, send the bullet on several times to an enemy it can see (not the one it just hit), each a moment after the last, damaging and stunning each one." },
+        { "RefractionCloak", "Become Hidden: enemies can't target you. Taking damage ends it early." },
         { "DestinyClosesIn", "Rise into the air over the windup and fire a shot that MARKS the target. Linked to Fate Encumbers Its Prey: it can be used straight after, at any target." },
         { "FateEncumbersItsPrey", "Linked from Destiny Closes In (only straight after it): fire another shot that makes the target FATED, its actions heavily slowed. Linked to Witness To The End." },
-        { "WitnessToTheEnd", "Linked from Fate Encumbers Its Prey (only straight after it): fire a final heavy shot that also deals 20% of the target's missing health, then come back down." },
-        { "Trammels", "Ensnare enemies at the target area, dealing damage and rooting them for 2 seconds." },
-        { "MinutesTurnToCenturies", "Target an ally or yourself, slowing their actions during the windup before relieving 50 of their strain." },
-        { "TrueInversion", "Channel for up to 2 seconds to invert an ally's mind: while it lasts, any strain they would gain they lose instead. Any damage on you breaks the channel." },
-        { "DreadfulFixation", "Set a piercing gaze on a target, ROOTING them for 2 seconds. No hit roll." },
-        { "CripplingPursuit", "Dash to a target location and load your weapon with special rounds for 2 seconds. You deal 30% less damage during this time, but damage you deal CRIPPLES for 1 second: 50% slower movement, 50% shorter dodges, and no dashes." },
-        { "MentalWeapon", "Fire a shot at an ally, storing a bullet in their mind: MENTAL WEAPON for 3 seconds. If they deal single-target damage in that time, the bullet fires out 0.5 seconds later, dealing heavy damage to their target and stunning." },
+        { "WitnessToTheEnd", "Linked from Fate Encumbers Its Prey (only straight after it): fire a final heavy shot that also deals part of the target's missing health as damage, then come back down." },
+        { "Trammels", "Ensnare enemies at the target area, dealing damage and ROOTING them." },
+        { "MinutesTurnToCenturies", "Target an ally or yourself, slowing their actions during the windup before relieving much of their strain." },
+        { "TrueInversion", "Channel to invert an ally's mind: while it lasts, any strain they would gain they lose instead. Any damage on you breaks the channel." },
+        { "DreadfulFixation", "Set a piercing gaze on a target, ROOTING them. No hit roll." },
+        { "CripplingPursuit", "Dash to a target location and load your weapon with special rounds for a short while. You deal less damage during this time, but damage you deal CRIPPLES: slower movement, shorter dodges, and no dashes." },
+        { "MentalWeapon", "Fire a shot at an ally, storing a bullet in their mind: MENTAL WEAPON. If they deal single-target damage while it lasts, the bullet fires out a moment later, dealing heavy damage to their target and stunning." },
         // Paradigm User
         { "Spark", "Basic ranged spell. Always available." },
-        { "WitheringEnd", "Channel cognitive decay on a target for up to 2.5 seconds while they stay in your sight, dealing damage over time and slowing their movement. If the channel runs its course, a final heavy burst damages and stuns them. Damage on you breaks the channel." },
-        { "Madness", "Afflict an enemy or an ally with MADNESS for 3 seconds: 50% more damage, 75% faster actions and 50% faster movement, but they can only use their basic attack, again and again, on the nearest enemy. Without a basic attack, they gain Wild Swing, a weak, inaccurate melee attack, for as long as it lasts." },
+        { "WitheringEnd", "Channel cognitive decay on a target while they stay in your sight, dealing damage over time and slowing their movement. If the channel runs its course, a final heavy burst damages and stuns them. Damage on you breaks the channel." },
+        { "Madness", "Afflict an enemy or an ally with MADNESS: more damage, much faster actions and faster movement, but they can only use their basic attack, again and again, on the nearest enemy. Without a basic attack, they gain Wild Swing, a weak, inaccurate melee attack, for as long as it lasts." },
         { "WildSwing", "A weak, inaccurate melee swing, lent by MADNESS to a unit with no basic attack." },
-        { "TermoulsMonolith", "Summon a Makina, The Monolith, which drops from the sky onto the target point at once, crashing down on enemies within 5m and knocking them into the air. Targeted abilities used on a Makina go on half their cooldown." },
+        { "TermoulsMonolith", "Summon a Makina, The Monolith, which drops from the sky onto the target point at once, crashing down on nearby enemies and knocking them into the air. Targeted abilities used on a Makina go on half their cooldown." },
         { "KarraermsHedron", "Summon a Makina, The Hedron, in front of you, which at once charges the way you aimed, dragging enemies with it. Targeted abilities used on a Makina go on half their cooldown." },
-        { "SchalysConvextion", "Summon a Makina, The Stellation, at the target point, which at once bursts there, IMMOBILIZING enemies within 6m. Enemies near it take damage over time and move slower. Targeted abilities used on a Makina go on half their cooldown." },
+        { "SchalysConvextion", "Summon a Makina, The Stellation, at the target point, which at once bursts there, IMMOBILIZING nearby enemies. Enemies near it take damage over time and move slower. Targeted abilities used on a Makina go on half their cooldown." },
         { "MongeAmperesPerfection", "Summon a Makina, The Infinite, at the target point. Enemies that touch it are pulled in, VOIDED, then tossed out, taking damage and stunned. Targeted abilities used on a Makina go on half their cooldown." },
-        { "Infinite/ImperfectApotheosis", "Always on: an enemy that touches The Infinite is violently pulled into it and VOIDED for 1 second, then tossed 4m out in a random direction, taking 24 heavy damage and stunned for 1 second." },
-        { "Infinite/Beckon", "Target an enemy: the next time it can act, it is forced to walk toward The Infinite for 1.5 seconds." },
-        { "Stellation/Dereliction", "Always on: enemies within 6m of The Stellation take 10 damage a second and move 30% slower." },
-        { "Stellation/Outburst", "The Stellation dashes up to 8m to a point and bursts, IMMOBILIZING enemies within 6m for 0.75 seconds." },
-        { "Monolith/CrashDown", "The Monolith rises diagonally into the air above the target point, then crashes straight down onto it, damaging and stunning enemies within 5m and knocking them 1.5m into the air. Damage while it is up knocks it out of the air." },
-        { "Hedron/Massacre", "The Hedron charges 8m in a direction, damaging enemies it hits and dragging them along." },
-        { "Hedron/Omen", "The Hedron rises, then blinks to the target point, pulling enemies within 7m toward it and stunning them." },
-        { "Monostep", "A fast 4m dash, straight through walls and cover, then 75% more movement speed for 1 second." },
-        { "ImpendingDemise", "A quick melee strike that makes the target FATED (far slower actions) for 2 seconds and reveals 2 weakpoints." },
-        { "ADuet", "Dash up to 6m to an enemy, straight through walls and cover, and strike them. If the strike breaks a weakpoint, this ability's cooldown resets." },
-        { "OpeningTheorem", "Dash up to 6m to an enemy, straight through walls and cover, strike them, then bound into the air past them. Follow up with Conjecture within 1.5 seconds." },
-        { "Conjecture", "Follow-up to Opening Theorem: dash 9m through enemies, walls and cover, making each enemy in the way FATED for 1 second and slashing them once every 0.2 seconds for each weakpoint they have. Each slash breaks a weakpoint." },
-        { "ClearAndSteady", "Steady yourself: the next ability you use within 4 seconds has no windup." },
-        { "Feint", "Feint at a target, making them Block. If they can't act or can't Block when it lands, they gain 25 strain instead." },
-        { "ThirdIntention", "Gain INTENTION: your next two abilities within 2 seconds have no recovery." },
+        { "Infinite/ImperfectApotheosis", "Always on: an enemy that touches The Infinite is violently pulled into it and VOIDED, then tossed out in a random direction, taking heavy damage and stunned." },
+        { "Infinite/Beckon", "Target an enemy: the next time it can act, it is forced to walk toward The Infinite for a moment." },
+        { "Stellation/Dereliction", "Always on: enemies near The Stellation take damage over time and move slower." },
+        { "Stellation/Outburst", "The Stellation dashes to a point and bursts, briefly IMMOBILIZING nearby enemies." },
+        { "Monolith/CrashDown", "The Monolith rises diagonally into the air above the target point, then crashes straight down onto it, damaging and stunning nearby enemies and knocking them into the air. Damage while it is up knocks it out of the air." },
+        { "Hedron/Massacre", "The Hedron charges in a direction, damaging enemies it hits and dragging them along." },
+        { "Hedron/Omen", "The Hedron rises, then blinks to the target point, pulling nearby enemies toward it and stunning them." },
+        { "Monostep", "A fast dash, straight through walls and cover, then a burst of movement speed." },
+        { "ImpendingDemise", "A quick melee strike that makes the target FATED (far slower actions) and reveals weakpoints." },
+        { "ADuet", "Dash to an enemy, straight through walls and cover, and strike them. If the strike breaks a weakpoint, this ability's cooldown resets." },
+        { "OpeningTheorem", "Dash to an enemy, straight through walls and cover, strike them, then bound into the air past them. Follow up quickly with Conjecture." },
+        { "Conjecture", "Follow-up to Opening Theorem: dash through enemies, walls and cover, making each enemy in the way FATED and slashing them in quick succession, once for each weakpoint they have. Each slash breaks a weakpoint." },
+        { "ClearAndSteady", "Steady yourself: the next ability you use soon after has no windup." },
+        { "Feint", "Feint at a target, making them Block. If they can't act or can't Block when it lands, they gain strain instead." },
+        { "ThirdIntention", "Gain INTENTION: your next two abilities soon after have no recovery." },
         { "Breakthrough", "Stab in a line, damaging enemies." },
         { "Contempt", "Dash to an enemy and IMMOBILIZE them. Against your NEMESIS, it lasts longer." },
         { "Countersign", "Apply COUNTERSIGN to an enemy. The next time they deal damage to an ally, you blink in front of that ally and take the hit instead. Against your NEMESIS, the hit meets your free parry." },
-        { "WrathfulReflection", "Shield an ally or yourself. While the shield holds, half of the damage and stun they take is reflected back at the attacker after 0.25 seconds." },
+        { "WrathfulReflection", "Shield an ally or yourself. While the shield holds, half of the damage and stun they take is reflected back at the attacker a moment later." },
         { "CompositionsOfDestruction", "Send out a slow projectile that damages the first enemy it meets. If it is teleported or displaced, it explodes in a wide area once the move is over." },
-        { "StrangeAxis", "Inscribe an area into a new axis of reality: damage anyone inside takes costs no health, but 75% of it is added as strain." },
+        { "StrangeAxis", "Inscribe an area into a new axis of reality: damage anyone inside takes costs no health, but most of it is added as strain." },
         { "Obstruction", "Raise a wall that blocks line of sight and CRIPPLES enemies passing through it. Hold R to turn it while placing it." },
         { "Vipers", "Release a burst of homing barbs all at once." },
         { "Divulge", "Fire a projectile that travels in a straight line and deals damage." },
-        { "Devour", "Rip into the target, dealing damage. Gives 1 HYSTERIA." },
+        { "Devour", "Rip into the target, dealing damage and gaining HYSTERIA." },
         { "Overcompute", "Fire a swarm of homing projectiles at a target. They home onto that target only." },
         { "Repress", "Unleash a cone-shaped shockwave, dealing damage and knocking enemies back." },
-        { "Measurement", "MARK an enemy and slow their movement by 75%." },
+        { "Measurement", "MARK an enemy and heavily slow their movement." },
         { "Unleash", "Shunt Strain into a shockwave around you, stunning enemies and adding strain to them." },
         { "FrayTheMind", "Fire a projectile in a direction while knocking yourself the opposite way." },
-        { "Rampage", "Dash in a direction, damaging every enemy in your path. Each enemy struck gives 1 HYSTERIA." },
+        { "Rampage", "Dash in a direction, damaging every enemy in your path. Each enemy struck gives HYSTERIA." },
         { "Neurosis", "At maximum Strain, become UNSTOPPABLE and transform into Diverged form." },
         { "ShatteredMind", "At maximum HYSTERIA, as soon as you can act: become UNSTOPPABLE, then INSANE until Composed again." },
-        { "Regression", "At 0 Strain in Diverged form, become UNSTOPPABLE and transform back into Composed form." },
+        { "Regression", "When your Strain runs out in Diverged form, become UNSTOPPABLE and transform back into Composed form." },
         { "Perplexity", "Fire a slow, large projectile that damages and stuns." },
         { "Collapse", "Dash to a location and stun enemies in an area." },
         { "Paranoia", "Channel on an enemy, raising their strain while lowering yours and CRIPPLING them for the duration of the channel." },
         { "Exort", "Gain an aura that lowers your strain and raises the strain of nearby enemies." },
         { "ControlledBurst", "Fire a shotgun blast of homing projectiles in a direction." },
-        { "HowlingEnd", "Charge up a blast, increasing its range, damage, knockback and stun by up to 200%. Release it to damage enemies in a line and knock them back." },
+        { "HowlingEnd", "Charge up a blast, growing its range, damage, knockback and stun. Release it to damage enemies in a line and knock them back." },
         { "Berserk", "Become UNSTOPPABLE during the windup, then perform Blind Rampage several times at random in the area around you." },
-        { "BlindRampage", "Dash in a direction, damaging enemies and allies hit. Gain 1 HYSTERIA per unit hit." },
-        { "Withdrawal", "Channel, exposing 4 weakpoints on yourself while you do, and shed strain." },
-        { "MadnessSpillsForth", "Gain 5 HYSTERIA during the windup, then dash at the nearest target, ally or enemy, and strike them three times with your basic attack at increased action speed, chasing them as you go." },
-        { "Feast", "Take a massive bite out of an enemy, dealing more damage the more health they are missing. If you kill them, you heal and gain 5 HYSTERIA." },
-        { "ShatterTheFoundations", "Perform a strong melee attack and gain 3 HYSTERIA. Transcend to deal more damage and gain 6 HYSTERIA." },
+        { "BlindRampage", "Dash in a direction, damaging enemies and allies hit. Gain HYSTERIA for each unit hit." },
+        { "Withdrawal", "Channel, exposing weakpoints on yourself while you do, and shed strain." },
+        { "MadnessSpillsForth", "Gain HYSTERIA during the windup, then dash at the nearest target, ally or enemy, and strike them several times with your basic attack at increased action speed, chasing them as you go." },
+        { "Feast", "Take a massive bite out of an enemy, dealing more damage the more health they are missing. If you kill them, you heal and gain HYSTERIA." },
+        { "ShatterTheFoundations", "Perform a strong melee attack and gain HYSTERIA. Transcend to deal more damage and gain more HYSTERIA." },
         { "MiserableCacophony", "Heal and raise your strain and the strain of nearby allies. Casts itself when you take damage while it is off cooldown." },
         { "Porcupine", "Channel and continually release homing projectiles. Follow up once to cast it again with double the channel time." },
         { "PorcupineRecast", "Follow-up to Porcupine: channel and release homing projectiles for twice as long." },
         { "WretchedVisions", "Charge, raising your strain and gaining HYSTERIA over time. Release a huge shockwave that stuns enemies. At maximum strain it releases itself and NEUROSIS follows." },
         { "Simplicity", "Enter a meditative state: shed strain over time and gain HASTE, but every ability except your basic attack is disabled." },
         { "Agitation", "Channel a barrage of projectiles that fly in a straight line at an enemy's current position." },
-        { "ScepterOfTyranny", "Blink an ally or enemy to a point within 5m of where they stand. Follow up within 1.5 seconds for the next effect instead: first, as Scepter of Neglect, 50% faster actions for 1.5 seconds and 2 weakpoints; then, as Scepter of Insanity, MADNESS for 2 seconds, after which the ability is on cooldown for 2 seconds. Focusing starts it over." },
-        { "SpatialChrysalis", "Apply VOIDED to an ally or enemy and channel for up to 3 seconds: they can do nothing and nothing can touch them. When the channel ends or is broken, they return and are stunned." },
-        { "CrossBeyondThresholds", "Blink up to 27m and mark where you stood. Gain 50% action speed for 4 seconds; taking damage or dashing in that time sends you back to the mark." },
-        { "StrideInUnison", "Blink to a point, taking every ally within 5m with you, each keeping its place relative to you. Transcend: enemies within 5m come too." },
-        { "Counterpoise", "Inscribe an area on the ground: for 1.5 seconds, every ally within it has 100% Block." },
-        { "GraspAndImpel", "Pull an ally to you and hold them for up to 2 seconds: they can't act, and you can only move or throw them. Thrown, they gain a 30 health shield and fly out up to 18m, stopping at the first enemy they strike, dealing heavy damage and stunning them." },
+        { "ScepterOfTyranny", "Blink an ally or enemy to a point near where they stand. Links to Scepter of Neglect." },
+        { "ScepterOfNeglect", "Linked from Scepter of Tyranny: an ally or enemy gains faster actions and weakpoints. Links to Scepter of Insanity." },
+        { "ScepterOfInsanity", "Linked from Scepter of Neglect: afflict an ally or enemy with MADNESS, after which Scepter of Tyranny goes on cooldown." },
+        { "SpatialChrysalis", "Apply VOIDED to an ally or enemy and channel: they can do nothing and nothing can touch them. When the channel ends or is broken, they return and are stunned." },
+        { "CrossBeyondThresholds", "Blink a long way and mark where you stood. Gain action speed for a while; taking damage or dashing in that time sends you back to the mark." },
+        { "StrideInUnison", "Blink to a point, taking every nearby ally with you, each keeping its place relative to you. Transcend: nearby enemies come too." },
+        { "Counterpoise", "Inscribe an area on the ground: briefly, every ally within it has full Block." },
+        { "GraspAndImpel", "Pull an ally to you and hold them: they can't act, and you can only move or throw them. Thrown, they gain a shield and fly out, stopping at the first enemy they strike, dealing heavy damage and stunning them." },
         { "Impel", "The throw: the ally flies out in a straight line, stopping at the first enemy they strike." },
         { "Fissure", "Stomp the ground, sending a slow crack through the earth along a line: every enemy it reaches is knocked into the air, damaged and stunned." },
         { "DelayedCrush", "Strike an enemy, knocking them away and RUPTURING them. When RUPTURED runs out, they take a heavy blow and are stunned." },
         { "Rupture", "Delayed Crush's blow, when RUPTURED runs out." },
-        { "GiftOfThought", "Channel your mind into an ally for up to 2.5 seconds: while it lasts, they are HASTED, acting 50% faster. Any damage on you breaks the channel." },
-        { "Supersede", "Swap the places of two units: pick one, then the other, both within range. Swapped enemies gain 1 weakpoint; swapped allies act 50% faster for 1.5 seconds." },
-        { "PressurePoints", "Break up to 2 of an enemy's weakpoints, from any side. An enemy with none is pushed 6m away instead." },
-        { "FiniteBlade", "A melee slash that opens 1 weakpoint on its target." },
-        { "Incoherency", "A quick melee strike that stuns, strains, and opens 1 weakpoint." },
-        { "Gouge", "Dash 5m in a line, hitting every enemy in the way and breaking 1 of their weakpoints, from any side." },
-        { "RecursiveSeverance", "A brutal slash, linked to itself: use it again and again in a row, on any target, and each one deals 25% more damage and costs 25% more strain than the first." },
-        { "GrazeThePrecipice", "Dash up to 7m. Every other ability comes off cooldown, and 4 weakpoints open on you." },
-        { "UnsignedRebuttal", "The Duelist's Block. After the windup, parry for 0.25 seconds: no damage, no stun. Parrying a hit sheds 15 strain, skips the recovery, and opens a follow-up: another parry with no windup. No cooldown; Transcended, no windup but a 4 second cooldown." },
-        { "Vindication", "Gain HASTE for a moment (100% faster actions for 0.75 seconds). If your NEMESIS is within 11m, instantly teleport to its far side." },
-        { "QuellTheUproar", "Enemies within 6m are heavily slowed (75% slower movement for 3 seconds) and pushed 7m away. Your NEMESIS is slowed but not pushed." },
+        { "GiftOfThought", "Channel your mind into an ally: while it lasts, they are HASTED, acting faster. Any damage on you breaks the channel." },
+        { "Supersede", "Swap the places of two units: pick one, then the other, both within range. Swapped enemies gain a weakpoint; swapped allies briefly act faster." },
+        { "PressurePoints", "Break some of an enemy's weakpoints, from any side. An enemy with none is pushed away instead." },
+        { "FiniteBlade", "A melee slash that opens a weakpoint on its target." },
+        { "Incoherency", "A quick melee strike that stuns, strains, and opens a weakpoint." },
+        { "Gouge", "Dash in a line, hitting every enemy in the way and breaking one of their weakpoints, from any side." },
+        { "RecursiveSeverance", "A brutal slash, linked to itself: use it again and again in a row, on any target, and each one deals more damage and costs more strain than the last." },
+        { "GrazeThePrecipice", "Dash. Every other ability comes off cooldown, and weakpoints open on you." },
+        { "UnsignedRebuttal", "The Duelist's Block. After the windup, parry briefly: no damage, no stun. Parrying a hit sheds strain, skips the recovery, and opens a follow-up: another parry with no windup. No cooldown; Transcended, no windup but a cooldown." },
+        { "Vindication", "Gain HASTE for a moment. If your NEMESIS is near, instantly teleport to its far side." },
+        { "QuellTheUproar", "Nearby enemies are heavily slowed and pushed away. Your NEMESIS is slowed but not pushed." },
         { "Mindmeld", "Cleanse every debuff from an ally (not a stun). If they are recovering, their recovery ends at once." },
-        { "TheoryOfDisplacement", "Pick two units in range: they are displaced up to 6m toward each other. Transcend (+5 strain) to displace them 6m away from each other instead." },
-        { "Summation", "Dash up to 6m to an enemy, open 4 weakpoints on them for 3 seconds, and make them FATED (far slower actions) for as long." },
-        { "Splinters", "Lodge a splinter in reality in an enemy: a stack of SPLINTER. When they become UNRAVELED, each SPLINTER deals 15 extra damage and stuns them 0.2 seconds longer." },
-        { "BanefulDomain", "Create a zone that damages enemies inside, more the longer it stays up. Casting this again while the zone is up renews it, for 15 strain." },
-        { "Mindshatter", "Deal heavy damage to a target. Transcend (hold its key, +40 strain): +1% damage for each point of strain on the target and on you, and you UNRAVEL right after." },
+        { "TheoryOfDisplacement", "Pick two units in range: they are displaced toward each other. Transcend to displace them away from each other instead." },
+        { "Summation", "Dash to an enemy, open weakpoints on them, and make them FATED (far slower actions) for as long." },
+        { "Splinters", "Lodge a splinter in reality in an enemy: a stack of SPLINTER. When they become UNRAVELED, each SPLINTER deals extra damage and stuns them longer." },
+        { "BanefulDomain", "Create a zone that damages enemies inside, more the longer it stays up. Casting this again while the zone is up renews it, for extra strain." },
+        { "Mindshatter", "Deal heavy damage to a target. Transcend: extra damage for each point of strain on the target and on you, and you UNRAVEL right after." },
         { "Reconstruct", "Heal an ally and move them away from the nearest enemy." },
-        { "RiftLine", "Deal damage in a line that pierces terrain and 25% block." },
-        { "Stutter", "A near-instant jolt that interrupts the target's windup or charge, and breaks their Block: it comes down and can't be used for 2 seconds. Deals no damage and costs you 15 strain." },
-        { "LanceOfDestiny", "Charge: start charging (strain builds while you do; any damage breaks it), then aim and release. The lance hits the first enemy in its path; damage and stun grow with charge time, up to 4x damage and 6x stun." },
+        { "RiftLine", "Deal damage in a line that pierces terrain and some of the target's block." },
+        { "Stutter", "A near-instant jolt that interrupts the target's windup or charge, and breaks their Block: it comes down and can't be used for a while. Deals no damage and costs you strain." },
+        { "LanceOfDestiny", "Charge: start charging (strain builds while you do; any damage breaks it), then aim and release. The lance hits the first enemy in its path; its damage and stun grow with charge time." },
         { "Cataclysm", "After a long channel, deal heavy damage in a huge area and stun. Any stun breaks the channel." },
-        { "Chronosphere", "Channel: a sphere around you that halves enemies' action speed for up to 2.5 seconds. You can't act or cancel it while channeling, and any damage or stun breaks it." },
-        { "SecondMind", "Speed up an ally's actions by 1.5x, or slow an enemy's by 1.5x, for 3 seconds. No hit roll." },
-        { "WrinklesOfReality", "Pick an ally, an enemy or yourself, then a point within 10m of them: they teleport there. No hit roll." },
-        { "Amblivate", "Stun an enemy for 1.5s and lift them 7m into the air, then drop them: they take fall damage." },
+        { "Chronosphere", "Channel: a sphere around you that slows enemies' actions. You can't act or cancel it while channeling, and any damage or stun breaks it." },
+        { "SecondMind", "Speed up an ally's actions, or slow an enemy's. No hit roll." },
+        { "WrinklesOfReality", "Pick an ally, an enemy or yourself, then a point near them: they teleport there. No hit roll." },
+        { "Amblivate", "Stun an enemy and lift them high into the air, then drop them: they take fall damage." },
         // Universal
-        { "Dash", "Key G. Dash toward a point as fast as a dodge, up to your dash distance (costs 20 strain). You can't act until you land. Transcend (hold G, +15 strain): dash 80% further, much faster." },
-        { "Block", "Raise your guard for 1 second (costs 20 strain, even past your max): +50% block, and stuns that land last half as long. Getting hit while guarding lets you act again right away, but a heavy hit puts Block on cooldown for 1s. Follow-up: press Space to block again. Transcend (hold its key, +15 strain): Block goes to 100% (block-piercing hits still get through), stuns don't land, and heavy hits don't put it on cooldown." },
+        { "Dash", "Key G. Dash toward a point as fast as a dodge, up to your dash distance. You can't act until you land. Transcend (hold G): dash further, much faster." },
+        { "Block", "Raise your guard briefly (it costs strain, even past your max): extra block, and stuns that land last half as long. Getting hit while guarding lets you act again right away, but a heavy hit puts Block on cooldown. Follow-up: press Space to block again. Transcend (hold its key): full block (block-piercing hits still get through), stuns don't land, and heavy hits don't put it on cooldown." },
         // Enemies
         { "HeavyStrike", "Slow, heavy melee blow that stuns." },
         { "Sniper/RifleShot", "Basic ranged attack. Always available." },
@@ -2694,49 +2815,53 @@ public static class SquadAssets
         { "Assassin/Polystep", "Blink to a point." },
         { "Assassin/HiddenStrike", "Become hidden while winding up, then dash to the target and deliver a strong strike." },
         { "Skirmisher/Strike", "A basic melee strike." },
-        { "Skirmisher/FlowingDeath", "A melee attack. Each one used in a row winds up 0.1s faster, down to 0.1s." },
-        { "Skirmisher/MentalCurrents", "Gain +50% dodge and faster movement for 2 seconds." },
+        { "Skirmisher/FlowingDeath", "A melee attack. Each one used in a row winds up faster, down to a minimum." },
+        { "Skirmisher/MentalCurrents", "Gain dodge and faster movement for a short while." },
         { "Healer/Repel", "Strike in a wide line in front, damaging enemies and pushing them away." },
         { "Caster/KineticBlast", "Basic ranged attack that knocks the target back a short way." },
         { "Caster/DistortSpace", "Distort space at a point: after a short windup it detonates, a heavy impact that damages and stuns everyone in a small circle." },
         { "Brutebeast/Ravage", "A slow, heavy melee blow that stuns. Opens Ravage Follow-up for a moment afterwards." },
-        { "Brutebeast/RavageFollowup", "Right after Ravage only: another strike with 50% more windup, recovery and damage." },
+        { "Brutebeast/RavageFollowup", "Right after Ravage only: another strike with more windup, recovery and damage." },
         { "Brutebeast/Charge", "After a windup, charge in a direction, dragging any enemy in the way along. Slam them into a wall for a heavy impact: big damage and a long stun." },
-        { "Healer/DelugeOfCreation", "Charge: strain builds while you charge (any damage breaks it), then release it at an ally to heal them; up to 3x the heal at full charge." },
+        { "Healer/DelugeOfCreation", "Charge: strain builds while you charge (any damage breaks it), then release it at an ally to heal them; the heal grows with charge time." },
         { "Wraith/Rend", "A basic melee attack." },
         { "Monarch/DivineJavelin", "Throws a javelin that deals damage and stuns." },
-        { "Monarch/HordeOfMemories", "Flies into the air over the windup and summons 4 Wraiths below over 1 second, then drops back down." },
-        { "Monarch/Incineration", "Flies up and toward its target over the windup until it is within 12m, then fires a continuous beam for 3 seconds that deals massive damage. Losing sight of the target interrupts it. Then flies back down." },
-        { "Zola/WastefulThought", "Always on: enemies within 7m gain 5 strain every second." },
-        { "Zola/Stomp", "Stomps the ground around it, damaging and stunning everyone within 7m and flinging them into the air." },
-        { "Zola/MentalOverload", "Unstoppable while it winds up, then emits a huge pulse that damages, stuns and strains every enemy within 15m." },
+        { "Monarch/HordeOfMemories", "Flies into the air over the windup and summons Wraiths below, then drops back down." },
+        { "Monarch/Incineration", "Flies up and toward its target over the windup until it is close enough, then fires a continuous beam that deals massive damage. Losing sight of the target interrupts it. Then flies back down." },
+        { "Zola/WastefulThought", "Always on: nearby enemies gain strain over time." },
+        { "Zola/Stomp", "Stomps the ground around it, damaging and stunning everyone nearby and flinging them into the air." },
+        { "Zola/MentalOverload", "Unstoppable while it winds up, then emits a huge pulse that damages, stuns and strains every enemy in a wide area." },
         { "Howler/RavenousJaws", "Bite the target, dealing damage and stunning." },
-        { "ConvergeRealities", "UNSTOPPABLE through a long windup (an Unravel still breaks it), then TEMPERANCE arrives 5 seconds sooner." },
-        { "Howler/HowlingLament", "Only the pack's leader howls. Slows every enemy within 30m and marks the target as FATED (its actions slowed), setting the pack on it." },
-        { "Matriarch/Needlestorm", "Summons a swarm of 10 barbs that shoot out in random directions, then home in on the closest enemy, gaining speed as they travel." },
-        { "Matriarch/Carapace", "Gain a shield and bonus movement speed for 3 seconds, firing a Needlestorm barb every 0.4 seconds meanwhile." },
-        { "Matriarch/Captivate", "Stuns and interrupts the target, then channels for up to 3 seconds, dragging it toward the Matriarch. If it arrives, it takes heavy damage and is stunned." },
+        { "ConvergeRealities", "UNSTOPPABLE through a long windup (an Unravel still breaks it), then TEMPERANCE arrives sooner." },
+        { "BrokenAscension", "UNSTOPPABLE through the windup. Then far faster, with shorter cooldowns and much more maximum health and strain, for the rest of the battle. Its killer is struck by the beam in turn, and TEMPERANCE comes sooner." },
+        { "PurgeMinds", "A pulse over the whole map: every unit of the other side is stunned, longest close by and shortest far away." },
+        { "Overwrite", "Channel on the nearest Obliterator in reach, raising its strain. At maximum it fights for your side until an enemy Unravels it." },
+        { "Anamnesis", "Cast instead of dying: UNKILLABLE through the windup, then shielded, it channels, bringing in Wraiths beside it. It dies when the channel ends." },
+        { "Howler/HowlingLament", "Only the pack's leader howls. Slows every enemy in a huge area and marks the target as FATED (its actions slowed), setting the pack on it." },
+        { "Matriarch/Needlestorm", "Summons a swarm of barbs that shoot out in random directions, then home in on the closest enemy, gaining speed as they travel." },
+        { "Matriarch/Carapace", "Gain a shield and bonus movement speed for a while, firing Needlestorm barbs meanwhile." },
+        { "Matriarch/Captivate", "Stuns and interrupts the target, then channels, dragging it toward the Matriarch. If it arrives, it takes heavy damage and is stunned." },
         { "Deliverance/Disassociate", "A melee attack that afflicts the target with PERPLEXITY. It does nothing on its own, but lets Deliverance Slip behind them at once." },
-        { "Deliverance/PraasHatred", "A fast, powerful melee attack that can be followed up again and again on the same target. After the 2nd follow-up, each one is a Heavy impact dealing double damage." },
+        { "Deliverance/PraasHatred", "A fast, powerful melee attack that can be followed up again and again on the same target. After a few follow-ups, each one is a Heavy impact dealing far more damage." },
         { "Deliverance/Slip", "Teleport behind a PERPLEXED target instantly, from anywhere." },
-        { "Deliverance/FestivalOfColors", "Gain 50% action speed and move speed for 4 seconds, and access to Joyous Dance." },
+        { "Deliverance/FestivalOfColors", "Gain action speed and move speed for a while, and access to Joyous Dance." },
         { "Deliverance/JoyousDance", "During Festival Of Colors: always dash away from enemies for the whole windup, keeping the target in range, then zap it with one of Marked, Time Slowed or Immobilized at random." },
         { "Deliverance/CloseTheLoop", "A powerful, wall-piercing ranged attack. If it is blocked or dodged, Deliverance teleports to the target and makes it FATED." },
         { "Deliverance/Stitch", "A melee attack that melds Deliverance into its target: untargetable and taking no damage, it heals and sheds strain while the target is lifted into the air, then dashes out of them." },
         { "Deliverance/Reduction", "Afflict every enemy in a line with REDUCTION: half movement speed, and strain building up over time." },
-        { "Deliverance/SplitTheMinds", "At death's door: unkillable and unstoppable, Deliverance splits into its four parts. A pulse takes 75% of every other enemy's maximum health and pushes every unit 9m away." },
-        { "Deliverance/ImprintUponItself", "Copy a random ability from a player unit's loadout into this unit's own, where it can be used normally. Each use adds 0.1s to its windup and recovery, 0.25s to its cooldown, and takes 2m off its range." },
-        { "Revl/Equipose", "Cast at maximum strain instead of being Unraveled: become UNSTOPPABLE and shed all strain over the windup, then release a giant wave of strife that damages enemies and slows them by 75%." },
-        { "Syne/Amahaltel", "A heavy ranged attack. Syne gains 75% Dodge while winding it up." },
+        { "Deliverance/SplitTheMinds", "At death's door: unkillable and unstoppable, Deliverance splits into its four parts. A pulse takes most of every other enemy's maximum health and pushes every unit far away." },
+        { "Deliverance/ImprintUponItself", "Copy a random ability from a player unit's loadout into this unit's own, where it can be used normally. Each use makes it slower to wind up and recover, longer to cool down, and shorter in range." },
+        { "Revl/Equipose", "Cast at maximum strain instead of being Unraveled: become UNSTOPPABLE and shed all strain over the windup, then release a giant wave of strife that damages enemies and heavily slows them." },
+        { "Syne/Amahaltel", "A heavy ranged attack. Syne gains a lot of Dodge while winding it up." },
         { "Syne/Ripples", "An incredibly fast reaction shot." },
-        { "Syne/ScryTheMeek", "Channel a 15m killzone for 5 seconds. Any enemy inside that uses an ability, Dash and Block included, is shot by Ripples." },
+        { "Syne/ScryTheMeek", "Channel a killzone. Any enemy inside that uses an ability, Dash and Block included, is shot by Ripples." },
         { "Syne/WidenTheScope", "A piercing shot through walls that knocks back everyone in its line." },
         { "Exemplar/IntrepidAdvance", "Dash to a target, damaging and stunning it." },
         { "Exemplar/SparkTheFlame", "A melee attack. If it lands, even into a block, the Exemplar can follow up with Light the Pyre." },
         { "Exemplar/LightThePyre", "Follow-up to Spark the Flame: dash to the target and strike it with a strong slash, stunning it for a long time." },
         { "Exemplar/PiercingRetreat", "Dash away from the target while winding up a piercing strike that damages and stuns everything in a line." },
         { "Exemplar/SplitApartTheSky", "Blink up into the air to a random spot away from the target and call down a smite on the area around it. Hit the Exemplar while it hangs there to knock it down." },
-        { "Primavaeran/AbstractDecay", "Creates a zone of decay for 4 seconds that damages enemies inside every second and halves their movement speed." },
+        { "Primavaeran/AbstractDecay", "Creates a zone of decay that damages enemies inside over time and slows their movement." },
         { "Primavaeran/RecurrentRepel", "Pushes every enemy around it far away, damaging and stunning them." },
         { "Primavaeran/Distortion", "Teleports to a point, leaving behind a rift that damages enemies near where it stood and pulls them in." },
         { "Primavaeran/TearApartReality", "A long windup, then a channel over a huge area: delayed explosions go off across it, spread out. Starts the battle on cooldown." },
@@ -2856,6 +2981,8 @@ public static class SquadAssets
         { "a_duet", new ActionVisuals(VfxKind.Slash, new Color(0.9f, 0.95f, 1f), 0.12f) },
         { "clear_and_steady", new ActionVisuals(VfxKind.Buff, new Color(0.6f, 0.9f, 1f), 0.06f) },
         { "scepter_of_tyranny", new ActionVisuals(VfxKind.Bolt, new Color(0.6f, 0.45f, 1f), 0.06f) },
+        { "scepter_of_neglect", new ActionVisuals(VfxKind.Bolt, new Color(0.6f, 0.45f, 1f), 0.06f) },
+        { "scepter_of_insanity", new ActionVisuals(VfxKind.Bolt, new Color(0.6f, 0.45f, 1f), 0.06f) },
         { "spatial_chrysalis", new ActionVisuals(VfxKind.Buff, new Color(0.6f, 0.45f, 1f), 0.06f) },
         { "cross_beyond_thresholds", new ActionVisuals(VfxKind.Buff, new Color(0.6f, 0.8f, 1f), 0.06f) },
         { "stride_in_unison", new ActionVisuals(VfxKind.Buff, new Color(0.6f, 0.8f, 1f), 0.06f) },
@@ -3004,32 +3131,140 @@ public static class SquadAssets
     // description above changes, add the text it had here.
     private static readonly Dictionary<string, string[]> OldDescriptions = new Dictionary<string, string[]>
     {
+        { "Primavaeran/AbstractDecay", new[] { "Creates a zone of decay for 4 seconds that damages enemies inside every second and halves their movement speed." } },
+        { "Syne/ScryTheMeek", new[] { "Channel a 15m killzone for 5 seconds. Any enemy inside that uses an ability, Dash and Block included, is shot by Ripples." } },
+        { "Syne/Amahaltel", new[] { "A heavy ranged attack. Syne gains 75% Dodge while winding it up." } },
+        { "Revl/Equipose", new[] { "Cast at maximum strain instead of being Unraveled: become UNSTOPPABLE and shed all strain over the windup, then release a giant wave of strife that damages enemies and slows them by 75%." } },
+        { "Deliverance/ImprintUponItself", new[] { "Copy a random ability from a player unit's loadout into this unit's own, where it can be used normally. Each use adds 0.1s to its windup and recovery, 0.25s to its cooldown, and takes 2m off its range." } },
+        { "Deliverance/SplitTheMinds", new[] { "At death's door: unkillable and unstoppable, Deliverance splits into its four parts. A pulse takes 75% of every other enemy's maximum health and pushes every unit 9m away." } },
+        { "Deliverance/FestivalOfColors", new[] { "Gain 50% action speed and move speed for 4 seconds, and access to Joyous Dance." } },
+        { "Deliverance/PraasHatred", new[] { "A fast, powerful melee attack that can be followed up again and again on the same target. After the 2nd follow-up, each one is a Heavy impact dealing double damage." } },
+        { "Matriarch/Captivate", new[] { "Stuns and interrupts the target, then channels for up to 3 seconds, dragging it toward the Matriarch. If it arrives, it takes heavy damage and is stunned." } },
+        { "Matriarch/Carapace", new[] { "Gain a shield and bonus movement speed for 3 seconds, firing a Needlestorm barb every 0.4 seconds meanwhile." } },
+        { "Matriarch/Needlestorm", new[] { "Summons a swarm of 10 barbs that shoot out in random directions, then home in on the closest enemy, gaining speed as they travel." } },
+        { "Howler/HowlingLament", new[] { "Only the pack's leader howls. Slows every enemy within 30m and marks the target as FATED (its actions slowed), setting the pack on it." } },
+        { "ConvergeRealities", new[] { "UNSTOPPABLE through a long windup (an Unravel still breaks it), then TEMPERANCE arrives 5 seconds sooner." } },
+        { "Zola/MentalOverload", new[] { "Unstoppable while it winds up, then emits a huge pulse that damages, stuns and strains every enemy within 15m." } },
+        { "Zola/Stomp", new[] { "Stomps the ground around it, damaging and stunning everyone within 7m and flinging them into the air." } },
+        { "Zola/WastefulThought", new[] { "Always on: enemies within 7m gain 5 strain every second." } },
+        { "Monarch/HordeOfMemories", new[] { "Flies into the air over the windup and summons 4 Wraiths below over 1 second, then drops back down." } },
+        { "Healer/DelugeOfCreation", new[] { "Charge: strain builds while you charge (any damage breaks it), then release it at an ally to heal them; up to 3x the heal at full charge." } },
+        { "Brutebeast/RavageFollowup", new[] { "Right after Ravage only: another strike with 50% more windup, recovery and damage." } },
+        { "Skirmisher/MentalCurrents", new[] { "Gain +50% dodge and faster movement for 2 seconds." } },
+        { "Skirmisher/FlowingDeath", new[] { "A melee attack. Each one used in a row winds up 0.1s faster, down to 0.1s." } },
+        { "Amblivate", new[] { "Stun an enemy for 1.5s and lift them 7m into the air, then drop them: they take fall damage." } },
+        { "WrinklesOfReality", new[] { "Pick an ally, an enemy or yourself, then a point within 10m of them: they teleport there. No hit roll." } },
+        { "SecondMind", new[] { "Speed up an ally's actions by 1.5x, or slow an enemy's by 1.5x, for 3 seconds. No hit roll." } },
+        { "Chronosphere", new[] { "Channel: a sphere around you that halves enemies' action speed for up to 2.5 seconds. You can't act or cancel it while channeling, and any damage or stun breaks it." } },
+        { "LanceOfDestiny", new[] { "Charge: start charging (strain builds while you do; any damage breaks it), then aim and release. The lance hits the first enemy in its path; damage and stun grow with charge time, up to 4x damage and 6x stun." } },
+        { "RiftLine", new[] { "Deal damage in a line that pierces terrain and 25% block." } },
+        { "Mindshatter", new[] { "Deal heavy damage to a target. Transcend (hold its key, +40 strain): +1% damage for each point of strain on the target and on you, and you UNRAVEL right after." } },
+        { "BanefulDomain", new[] { "Create a zone that damages enemies inside, more the longer it stays up. Casting this again while the zone is up renews it, for 15 strain." } },
+        { "Splinters", new[] { "Lodge a splinter in reality in an enemy: a stack of SPLINTER. When they become UNRAVELED, each SPLINTER deals 15 extra damage and stuns them 0.2 seconds longer." } },
+        { "Summation", new[] { "Dash up to 6m to an enemy, open 4 weakpoints on them for 3 seconds, and make them FATED (far slower actions) for as long." } },
+        { "TheoryOfDisplacement", new[] { "Pick two units in range: they are displaced up to 6m toward each other. Transcend (+5 strain) to displace them 6m away from each other instead." } },
+        { "QuellTheUproar", new[] { "Enemies within 6m are heavily slowed (75% slower movement for 3 seconds) and pushed 7m away. Your NEMESIS is slowed but not pushed." } },
+        { "Vindication", new[] { "Gain HASTE for a moment (100% faster actions for 0.75 seconds). If your NEMESIS is within 11m, instantly teleport to its far side." } },
+        { "UnsignedRebuttal", new[] { "The Duelist's Block. After the windup, parry for 0.25 seconds: no damage, no stun. Parrying a hit sheds 15 strain, skips the recovery, and opens a follow-up: another parry with no windup. No cooldown; Transcended, no windup but a 4 second cooldown." } },
+        { "GrazeThePrecipice", new[] { "Dash up to 7m. Every other ability comes off cooldown, and 4 weakpoints open on you." } },
+        { "RecursiveSeverance", new[] { "A brutal slash, linked to itself: use it again and again in a row, on any target, and each one deals 25% more damage and costs 25% more strain than the first." } },
+        { "Gouge", new[] { "Dash 5m in a line, hitting every enemy in the way and breaking 1 of their weakpoints, from any side." } },
+        { "Incoherency", new[] { "A quick melee strike that stuns, strains, and opens 1 weakpoint." } },
+        { "FiniteBlade", new[] { "A melee slash that opens 1 weakpoint on its target." } },
+        { "PressurePoints", new[] { "Break up to 2 of an enemy's weakpoints, from any side. An enemy with none is pushed 6m away instead." } },
+        { "Supersede", new[] { "Swap the places of two units: pick one, then the other, both within range. Swapped enemies gain 1 weakpoint; swapped allies act 50% faster for 1.5 seconds." } },
+        { "GiftOfThought", new[] { "Channel your mind into an ally for up to 2.5 seconds: while it lasts, they are HASTED, acting 50% faster. Any damage on you breaks the channel." } },
+        { "GraspAndImpel", new[] { "Pull an ally to you and hold them for up to 2 seconds: they can't act, and you can only move or throw them. Thrown, they gain a 30 health shield and fly out up to 18m, stopping at the first enemy they strike, dealing heavy damage and stunning them." } },
+        { "Counterpoise", new[] { "Inscribe an area on the ground: for 1.5 seconds, every ally within it has 100% Block." } },
+        { "StrideInUnison", new[] { "Blink to a point, taking every ally within 5m with you, each keeping its place relative to you. Transcend: enemies within 5m come too." } },
+        { "CrossBeyondThresholds", new[] { "Blink up to 27m and mark where you stood. Gain 50% action speed for 4 seconds; taking damage or dashing in that time sends you back to the mark." } },
+        { "SpatialChrysalis", new[] { "Apply VOIDED to an ally or enemy and channel for up to 3 seconds: they can do nothing and nothing can touch them. When the channel ends or is broken, they return and are stunned." } },
+        { "ScepterOfTyranny", new[] { "Blink an ally or enemy to a point near where they stand. Follow up quickly for the next effect instead: first, as Scepter of Neglect, faster actions and weakpoints; then, as Scepter of Insanity, MADNESS, after which the ability goes on cooldown. Focusing starts it over.", "Blink an ally or enemy to a point within 5m of where they stand. Follow up within 1.5 seconds for the next effect instead: first, as Scepter of Neglect, 50% faster actions for 1.5 seconds and 2 weakpoints; then, as Scepter of Insanity, MADNESS for 2 seconds, after which the ability is on cooldown for 2 seconds. Focusing starts it over." } },
+        { "ShatterTheFoundations", new[] { "Perform a strong melee attack and gain 3 HYSTERIA. Transcend to deal more damage and gain 6 HYSTERIA." } },
+        { "Feast", new[] { "Take a massive bite out of an enemy, dealing more damage the more health they are missing. If you kill them, you heal and gain 5 HYSTERIA." } },
+        { "MadnessSpillsForth", new[] { "Gain 5 HYSTERIA during the windup, then dash at the nearest target, ally or enemy, and strike them three times with your basic attack at increased action speed, chasing them as you go." } },
+        { "Withdrawal", new[] { "Channel, exposing 4 weakpoints on yourself while you do, and shed strain." } },
+        { "BlindRampage", new[] { "Dash in a direction, damaging enemies and allies hit. Gain 1 HYSTERIA per unit hit." } },
+        { "HowlingEnd", new[] { "Charge up a blast, increasing its range, damage, knockback and stun by up to 200%. Release it to damage enemies in a line and knock them back." } },
+        { "Rampage", new[] { "Dash in a direction, damaging every enemy in your path. Each enemy struck gives 1 HYSTERIA." } },
+        { "Measurement", new[] { "MARK an enemy and slow their movement by 75%." } },
+        { "Devour", new[] { "Rip into the target, dealing damage. Gives 1 HYSTERIA." } },
+        { "StrangeAxis", new[] { "Inscribe an area into a new axis of reality: damage anyone inside takes costs no health, but 75% of it is added as strain." } },
+        { "WrathfulReflection", new[] { "Shield an ally or yourself. While the shield holds, half of the damage and stun they take is reflected back at the attacker after 0.25 seconds." } },
+        { "ThirdIntention", new[] { "Gain INTENTION: your next two abilities within 2 seconds have no recovery." } },
+        { "Feint", new[] { "Feint at a target, making them Block. If they can't act or can't Block when it lands, they gain 25 strain instead." } },
+        { "ClearAndSteady", new[] { "Steady yourself: the next ability you use within 4 seconds has no windup." } },
+        { "Conjecture", new[] { "Follow-up to Opening Theorem: dash 9m through enemies, walls and cover, making each enemy in the way FATED for 1 second and slashing them once every 0.2 seconds for each weakpoint they have. Each slash breaks a weakpoint." } },
+        { "OpeningTheorem", new[] { "Dash up to 6m to an enemy, straight through walls and cover, strike them, then bound into the air past them. Follow up with Conjecture within 1.5 seconds." } },
+        { "ImpendingDemise", new[] { "A quick melee strike that makes the target FATED (far slower actions) for 2 seconds and reveals 2 weakpoints." } },
+        { "Hedron/Omen", new[] { "The Hedron rises, then blinks to the target point, pulling enemies within 7m toward it and stunning them." } },
+        { "Hedron/Massacre", new[] { "The Hedron charges 8m in a direction, damaging enemies it hits and dragging them along." } },
+        { "Stellation/Outburst", new[] { "The Stellation dashes up to 8m to a point and bursts, IMMOBILIZING enemies within 6m for 0.75 seconds." } },
+        { "Stellation/Dereliction", new[] { "Always on: enemies within 6m of The Stellation take 10 damage a second and move 30% slower." } },
+        { "Infinite/Beckon", new[] { "Target an enemy: the next time it can act, it is forced to walk toward The Infinite for 1.5 seconds." } },
+        { "Infinite/ImperfectApotheosis", new[] { "Always on: an enemy that touches The Infinite is violently pulled into it and VOIDED for 1 second, then tossed 4m out in a random direction, taking 24 heavy damage and stunned for 1 second." } },
+        { "SchalysConvextion", new[] { "Summon a Makina, The Stellation, at the target point, which at once bursts there, IMMOBILIZING enemies within 6m. Enemies near it take damage over time and move slower. Targeted abilities used on a Makina go on half their cooldown." } },
+        { "Madness", new[] { "Afflict an enemy or an ally with MADNESS for 3 seconds: 50% more damage, 75% faster actions and 50% faster movement, but they can only use their basic attack, again and again, on the nearest enemy. Without a basic attack, they gain Wild Swing, a weak, inaccurate melee attack, for as long as it lasts." } },
+        { "WitheringEnd", new[] { "Channel cognitive decay on a target for up to 2.5 seconds while they stay in your sight, dealing damage over time and slowing their movement. If the channel runs its course, a final heavy burst damages and stuns them. Damage on you breaks the channel." } },
+        { "MentalWeapon", new[] { "Fire a shot at an ally, storing a bullet in their mind: MENTAL WEAPON for 3 seconds. If they deal single-target damage in that time, the bullet fires out 0.5 seconds later, dealing heavy damage to their target and stunning." } },
+        { "CripplingPursuit", new[] { "Dash to a target location and load your weapon with special rounds for 2 seconds. You deal 30% less damage during this time, but damage you deal CRIPPLES for 1 second: 50% slower movement, 50% shorter dodges, and no dashes." } },
+        { "DreadfulFixation", new[] { "Set a piercing gaze on a target, ROOTING them for 2 seconds. No hit roll." } },
+        { "TrueInversion", new[] { "Channel for up to 2 seconds to invert an ally's mind: while it lasts, any strain they would gain they lose instead. Any damage on you breaks the channel." } },
+        { "MinutesTurnToCenturies", new[] { "Target an ally or yourself, slowing their actions during the windup before relieving 50 of their strain." } },
+        { "Trammels", new[] { "Ensnare enemies at the target area, dealing damage and rooting them for 2 seconds." } },
+        { "WitnessToTheEnd", new[] { "Linked from Fate Encumbers Its Prey (only straight after it): fire a final heavy shot that also deals 20% of the target's missing health, then come back down." } },
+        { "RefractionCloak", new[] { "Become Hidden for 5 seconds: enemies can't target you. Taking damage ends it early." } },
+        { "Soulseeker", new[] { "Fire a shot and project your mind into it, beginning a CHANNEL. While channeling, send the bullet on up to 4 times to an enemy it can see (not the one it just hit), each a moment after the last, damaging and stunning each one." } },
+        { "UnmakeTheHarm", new[] { "Target an ally or yourself: after 2 seconds they heal 15 plus 30% of their missing health." } },
+        { "RegenerationSeal", new[] { "Etch a healing seal onto an ally: it heals 50 health over 4 seconds. If they take damage the seal breaks, ending the heal early but stunning the attacker for 1 second." } },
+        { "DeathSentence", new[] { "Wind up (losing sight of the target breaks it), then telekinetically grab the enemy and channel for up to 3 seconds, pulling it to you. An airborne target is instead pulled straight to the ground at quadruple speed and takes double fall damage." } },
+        { "Savior", new[] { "Dash to an ally, granting them 50% Block, while you wind up a stomp that damages, stuns and pushes away every enemy within 7m." } },
+        { "Banishment", new[] { "Punch an enemy extremely high into the air: it falls 9m and takes the fall damage." } },
+        { "CognitiveBurden", new[] { "Take up to 50 of an ally's strain onto yourself and become Burdened for 3 seconds. The first hit an enemy lands on you while Burdened hands them that strain, and Burdened ends." } },
+        { "You", new[] { "Attach a chain to an enemy for 3 seconds. If it ends up more than 5m from you by any means, it is yanked back after a short delay, taking damage and a stun." } },
+        { "AMillionCuts", new[] { "Dash to a target and strike it 15 times over 2 seconds, each strike a small hit and a brief stun. Once started it can't be cancelled (damage on you still breaks it)." } },
+        { "Mesmerize", new[] { "Drastically raise your dodge for a moment. The first attack on you is countered before any dodge, blinking you to the attacker for up to 4 rapid strikes." } },
+        { "TorrentOfStrife", new[] { "Emit a wave of strife in front of you, adding 40 strain to every enemy it hits." } },
+        { "Sanctity", new[] { "Emit a dome of protection around you for 1.5 seconds. Projectiles headed into it are drawn to you, and melee attacks on allies inside it hit you instead." } },
+        { "BehemothsArrival", new[] { "Blink to a point and slam down: every enemy within 3m takes a heavy hit, is stunned and is knocked into the air, taking fall damage when it lands." } },
+        { "SwiftEngagement", new[] { "An incredibly fast strike that costs 15 strain." } },
+        { "EtchingOfVoracity", new[] { "Sacrifice 25 health to shed 35 strain." } },
+        { "Wrath", new[] { "Enter Wrath for 6 seconds: your abilities cost no strain and deal 40% more damage, but you can't Block. Can't be used during Battle Trance, and Battle Trance can't be used during Wrath." } },
+        { "RapidSlices", new[] { "Quick melee attack that costs strain. Follow-up: press Space to slice again. Slicing the same target again halves the strain cost, up to 4 more slices." } },
+        { "MarkOfTheUnmaker", new[] { "Fire a shot that applies a stack of Unmake. If the target already has 3 stacks, they are spent instead: the target is Fated for 1 second, then Unravels, whatever its strain. Transcend (hold its key, +15 strain): you are hidden while you wind up." } },
+        { "Extricate", new[] { "Fire a heavy shot whose recoil blasts you 5m backwards, away from the target." } },
+        { "Flurry", new[] { "Enter a Flurry for 4 seconds: 150% faster actions and +50% dodge, but every ability except your basic attack is locked." } },
+        { "SkywardDemise", new[] { "Leap forward and high into the air and hover there for 2.5 seconds, dealing 50% more damage. You can act but not move up there. Using an ability from the air ends the hover once it lands; taking damage knocks you down, with fall damage." } },
+        { "TrackingShot", new[] { "Enter intense focus, tracking your target. If you aren't interrupted by damage or crowd control, fire a shot that pierces terrain and 50% block." } },
+        { "TakeAim", new[] { "Take aim for up to 3 seconds. The first enemy that starts an action within Snipe's range and sight gets sniped as a reaction. You can keep acting while aiming." } },
         { "Unleash", new[] { "Shunt Entropy into a shockwave around you, stunning enemies and adding strain to them." } },
         { "Neurosis", new[] { "Entropy Beast: at maximum Entropy, become UNSTOPPABLE and transform into Diverged form." } },
-        { "Regression", new[] { "At 0 Entropy in Diverged form, become UNSTOPPABLE and transform back into Composed form." } },
-        { "TermoulsMonolith", new[] { "Summon a Makina, The Monolith, which drops from the sky onto the target point at once, crashing down on enemies within 5m. Targeted abilities used on a Makina go on half their cooldown." } },
-        { "Monolith/CrashDown", new[] { "The Monolith rises into the air, then crashes down at the target point, damaging and stunning enemies within 5m and knocking them 1.5m into the air. Damage while it is up knocks it out of the air." } },
-        { "Monostep", new[] { "A fast 4m dash, then 75% more movement speed for 1 second." } },
-        { "ADuet", new[] { "Dash up to 6m to an enemy and strike them. If the strike breaks a weakpoint, this ability's cooldown resets." } },
-        { "Monarch/Incineration", new[] { "Flies up and toward its target over the windup until it is within 12m, then fires a continuous beam for 3 seconds that deals massive damage. Then flies back down." } },
-        { "Stutter", new[] { "A near-instant jolt that interrupts the target's windup or charge. Deals no damage and costs you 15 strain." } },
+        { "Regression", new[] { "At 0 Entropy in Diverged form, become UNSTOPPABLE and transform back into Composed form.", "At 0 Strain in Diverged form, become UNSTOPPABLE and transform back into Composed form." } },
+        { "TermoulsMonolith", new[] { "Summon a Makina, The Monolith, which drops from the sky onto the target point at once, crashing down on enemies within 5m. Targeted abilities used on a Makina go on half their cooldown.", "Summon a Makina, The Monolith, which drops from the sky onto the target point at once, crashing down on enemies within 5m and knocking them into the air. Targeted abilities used on a Makina go on half their cooldown." } },
+        { "Monolith/CrashDown", new[] { "The Monolith rises into the air, then crashes down at the target point, damaging and stunning enemies within 5m and knocking them 1.5m into the air. Damage while it is up knocks it out of the air.", "The Monolith rises diagonally into the air above the target point, then crashes straight down onto it, damaging and stunning enemies within 5m and knocking them 1.5m into the air. Damage while it is up knocks it out of the air." } },
+        { "Monostep", new[] { "A fast 4m dash, then 75% more movement speed for 1 second.", "A fast 4m dash, straight through walls and cover, then 75% more movement speed for 1 second." } },
+        { "ADuet", new[] { "Dash up to 6m to an enemy and strike them. If the strike breaks a weakpoint, this ability's cooldown resets.", "Dash up to 6m to an enemy, straight through walls and cover, and strike them. If the strike breaks a weakpoint, this ability's cooldown resets." } },
+        { "Monarch/Incineration", new[] { "Flies up and toward its target over the windup until it is within 12m, then fires a continuous beam for 3 seconds that deals massive damage. Then flies back down.", "Flies up and toward its target over the windup until it is within 12m, then fires a continuous beam for 3 seconds that deals massive damage. Losing sight of the target interrupts it. Then flies back down." } },
+        { "Stutter", new[] { "A near-instant jolt that interrupts the target's windup or charge. Deals no damage and costs you 15 strain.", "A near-instant jolt that interrupts the target's windup or charge, and breaks their Block: it comes down and can't be used for 2 seconds. Deals no damage and costs you 15 strain." } },
         { "BattleTrance", new[] { "Briefly enter a trance: sheds strain and speeds up your actions. Enables Final Cut." } },
-        { "FinalCut", new[] { "Trance only. A finishing blow that deals more damage the more health the target is missing. A kill extends your trance by 3 seconds." } },
-        { "Brace", new[] { "Raise your guard for +50% block for 5 seconds. Hits don't wear it down." } },
-        { "Subjugate", new[] { "Become immune to stun and grab a target, stunning it for 2.5s and carrying it with you. While you hold it you can only move, and you headbutt it every 0.5s for 10 damage; after each headbutt you can let go early. When you let go or the stun ends, wind up a short throw that hurls it away for 15 damage." } },
+        { "FinalCut", new[] { "Trance only. A finishing blow that deals more damage the more health the target is missing. A kill extends your trance by 3 seconds.", "Trance or Wrath only. A finishing blow that deals more damage the more health the target is missing. A kill extends your Trance or Wrath by 3 seconds." } },
+        { "Brace", new[] { "Raise your guard for +50% block for 5 seconds. Hits don't wear it down.", "Raise your guard for +50% block for 5 seconds and become immune to stun (except Unravel). Hits don't wear it down." } },
+        { "Subjugate", new[] { "Become immune to stun and grab a target, stunning it for 2.5s and carrying it with you. While you hold it you can only move, and you headbutt it every 0.5s for 10 damage; after each headbutt you can let go early. When you let go or the stun ends, wind up a short throw that hurls it away for 15 damage.", "Become Unstoppable while you wind up (no stun or interrupt can stop you, except Unravel), then grab a target, stunning it for 2.5s and carrying it with you. While you hold it you are immune to stun and can only move, and you headbutt it every 0.5s for 10 damage; after each headbutt you can let go early. When you let go or the stun ends, pick a direction and wind up a short throw that hurls it away for 15 damage." } },
         { "PhantomStrike", new[] { "Dash to the target and slash it, marking it (attacks hit it more easily). A wall in the way stops the dash short." } },
         { "Block", new[]
             {
                 "Raise your guard for a moment (costs 20 strain): +50% block and immune to stun. Getting hit while guarding lets you act again right away. Follow-up: press Space to block again.",
                 "Raise your guard for 1 second (costs 20 strain, even past your max): +50% block and immune to stun, except Unravel. Getting hit while guarding lets you act again right away. Follow-up: press Space to block again.",
                 "Raise your guard for 1 second (costs 20 strain, even past your max): +50% block and immune to stun, except Unravel. Getting hit while guarding lets you act again right away, but a heavy hit puts Block on cooldown for 1s. Follow-up: press Space to block again. Transcend (hold its key, +15 strain): blocks all damage and heavy hits don't put it on cooldown.",
+                "Raise your guard for 1 second (costs 20 strain, even past your max): +50% block, and stuns that land last half as long. Getting hit while guarding lets you act again right away, but a heavy hit puts Block on cooldown for 1s. Follow-up: press Space to block again. Transcend (hold its key, +15 strain): Block goes to 100% (block-piercing hits still get through), stuns don't land, and heavy hits don't put it on cooldown."
             }
         },
-        { "Dash", new[] { "Dash toward a point as fast as a dodge, up to your dash distance (costs 20 strain). You can't act until you land." } },
+        { "Dash", new[] { "Dash toward a point as fast as a dodge, up to your dash distance (costs 20 strain). You can't act until you land.", "Key G. Dash toward a point as fast as a dodge, up to your dash distance (costs 20 strain). You can't act until you land. Transcend (hold G, +15 strain): dash 80% further, much faster." } },
         { "SteadyStrikes", new[]
             {
                 "A deliberate, steady melee strike. Follow-up: strike the same target again right after (Space) for an empowered blow that costs 20 strain, always hits and pierces 25% block.",
                 "A deliberate, steady melee strike. Transcend (hold its key, +12 strain): an empowered blow that always hits and pierces 25% block.",
+                "A deliberate, steady melee strike. Transcend (hold its key, 20 strain): an empowered blow that always hits and pierces 25% block."
             }
         },
     };

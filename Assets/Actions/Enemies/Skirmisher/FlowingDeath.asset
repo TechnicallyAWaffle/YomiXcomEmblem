@@ -16,10 +16,11 @@ MonoBehaviour:
   DisplayName: Flowing Death
   BehaviorId: flowing_death
   Roles: 0
-  Description: A melee attack. Each one used in a row winds up 0.1s faster, down
-    to 0.1s.
+  Description: A melee attack. Each one used in a row winds up faster, down to a
+    minimum.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 2
   Range: 1.8

@@ -17,7 +17,7 @@ MonoBehaviour:
   MaxHealth: 25
   BaseDodge: 0
   BaseBlock: 0
-  MaxStrain: 60
+  MaxStrain: 50
   StrainRecoveryPerSecond: 0
   StrainRecoveryDelay: 0.5
   MaxEnergy: 0
@@ -38,6 +38,21 @@ MonoBehaviour:
   CannotDodge: 0
   MapObjective: 0
   StrainPerSecond: 5
+  MakinaWalks: 0
+  AtMaxStrain: 0
+  ProximityAction: {fileID: 0}
+  ProximityRadius: 5
+  LastStandAction: {fileID: 0}
+  StormRadius: 0
+  ReviveAs: {fileID: 0}
+  ReviveShare: 0.5
+  CannotBeRevived: 0
+  WanderRadius: 30
+  StartingStatuses: []
+  NeutralObjective: 0
+  Bodiless: 0
+  CarrierMinCost: 0
+  CarrierCostShare: 0.5
   StrainName: 
   ExcludedEtchings: []
   DivergeAction: {fileID: 0}

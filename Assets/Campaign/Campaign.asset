@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Apotheom.Presentation::TacticsGame.Presentation.CampaignDefinition
   DisplayName: Test Campagin
   Builder: {fileID: 11400000, guid: b71dfd25e7e8b424fbb457b70f180473, type: 2}
-  GeneratedMissions: 10
+  GeneratedMissions: 9
   Finale: {fileID: 11400000, guid: 4ac7ea2921699784da635ceb8bf4be6a, type: 2}
   Missions:
   - {fileID: 11400000, guid: b57ac11ea323fa540aaf1910d39fdb8e, type: 2}
@@ -41,5 +41,13 @@ MonoBehaviour:
   - {fileID: 11400000, guid: e7d5721468e5d03478311869c8dab586, type: 2}
   - {fileID: 11400000, guid: 23645dff9ef6fea48a7b5f77ee08fe5d, type: 2}
   - {fileID: 11400000, guid: eeaf58f7643545b45a845f6f3d7dc2a1, type: 2}
+  OfferedClasses:
+  - Sharpshooter
+  - Melee
+  - Tank
+  - Paradigm
+  - Strategist
+  - Duelist
+  OfferedRecorded: 1
   SquadSize: 4
   Progression: {fileID: 11400000, guid: 2a6e4e56aaf712e4099f289e80698eff, type: 2}

@@ -17,10 +17,11 @@ MonoBehaviour:
   BehaviorId: crash_down
   Roles: 0
   Description: The Monolith rises diagonally into the air above the target point,
-    then crashes straight down onto it, damaging and stunning enemies within 5m and
-    knocking them 1.5m into the air. Damage while it is up knocks it out of the air.
+    then crashes straight down onto it, damaging and stunning nearby enemies and
+    knocking them into the air. Damage while it is up knocks it out of the air.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 4
   Range: 10

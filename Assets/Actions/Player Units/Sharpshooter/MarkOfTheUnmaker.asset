@@ -17,9 +17,11 @@ MonoBehaviour:
   BehaviorId: unmaker
   Roles: 0
   Description: Fire a shot that applies a stack of Unmake. If the target already
-    has 3 stacks, they are instead Unraveled. Transcend to become HIDDEN during windup.
+    has enough stacks, they are instead Unraveled. Transcend to become HIDDEN during
+    windup.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 2
   Range: 10

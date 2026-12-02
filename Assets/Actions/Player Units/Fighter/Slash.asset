@@ -19,6 +19,7 @@ MonoBehaviour:
   Description: A standard slashing attack.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 2
   Range: 2
@@ -36,7 +37,7 @@ MonoBehaviour:
   ConsumeOnResolve: 0
   Impact: 0
   WindupDisplay: 0
-  Damage: 8
+  Damage: 14
   BaseAccuracy: 1
   StunDuration: 0.3
   StrainOnTarget: 4
@@ -120,6 +121,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  Icon: {fileID: 2800000, guid: cf1ffe293b5d11246b3a9709047d6d7b, type: 3}
   ExtraCinematic: 0
   Visuals:
     Kind: 3

@@ -146,6 +146,7 @@ namespace TacticsGame.Presentation
             foreach (var u in Director.Timeline.InitialState.Units)
                 foreach (var a in u.KnownActions())
                     for (var d = a; d != null && !defs.ContainsKey(d.Id); d = d.LinkedAction) defs[d.Id] = d;
+            foreach (var a in Director.Timeline.InitialState.ExtraActions) if (a != null && !defs.ContainsKey(a.Id)) defs[a.Id] = a;   // BROKEN ASCENSION
         }
 
         private void OnEvent(TimelineEvent evt)

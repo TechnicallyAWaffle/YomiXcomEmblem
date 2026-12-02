@@ -24,8 +24,9 @@ namespace TacticsGame.Core
 
         public override void Describe(AbilityTip tip)
         {
-            DescribeHit(tip, "Damage per shot", "Stun per shot", true);
-            tip.Add("Shots", string.Format("{0:0}, up to {1:0} degrees off your aim, homing", Param(tip.Def, "count"), Param(tip.Def, "spread")));
+            DescribeHit(tip, "damage_per_hit", "stun_per_hit");
+            tip.Stat("projectiles", Param(tip.Def, "count"));
+            tip.Stat("spread", Param(tip.Def, "spread"));
             DescribeFlight(tip);
         }
 
@@ -33,10 +34,8 @@ namespace TacticsGame.Core
         {
             var u = a.Actor; var def = a.Definition;
             var target = sim.GetUnit(a.TargetUnitId);
-            Vector3 aim = target != null && target != u && target.IsAlive ? target.Position : a.TargetPos;
-            Vector3 dir = aim - u.Position; dir.y = 0f;
-            dir = dir.sqrMagnitude > 1e-6f ? dir.normalized : Vector3.forward;
-            Vector3 from = u.Position + Vector3.up * (u.BodyHeight * 0.7f) + dir * u.BodyRadius;
+            Vector3 from, dir;
+            StraightShot(u, target, a.TargetPos, out from, out dir);   // the spread is about the line straight at the unit, height and all
             int count = Mathf.Max(1, Mathf.RoundToInt(Param(def, "count")));
             float spread = Mathf.Clamp(Param(def, "spread"), 0f, 89f) * Mathf.Deg2Rad;
             for (int i = 0; i < count; i++)
@@ -69,9 +68,8 @@ namespace TacticsGame.Core
 
         public override void Describe(AbilityTip tip)
         {
-            DescribeHit(tip, "Damage per shot", "Stun per shot", true);
-            tip.Add("Channel", string.Format("up to {0}: a shot every {1}{2}", AbilityTip.Secs(tip.Def.ChannelSeconds), AbilityTip.Secs(Param(tip.Def, "every")),
-                Param(tip.Def, "aim") > 0.5f ? ", straight at the target" : ", homing"));
+            DescribeHit(tip, "damage_per_hit", "stun_per_hit");
+            tip.Stat("interval", Param(tip.Def, "every"));
             DescribeFlight(tip);
         }
 
@@ -88,11 +86,13 @@ namespace TacticsGame.Core
             if (atTarget && (target == null || !target.IsAlive || target == u)) return false;
             if (sim.Now + 1e-4f < a.NextPulseAt) return true;
             a.NextPulseAt += Mathf.Max(BattleSimulation.TickLength, Param(def, "every"));
-            Vector3 dir;
-            if (atTarget) { dir = target.Position - u.Position; dir.y = 0f; }
-            else { float t = sim.RandomValue() * Mathf.PI * 2f; dir = new Vector3(Mathf.Cos(t), 0f, Mathf.Sin(t)); }
-            dir = dir.sqrMagnitude > 1e-6f ? dir.normalized : Vector3.forward;
-            Vector3 from = u.Position + Vector3.up * (u.BodyHeight * 0.7f) + dir * u.BodyRadius;
+            Vector3 from, dir;
+            if (atTarget) StraightShot(u, target, target.Position, out from, out dir);   // straight at it, height and all (Agitation)
+            else
+            {
+                float t = sim.RandomValue() * Mathf.PI * 2f; dir = new Vector3(Mathf.Cos(t), 0f, Mathf.Sin(t));
+                from = u.Position + Vector3.up * (u.BodyHeight * 0.7f) + dir * u.BodyRadius;
+            }
             sim.LaunchProjectile(u, def, from, dir, SpecFor(def), atTarget ? target.Id : null, a.Tag);
             return true;
         }
@@ -114,11 +114,14 @@ namespace TacticsGame.Core
         public override void Describe(AbilityTip tip)
         {
             base.Describe(tip);
-            tip.Add("Knockback", AbilityTip.Metres(tip.V(ActionStat.DisplaceDistance)));
-            tip.Add("Full charge", string.Format("x{0:0.#} range, damage, stun and knockback", Param(tip.Def, "max_scale")));
+            tip.StatOf("knockback", ActionStat.DisplaceDistance);
+            tip.Stat("full_charge", Param(tip.Def, "max_scale"));
         }
 
-        public static float Scale(ActionInstance a) { return Mathf.Lerp(1f, Mathf.Max(1f, a.Behavior.Param(a.Definition, "max_scale")), Mathf.Clamp01(a.Charge)); }
+        public static float Scale(ActionInstance a) { return a.Behavior.ChargeRangeScale(a.Definition, a.Charge); }
+
+        /// <summary>Its reach (and its damage, stun and push) grow with the charge, up to 'max_scale' at full.</summary>
+        public override float ChargeRangeScale(ActionDefinition def, float charge) { return Mathf.Lerp(1f, Mathf.Max(1f, Param(def, "max_scale")), Mathf.Clamp01(charge)); }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
         {
@@ -158,8 +161,13 @@ namespace TacticsGame.Core
 
         public override void Describe(AbilityTip tip)
         {
-            tip.Add("Then", string.Format("{0:0}x {1} within {2} of here, at random", Param(tip.Def, "casts"),
-                tip.Def.LinkedAction != null ? tip.Def.LinkedAction.DisplayName : "a rampage", AbilityTip.Metres(tip.Def.AreaRadius)));
+            tip.Stat("casts", Param(tip.Def, "casts"));
+            tip.Stat("radius", tip.Def.AreaRadius);
+            var r = tip.Def.LinkedAction;
+            if (r == null) return;
+            tip.Stat("damage_per_hit", tip.Who != null ? tip.Who.ActionStat(r, ActionStat.Damage) : r.Damage);
+            if (r.StunDuration > 0f) tip.Stat("stun_per_hit", r.StunDuration);
+            tip.Stat("dash", r.Range);
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -182,7 +190,7 @@ namespace TacticsGame.Core
         public override void Describe(AbilityTip tip)
         {
             base.Describe(tip);
-            tip.Add("Strikes", "allies and enemies alike; +1 HYSTERIA each");
+            tip.Stat("hysteria_per_hit", 1f);
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -224,7 +232,7 @@ namespace TacticsGame.Core
         public override void Describe(AbilityTip tip)
         {
             base.Describe(tip);
-            tip.Add("Channel", string.Format("up to {0}, {1:0} weakpoints open on you; damage breaks it", AbilityTip.Secs(tip.Def.ChannelSeconds), Param(tip.Def, "weakpoints")));
+            tip.Stat("self_weakpoints", Param(tip.Def, "weakpoints"));
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -284,8 +292,9 @@ namespace TacticsGame.Core
 
         public override void Describe(AbilityTip tip)
         {
-            tip.Add("Windup", string.Format("+{0:0} HYSTERIA", Param(tip.Def, "hysteria")));
-            tip.Add("Then", string.Format("dash at the nearest unit within {0}, ally or enemy, and strike it {1:0} times", AbilityTip.Metres(tip.V(ActionStat.Range)), Param(tip.Def, "strikes")));
+            tip.Stat("hysteria", Param(tip.Def, "hysteria"));
+            tip.StatOf("dash", ActionStat.Range);
+            tip.Stat("strikes", Param(tip.Def, "strikes"));
         }
 
         public override bool CanStart(BattleSimulation sim, Unit actor, UnitCommand cmd, out string reason)
@@ -331,8 +340,9 @@ namespace TacticsGame.Core
         public override void Describe(AbilityTip tip)
         {
             base.Describe(tip);
-            tip.Add("Plus", string.Format("{0:0}% of the target's missing health", Param(tip.Def, "missing_share") * 100f));
-            tip.Add("On a kill", string.Format("heal {0:0}, +{1:0} HYSTERIA", Param(tip.Def, "heal_on_kill"), Param(tip.Def, "hysteria_on_kill")));
+            tip.Stat("missing_health_damage", Param(tip.Def, "missing_share"));
+            tip.Stat("heal_on_kill", Param(tip.Def, "heal_on_kill"));
+            tip.Stat("hysteria_on_kill", Param(tip.Def, "hysteria_on_kill"));
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -374,8 +384,9 @@ namespace TacticsGame.Core
         public override void Describe(AbilityTip tip)
         {
             base.Describe(tip);
-            tip.Add("You", string.Format("+{0:0} HYSTERIA", Param(tip.Def, "hysteria")));
-            tip.Add("Transcended", string.Format("+{0:0} damage, +{1:0} HYSTERIA", Param(tip.Def, "transcend_damage"), Param(tip.Def, "transcend_hysteria")));
+            tip.Stat("hysteria", Param(tip.Def, "hysteria"));
+            tip.Stat("transcend_damage", Param(tip.Def, "transcend_damage"));
+            tip.Stat("transcend_hysteria", Param(tip.Def, "transcend_hysteria"));
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -410,9 +421,9 @@ namespace TacticsGame.Core
 
         public override void Describe(AbilityTip tip)
         {
-            tip.Add("Heal", tip.V(ActionStat.Heal).ToString("0"));
-            tip.Add("Allies within " + AbilityTip.Metres(tip.V(ActionStat.AreaRadius)), string.Format("+{0:0} strain", Param(tip.Def, "ally_strain")));
-            tip.Add("Casts itself", "when you take damage, if off cooldown");
+            tip.StatOf("heal", ActionStat.Heal);
+            tip.StatOf("radius", ActionStat.AreaRadius);
+            tip.Stat("ally_strain", Param(tip.Def, "ally_strain"));
         }
 
         public override void Attach(BattleSimulation sim)
@@ -448,7 +459,7 @@ namespace TacticsGame.Core
         public override void Describe(AbilityTip tip)
         {
             base.Describe(tip);
-            tip.Add("Charging", string.Format("+{0:0} strain and +{1:0} HYSTERIA a second, up to {2}; at maximum strain it releases", tip.Def.ChargeStrainPerSecond, Param(tip.Def, "hysteria_per_second"), AbilityTip.Secs(tip.Def.MaxChargeSeconds)));
+            tip.Stat("hysteria_per_second", Param(tip.Def, "hysteria_per_second"));
         }
     }
 
@@ -480,7 +491,7 @@ namespace TacticsGame.Core
                 var a = u.ActiveAction;
                 u.PsycheHysteria += a.Behavior.Param(a.Definition, "hysteria_per_second") * TickLength;
                 if (u.PsycheHysteria >= 1f) { int n = Mathf.FloorToInt(u.PsycheHysteria); u.PsycheHysteria -= n; AddHysteria(u, n); }
-                bool full = Now - a.StartedAt >= a.Definition.MaxChargeSeconds - 1e-4f;
+                bool full = ChargeLevel(u) >= 1f - 1e-4f;   // at its user's action speed
                 if (full || u.Strain >= u.MaxStrain - 1e-3f)
                 {
                     u.PsycheHysteria = 0f;

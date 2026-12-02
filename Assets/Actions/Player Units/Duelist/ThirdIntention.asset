@@ -16,10 +16,10 @@ MonoBehaviour:
   DisplayName: Third Intention
   BehaviorId: self_buff
   Roles: 0
-  Description: 'Gain INTENTION: your next two abilities within 2 seconds have no
-    recovery.'
+  Description: 'Gain INTENTION: your next two abilities soon after have no recovery.'
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 1
   Range: 15

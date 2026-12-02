@@ -30,9 +30,10 @@ namespace TacticsGame.Core
         public override void Describe(AbilityTip tip)
         {
             base.Describe(tip);
-            tip.Add("Chain", string.Format("{0} long, for {1}", AbilityTip.Metres(Param(tip.Def, "max_length")), AbilityTip.Secs(Param(tip.Def, "duration") * DurationScale(tip))));
-            tip.Add("Snaps", string.Format("past its length for {0}: yanked back", AbilityTip.Secs(Param(tip.Def, "snap_delay"))));
-            DescribeHit(tip, "Snap damage", "Snap stun", false);
+            tip.Stat("max_length", Param(tip.Def, "max_length"));
+            tip.Stat("duration", Param(tip.Def, "duration") * DurationScale(tip));
+            tip.Stat("snap_delay", Param(tip.Def, "snap_delay"));
+            DescribeHit(tip, "snap_damage", "snap_stun", false);
         }
 
         private static float DurationScale(AbilityTip tip) { return tip.Who != null ? tip.Who.DurationScale(tip.Def) : 1f; }
@@ -75,14 +76,8 @@ namespace TacticsGame.Core
 
         public override void Describe(AbilityTip tip)
         {
-            tip.Add("Dash", "to the ally");
-            float block = 0f;
-            if (tip.Def.TargetStatusesOnHit != null)
-                foreach (var s in tip.Def.TargetStatusesOnHit)
-                    if (s != null && s.Modifiers != null) foreach (var m in s.Modifiers) if (m.Stat == StatId.Block && m.Op == ModOp.Add) block += m.Value;
-            if (block > 0f) tip.Add("Ally", string.Format("+{0:0}% Block", block * 100f));
             base.Describe(tip);
-            if (tip.V(ActionStat.AreaRadius) > 0f) tip.Add("Stomp", AbilityTip.Metres(tip.V(ActionStat.AreaRadius)) + " around you");
+            if (tip.V(ActionStat.AreaRadius) > 0f) tip.StatOf("radius", ActionStat.AreaRadius);
         }
 
         public override void OnWindupStart(BattleSimulation sim, ActionInstance a)

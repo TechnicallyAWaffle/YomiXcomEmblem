@@ -44,6 +44,22 @@ namespace TacticsGame.Core
             };
         }
 
+        /// <summary>
+        /// Where a straight shot from 'u' leaves and which way it flies. At a unit ('target'): from the chest straight at the
+        /// middle of its body, height and all, so a shot at a unit above or below climbs or dips to it. At a point: level,
+        /// toward it. The straight-flying projectiles aim through this (Divulge, Feast's scatter, Agitation's barrage).
+        /// </summary>
+        public static void StraightShot(Unit u, Unit target, Vector3 point, out Vector3 from, out Vector3 dir)
+        {
+            bool atUnit = target != null && target != u && target.IsAlive;
+            Vector3 flat = (atUnit ? target.Position : point) - u.Position; flat.y = 0f;
+            flat = flat.sqrMagnitude > 1e-6f ? flat.normalized : Vector3.forward;
+            from = u.Position + Vector3.up * (u.BodyHeight * 0.7f) + flat * u.BodyRadius;
+            if (!atUnit) { dir = flat; return; }
+            dir = target.Position + Vector3.up * (target.BodyHeight * 0.55f) - from;
+            dir = dir.sqrMagnitude > 1e-6f ? dir.normalized : flat;
+        }
+
         /// <summary>Fire one of 'def's projectiles from 'actor' (at 'target' if given): from its chest, outward.</summary>
         public void Fire(BattleSimulation sim, Unit actor, ActionDefinition def, Unit target = null, string tag = null)
         {
@@ -90,9 +106,9 @@ namespace TacticsGame.Core
         protected void DescribeFlight(AbilityTip tip)
         {
             var def = tip.Def;
-            var homing = def.ProjectileHoming;
-            tip.Add("Flight", string.Format("{0:0} m/s, speeding up to {1:0}, for up to {2}", def.ProjectileSpeed, Mathf.Max(def.ProjectileSpeed, def.ProjectileMaxSpeed), AbilityTip.Secs(def.ProjectileLifetime)) +
-                (homing == ProjectileHoming.ClosestEnemy ? ", homing on the nearest enemy" : homing == ProjectileHoming.Target ? ", homing on its target" : ""));
+            tip.Stat("projectile_speed", def.ProjectileSpeed);
+            if (def.ProjectileMaxSpeed > def.ProjectileSpeed + 0.01f && def.ProjectileAcceleration > 0f) tip.Stat("projectile_max_speed", def.ProjectileMaxSpeed);
+            tip.Stat("projectile_lifetime", def.ProjectileLifetime);
         }
     }
 
@@ -111,9 +127,9 @@ namespace TacticsGame.Core
 
         public override void Describe(AbilityTip tip)
         {
-            DescribeHit(tip, "Damage each", "Stun", true);
-            float every = Param(tip.Def, "every");
-            tip.Add("Projectiles", every <= 0f ? string.Format("{0:0}, all at once", Param(tip.Def, "count")) : string.Format("{0:0}, one every {1}", Param(tip.Def, "count"), AbilityTip.Secs(every)));
+            DescribeHit(tip, "damage_per_hit");
+            tip.Stat("projectiles", Param(tip.Def, "count"));
+            if (Param(tip.Def, "every") > 0f) tip.Stat("interval", Param(tip.Def, "every"));
             DescribeFlight(tip);
         }
 
@@ -146,8 +162,9 @@ namespace TacticsGame.Core
         public override void Describe(AbilityTip tip)
         {
             var src = tip.Def.LinkedAction ?? tip.Def;
-            tip.Add("Projectiles", string.Format("one every {0} for {1}, {2}", AbilityTip.Secs(Param(tip.Def, "every")), AbilityTip.Secs(Param(tip.Def, "seconds")),
-                src != tip.Def ? "as " + src.DisplayName + "'s" : string.Format("{0:0} damage each", tip.V(ActionStat.Damage))));
+            tip.Stat("interval", Param(tip.Def, "every"));
+            tip.Stat("duration", Param(tip.Def, "seconds"));
+            tip.Stat("damage_per_hit", tip.Who != null ? tip.Who.ActionStat(src, ActionStat.Damage) : src.Damage);
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -176,9 +193,8 @@ namespace TacticsGame.Core
 
         public override void Describe(AbilityTip tip)
         {
-            tip.Add("On landing", "interrupts and stuns the target");
-            tip.Add("Pull", string.Format("{0:0.#} m/s, up to {1}", Param(tip.Def, "pull_speed"), AbilityTip.Secs(tip.Def.ChannelSeconds)));
-            DescribeHit(tip, "If it reaches you", "Stun", false);
+            tip.Stat("pull_speed", Param(tip.Def, "pull_speed"));
+            DescribeHit(tip, "damage", "stun", false);
         }
 
         public override bool OnWindupTick(BattleSimulation sim, ActionInstance a)
@@ -256,10 +272,11 @@ namespace TacticsGame.Core
         public override bool RollsToHit(ActionDefinition def) { return false; }
         public override bool WeakpointsOnHit(ActionDefinition def) { return false; }
         public override AbilityRole DefaultRoles(ActionDefinition def) { return base.DefaultRoles(def) | AbilityRole.Signal; }
+        public override bool AreaAroundUser(ActionDefinition def) { return true; }   // the howl spreads from the Howler
 
         public override void Describe(AbilityTip tip)
         {
-            tip.Add("Howl", "everyone within " + AbilityTip.Metres(tip.V(ActionStat.AreaRadius)));
+            tip.StatOf("radius", ActionStat.AreaRadius);
             tip.TargetStatusesTitle = "TARGET";
         }
 

@@ -19,15 +19,16 @@ MonoBehaviour:
   Description: Heal an ally and reduce their strain.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 3
   Range: 10
-  IsRanged: 0
+  IsRanged: 1
   CannotTargetSelf: 0
   DestinationRange: 0
   Windup: 0.7
   Recovery: 0.4
-  Cooldown: 7
+  Cooldown: 6
   EnergyCost: 0
   EnergyGain: 0
   RequiredStatus: 
@@ -120,6 +121,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  Icon: {fileID: 0}
   ExtraCinematic: 0
   Visuals:
     Kind: 7

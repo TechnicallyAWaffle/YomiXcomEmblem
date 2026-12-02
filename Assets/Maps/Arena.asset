@@ -135,7 +135,7 @@ MonoBehaviour:
   - Name: Tall Wall (1)
     Kind: 0
     Position: {x: 13, y: 0, z: 14.5}
-    Size: {x: 6.0000014, y: 3, z: 0.5000001}
+    Size: {x: 6.000002, y: 3, z: 0.5000002}
     Yaw: 68
   - Name: Ridge (1.2m)
     Kind: 1
@@ -161,3 +161,15 @@ MonoBehaviour:
   - {x: 9, y: 0, z: 4.5}
   - {x: -3, y: 0, z: 16.5}
   - {x: 1, y: 0, z: 16.5}
+  ObjectiveSpawns:
+  - {x: -3, y: 0, z: 3}
+  - {x: -5, y: 0, z: 14}
+  Blockout: {fileID: 0}
+  Heights:
+    MinX: 0
+    MinZ: 0
+    Cell: 0.25
+    Width: 0
+    Depth: 0
+    Heights: []
+    Under: []

@@ -284,13 +284,29 @@ namespace TacticsGame.Core
         /// <summary>Has 'm' Perpetuated 'stat' (kept at its base for good)?</summary>
         public static bool IsLocked(RosterMember m, StatId stat) { return m.Rituals.Exists(r => r.Locks && r.Stat == stat); }
 
-        /// <summary>How far 'm''s rituals have moved 'stat', as a share of its base (never below -0.9: a stat keeps a tenth).</summary>
-        public static float RitualShare(RosterMember m, StatId stat)
+        /// <summary>
+        /// How far 'm''s rituals have moved 'stat', as a share of its base: the shares they rolled, times the stat's
+        /// Effectiveness (never below -0.9: a stat keeps a tenth).
+        /// </summary>
+        public static float RitualShare(RosterMember m, StatId stat, ProgressionConfig config)
         {
             if (IsLocked(m, stat)) return 0f;
             float share = 0f;
             foreach (var r in m.Rituals) if (r.Stat == stat && !r.Locks) share += r.Share;
-            return Mathf.Max(-0.9f, share);
+            return Mathf.Max(-0.9f, share * Effectiveness(stat, config));
+        }
+
+        /// <summary>How much of a ritual's rolled share 'stat' really gets (its FormStat.Effectiveness; 1 with none).</summary>
+        public static float Effectiveness(StatId stat, ProgressionConfig config)
+        {
+            var f = config != null ? config.Form(stat) : null;
+            return f != null ? f.Effectiveness : 1f;
+        }
+
+        /// <summary>What a share of 1 moves 'stat' by on 'def': its base (StatBase) times its Effectiveness.</summary>
+        public static float RitualStep(UnitDefinition def, StatId stat, ProgressionConfig config)
+        {
+            return StatBase(def, stat, config) * Effectiveness(stat, config);
         }
 
         public static bool CanDoRitual(RosterMember m, RitualDefinition ritual, StatId stat, ProgressionConfig config, out string why)
@@ -358,7 +374,7 @@ namespace TacticsGame.Core
                 done.Add(r.Stat);
                 if (IsLocked(m, r.Stat)) { g.LockedStats.Add(r.Stat); continue; }
                 if (def == null) continue;
-                float share = RitualShare(m, r.Stat);
+                float share = RitualShare(m, r.Stat, config);
                 if (Mathf.Abs(share) > 1e-4f) g.UnitModifiers.Add(Modifier.Add(r.Stat, share * StatBase(def, r.Stat, config)));
             }
         }

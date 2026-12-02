@@ -50,4 +50,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 040e50f89f31f2f4ab933ba686f3345d, type: 2}
   - {fileID: 11400000, guid: eeaf58f7643545b45a845f6f3d7dc2a1, type: 2}
   - {fileID: 11400000, guid: 21f78fe3b50bcc5498955da80da97dbb, type: 2}
+  - {fileID: 11400000, guid: f25ff2504edf3184eacc4c4f041c0b72, type: 2}
+  - {fileID: 11400000, guid: edf5e2a53036c7e4c8a35631770903da, type: 2}
+  - {fileID: 11400000, guid: a9a92cb600765ac428eca13ffe12663c, type: 2}
   Upgrades: []

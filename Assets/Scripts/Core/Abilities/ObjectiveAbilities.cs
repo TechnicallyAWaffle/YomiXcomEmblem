@@ -22,7 +22,7 @@ namespace TacticsGame.Core
 
         public override void Describe(AbilityTip tip)
         {
-            tip.Add("Then", "TEMPERANCE arrives " + AbilityTip.Secs(Param(tip.Def, "hasten_seconds")) + " sooner");
+            tip.Stat("hasten", Param(tip.Def, "hasten_seconds"));
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)

@@ -37,7 +37,7 @@ namespace TacticsGame.Core
 
         protected override void DescribeMovement(AbilityTip tip)
         {
-            if (tip.V(ActionStat.DisplaceDistance) > 0f) tip.Add("Flies", AbilityTip.Metres(tip.V(ActionStat.DisplaceDistance)) + " up");
+            if (tip.V(ActionStat.DisplaceDistance) > 0f) tip.StatOf("fly_height", ActionStat.DisplaceDistance);
         }
     }
 
@@ -53,8 +53,7 @@ namespace TacticsGame.Core
         public override void Describe(AbilityTip tip)
         {
             base.Describe(tip);
-            if (tip.Def.SummonUnit != null)
-                tip.Add("Summons", string.Format("{0} {1}{2}", tip.Def.SummonCount, tip.Def.SummonUnit.DisplayName, tip.Def.ChannelSeconds > 0f ? " over " + AbilityTip.Secs(tip.Def.ChannelSeconds) : ""));
+            if (tip.Def.SummonUnit != null) tip.Stat("summons", tip.Def.SummonCount, tip.Def.SummonUnit.DisplayName);
         }
 
         public override void OnWindupStart(BattleSimulation sim, ActionInstance a)
@@ -111,10 +110,9 @@ namespace TacticsGame.Core
 
         public override void Describe(AbilityTip tip)
         {
-            DescribeHit(tip, "Damage / s", "Stun per hit", true);
+            DescribeHit(tip, "damage_per_second", "stun_per_hit");
             DescribeMovement(tip);
-            tip.Add("Beam", string.Format("{0}, {1:0}m from where it flies to", AbilityTip.Secs(tip.Def.ChannelSeconds), Param(tip.Def, "beam_range")));
-            if (!tip.Def.PiercesTerrain) tip.Add("Sight", "lost: interrupted");
+            tip.Stat("beam_range", Param(tip.Def, "beam_range"));
         }
 
         /// <summary>The user can still see its target (always, for a beam that pierces terrain).</summary>
@@ -178,7 +176,7 @@ namespace TacticsGame.Core
     {
         protected override void DescribeMovement(AbilityTip tip)
         {
-            if (tip.V(ActionStat.DisplaceDistance) > 0f) tip.Add("Knock-up", AbilityTip.Metres(tip.V(ActionStat.DisplaceDistance)));
+            if (tip.V(ActionStat.DisplaceDistance) > 0f) tip.StatOf("knock_up", ActionStat.DisplaceDistance);
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -210,9 +208,10 @@ namespace TacticsGame.Core
 
         public override void Describe(AbilityTip tip)
         {
-            DescribeHit(tip, "Rift damage", "Stun", true);
-            tip.Add("Rift", string.Format("{0:0}m where you were, pulls {1:0}m in", Param(tip.Def, "rift_radius"), Param(tip.Def, "pull")));
-            tip.Add("Teleport", "up to " + AbilityTip.Metres(tip.V(ActionStat.Range)));
+            DescribeHit(tip);
+            tip.Stat("rift_radius", Param(tip.Def, "rift_radius"));
+            tip.Stat("pull", Param(tip.Def, "pull"));
+            tip.StatOf("teleport", ActionStat.Range);
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -262,10 +261,10 @@ namespace TacticsGame.Core
 
         public override void Describe(AbilityTip tip)
         {
-            DescribeHit(tip, "Each explosion", "Stun", true);
-            tip.Add("Explosions", string.Format("{0:0} over {1}, {2:0}m wide, {3} after they appear", Param(tip.Def, "explosions"), AbilityTip.Secs(tip.Def.ChannelSeconds),
-                Param(tip.Def, "explosion_radius") * 2f, AbilityTip.Secs(Param(tip.Def, "explosion_delay"))));
-            tip.Add("Area", AbilityTip.Metres(tip.V(ActionStat.AreaRadius)) + " around the point");
+            DescribeHit(tip, "damage_per_hit");
+            tip.Stat("explosions", Param(tip.Def, "explosions"));
+            tip.Stat("blast_radius", Param(tip.Def, "explosion_radius"));
+            tip.Stat("delay", Param(tip.Def, "explosion_delay"));
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)

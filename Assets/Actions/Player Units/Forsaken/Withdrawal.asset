@@ -16,10 +16,10 @@ MonoBehaviour:
   DisplayName: Withdrawal
   BehaviorId: withdrawal
   Roles: 0
-  Description: Channel, exposing 4 weakpoints on yourself while you do, and shed
-    strain.
+  Description: Channel, exposing weakpoints on yourself while you do, and shed strain.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 1
   Range: 0

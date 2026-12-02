@@ -19,6 +19,7 @@ MonoBehaviour:
   Description: Release a burst of homing barbs all at once.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 1
   Range: 0
@@ -40,7 +41,7 @@ MonoBehaviour:
   BaseAccuracy: 1
   StunDuration: 0.1
   StrainOnTarget: 3
-  StrainOnSelf: 15
+  StrainOnSelf: 25
   HealthCost: 0
   HysteriaOnUse: 0
   UnravelsOverMaxStrain: 0
@@ -120,6 +121,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  Icon: {fileID: 0}
   ExtraCinematic: 0
   Visuals:
     Kind: 8
@@ -131,7 +133,7 @@ MonoBehaviour:
   InterruptedByStun: 0
   Params:
   - Key: count
-    Value: 5
+    Value: 9
   - Key: every
     Value: 0
   DataVersion: 16

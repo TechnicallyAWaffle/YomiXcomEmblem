@@ -13,13 +13,14 @@ MonoBehaviour:
   m_Name: Porcupine
   m_EditorClassIdentifier: Core::TacticsGame.Core.ActionDefinition
   Id: porcupine
-  DisplayName: Porcupine
+  DisplayName: 'Swarm '
   BehaviorId: channel_barrage
   Roles: 0
   Description: Channel and continually release homing projectiles. Follow up once
     to cast it again with double the channel time.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 1
   Range: 0
@@ -41,7 +42,7 @@ MonoBehaviour:
   BaseAccuracy: 1
   StunDuration: 0.1
   StrainOnTarget: 2
-  StrainOnSelf: 0
+  StrainOnSelf: 10
   HealthCost: 0
   HysteriaOnUse: 0
   UnravelsOverMaxStrain: 0
@@ -106,11 +107,11 @@ MonoBehaviour:
   ChainFollowups: 0
   ChainCostMultiplier: 1
   ChainWindow: 1
-  ProjectileSpeed: 12
-  ProjectileAcceleration: 0
+  ProjectileSpeed: 6
+  ProjectileAcceleration: 3
   ProjectileMaxSpeed: 12
   ProjectileRadius: 0.3
-  ProjectileLifetime: 0.8333333
+  ProjectileLifetime: 2
   ProjectileHoming: 2
   ProjectileHomingDelay: 0.1
   ProjectileTurnRate: 200
@@ -122,6 +123,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  Icon: {fileID: 0}
   ExtraCinematic: 0
   Visuals:
     Kind: 0

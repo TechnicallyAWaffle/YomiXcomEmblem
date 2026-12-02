@@ -20,9 +20,10 @@ MonoBehaviour:
     during the grab. When you let go or the stun ends, hurl your target away.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 2
-  Range: 1.8
+  Range: 2.5
   IsRanged: 0
   CannotTargetSelf: 0
   DestinationRange: 0

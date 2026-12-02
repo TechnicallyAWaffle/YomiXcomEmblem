@@ -175,7 +175,7 @@ namespace TacticsGame.Core
             var target = hit.Target; var def = hit.Definition;
             if (target.Weakpoints.Count == 0 || hit.Negated || hit.Source == null || hit.Source == target) return;
             int broke = 0;
-            int anySide = Mathf.Max(def.BreaksWeakpoints, hit.Effect != null ? hit.Effect.BreakWeakpoints : 0);   // the ability's, or a Transcend's (Brute Force)
+            int anySide = def.BreaksWeakpoints + (hit.Effect != null ? hit.Effect.BreakWeakpoints : 0);   // the ability's, plus a Transcend's (Brute Force)
             if (anySide > 0)
             {
                 for (int i = 0; i < anySide && target.Weakpoints.Count > 0; i++, broke++)

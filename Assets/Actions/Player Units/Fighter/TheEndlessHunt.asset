@@ -20,6 +20,7 @@ MonoBehaviour:
     winding up before blinking to them.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 2
   Range: 50
@@ -165,6 +166,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  Icon: {fileID: 2800000, guid: 99f67a3f1a764874a979a63e9cedd4b7, type: 3}
   ExtraCinematic: 0
   Visuals:
     Kind: 2

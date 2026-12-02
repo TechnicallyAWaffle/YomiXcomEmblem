@@ -16,10 +16,10 @@ MonoBehaviour:
   DisplayName: Converge Realities
   BehaviorId: converge_realities
   Roles: 0
-  Description: UNSTOPPABLE through a long windup (an Unravel still breaks it), then
-    TEMPERANCE arrives 5 seconds sooner.
+  Description: Converge realities together, causing Temperance to arrive sooner
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 1
   Range: 15
@@ -162,6 +162,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  Icon: {fileID: 0}
   ExtraCinematic: 0
   Visuals:
     Kind: 0
@@ -173,5 +174,5 @@ MonoBehaviour:
   InterruptedByStun: 0
   Params:
   - Key: hasten_seconds
-    Value: 10
+    Value: 5
   DataVersion: 16

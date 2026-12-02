@@ -17,10 +17,11 @@ MonoBehaviour:
   BehaviorId: recursive_severance
   Roles: 0
   Description: 'A brutal slash, linked to itself: use it again and again in a row,
-    on any target, and each one deals 25% more damage and costs 25% more strain than
-    the first.'
+    on any target, and each one deals more damage and costs more strain than the
+    last.'
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 2
   Range: 2.5

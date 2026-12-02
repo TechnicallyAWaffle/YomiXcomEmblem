@@ -90,7 +90,7 @@ namespace TacticsGame.Presentation
                 float range = RangeOr(w.Range, def), radius = RadiusOr(w.Radius, def);
                 if (def.Shape == AreaShape.Circle && radius > 0f)
                 {
-                    bool onSelf = def.Targeting == TargetType.Self;
+                    bool onSelf = ActionBehaviors.Get(def.BehaviorId).AreaAroundUser(def);
                     Vector3 center = onSelf ? actor.transform.position : w.TargetPos;
                     TacticalDisc(center, radius, c);   // the windup's own arrow already runs to its centre (DrawTactical)
                 }

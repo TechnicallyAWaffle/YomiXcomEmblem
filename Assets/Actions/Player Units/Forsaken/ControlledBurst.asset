@@ -16,9 +16,10 @@ MonoBehaviour:
   DisplayName: Controlled Burst
   BehaviorId: burst_volley
   Roles: 0
-  Description: Fire a shotgun blast of homing projectiles in a direction.
+  Description: Fire a burst of homing projectiles in a direction.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 4
   Range: 10
@@ -109,11 +110,11 @@ MonoBehaviour:
   ProjectileAcceleration: 0
   ProjectileMaxSpeed: 12
   ProjectileRadius: 0.3
-  ProjectileLifetime: 0.8333333
+  ProjectileLifetime: 2
   ProjectileHoming: 2
-  ProjectileHomingDelay: 0.1
-  ProjectileTurnRate: 200
-  ProjectileTurnGrowth: 500
+  ProjectileHomingDelay: 0
+  ProjectileTurnRate: 300
+  ProjectileTurnGrowth: 0
   LinkedAbilities: []
   RequiresLink: 0
   CanTranscend: 0

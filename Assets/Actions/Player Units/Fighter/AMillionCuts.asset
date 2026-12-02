@@ -19,6 +19,7 @@ MonoBehaviour:
   Description: 'Dash to a target and channel a massive flurry of slashes. '
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 2
   Range: 5
@@ -120,6 +121,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  Icon: {fileID: 2800000, guid: 40efdddd0d8e2d94588d84e1abc7006b, type: 3}
   ExtraCinematic: 0
   Visuals:
     Kind: 3

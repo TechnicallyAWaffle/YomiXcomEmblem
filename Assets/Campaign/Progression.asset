@@ -40,13 +40,12 @@ MonoBehaviour:
     - {fileID: 11400000, guid: db087f16b3a1a104db6f6dcbeb5bb34c, type: 2}
     - {fileID: 11400000, guid: 69ee16896e24f8d4e99f6a9870d832d8, type: 2}
     - {fileID: 11400000, guid: c93b494478ef8914a85508738f3b1f15, type: 2}
-    - {fileID: 11400000, guid: 69ee16896e24f8d4e99f6a9870d832d8, type: 2}
+    - {fileID: 11400000, guid: 7179662d8b21d8644b817cfb476f538d, type: 2}
     RandomCount: 4
   - Class: {fileID: 11400000, guid: e7d5721468e5d03478311869c8dab586, type: 2}
     DefaultAbilities:
     - {fileID: 11400000, guid: 3673932d60832cb4bba7a81f2761c797, type: 2}
     - {fileID: 11400000, guid: a27cfc69b4a99db43a2ce9990faec829, type: 2}
-    - {fileID: 11400000, guid: dbfed8674d1c766428833be60fac4f14, type: 2}
     - {fileID: 11400000, guid: 5e02e71cf8ebdd649a4d33a1fd316ac0, type: 2}
     - {fileID: 11400000, guid: 26d3507ec8c5da54b9b774cb3eaac774, type: 2}
     RandomCount: 4
@@ -62,1044 +61,180 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 9b289d88f06c9544a8ca2718a0ee18a2, type: 2}
     - {fileID: 11400000, guid: 236e76375925345499d427ca4f50f220, type: 2}
     - {fileID: 11400000, guid: 7bf3efc89ad91994faba669b6d88b63e, type: 2}
+    - {fileID: 11400000, guid: 2ea3506eb2ae0b64da4ca4ad15f67790, type: 2}
     RandomCount: 0
+  OfferedClassStarts:
+  - Sharpshooter
+  - Melee
+  - Tank
+  - Paradigm
+  - Strategist
+  - Duelist
+  - Forsaken
+  OfferedEtchings:
+  - minds_reach
+  - senses_of_closure
+  - senses_of_space
+  - living_carapace
+  - mantra_of_focus
+  - persistent_algorithms
+  - etching_of_efficiency
+  - etching_of_summation
+  - etching_of_complexity
+  - etching_of_recurrence
+  - burst_of_cognition
+  - processing_proxies
+  - revenge_maxim
+  - suffer_beyond_your_limits
+  - perception_for_violence
+  - cannibalize_cognition
+  - despair_and_panic
+  - imperceptible_steps
+  - body_on_strings
+  - uncloud_the_mind
+  - repetition_is_strength
+  - imprinted_memory
+  - witless
+  - dance_between_their_rage
+  - fractures_of_stress
+  - echo
+  - flow_state
+  - untethered_to_sanity
+  - quickness_and_lethargy
+  - stepweaver
+  - avidous_march
+  - desecrate_your_being
+  - instinct_overtakes_methods
+  - lucid_dreams
+  - eye_for_weakness
+  - gaps_in_their_mind
+  - brute_force
+  - unwind_their_self
+  - sight_beyond_sight
+  - incessant
+  - related_concepts
+  - dissipation
+  - acceleration_bypass
+  - steady_center
+  - clarity_from_aggravation
+  - hone_the_body
+  - hone_the_mind
+  - guarded_approach
+  OfferedRecorded: 1
   StartingGrasp: 0
-  OverburdenStrainShare: 0.1
-  DestroyHoldSeconds: 2
+  OverburdenStrainShare: 0.2
+  DestroyHoldSeconds: 1.5
   DestroyGraspLoss: 10
   AbilitiesOffered: 6
-  AbilityGrasp: 10
-  AbilityGraspStep: 10
+  AbilityGrasp: 20
+  AbilityGraspStep: 20
   StartersRaisePrice: 0
   Etchings:
-  - Id: minds_reach
-    Name: The Mind's Reach Grows
-    Description: Increase maximum strain by 30 and the range of all of your abilities
-      by 30%.
-    Weight: 1
-    Scope: 0
-    UnitModifiers:
-    - Stat: 1
-      Op: 0
-      Value: 30
-    ActionModifiers:
-    - ActionId: 
-      Stat: 4
-      Op: 1
-      Value: 1.3
-    Trait: 
-    Params: []
-    Grant: 0
-    GrantStrain: 15
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: senses_of_closure
-    Name: Senses of Closure
-    Description: Your targeted abilities wind up faster the closer you are to your
-      target when the windup starts, up to 50% faster.
-    Weight: 1
-    Scope: 0
-    UnitModifiers: []
-    ActionModifiers: []
-    Trait: closing_windup
-    Params:
-    - Key: max_bonus
-      Value: 0.5
-    Grant: 0
-    GrantStrain: 15
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: senses_of_space
-    Name: Senses of Space
-    Description: Gain 2 m/s movement speed and 50% increased dash distance.
-    Weight: 1
-    Scope: 0
-    UnitModifiers:
-    - Stat: 7
-      Op: 0
-      Value: 2
-    - Stat: 8
-      Op: 1
-      Value: 1.5
-    ActionModifiers: []
-    Trait: 
-    Params: []
-    Grant: 0
-    GrantStrain: 15
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: living_carapace
-    Name: Living Carapace
-    Description: Gain 30 maximum health. Guarding grants 25% more Block.
-    Weight: 1
-    Scope: 0
-    UnitModifiers:
-    - Stat: 0
-      Op: 0
-      Value: 30
-    - Stat: 12
-      Op: 1
-      Value: 1.25
-    ActionModifiers: []
-    Trait: 
-    Params: []
-    Grant: 0
-    GrantStrain: 15
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: mantra_of_focus
-    Name: Mantra of Focus
-    Description: Reach Clear Mind 50% faster (stacks multiplicatively) and shed 5
-      more strain per second while in Clear Mind.
-    Weight: 1
-    Scope: 0
-    UnitModifiers:
-    - Stat: 13
-      Op: 1
-      Value: 0.5
-    - Stat: 14
-      Op: 0
-      Value: 5
-    ActionModifiers: []
-    Trait: 
-    Params: []
-    Grant: 0
-    GrantStrain: 15
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: persistent_algorithms
-    Name: Persistent Algorithms
-    Description: Using strain grants a stack of Compiled for 1 second, up to 5. Each
-      stack reduces your strain costs by 10%, up to 50%.
-    Weight: 1
-    Scope: 0
-    UnitModifiers: []
-    ActionModifiers: []
-    Trait: compiled
-    Params:
-    - Key: seconds
-      Value: 1
-    - Key: max_stacks
-      Value: 5
-    - Key: per_stack
-      Value: 0.1
-    - Key: max_reduction
-      Value: 0.5
-    Grant: 0
-    GrantStrain: 15
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: etching_of_efficiency
-    Name: Etching of Efficiency
-    Description: Etch onto an ability to reduce its cooldown by 40%.
-    Weight: 1
-    Scope: 1
-    UnitModifiers: []
-    ActionModifiers:
-    - ActionId: 
-      Stat: 3
-      Op: 1
-      Value: 0.6
-    Trait: 
-    Params: []
-    Grant: 0
-    GrantStrain: 15
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: etching_of_summation
-    Name: Etching of Summation
-    Description: Etch onto an ability to grant it 30% increased damage.
-    Weight: 1
-    Scope: 1
-    UnitModifiers: []
-    ActionModifiers:
-    - ActionId: 
-      Stat: 0
-      Op: 1
-      Value: 1.3
-    Trait: 
-    Params: []
-    Grant: 0
-    GrantStrain: 15
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: etching_of_complexity
-    Name: Etching of Complexity
-    Description: Etch onto an ability to grant it 50% increased range on all its
-      effects.
-    Weight: 1
-    Scope: 1
-    UnitModifiers: []
-    ActionModifiers:
-    - ActionId: 
-      Stat: 4
-      Op: 1
-      Value: 1.5
-    - ActionId: 
-      Stat: 10
-      Op: 1
-      Value: 1.5
-    - ActionId: 
-      Stat: 12
-      Op: 1
-      Value: 1.5
-    Trait: 
-    Params: []
-    Grant: 0
-    GrantStrain: 15
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: etching_of_recurrence
-    Name: Etching of Recurrence
-    Description: Etch onto an ability to grant it 50% increased duration on all its
-      effects.
-    Weight: 1
-    Scope: 1
-    UnitModifiers: []
-    ActionModifiers:
-    - ActionId: 
-      Stat: 5
-      Op: 1
-      Value: 1.5
-    - ActionId: 
-      Stat: 15
-      Op: 1
-      Value: 1.5
-    Trait: 
-    Params: []
-    Grant: 0
-    GrantStrain: 15
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: burst_of_cognition
-    Name: Burst of Cognition
-    Description: Etch onto an ability to reduce its windup by 40%.
-    Weight: 1
-    Scope: 1
-    UnitModifiers: []
-    ActionModifiers:
-    - ActionId: 
-      Stat: 1
-      Op: 1
-      Value: 0.6
-    Trait: 
-    Params: []
-    Grant: 0
-    GrantStrain: 15
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: processing_proxies
-    Name: Processing Proxies
-    Description: Etch onto an ability to reduce its recovery by 50%.
-    Weight: 1
-    Scope: 1
-    UnitModifiers: []
-    ActionModifiers:
-    - ActionId: 
-      Stat: 2
-      Op: 1
-      Value: 0.5
-    Trait: 
-    Params: []
-    Grant: 0
-    GrantStrain: 15
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: revenge_maxim
-    Name: Revenge Maxim
-    Description: Gain 30 maximum Strain. After a Transcended Block, your next ability
-      in a short time winds up 75% faster.
-    Weight: 1
-    Scope: 0
-    UnitModifiers:
-    - Stat: 1
-      Op: 0
-      Value: 30
-    ActionModifiers: []
-    Trait: revenge_maxim
-    Params:
-    - Key: seconds
-      Value: 1
-    - Key: windup_mult
-      Value: 0.25
-    Grant: 0
-    GrantStrain: 15
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: suffer_beyond_your_limits
-    Name: Suffer Beyond Your Limits
-    Description: You can spend strain past your maximum limit. Doing so pays health
-      equal to 60% of the original strain cost.
-    Weight: 1
-    Scope: 0
-    UnitModifiers: []
-    ActionModifiers: []
-    Trait: suffer_beyond
-    Params:
-    - Key: health_share
-      Value: 0.6
-    - Key: per_copy
-      Value: 0.2
-    Grant: 0
-    GrantStrain: 15
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: perception_for_violence
-    Name: Perception for Violence
-    Description: Your abilities wind up 30% faster against stunned enemies.
-    Weight: 1
-    Scope: 0
-    UnitModifiers: []
-    ActionModifiers: []
-    Trait: perception_for_violence
-    Params:
-    - Key: bonus
-      Value: 0.3
-    Grant: 0
-    GrantStrain: 15
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: cannibalize_cognition
-    Name: Cannibalize Cognition
-    Description: Dealing the killing blow to an enemy reduces your strain by 50.
-    Weight: 1
-    Scope: 0
-    UnitModifiers: []
-    ActionModifiers: []
-    Trait: cannibalize_cognition
-    Params:
-    - Key: relief
-      Value: 50
-    Grant: 0
-    GrantStrain: 15
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: despair_and_panic
-    Name: Despair and Panic
-    Description: Your abilities put 25% more strain on the enemies they hit.
-    Weight: 1
-    Scope: 0
-    UnitModifiers:
-    - Stat: 15
-      Op: 1
-      Value: 1.25
-    ActionModifiers: []
-    Trait: 
-    Params: []
-    Grant: 0
-    GrantStrain: 15
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: imperceptible_steps
-    Name: Imperceptible Steps
-    Description: Dodging has a 75% chance to break every ranged attack winding up
-      at you.
-    Weight: 1
-    Scope: 0
-    UnitModifiers: []
-    ActionModifiers: []
-    Trait: imperceptible_steps
-    Params:
-    - Key: chance
-      Value: 0.75
-    Grant: 0
-    GrantStrain: 15
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: body_on_strings
-    Name: Body On Strings
-    Description: Etch onto an ability, gaining the option to Transcend it for +10
-      strain and granting you Unstoppable during its windup.
-    Weight: 1
-    Scope: 1
-    UnitModifiers: []
-    ActionModifiers: []
-    Trait: 
-    Params: []
-    Grant: 1
-    GrantStrain: 10
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: uncloud_the_mind
-    Name: Uncloud The Mind
-    Description: Etch onto an ability, gaining the option to Transcend it for +15
-      strain and reducing its recovery to 0.
-    Weight: 1
-    Scope: 1
-    UnitModifiers: []
-    ActionModifiers: []
-    Trait: 
-    Params: []
-    Grant: 2
-    GrantStrain: 15
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: repetition_is_strength
-    Name: Repetition Is Strength
-    Description: Gain ramping movement speed while moving. After 1 second of moving
-      you become Unstoppable until you stop.
-    Weight: 1
-    Scope: 0
-    UnitModifiers: []
-    ActionModifiers: []
-    Trait: repetition_is_strength
-    Params:
-    - Key: speed_per_second
-      Value: 0.25
-    - Key: unstoppable_after
-      Value: 1
-    - Key: faster
-      Value: 0.3
-    - Key: max_seconds
-      Value: 8
-    Grant: 0
-    GrantStrain: 15
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: imprinted_memory
-    Name: Imprinted Memory
-    Description: Etch onto an ability to lower its strain cost by 40%. An ability
-      with no strain cost instead sheds 10 strain when used.
-    Weight: 1
-    Scope: 1
-    UnitModifiers: []
-    ActionModifiers:
-    - ActionId: 
-      Stat: 7
-      Op: 1
-      Value: 0.6
-    Trait: 
-    Params: []
-    Grant: 0
-    GrantStrain: 15
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers:
-    - ActionId: 
-      Stat: 7
-      Op: 0
-      Value: -10
-    RemovesBehaviors: []
-  - Id: witless
-    Name: Witless
-    Description: Gain 60% maximum health. You can no longer Block.
-    Weight: 1
-    Scope: 0
-    UnitModifiers:
-    - Stat: 0
-      Op: 1
-      Value: 1.6
-    ActionModifiers: []
-    Trait: 
-    Params: []
-    Grant: 0
-    GrantStrain: 15
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors:
-    - block
-  - Id: dance_between_their_rage
-    Name: Dance Between Their Rage
-    Description: Gain 40% dodge. You can no longer Dash.
-    Weight: 1
-    Scope: 0
-    UnitModifiers:
-    - Stat: 4
-      Op: 0
-      Value: 0.4
-    ActionModifiers: []
-    Trait: 
-    Params: []
-    Grant: 0
-    GrantStrain: 15
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors:
-    - dash
-  - Id: echo
-    Name: Carved Echo
-    Description: Etch onto an ability to gain the option to Transcend it for +30
-      strain and refund its cooldown upon use.
-    Weight: 1
-    Scope: 1
-    UnitModifiers: []
-    ActionModifiers: []
-    Trait: 
-    Params: []
-    Grant: 3
-    GrantStrain: 30
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: fractures_of_stress
-    Name: Fractures Of Stress
-    Description: Once per battle, when a hit takes you under 30% health, become UNSTOPPABLE
-      and heal 30% of your maximum health over 1 seconds.
-    Weight: 1
-    Scope: 0
-    UnitModifiers: []
-    ActionModifiers: []
-    Trait: fractures_of_stress
-    Params:
-    - Key: below
-      Value: 0.3
-    - Key: heal_share
-      Value: 0.3
-    - Key: seconds
-      Value: 1
-    - Key: once_per_battle
-      Value: 1
-    Grant: 0
-    GrantStrain: 15
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: flow_state
-    Name: Flow State
-    Description: Etch onto an ability to grant you the option to Transcend it for
-      +10 Strain. When Transcended, you gain 75% Dodge for 2s when cast.
-    Weight: 1
-    Scope: 1
-    UnitModifiers: []
-    ActionModifiers: []
-    Trait: 
-    Params:
-    - Key: dodge
-      Value: 0.75
-    - Key: seconds
-      Value: 2
-    Grant: 4
-    GrantStrain: 10
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: untethered_to_sanity
-    Name: Untethered To Sanity
-    Description: Reduce your maximum Strain by 25%. Unravel's stun is 75% shorter
-      for you.
-    Weight: 1
-    Scope: 0
-    UnitModifiers:
-    - Stat: 1
-      Op: 1
-      Value: 0.75
-    ActionModifiers: []
-    Trait: untethered_to_sanity
-    Params:
-    - Key: stun_mult
-      Value: 0.25
-    Grant: 0
-    GrantStrain: 15
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: quickness_and_lethargy
-    Name: Quickness And Lethargy
-    Description: Etch onto an ability to grant the option to Transcend it for +25
-      Strain, reducing the ability's windup by 75%, but increasing recovery by 25%.
-    Weight: 1
-    Scope: 1
-    UnitModifiers: []
-    ActionModifiers: []
-    Trait: 
-    Params:
-    - Key: windup_mult
-      Value: 0.25
-    - Key: recovery_mult
-      Value: 1.25
-    Grant: 5
-    GrantStrain: 25
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: stepweaver
-    Name: Stepweaver
-    Description: Reduce your maximum health and strain by 20%. Dash and Transcended
-      Dash cost 50% less Strain.
-    Weight: 1
-    Scope: 0
-    UnitModifiers:
-    - Stat: 0
-      Op: 1
-      Value: 0.8
-    - Stat: 1
-      Op: 1
-      Value: 0.8
-    ActionModifiers:
-    - ActionId: dash
-      Stat: 7
-      Op: 1
-      Value: 0.5
-    - ActionId: dash
-      Stat: 16
-      Op: 1
-      Value: 0.5
-    Trait: 
-    Params: []
-    Grant: 0
-    GrantStrain: 15
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: avidous_march
-    Name: Avidous March
-    Description: Gain a burst of 100% increased movespeed at the start of each unique
-      move action that decays to 25% over 0.75 seconds.
-    Weight: 1
-    Scope: 0
-    UnitModifiers: []
-    ActionModifiers: []
-    Trait: avidous_march
-    Params:
-    - Key: start_bonus
-      Value: 1
-    - Key: end_bonus
-      Value: 0.25
-    - Key: seconds
-      Value: 0.75
-    Grant: 0
-    GrantStrain: 15
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: desecrate_your_being
-    Name: Desecrate Your Being
-    Description: Becoming Unraveled deals 35% maximum health damage to you but no
-      longer stuns you. Instead, you deal 50% more damage for as long as the stun
-      would have lasted.
-    Weight: 1
-    Scope: 0
-    UnitModifiers: []
-    ActionModifiers: []
-    Trait: desecrate_your_being
-    Params:
-    - Key: health_share
-      Value: 0.35
-    - Key: damage_bonus
-      Value: 0.5
-    Grant: 0
-    GrantStrain: 15
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: instinct_overtakes_methods
-    Name: Instinct Overtakes Methods
-    Description: Gain 30% Dodge. You now always automatically Dodge directly towards
-      your target.
-    Weight: 1
-    Scope: 0
-    UnitModifiers:
-    - Stat: 4
-      Op: 0
-      Value: 0.3
-    ActionModifiers: []
-    Trait: instinct_overtakes_methods
-    Params: []
-    Grant: 0
-    GrantStrain: 15
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: lucid_dreams
-    Name: Lucid Dreams
-    Description: While you have Clear Mind, your ability cooldowns are also reduced
-      by 0.1s every 0.25 seconds.
-    Weight: 1
-    Scope: 0
-    UnitModifiers: []
-    ActionModifiers: []
-    Trait: lucid_dreams
-    Params:
-    - Key: every
-      Value: 0.25
-    - Key: cut
-      Value: 0.1
-    Grant: 0
-    GrantStrain: 15
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: eye_for_weakness
-    Name: Eye For Weakness
-    Description: Etch onto an ability to grant it a 25% chance to critically strike
-      for 75% more damage. It can be Transcended for +10 strain to raise the chance
-      to 50%.
-    Weight: 1
-    Scope: 1
-    UnitModifiers: []
-    ActionModifiers:
-    - ActionId: 
-      Stat: 17
-      Op: 0
-      Value: 0.25
-    - ActionId: 
-      Stat: 18
-      Op: 0
-      Value: 0.75
-    Trait: 
-    Params:
-    - Key: crit_chance
-      Value: 0.5
-    Grant: 6
-    GrantStrain: 10
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: gaps_in_their_mind
-    Name: Gaps In Their Mind
-    Description: Etch onto an ability to cause it to expose 1 weakpoint on enemies
-      it hits.
-    Weight: 1
-    Scope: 1
-    UnitModifiers: []
-    ActionModifiers:
-    - ActionId: 
-      Stat: 19
-      Op: 0
-      Value: 1
-    Trait: 
-    Params: []
-    Grant: 0
-    GrantStrain: 15
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: brute_force
-    Name: Brute Force
-    Description: Etch onto an ability to gain the option to Transcend it for +10
-      strain. When Transcended, the ability breaks up to 2 weakpoints on enemies
-      hit.
-    Weight: 1
-    Scope: 1
-    UnitModifiers: []
-    ActionModifiers: []
-    Trait: 
-    Params:
-    - Key: breaks
-      Value: 2
-    Grant: 7
-    GrantStrain: 10
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: unwind_their_self
-    Name: Unwind Their Self
-    Description: Etch onto an ability to grant it the option to Transcend it for
-      +30 strain. When Transcended, it exposes 4 weakpoints on enemies hit for 3
-      seconds.
-    Weight: 1
-    Scope: 1
-    UnitModifiers: []
-    ActionModifiers: []
-    Trait: 
-    Params:
-    - Key: count
-      Value: 4
-    - Key: seconds
-      Value: 3
-    Grant: 8
-    GrantStrain: 30
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: sight_beyond_sight
-    Name: Sight Beyond Sight
-    Description: Every 1.5 seconds, the nearest enemy within 10m has a weakpoint
-      exposed.
-    Weight: 1
-    Scope: 0
-    UnitModifiers: []
-    ActionModifiers: []
-    Trait: sight_beyond_sight
-    Params:
-    - Key: every
-      Value: 1.5
-    - Key: range
-      Value: 10
-    Grant: 0
-    GrantStrain: 15
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: incessant
-    Name: Incessant
-    Description: Etch onto an ability without a follow-up to grant it the ability
-      to re-cast on the same target for +25 strain.
-    Weight: 1
-    Scope: 1
-    UnitModifiers: []
-    ActionModifiers: []
-    Trait: 
-    Params:
-    - Key: window
-      Value: 1.5
-    Grant: 0
-    GrantStrain: 15
-    GrantsFollowup: 1
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: related_concepts
-    Name: Related Concepts
-    Description: Etch into two abilities to link them. When one lands, the other's
-      windup and recovery are reduced by 50%.
-    Weight: 1
-    Scope: 2
-    UnitModifiers: []
-    ActionModifiers: []
-    Trait: 
-    Params:
-    - Key: speed
-      Value: 0.5
-    Grant: 0
-    GrantStrain: 15
-    GrantsFollowup: 2
-    FollowupStrain: 0
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: dissipation
-    Name: Dissipation
-    Description: Blocking costs +15 strain. Your strain is reduced equal to damage
-      blocked.
-    Weight: 1
-    Scope: 0
-    UnitModifiers: []
-    ActionModifiers:
-    - ActionId: block
-      Stat: 7
-      Op: 0
-      Value: 15
-    Trait: dissipation
-    Params:
-    - Key: share
-      Value: 1
-    Grant: 0
-    GrantStrain: 15
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: acceleration_bypass
-    Name: Acceleration Bypass
-    Description: Your Dash is 50% faster. Transcended Dash becomes an instant blink.
-    Weight: 1
-    Scope: 0
-    UnitModifiers: []
-    ActionModifiers: []
-    Trait: acceleration_bypass
-    Params:
-    - Key: speed
-      Value: 0.5
-    Grant: 0
-    GrantStrain: 15
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: steady_center
-    Name: Steady Center
-    Description: Passively recover 5 strain per second.
-    Weight: 1
-    Scope: 0
-    UnitModifiers: []
-    ActionModifiers: []
-    Trait: steady_center
-    Params:
-    - Key: per_second
-      Value: 5
-    Grant: 0
-    GrantStrain: 15
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: clarity_from_aggravation
-    Name: Clarity From Aggravation
-    Description: Taking damage makes you recover 10 strain per second for 1 second.
-    Weight: 1
-    Scope: 0
-    UnitModifiers: []
-    ActionModifiers: []
-    Trait: clarity_from_aggravation
-    Params:
-    - Key: strain
-      Value: 1
-    - Key: every
-      Value: 0.1
-    - Key: seconds
-      Value: 1
-    Grant: 0
-    GrantStrain: 15
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: hone_the_body
-    Name: Hone The Body
-    Description: Increase your maximum health by 50.
-    Weight: 1
-    Scope: 0
-    UnitModifiers:
-    - Stat: 0
-      Op: 0
-      Value: 50
-    ActionModifiers: []
-    Trait: 
-    Params: []
-    Grant: 0
-    GrantStrain: 15
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: hone_the_mind
-    Name: Hone The Mind
-    Description: Increase your maximum strain by 50.
-    Weight: 1
-    Scope: 0
-    UnitModifiers:
-    - Stat: 1
-      Op: 0
-      Value: 50
-    ActionModifiers: []
-    Trait: 
-    Params: []
-    Grant: 0
-    GrantStrain: 15
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
-  - Id: guarded_approach
-    Name: Guarded Approach
-    Description: Etch onto an ability to give it the option to Transcend for +10
-      strain, giving you a 40 health shield for 1.5 seconds.
-    Weight: 1
-    Scope: 1
-    UnitModifiers: []
-    ActionModifiers: []
-    Trait: 
-    Params:
-    - Key: shield
-      Value: 40
-    - Key: seconds
-      Value: 1.5
-    Grant: 9
-    GrantStrain: 10
-    GrantsFollowup: 0
-    FollowupStrain: 25
-    FallbackActionModifiers: []
-    RemovesBehaviors: []
+  - {fileID: 11400000, guid: 296fda0b32052f94aba10032b668a1e7, type: 2}
+  - {fileID: 11400000, guid: a33e2f4f0a44f30458b2194dcd8d16e1, type: 2}
+  - {fileID: 11400000, guid: e106048388c953b42ad999cd828814c9, type: 2}
+  - {fileID: 11400000, guid: ca2e5eb1bed40374cbc5c8342dacf0c0, type: 2}
+  - {fileID: 11400000, guid: db0f791ecf43b334dbd284f198eae157, type: 2}
+  - {fileID: 11400000, guid: c683c275f6fd8d64596bbb9ce28d19d1, type: 2}
+  - {fileID: 11400000, guid: 91c4815092bfb204b92f51df6798bc36, type: 2}
+  - {fileID: 11400000, guid: 68a56ac743c9cb642a27fa8996305bd9, type: 2}
+  - {fileID: 11400000, guid: 693cb76da994b5c44bd7c98c09fa51e2, type: 2}
+  - {fileID: 11400000, guid: f9d4a5ccf54738f41a816f8868d3e4b9, type: 2}
+  - {fileID: 11400000, guid: d6ef44db0843bc246b2c3dcef2adc3e8, type: 2}
+  - {fileID: 11400000, guid: 74a6fdf6ab2e9ec4683d1c467c862f35, type: 2}
+  - {fileID: 11400000, guid: 4255d817fc3528041a1754c1f9c12c68, type: 2}
+  - {fileID: 11400000, guid: f369fe150b2cd3944a6f09b541cd8f60, type: 2}
+  - {fileID: 11400000, guid: 59c48bf8431b9f4499822244e09960da, type: 2}
+  - {fileID: 11400000, guid: 8104cdabf183be341b19a36627a964b8, type: 2}
+  - {fileID: 11400000, guid: c4172eb320b03ac40a0726205d873f81, type: 2}
+  - {fileID: 11400000, guid: 0020cde1ae03ba544b37de1631c3e5b7, type: 2}
+  - {fileID: 11400000, guid: c3ca34e8a7ca0034695189b149ab84be, type: 2}
+  - {fileID: 11400000, guid: 8770cd468736a6245aa2415e187eea26, type: 2}
+  - {fileID: 11400000, guid: 7351b451d4d5d504c8c9a3fb34718cda, type: 2}
+  - {fileID: 11400000, guid: ce238219503202c4e9f33fb6da10bcc5, type: 2}
+  - {fileID: 11400000, guid: f187d6550fa744b4ea78240a8a0f508e, type: 2}
+  - {fileID: 11400000, guid: 6725fb5dd09199748b5cc2063c3366f8, type: 2}
+  - {fileID: 11400000, guid: 295336d91782ccc44a9fccdc3c879d66, type: 2}
+  - {fileID: 11400000, guid: 781c62abe872d5748848a96b387de230, type: 2}
+  - {fileID: 11400000, guid: 090db2c1a83ed7544bea9aefa8e0afe5, type: 2}
+  - {fileID: 11400000, guid: 0ceefa669e97e8f4484773da5103db20, type: 2}
+  - {fileID: 11400000, guid: 869a60b1b0cde8942af46e84685a40dd, type: 2}
+  - {fileID: 11400000, guid: af80ede269d124e45913ee7697adae30, type: 2}
+  - {fileID: 11400000, guid: 7c2cc73b7f0c2384c8a2e6845b0b2072, type: 2}
+  - {fileID: 11400000, guid: a7888b239b40f3445888d4641a619660, type: 2}
+  - {fileID: 11400000, guid: 8a11adb0ae10f9d4a989494aaf4be1a9, type: 2}
+  - {fileID: 11400000, guid: 8bc4b56bde3e7ae4eba34e12835f6bad, type: 2}
+  - {fileID: 11400000, guid: a67ed365192388c4b966e63756e88c61, type: 2}
+  - {fileID: 11400000, guid: c9d8d77b2edca004592e2dd866989e75, type: 2}
+  - {fileID: 11400000, guid: c8f0f833d9e46db4685bdcf41fb2d6f6, type: 2}
+  - {fileID: 11400000, guid: 31093279ce0b68240ad6585074de43b6, type: 2}
+  - {fileID: 11400000, guid: b4fc012ffab3e5148b31189be9f3c08a, type: 2}
+  - {fileID: 11400000, guid: c9b29360f9fbe944b88236f1c23ae6a5, type: 2}
+  - {fileID: 11400000, guid: 0a8f4737ea0f17a48a270953f16f3933, type: 2}
+  - {fileID: 11400000, guid: bf6dfdf645f1394458d0939f03b7df3e, type: 2}
+  - {fileID: 11400000, guid: 7c318195f9817fa46be2b73ac71d3b4f, type: 2}
+  - {fileID: 11400000, guid: fec55e3e67b958e4881ca09d19399aad, type: 2}
+  - {fileID: 11400000, guid: 5e782b6fdc1b1be47a435b8b100c1754, type: 2}
+  - {fileID: 11400000, guid: 9aab4dbd044b0514ba220c09a40ab46b, type: 2}
+  LegacyEtchings: []
   EtchingsOffered: 3
-  EtchingGrasp: 20
+  EtchingGrasp: 10
+  EtchingGraspStep: 10
   FormStats:
   - Stat: 0
     Name: Health
     BaseFloor: 0
+    Effectiveness: 0.9
   - Stat: 1
-    Name: Max Strain
+    Name: Maximum Strain
     BaseFloor: 0
+    Effectiveness: 0.9
   - Stat: 2
     Name: Strain Recovery
-    BaseFloor: 0
+    BaseFloor: 10
+    Effectiveness: 1
   - Stat: 7
     Name: Movement Speed
     BaseFloor: 0
+    Effectiveness: 0.8
   - Stat: 8
     Name: Dash Distance
     BaseFloor: 0
+    Effectiveness: 0.7
   - Stat: 6
     Name: Compute
     BaseFloor: 0
+    Effectiveness: 0.5
   Rituals:
   - Id: graft
     Name: Graft
-    Description: Raises the stat by a random 10-30% of its base value.
+    Description: Raises the stat by a random {min}-{max}% of its base value.
     Kind: 0
-    MinShare: 0.1
-    MaxShare: 0.3
-    GraspCost: 20
+    MinShare: 0.05
+    MaxShare: 0.2
+    GraspCost: 50
     GraspBonus: 0
   - Id: weave
     Name: Weave
-    Description: Raises the stat by 50% of its base value.
+    Description: Raises the stat by {min}% of its base value.
     Kind: 0
-    MinShare: 0.5
-    MaxShare: 0.5
-    GraspCost: 50
+    MinShare: 0.3
+    MaxShare: 0.3
+    GraspCost: 100
     GraspBonus: 0
   - Id: amputate
     Name: Amputate
-    Description: Lowers the stat by 30% of its base value. Raises maximum Grasp by
-      20.
+    Description: Lowers the stat by {min}% of its base value. Raises maximum Grasp
+      by {bonus}.
     Kind: 1
     MinShare: 0.3
     MaxShare: 0.3
     GraspCost: 0
-    GraspBonus: 20
+    GraspBonus: 30
   - Id: perpetuate
     Name: Perpetuate
-    Description: Resets the stat to its base value and locks it there permanently.
-      No other effect can override this.
+    Description: Resets the stat to its base value and locks it there. No other effect
+      can override a perpetuation ritual.
     Kind: 2
     MinShare: 0.1
     MaxShare: 0.3

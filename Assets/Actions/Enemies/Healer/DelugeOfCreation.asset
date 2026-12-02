@@ -16,16 +16,17 @@ MonoBehaviour:
   DisplayName: Deluge of Creation
   BehaviorId: charged_heal
   Roles: 0
-  Description: Charge up a heal on an ally
+  Description: Heal an ally
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 3
   Range: 15
   IsRanged: 0
   CannotTargetSelf: 0
   DestinationRange: 0
-  Windup: 0
+  Windup: 2.5
   Recovery: 0.5
   Cooldown: 1
   EnergyCost: 0
@@ -75,7 +76,7 @@ MonoBehaviour:
   AirRiseSeconds: 0.75
   AirHoldSeconds: 0.75
   AirSlamSeconds: 0.5
-  Heal: 10
+  Heal: 30
   Displace: 0
   DisplaceDistance: 0
   SelfStatuses: []
@@ -87,7 +88,7 @@ MonoBehaviour:
   TrapArmDelay: 1
   TrapLifetime: 30
   LinkedAction: {fileID: 0}
-  IsCharge: 1
+  IsCharge: 0
   MaxChargeSeconds: 2.5
   ChargeStrainPerSecond: 15
   ChargeHealthPerSecond: 0

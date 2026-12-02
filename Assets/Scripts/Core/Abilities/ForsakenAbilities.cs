@@ -7,9 +7,9 @@ namespace TacticsGame.Core
     /// The Forsaken: a class with two forms. Its Strain works as Strain in every way, except that it never Unravels: when it reaches maximum, Entropy Beast interrupts what the Forsaken is doing
     /// and casts its DivergeAction (NEUROSIS: UNSTOPPABLE over the windup, then Diverged). Diverged (StatusIds.Diverged,
     /// NEUROSIS's SelfStatuses: faster, more Block, no Dash or Block), its Entropy drains 'drain' (15) a second and it gains
-    /// HYSTERIA every 'hysteria_every' (1) second; at 'hysteria_limit' (20) stacks it drains 'frenzied_drain' (30) a second
-    /// instead, and as soon as it can act its InsanityAction is cast (SHATTERED MIND: UNSTOPPABLE over the windup, then
-    /// INSANE until it leaves the form: BecomeInsane). At 0 Entropy its RegressAction is cast (REGRESSION:
+    /// HYSTERIA every 'hysteria_every' (1) second; at 'hysteria_limit' (20) stacks, as soon as it can act, its InsanityAction
+    /// is cast (SHATTERED MIND: UNSTOPPABLE over the windup, then INSANE until it leaves the form: BecomeInsane), and once
+    /// INSANE it drains 'frenzied_drain' (30) a second instead. At 0 Entropy its RegressAction is cast (REGRESSION:
     /// UNSTOPPABLE over the windup, then Composed). Each ability with a DivergedVersion is that one while Diverged; the
     /// numbers above are NEUROSIS's Params.
     /// </summary>
@@ -19,12 +19,21 @@ namespace TacticsGame.Core
         public const string EntropyBeast = "entropy_beast";
 
         /// <summary>
-        /// The Forsaken can always Block and Dash (Transcended too), whatever its Entropy: a cost that would take it past
-        /// maximum just leaves it at maximum (AddStrain stops there), and NEUROSIS follows as usual.
+        /// Composed, the Forsaken can always Block and Dash (Transcended too), whatever its Entropy: a cost that would take it
+        /// past maximum just leaves it at maximum (AddStrain stops there), and NEUROSIS follows as usual. Diverged, they need
+        /// the room under maximum like any other ability.
         /// </summary>
         public static bool CapsEntropy(Unit u, ActionDefinition def)
         {
-            return u != null && def != null && (def.BehaviorId == "block" || def.BehaviorId == "dash") && u.Passives.Contains(EntropyBeast);
+            return u != null && def != null && (def.BehaviorId == "block" || def.BehaviorId == "dash") && u.Passives.Contains(EntropyBeast)
+                && !u.HasStatus(StatusIds.Diverged);
+        }
+
+        /// <summary>A Diverged Forsaken: no ability takes it past maximum Entropy, Block included (which any other unit may
+        /// use past its maximum: BlockBehavior.AllowsStrainOverflow).</summary>
+        public static bool HeldToLimit(Unit u)
+        {
+            return u != null && u.Passives.Contains(EntropyBeast) && u.HasStatus(StatusIds.Diverged);
         }
     }
 
@@ -49,14 +58,12 @@ namespace TacticsGame.Core
 
         public override void Describe(AbilityTip tip)
         {
-            bool diverge = Param(tip.Def, "diverge") > 0.5f;
-            tip.Add("Form", diverge ? "Diverged" : "Composed");
-            if (diverge)
-            {
-                tip.Add("Strain", string.Format("-{0:0}/s; -{1:0}/s at {2:0} HYSTERIA", Param(tip.Def, "drain"), Param(tip.Def, "frenzied_drain"), Param(tip.Def, "hysteria_limit")));
-                tip.Add("HYSTERIA", "a stack every " + AbilityTip.Secs(Param(tip.Def, "hysteria_every")) + "; at the limit, INSANITY");
-                if (Param(tip.Def, "hysteria_damage") > 0f) tip.Add("HYSTERIA damage", string.Format("{0:0.#}/s per stack, unblockable", Param(tip.Def, "hysteria_damage")));
-            }
+            if (Param(tip.Def, "diverge") <= 0.5f) return;
+            tip.Stat("self_strain_per_second", -Param(tip.Def, "drain"));
+            tip.Stat("frenzied_drain", -Param(tip.Def, "frenzied_drain"));
+            tip.Stat("hysteria_interval", Param(tip.Def, "hysteria_every"));
+            tip.Stat("hysteria_limit", Param(tip.Def, "hysteria_limit"));
+            if (Param(tip.Def, "hysteria_damage") > 0f) tip.Stat("hysteria_damage", Param(tip.Def, "hysteria_damage"));
         }
 
         public override void OnWindupStart(BattleSimulation sim, ActionInstance a)
@@ -69,7 +76,8 @@ namespace TacticsGame.Core
             sim.SetForm(a.Actor, Param(a.Definition, "diverge") > 0.5f);
         }
 
-        public float Drain(ActionDefinition def, bool frenzied) { return Param(def, frenzied ? "frenzied_drain" : "drain"); }
+        /// <summary>Strain it drains a second while Diverged: 'frenzied_drain' once INSANE, 'drain' before.</summary>
+        public float Drain(ActionDefinition def, bool insane) { return Param(def, insane ? "frenzied_drain" : "drain"); }
         public float HysteriaEvery(ActionDefinition def) { return Mathf.Max(0.05f, Param(def, "hysteria_every")); }
         public int HysteriaLimit(ActionDefinition def) { return Mathf.Max(1, Mathf.RoundToInt(Param(def, "hysteria_limit"))); }
         public float HysteriaDamage(ActionDefinition def) { return Mathf.Max(0f, Param(def, "hysteria_damage")); }
@@ -81,7 +89,7 @@ namespace TacticsGame.Core
         public override bool RollsToHit(ActionDefinition def) { return false; }
         public override bool ApproachesTarget(ActionDefinition def) { return false; }
 
-        public override void Describe(AbilityTip tip) { tip.Add("Then", "INSANITY, until Composed again"); }
+        public override void Describe(AbilityTip tip) { }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects) { sim.BecomeInsane(a.Actor); }
     }
@@ -97,7 +105,7 @@ namespace TacticsGame.Core
 
         public override void Describe(AbilityTip tip)
         {
-            DescribeHit(tip, "Damage", "Stun", true);
+            DescribeHit(tip);
             DescribeFlight(tip);
         }
 
@@ -111,10 +119,8 @@ namespace TacticsGame.Core
         {
             var u = a.Actor; var def = a.Definition;
             var target = sim.GetUnit(a.TargetUnitId);
-            Vector3 aim = target != null && target != u && target.IsAlive ? target.Position : a.TargetPos;
-            Vector3 dir = aim - u.Position; dir.y = 0f;
-            dir = dir.sqrMagnitude > 1e-6f ? dir.normalized : Vector3.forward;
-            Vector3 from = u.Position + Vector3.up * (u.BodyHeight * 0.7f) + dir * u.BodyRadius;
+            Vector3 from, dir;
+            StraightShot(u, target, a.TargetPos, out from, out dir);   // at a unit: straight at it, height and all
             sim.LaunchProjectile(u, def, from, dir, shooter.SpecFor(def), target != null && target != u ? target.Id : null, a.Tag);
             return dir;
         }
@@ -131,9 +137,9 @@ namespace TacticsGame.Core
 
         public override void Describe(AbilityTip tip)
         {
-            DescribeHit(tip, "Damage", "Stun", true);
+            DescribeHit(tip);
             DescribeFlight(tip);
-            tip.Add("You", AbilityTip.Metres(tip.V(ActionStat.DisplaceDistance)) + " back the other way");
+            tip.StatOf("recoil", ActionStat.DisplaceDistance);
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -154,7 +160,7 @@ namespace TacticsGame.Core
         public override void Describe(AbilityTip tip)
         {
             base.Describe(tip);
-            tip.Add("Each enemy struck", "+1 HYSTERIA");
+            tip.Stat("hysteria_per_hit", 1f);
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -235,7 +241,7 @@ namespace TacticsGame.Core
                     if (shatter == null) BecomeInsane(u);
                     else if ((u.ActiveAction == null || u.ActiveAction.Definition != shatter) && FreeToAct(u)) Shift(u, shatter);
                 }
-                AddStrain(u, -rules.Drain(div, frenzied) * TickLength);
+                AddStrain(u, -rules.Drain(div, u.HasStatus(StatusIds.Insanity)) * TickLength);   // the faster drain once INSANE, not at full HYSTERIA
                 if (u.Strain <= 1e-3f && u.Definition.RegressAction != null) Shift(u, u.Definition.RegressAction);
             }
         }
