@@ -100,6 +100,16 @@ namespace TacticsGame.Presentation
             }
         }
 
+        /// <summary>A strain bar: a segment per 10, flashing while it is full ('flash' false: never, as for the fallen). Real
+        /// time, so it flashes while the battle is held for orders too.</summary>
+        public void Strain(float strain, float max, bool flash = true)
+        {
+            Fill(max > 0f ? strain / max : 0f);
+            Segments(max);
+            bool full = flash && max > 0f && strain >= max - 1e-3f;
+            EnableInClassList("hud-bar--flash", full && Mathf.Repeat(Time.unscaledTime * 3f, 1f) < 0.5f);
+        }
+
         /// <summary>A health bar: health in its fill, the shield's stretch after it, the bar standing for max health or for
         /// health and shield together when they come to more; 'executeAt' (a share of max health) puts the divider there.</summary>
         public void Health(float health, float shieldAmount, float max, float executeAt)

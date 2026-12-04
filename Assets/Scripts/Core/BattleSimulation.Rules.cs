@@ -43,7 +43,7 @@ namespace TacticsGame.Core
             else if (target.IsUnstoppable) return;   // nothing but Unravel stops an Unstoppable unit, not even a fall
             if (target.IsStunImmune && !piercesImmunity) return;   // Transcended Block, Brace, a grapple
             if (!piercesImmunity) duration *= Mathf.Max(0f, target.Stat(StatId.StunTaken, 1f));   // Block halves it
-            ClearChase(target);           // a stun ends a chase (a queued ranged order survives it)
+            ClearChase(target);           // a stun ends a chase
             if (target.Phase == UnitPhase.Windup)
             {
                 if (target.ActiveAction == null || (!target.ActiveAction.Definition.InterruptedByStun && !piercesImmunity)) return;
@@ -59,7 +59,9 @@ namespace TacticsGame.Core
             }
 
             float end = Now + duration;
-            if (target.Phase == UnitPhase.Stunned || target.Phase == UnitPhase.Recovery) end = Mathf.Max(end, target.PhaseEndsAt);
+            var held = target.GetState<HeldState>();
+            bool locked = held != null && held.Locked && target.Phase == UnitPhase.Recovery;   // Grasp's hold is an open-ended recovery: no part of a stun
+            if (!locked && (target.Phase == UnitPhase.Stunned || target.Phase == UnitPhase.Recovery)) end = Mathf.Max(end, target.PhaseEndsAt);
             target.Phase = UnitPhase.Stunned;
             target.PhaseEndsAt = end;
             Emit(EventType.Stun, source != null ? source.Id : null, target.Id, new StunInfo { Duration = end - Now });
@@ -93,6 +95,9 @@ namespace TacticsGame.Core
             foreach (var u in State.Units)
             {
                 bool waiting = u.IsAlive && u.Phase == UnitPhase.Recovery && u.Waiting && !u.Idling;
+                var rest = u.GetState<RestState>();
+                if (rest != null && !waiting) u.RemoveState(rest);
+                if (rest != null && waiting) u.PhaseEndsAt = u.Strain > 0f ? Mathf.Min(rest.By, Now + Mathf.Max(2f * TickLength, RestSeconds(u))) : Now;   // until its strain is gone
                 if (!waiting) { if (u.FocusSince >= 0f) BreakFocus(u, false); continue; }
                 if (u.FocusSince >= 0f && Now - u.FocusSince >= FocusDelayOf(u) - 1e-4f && !u.HasStatus(StatusIds.ClearMind))
                 {

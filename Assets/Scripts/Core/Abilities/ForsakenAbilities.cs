@@ -297,7 +297,7 @@ namespace TacticsGame.Core
             var u = a.Actor;
             Vector3 dir = ProjectileShotBehavior.FireAlong(sim, a, this);
             float back = a.Stat(ActionStat.DisplaceDistance);
-            if (back > 0.01f && !u.IsRooted) sim.PushUnit(u, sim.Paths.ClampDash(u.Position, u.Position - dir * back), BattleSimulation.DisplaceDuration, u);
+            if (back > 0.01f && !u.IsRooted) sim.PushUnit(u, sim.ClampShove(u.Position, u.Position - dir * back), BattleSimulation.DisplaceDuration, u);
         }
     }
 

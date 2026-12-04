@@ -66,6 +66,12 @@ namespace TacticsGame.Core
         SkyBeam,               // a beam of light from the sky on target (Fifth Notion: BROKEN ASCENSION), Temperance's look; payload ExecutionInfo (when it lands)
         StormChanged,          // actor's storm (UnitDefinition.StormRadius) came up or was blown away; payload StormInfo
         MaximaChanged,         // actor's maximum health or strain changed mid-battle (BROKEN ASCENSION); payload MaximaInfo
+        Vault,                 // actor leapt (target = the unit it goes for, if any); payload VaultInfo
+        Landed,                // actor came down from a vault; payload float: how long it recovers
+        Altitude,              // actor, which flies, goes up or down; payload AltitudeInfo
+        BlastMoved,            // a delayed explosion that follows a unit is at BlastInfo.Center now; payload BlastInfo
+        BlastCancelled,        // a delayed explosion was taken away before it went off; payload BlastInfo
+        TerritoryChanged,      // actor guards the ground around target, or no longer does; payload TerritoryInfo
     }
 
     /// <summary>
@@ -117,7 +123,7 @@ namespace TacticsGame.Core
     // Free: a reaction alongside the unit's own action. Range, Radius: the ability's as this unit has them now (Etchings,
     // passives, statuses in), for the view's telegraphs: never the definition's own numbers. 0 for waits.
     public struct ActionStartedInfo { public string ActionId; public float Windup; public float Recovery; public Vector3 TargetPos; public bool Free; public bool Transcended; public float Range, Radius; }
-    public struct ActionResolvedInfo { public string ActionId; public float Recovery; }
+    public struct ActionResolvedInfo { public string ActionId; public float Recovery; public bool Free; }   // Free: a reaction alongside whatever the unit is doing
     public struct InterruptInfo { public string Reason; }
     public struct MoveInfo { public List<Vector3> Path; public float Speed; public bool Fly; }   // Fly: through the air at the path's heights (not on the ground)
     public struct DamageInfo
@@ -135,13 +141,13 @@ namespace TacticsGame.Core
     public struct StatusTimerInfo { public string Id; public float ExpiresAt; public float Duration; }
     // Forced: shoved or pulled, not a dodge. Settle: a small shuffle out of another unit's body. Fall: drops to lower ground on
     // the way. Teleport: gone from From, there at To. Step: closing in on its target while a melee ability winds up (not a dodge).
-    public struct DashInfo { public Vector3 From; public Vector3 To; public float Duration; public bool Forced; public bool Settle; public bool Fall; public bool Teleport; public bool Blink; public bool Step; public float Arc; }   // Arc: a bound through the air, peaking this high halfway (Opening Theorem)
+    public struct DashInfo { public Vector3 From; public Vector3 To; public float Duration; public bool Forced; public bool Settle; public bool Fall; public bool Teleport; public bool Blink; public bool Step; public float Arc; public VaultArc Curve; }   // Arc: a bound through the air, peaking this high halfway (Opening Theorem). Curve: flown along this (Crash Down)
     // Carrying: the target is held at Offset (metres in front of the carrier, along its facing) until a Carry with Carrying false,
     // which leaves it at Position.
     public struct CarryInfo { public bool Carrying; public float Offset; public Vector3 Position; }
     public struct StatusStacksInfo { public string Id; public int Stacks; }
     // Blink (with Teleport): the unit teleported itself (Polystep), rather than being sent.
-    public struct LiftInfo { public Vector3 From; public Vector3 To; public float RiseSeconds; public float DropAt; public bool Hover; }   // Hover: a leap up to act from the air (Skyward Demise), not a stunned lift
+    public struct LiftInfo { public Vector3 From; public Vector3 To; public float RiseSeconds; public float DropAt; public bool Hover; public VaultArc Curve; }   // Curve: rising along this, not straight (Crash Down). Hover: a leap up to act from the air (Skyward Demise), not a stunned lift
     public struct JumpInfo { public Vector3 From; public Vector3 To; public float Duration; }   // the arc's height: TerrainMap.JumpY
     public struct FallInfo { public float Height; public float Duration; public bool FromJump; }   // Duration: until it lands (the stun lasts a little longer)
     public struct StunInfo { public float Duration; }
@@ -153,7 +159,7 @@ namespace TacticsGame.Core
     public struct SpeedInfo { public float ActionSpeed; public float MoveSpeed; public float WindupEndsAt; public float ReadyAt; public float ChargeFullAt; }
     public struct DeployableInfo { public string Id; public Vector3 Position; public float Radius; public float Height; public float ExpiresAt; }
     public struct ChargeInfo { public string ActionId; public float MaxSeconds; }
-    public struct QueuedActionInfo { public string ActionId; public bool Chase; }   // Chase: melee, walking at the target
+    public struct QueuedActionInfo { public string ActionId; }   // what it uses once the target is in range
     public struct TrapInfo { public string Id; public Vector3 Position; public float Radius; public float ArmsAt; public Team OwnerTeam; }
     // Anchored: the dome stays at Center (a zone) instead of moving with actor.
     public struct AuraInfo { public string Id; public string ActionId; public float Radius; public float Height; public float EndsAt; public bool Anchored; public Vector3 Center; }
@@ -166,6 +172,8 @@ namespace TacticsGame.Core
     public struct ExecutionInfo { public float At; }
     // A storm around a unit (Mnemonic Storm): Radius wide, up (Active) or blown away until it reforms.
     public struct StormInfo { public float Radius; public bool Active; }
+    // Radius at the start of the battle, Growth more each second; Active false: it guards nothing any more.
+    public struct TerritoryInfo { public float Radius; public float Growth; public bool Active; }
     public struct MaximaInfo { public float MaxHealth; public float MaxStrain; }
     // A wall from From to To (its ends), Height tall and Thickness thick, up until EndsAt (Obstruction).
     public struct WallInfo { public string Id; public string ActionId; public Vector3 From; public Vector3 To; public float Height; public float Thickness; public float EndsAt; }
@@ -174,7 +182,7 @@ namespace TacticsGame.Core
     // From: up in the sky; To: where it lands, Seconds later.
     public struct DropInfo { public Vector3 From; public Vector3 To; public float Seconds; }
     // Seconds: how long the channel runs at most (ChannelStarted). Recovery: what follows it (0 when Broken). Reason: why it broke.
-    public struct ChannelInfo { public string ActionId; public float Seconds; public float Recovery; public bool Broken; public string Reason; }
+    public struct ChannelInfo { public string ActionId; public float Seconds; public float Recovery; public bool Broken; public string Reason; public bool LandsAfter; }   // LandsAfter: the ability lands as it ends (ActionDefinition.LandsAfterChannel)
     public struct RedirectInfo { public string ActionId; public string AttackerId; }
 
     /// <summary>

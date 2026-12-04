@@ -150,6 +150,15 @@
                     "initialStateCheck": false
                 },
                 {
+                    "name": "Vault",
+                    "type": "Button",
+                    "expectedControlType": "Button",
+                    "id": "5d0c7e36-94f1-4a3b-8f6e-2b7d1c90ae54",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
                     "name": "Move",
                     "type": "Button",
                     "expectedControlType": "Button",
@@ -524,6 +533,17 @@
                     "processors": "",
                     "groups": "Keyboard&Mouse",
                     "action": "Dash",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "b1f64a0e-3c58-4d27-9e0b-7a5c82d316f9",
+                    "path": "<Keyboard>/v",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "Vault",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

@@ -17,6 +17,7 @@ namespace TacticsGame.Presentation
     ///   Projectiles: an arrowhead at each one, and its predicted course in small running arrows (ProjectilePath.Predict):
     ///              a homing one's toward where its target is now, as if it stays there; any other straight on, until it
     ///              would meet the ground or a wall, or fall apart.
+    ///   Vaults:    the rest of the way of every unit in the middle of one, in small running dots.
     /// Arrows move on real time, so they keep running while the world is held for orders.
     /// </summary>
     public partial class CombatVfx
@@ -70,7 +71,38 @@ namespace TacticsGame.Presentation
                 TacticalArrow(Chest(actor), Chest(target), TeamColor(TeamOf(pair.Key)), 0.45f, 0.6f);
             }
             DrawTacticalProjectiles();
+            DrawTacticalVaults();
             DrawTacticalWeakpoints();
+        }
+
+        private const float DotSpacing = 0.45f, DotLength = 0.14f, DotSpeed = 1.5f;
+
+        /// <summary>The way still ahead of every unit on a vault: a dotted line, running along it.</summary>
+        private void DrawTacticalVaults()
+        {
+            const int steps = 48;
+            foreach (var pair in vaults)
+            {
+                var arc = pair.Value.Value;
+                float k = (Clock - pair.Value.Key) / Mathf.Max(0.01f, arc.Seconds);
+                var view = Director.FindView(pair.Key);
+                if (k < 0f || k >= 1f || view == null || view.IsDead) continue;
+                Color c = TeamColor(TeamOf(pair.Key));
+                Vector3 up = Vector3.up * 0.1f, last = arc.At(k) + up;
+                float next = Mathf.Repeat(Time.unscaledTime * DotSpeed, DotSpacing), gone = 0f;
+                for (int i = 1; i <= steps; i++)
+                {
+                    Vector3 p = arc.At(Mathf.Lerp(k, 1f, i / (float)steps)) + up, d = p - last;
+                    float length = d.magnitude;
+                    for (; length > 1e-4f && next <= gone + length; next += DotSpacing)
+                    {
+                        Vector3 dot = last + d * ((next - gone) / length);
+                        markers.Line(new[] { dot, dot + d / length * DotLength }, c, c, 0.07f, 0.07f);
+                    }
+                    gone += length;
+                    last = p;
+                }
+            }
         }
 
         /// <summary>
@@ -130,9 +162,11 @@ namespace TacticsGame.Presentation
                 TacticalDisc(center, d.Radius, c);
                 if (d.Anchored && view != null && !view.IsDead) TacticalSourceLine(view, center, c);
             }
+            DrawTerritories();
             foreach (var b in blasts.Values)
             {
                 if (now < b.Start || now > b.At) continue;
+                b.Move(now);
                 Color c = TeamColor(TeamOf(b.ActorId));
                 TacticalDisc(b.Center, b.Radius, c);
                 var view = b.ActorId != null ? Director.FindView(b.ActorId) : null;

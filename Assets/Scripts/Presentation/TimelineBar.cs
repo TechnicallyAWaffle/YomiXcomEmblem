@@ -82,7 +82,7 @@ namespace TacticsGame.Presentation
                     break;
                 }
                 case TacticsGame.Core.EventType.ActionResolved:
-                    readyAt[e.ActorId] = e.SimTime + ((ActionResolvedInfo)e.Payload).Recovery;
+                    if (!((ActionResolvedInfo)e.Payload).Free) readyAt[e.ActorId] = e.SimTime + ((ActionResolvedInfo)e.Payload).Recovery;
                     break;
                 case TacticsGame.Core.EventType.ActionInterrupted:
                     readyAt[e.ActorId] = e.SimTime;   // free again (a stun follows separately)
@@ -117,6 +117,7 @@ namespace TacticsGame.Presentation
                 case TacticsGame.Core.EventType.MoveStarted:
                 {
                     var m = (MoveInfo)e.Payload;
+                    if (m.Fly) { readyAt[e.ActorId] = e.SimTime + FlightSystem.Length(m.Path) / Mathf.Max(0.01f, m.Speed); break; }
                     float length = 0f;
                     for (int i = 1; i < m.Path.Count; i++)
                     {
@@ -132,6 +133,12 @@ namespace TacticsGame.Presentation
                 case TacticsGame.Core.EventType.UnitReady:
                     readyAt[e.ActorId] = e.SimTime;
                     break;
+                case TacticsGame.Core.EventType.Landed:
+                {
+                    float until = e.SimTime + (float)e.Payload, current;
+                    readyAt[e.ActorId] = readyAt.TryGetValue(e.ActorId, out current) ? Mathf.Max(current, until) : until;
+                    break;
+                }
                 case TacticsGame.Core.EventType.Dash:
                 {
                     float until = e.SimTime + ((DashInfo)e.Payload).Duration, current;

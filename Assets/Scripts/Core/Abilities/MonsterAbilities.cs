@@ -10,17 +10,18 @@ namespace TacticsGame.Core
 
     /// <summary>
     /// Flying for the length of an ability: up DisplaceDistance (and 'forward' toward a target) over the windup, then back
-    /// down over the recovery once the ability is done. Behaviors that fly derive from this. A unit already in the air (the
-    /// Monarch after its Ascension) just stays where it is.
+    /// down over the recovery once the ability is done. Behaviors that fly derive from this. A unit that flies already
+    /// (the Monarch after its Ascension) goes there at the height it has.
     /// </summary>
     public abstract class FlyingBehavior : ActionBehavior
     {
         /// <summary>Take off as the windup starts, toward 'to' (in the air); the landing comes when the ability ends (Land).</summary>
-        protected static void TakeOff(BattleSimulation sim, ActionInstance a, Vector3 to)
+        protected static void TakeOff(BattleSimulation sim, ActionInstance a, Vector3 to, bool curved = false)
         {
             float windup = Mathf.Max(BattleSimulation.TickLength, a.ResolveAt - sim.Now);
+            if (a.Actor.IsFlyer) { sim.SlideUnitTo(a.Actor, TerrainMap.Level(to, a.Actor.Position.y), windup); return; }
             float recovery = Mathf.Max(BattleSimulation.TickLength, a.Stat(ActionStat.Recovery) / a.Actor.EffectiveActionSpeed());
-            a.OwnsHover = sim.HoverUnit(a.Actor, to, float.MaxValue, null, windup, recovery);
+            a.OwnsHover = sim.HoverUnit(a.Actor, to, float.MaxValue, null, windup, recovery, curved: curved);
         }
 
         /// <summary>Come back down, if this ability took the user up.</summary>
@@ -39,6 +40,14 @@ namespace TacticsGame.Core
         {
             if (tip.V(ActionStat.DisplaceDistance) > 0f) tip.StatOf("fly_height", ActionStat.DisplaceDistance);
         }
+    }
+
+    /// <summary>Take to the air for good (take_flight: DESPERATE ASCENSION): as it lands the user becomes a flying unit, DisplaceDistance up.</summary>
+    public class TakeFlightBehavior : SelfBuffBehavior
+    {
+        protected override void DescribeMovement(AbilityTip tip) { tip.StatOf("fly_height", ActionStat.DisplaceDistance); }
+
+        public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects) { sim.Flights.TakeOff(a.Actor, a.Stat(ActionStat.DisplaceDistance)); }
     }
 
     /// <summary>
@@ -136,7 +145,13 @@ namespace TacticsGame.Core
             if (target != null)
             {
                 Vector3 d = target.Position - actor.Position; d.y = 0f;
-                float closer = Mathf.Max(0f, d.magnitude - Param(a.Definition, "beam_range") * 0.75f);
+                float reach = Param(a.Definition, "beam_range") * 0.75f;
+                if (actor.IsFlyer)   // from the height it keeps
+                {
+                    float up = sim.Flights.HeightOver(actor, target.Position) - target.Position.y;
+                    reach = Mathf.Sqrt(Mathf.Max(0f, reach * reach - up * up));
+                }
+                float closer = Mathf.Max(0f, d.magnitude - reach);
                 if (d.sqrMagnitude > 1e-6f) to += d.normalized * closer;
             }
             to = sim.Paths.ClampDash(actor.Position, to);   // over the ground it could reach, not through walls

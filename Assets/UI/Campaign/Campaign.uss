@@ -4,6 +4,7 @@
 .campaign {
     --campaign-chosen: rgb(118, 98, 44);
     --campaign-chosen-hover: rgb(140, 116, 52);
+    --campaign-grasp: rgb(160, 90, 230);
     --campaign-over: rgb(122, 48, 42);
     --campaign-over-hover: rgb(146, 58, 50);
     --campaign-card-one: rgb(40, 84, 82);
@@ -217,6 +218,7 @@
 /* ------------------------------------------------------------------ upgrades */
 
 .campaign-upgrades__members {
+    flex-wrap: wrap;
     margin-bottom: 4px;
 }
 
@@ -224,16 +226,41 @@
     height: 40px;
     min-width: 110px;
     margin: 0 4px 0 0;
+    white-space: nowrap;
 }
 
 .campaign .campaign-upgrades__name {
     width: 260px;
 }
 
-.campaign .campaign-upgrades__grasp {
-    height: 30px;
+.campaign-upgrades__grasp {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-height: 30px;
+    justify-content: center;
+}
+
+.campaign .campaign-upgrades__grasp-text {
     font-size: 15px;
-    -unity-text-align: middle-left;
+    margin-right: 10px;
+}
+
+/* How much of a member's Grasp is used: beside the number, and along the bottom of its tab. */
+.campaign-grasp-bar {
+    flex-grow: 1;
+    height: 12px;
+}
+
+.campaign-grasp-bar .hud-bar__fill {
+    background-color: var(--campaign-grasp);
+}
+
+.campaign-upgrades__member .campaign-grasp-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 4px;
 }
 
 .campaign .campaign-upgrades__tab {
@@ -242,13 +269,18 @@
     margin: 0 4px 0 0;
 }
 
+.campaign-upgrades__columns {
+    flex-direction: row;
+}
+
 .campaign-upgrades__main {
-    width: 600px;
+    width: 610px;
     margin-right: 12px;
 }
 
 .campaign-upgrades__held {
-    width: 330px;
+    flex-grow: 1;
+    flex-basis: 0;
 }
 
 .campaign .campaign-form__stat {
@@ -303,23 +335,39 @@
     background-color: var(--campaign-card-unit-hover);
 }
 
-.campaign .campaign-knowledge__name {
-    width: 420px;
+.campaign-knowledge__offer {
+    width: 188px;
+    margin: 0 8px 10px 0;
+}
+
+.campaign-knowledge__offer .campaign-ability {
+    width: 100%;
+    margin: 0 0 3px 0;
 }
 
 .campaign .campaign-knowledge__learn {
-    width: 160px;
+    font-size: 12px;
+    width: 100%;
     height: 26px;
+    margin: 0;
 }
 
-.campaign .campaign-picker__ability {
-    width: 200px;
-    height: 30px;
-    margin: 2px 8px 2px 0;
+/* An ability to etch onto: its tile, and beside it what the Etching changes about it. */
+.campaign-picker__ability {
+    flex-direction: row;
+    align-items: center;
+    width: 308px;
+    margin: 0 8px 4px 0;
+}
+
+.campaign-picker__ability .campaign-ability {
+    flex-shrink: 0;
 }
 
 .campaign .campaign-picker__changes {
-    flex-shrink: 1;
+    flex-grow: 1;
+    flex-basis: 0;
+    white-space: normal;
 }
 
 /* Hold to destroy: the row fills red as the hold goes on. */
@@ -348,6 +396,56 @@
 .campaign .campaign-hold__text {
     font-size: 13px;
     color: rgb(235, 235, 235);
+}
+
+/* Abilities as a grid of tiles: the picture over the name, a note in the corner. */
+.campaign-abilities {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.campaign-ability {
+    width: 106px;
+    height: 92px;
+    margin: 0 4px 4px 0;
+    padding: 5px 3px 3px 3px;
+    align-items: center;
+    overflow: hidden;
+    background-color: var(--color-row);
+    border-width: 1px;
+    border-color: var(--color-panel-border);
+    border-radius: 3px;
+}
+
+.campaign-ability:hover {
+    background-color: var(--color-row-alt);
+}
+
+.campaign .campaign-ability__icon {
+    width: 46px;
+    height: 46px;
+    flex-shrink: 0;
+    font-size: 20px;
+    color: rgb(170, 170, 170);
+    -unity-text-align: middle-center;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.campaign .campaign-ability__name {
+    flex-grow: 1;
+    width: 100%;
+    font-size: 11px;
+    white-space: normal;
+    color: rgb(235, 235, 235);
+    -unity-text-align: middle-center;
+}
+
+.campaign .campaign-ability__note {
+    position: absolute;
+    right: 5px;
+    top: 2px;
+    font-size: 11px;
+    color: rgb(187, 187, 187);
 }
 
 /* ------------------------------------------------------------------ save notice, hover popups */

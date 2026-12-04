@@ -35,7 +35,7 @@ namespace TacticsGame.Core
             foreach (var target in sim.UnitsInArea(a.Actor, a.Definition, a.TargetPos))
             {
                 Vector3 full = target.Position + dir * a.Stat(ActionStat.DisplaceDistance);
-                Vector3 landed = sim.Paths.ClampDash(target.Position, full);   // higher ground counts as a wall; a ledge drops them off it
+                Vector3 landed = sim.ClampShove(target.Position, full);   // higher ground counts as a wall; a ledge drops them off it
                 Vector3 shortBy = full - landed; shortBy.y = 0f;
                 float wallBonus = Param(a.Definition, "wall_multiplier");
                 bool walled = wallBonus > 1f && shortBy.magnitude > Param(a.Definition, "wall_tolerance");
@@ -93,7 +93,7 @@ namespace TacticsGame.Core
                 Vector3 dir = sim.Grapples.Facing(actor);
                 sim.Grapples.End(actor);   // let go first: the throw's push moves it from here
                 if (target == null || !target.IsAlive) return;
-                Vector3 landed = sim.Paths.ClampDash(target.Position, target.Position + dir * sim.Rules.Grapples.ThrowDistance);
+                Vector3 landed = sim.ClampShove(target.Position, target.Position + dir * sim.Rules.Grapples.ThrowDistance);
                 effects.Add(new AttackEffect
                 {
                     Source = actor, TargetId = target.Id, Definition = def, DamageMultiplier = a.DamageMultiplier, Tag = GrappleSystem.ThrowTag,

@@ -7,7 +7,7 @@ using TacticsGame.Core;
 namespace TacticsGame.Presentation
 {
     /// <summary>
-    /// Lower left, just above the order panel, while a unit is up for orders: its icon (UnitDefinition.Icon, or its initials
+    /// In the bottom left corner, beside the order panel, while a unit is up for orders: its icon (UnitDefinition.Icon, or its initials
     /// on a team-coloured tile until there is art) with its health, strain and important statuses (the status catalog's
     /// Important) above. Hovering the icon lists every Etching the unit has and what each does. UI Toolkit
     /// (Assets/UI/Orders/UnitPanel.uxml, instanced in the orders document under the ability popup).
@@ -29,6 +29,9 @@ namespace TacticsGame.Presentation
 
         // The longest each important status has had left, per unit, so its bar can drain from full.
         private readonly Dictionary<string, float> longest = new Dictionary<string, float>();
+
+        /// <summary>The width it takes at the side of the screen, gaps included (UnitPanel.uss): the order panel stays clear of it.</summary>
+        public const float Room = 220f;
 
         /// <summary>Where the panel is on screen (GUI space; empty when hidden): the battle log and the tutorial keep clear of it.</summary>
         public static Rect ScreenRect { get; private set; }
@@ -84,17 +87,12 @@ namespace TacticsGame.Presentation
             UiSpace.Show(panel, unit != null && sim != null);
             if (unit == null || sim == null) { UiSpace.Show(etchings, false); ScreenRect = new Rect(); return; }
 
-            // Its bottom edge just above the order panel.
-            float k = UiSpace.GuiToPanel(root);
-            panel.style.bottom = (PlayerOrdersUI.BottomReserved + 6f) * k;
-
             ShowStatuses(unit, sim);
             float shield = unit.ShieldTotal();
             healthLabel.text = string.Format("Health  {0:0} / {1:0}", unit.Health, unit.MaxHealth) + (shield > 0f ? string.Format("  <color=#5AA6FF>+{0:0} shield</color>", shield) : "");
             health.Health(unit.Health, shield, unit.MaxHealth, unit.Team == Team.Player ? TemperanceDisplay.ExecuteThreshold : 0f);   // the shield as the bar's blue stretch
             strainLabel.text = string.Format("{2}  {0:0} / {1:0}", unit.Strain, unit.MaxStrain, string.IsNullOrEmpty(unit.StrainName) ? "Strain" : unit.StrainName);
-            strain.Fill(unit.MaxStrain > 0f ? unit.Strain / unit.MaxStrain : 0f);
-            strain.Segments(unit.MaxStrain);   // one segment per 10
+            strain.Strain(unit.Strain, unit.MaxStrain);
             ShowIcon(unit);
             nameLabel.text = unit.DisplayName + "\n<size=11>" + EtchingCount(unit) + "</size>";
 
@@ -154,7 +152,8 @@ namespace TacticsGame.Presentation
             icon.style.backgroundImage = art ? Background.FromTexture2D(def.Icon) : new StyleBackground(StyleKeyword.Null);
         }
 
-        private static string Initials(string name)
+        /// <summary>What stands in for a picture there is none of: "Phantom Strike" is PS, "Tank" TA.</summary>
+        public static string Initials(string name)
         {
             if (string.IsNullOrEmpty(name)) return "?";
             var words = name.Split(new[] { ' ', '-' }, System.StringSplitOptions.RemoveEmptyEntries);
@@ -199,12 +198,13 @@ namespace TacticsGame.Presentation
                     Line(r.Value, "unit-panel__etching-text");
                 }
             }
-            // Beside the icon, its bottom level with the icon's, kept on screen.
-            var ib = icon.worldBound;
+            // Beside the panel and above the order panel (which is drawn over it), kept on screen.
+            var pb = panel.worldBound;
             float h = etchings.resolvedStyle.height, screenH = UiSpace.Size(root).y;
             if (float.IsNaN(h)) h = 0f;
-            etchings.style.left = ib.xMax + 12f;
-            etchings.style.top = Mathf.Clamp(ib.yMax - h, 4f, Mathf.Max(4f, screenH - h - 4f));
+            float bottom = Mathf.Min(pb.yMax, screenH - (PlayerOrdersUI.BottomReserved + 6f) * UiSpace.GuiToPanel(root));
+            etchings.style.left = pb.xMax + 6f;
+            etchings.style.top = Mathf.Clamp(bottom - h, 4f, Mathf.Max(4f, screenH - h - 4f));
         }
 
         private void Line(string text, string cls)

@@ -224,9 +224,6 @@ MonoBehaviour:
     Text: 'In sight: {0} enem{1}, {2} all{3}'
   - Key: orders.preview.no_combo
     Text: Stun wears off {0:0.00}s before this ability lands
-  - Key: orders.preview.queue
-    Text: Target out of range. Select to queue ability for {1:0}s to automatically
-      fire once in range
   - Key: orders.preview.walk
     Text: Move {0:0.00}s
   - Key: status.basic_attack_only
@@ -263,8 +260,8 @@ MonoBehaviour:
   - Key: upgrades.ritual_locked_text
     Text: '    {0} is Perpetuated and cannot be modified'
   - Key: upgrades.grasp_over
-    Text: 'Grasp {0} / {1}   <color=#FF7A6A><b>OVERBURDENED</b>: {2} over, +{3:0.#}
-      strain/second while in combat</color>'
+    Text: '<color=#FF7A6A><b>OVERBURDENED</b>: {0} over, +{1:0.#} strain/second while
+      in combat</color>'
   - Key: upgrades.msg_ritual
     Text: '{0}: {1} {2:+0;-0}% of base.'
   - Key: upgrades.ritual_tip_to
@@ -293,3 +290,19 @@ MonoBehaviour:
     Text: 'Form
 
       <size=11>Stats</size>'
+  - Key: tip.status.the_windup
+    Text: Ability Windup
+  - Key: tip.instant
+    Text: Instant
+  - Key: tip.target.around_you
+    Text: Around self
+  - Key: tip.target.ranged_enemy
+    Text: Enemy
+  - Key: tip.target.melee_enemy
+    Text: Enemy
+  - Key: tip.target.ally_or_enemy
+    Text: Any Unit
+  - Key: tip.target.any_unit
+    Text: Any Unit
+  - Key: tip.status.while_inside
+    Text: Within Area

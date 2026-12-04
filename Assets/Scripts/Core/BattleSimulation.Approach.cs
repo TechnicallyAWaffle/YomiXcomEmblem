@@ -17,6 +17,7 @@ namespace TacticsGame.Core
         {
             var u = a.Actor; var def = a.Definition;
             if (a.IsFree || u.ActiveAction != a || !a.Behavior.ApproachesTarget(def) || u.ActionStat(def, ActionStat.Range) > Rules.MeleeApproachMaxRange) return;
+            if (a.Swing != null) return;   // it has committed: no following a dodge
             var t = GetUnit(a.TargetUnitId);
             if (t == null || t == u || !t.IsAlive || t.Team == u.Team) return;
             if (u.IsRooted || u.IsLifted || u.IsJumping || u.FallLandAt >= 0f || u.AnyState(s => s.BlocksDodgeDash)) return;

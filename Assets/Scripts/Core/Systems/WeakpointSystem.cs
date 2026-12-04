@@ -16,15 +16,14 @@ namespace TacticsGame.Core
     }
 
     /// <summary>A unit's weakpoints changed (EventType.Weakpoints, actor = the unit): all it has now, as directions on the
-    /// ground from its centre. Broken: how many a hit just broke. Shattered: that was the last one (it loses what it was doing).</summary>
-    public struct WeakpointsInfo { public Vector3[] Directions; public float[] ExpiresAt; public int Broken; public bool Shattered; }
+    /// ground from its centre. Broken: how many a hit just broke.</summary>
+    public struct WeakpointsInfo { public Vector3[] Directions; public float[] ExpiresAt; public int Broken; }
 
     /// <summary>
     /// Weakpoints, owned by the battle (BattleSimulation.Weakpoints). Abilities open them on what they hit (ActionDefinition.WeakpointsOnTarget) or on their
     /// user (WeakpointsOnSelfDuringWindup, WeakpointsOnSelf). A single-target hit from a weakpoint's side breaks it and
-    /// lands WeakpointBonus harder (damage and stun); an area hit breaks none unless its ability says how many
-    /// (BreaksWeakpoints, picked at random). Breaking a unit's last one interrupts whatever it is doing, through any
-    /// Unstoppable it gave itself.
+    /// lands WeakpointRules.Bonus harder (damage, stun and strain); an area hit breaks none unless its ability says how many
+    /// (BreaksWeakpoints, picked at random).
     /// </summary>
     public sealed class WeakpointSystem
     {
@@ -64,7 +63,7 @@ namespace TacticsGame.Core
                 u.Weakpoints.Add(new Weakpoint { Slot = slot, ExpiresAt = until, Bound = bound, SourceId = source != null ? source.Id : null });
                 opened++;
             }
-            if (opened > 0) EmitChange(u, 0, false);
+            if (opened > 0) EmitChange(u, 0);
             return opened;
         }
 
@@ -138,11 +137,11 @@ namespace TacticsGame.Core
             return best;
         }
 
-        private void EmitChange(Unit u, int broken, bool shattered)
+        private void EmitChange(Unit u, int broken)
         {
             var dirs = new Vector3[u.Weakpoints.Count]; var ends = new float[u.Weakpoints.Count];
             for (int i = 0; i < dirs.Length; i++) { dirs[i] = Side(u, u.Weakpoints[i]); ends[i] = u.Weakpoints[i].ExpiresAt; }
-            sim.Emit(EventType.Weakpoints, u.Id, null, new WeakpointsInfo { Directions = dirs, ExpiresAt = ends, Broken = broken, Shattered = shattered });
+            sim.Emit(EventType.Weakpoints, u.Id, null, new WeakpointsInfo { Directions = dirs, ExpiresAt = ends, Broken = broken });
         }
 
         /// <summary>Is the action a weakpoint is bound to still going: winding up, or channelling (Withdrawal)?</summary>
@@ -160,7 +159,7 @@ namespace TacticsGame.Core
                 int before = u.Weakpoints.Count;
                 if (!u.IsAlive) u.Weakpoints.Clear();
                 else u.Weakpoints.RemoveAll(w => w.Bound != null ? !BoundHolds(u, w.Bound) : w.ExpiresAt <= sim.Now);
-                if (u.Weakpoints.Count != before) EmitChange(u, 0, false);
+                if (u.Weakpoints.Count != before) EmitChange(u, 0);
             }
         }
 
@@ -169,7 +168,7 @@ namespace TacticsGame.Core
         /// <summary>
         /// As a hit's damage is worked out: the weakpoints it breaks. A single-target hit breaks the one on the side it
         /// comes from; an area hit only as many as its ability says (BreaksWeakpoints), at random. Each one broken adds
-        /// WeakpointBonus to the hit's damage and stun. A hit a Transcended Block stops breaks none.
+        /// WeakpointRules.Bonus to the hit's damage, stun and strain. A hit a Transcended Block stops breaks none.
         /// </summary>
         internal void BreakOnHit(HitContext hit)
         {
@@ -189,11 +188,13 @@ namespace TacticsGame.Core
             }
             if (broke == 0) return;
             hit.WeakpointsBroken = broke;
-            hit.Shattered = target.Weakpoints.Count == 0;
-            hit.DamageMultiplier *= 1f + sim.Rules.Weakpoints.Bonus * broke;
-            EmitChange(target, broke, hit.Shattered);
+            hit.DamageMultiplier *= BonusOf(hit);
+            EmitChange(target, broke);
             BrokenBy(hit.Source, target, broke);
         }
+
+        /// <summary>What the weakpoints a hit broke scale its damage, stun and strain by (1: it broke none).</summary>
+        internal float BonusOf(HitContext hit) { return 1f + sim.Rules.Weakpoints.Bonus * hit.WeakpointsBroken; }
 
         /// <summary>'by' broke 'count' of 'target''s weakpoints: what its statuses give for that (Clear and Steady sheds strain),
         /// and TriggerType.WeakpointsBroken (Karranos Sigil's NEMESIS).</summary>
@@ -206,31 +207,16 @@ namespace TacticsGame.Core
             sim.Triggers.Fire(new TriggerContext { Type = TriggerType.WeakpointsBroken, Sim = sim, Subject = by, Other = target, Amount = count });
         }
 
-        /// <summary>Break up to 'count' of 'target''s weakpoints at random, with no hit (an ability or rule that breaks them). Returns how many broke;
-        /// breaking the last one interrupts it.</summary>
+        /// <summary>Break up to 'count' of 'target''s weakpoints at random, with no hit (an ability or rule that breaks them). Returns how many broke.</summary>
         public int Break(Unit target, int count, Unit by)
         {
             if (target == null || !target.IsAlive || count <= 0 || target.Weakpoints.Count == 0) return 0;
             int broke = 0;
             for (; broke < count && target.Weakpoints.Count > 0; broke++)
                 target.Weakpoints.RemoveAt(Mathf.Min(target.Weakpoints.Count - 1, (int)(sim.Rng.NextDouble() * target.Weakpoints.Count)));
-            bool shattered = target.Weakpoints.Count == 0;
-            EmitChange(target, broke, shattered);
+            EmitChange(target, broke);
             BrokenBy(by, target, broke);
-            if (shattered) Shatter(target);
             return broke;
-        }
-
-        /// <summary>
-        /// 'u''s last weakpoint was broken: whatever it is doing (a windup, a charge, a channel) is interrupted, through any
-        /// Unstoppable or stun immunity it gave itself. One someone else put on it still holds, and so does Split The Minds.
-        /// </summary>
-        internal void Shatter(Unit u)
-        {
-            if (u == null || !u.IsAlive || sim.IsInviolable(u)) return;
-            if (u.Statuses.Exists(s => s.Has(StatusFlags.Unstoppable) && s.SourceId != u.Id)) return;
-            if ((u.Phase == UnitPhase.Windup || u.Phase == UnitPhase.Charging) && u.ActiveAction != null) sim.Interrupt(u, "weakpoints broken");
-            else if (u.Phase == UnitPhase.Channeling) sim.EndChannel(u, "weakpoints broken");
         }
 
         // ------------------------------------------------------------------ the AI goes for them

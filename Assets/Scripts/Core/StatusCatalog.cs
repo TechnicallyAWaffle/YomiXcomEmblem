@@ -33,6 +33,8 @@ namespace TacticsGame.Core
             public bool Hidden;
             [Tooltip("While it lasts, a duration bar under the unit's health and strain bars (Trance, Wrath).")]
             public bool Important;
+            [Tooltip("While it lasts, a tether in its colour runs to the unit from whoever put it there (Beckon).")]
+            public bool Tether;
             [Tooltip("What it does, in a sentence: the STATUS EFFECTS section of every ability popup that applies it. Empty: none.")]
             [TextArea(1, 4)] public string Description = "";
         }

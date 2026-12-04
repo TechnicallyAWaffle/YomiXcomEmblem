@@ -82,6 +82,8 @@ namespace TacticsGame.Core
             get { yield return new BehaviorParam("every", 0.2f); yield return new BehaviorParam("aim", 0f); }
         }
 
+        public override bool ChannelLinks { get { return false; } }
+
         public override AbilityRole DefaultRoles(ActionDefinition def) { return base.DefaultRoles(def) | AbilityRole.Strike; }
 
         public override void Describe(AbilityTip tip)
@@ -156,7 +158,7 @@ namespace TacticsGame.Core
                 if (along < -t.BodyRadius || along > length + t.BodyRadius) continue;
                 if ((v - dir * along).magnitude > half + t.BodyRadius) continue;
                 var atk = new AttackEffect { Source = u, TargetId = t.Id, Definition = def, Tag = a.Tag, DamageMultiplier = a.DamageMultiplier * scale, StunMultiplier = scale, IgnoreRange = true };
-                if (push > 0.01f) { atk.HasPush = true; atk.PushTo = sim.Paths.ClampDash(t.Position, t.Position + dir * push); }
+                if (push > 0.01f) { atk.HasPush = true; atk.PushTo = sim.ClampShove(t.Position, t.Position + dir * push); }
                 effects.Add(atk);
             }
         }

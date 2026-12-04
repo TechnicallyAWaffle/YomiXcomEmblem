@@ -21,7 +21,10 @@ namespace TacticsGame.Presentation
         {
             Director = s.Director;
             Camera = s.Camera;
+            controller = s.Controller;
         }
+
+        private BattleController controller;
 
         public PlaybackDirector Director;
         public Camera Camera;
@@ -79,11 +82,22 @@ namespace TacticsGame.Presentation
         private readonly Dictionary<string, Vector3> lastAim = new Dictionary<string, Vector3>();   // per actor: where its latest action was aimed
         private readonly Dictionary<string, Windup> charges = new Dictionary<string, Windup>();   // charging units (Duration = time to full)
         private class DomeFx { public string ActorId, ActionId; public float Radius, Height, Start, EndsAt; public bool SlowsTime; public bool Anchored; public Vector3 Center; }   // SlowsTime: its statuses slow actions (a clock hand sweeps it); Anchored: a zone left at Center
-        private class BlastFx { public string ActorId; public Vector3 Center; public float Radius, Start, At; public Color Color; }
+        private class BlastFx
+        {
+            public string ActorId; public Vector3 Center; public float Radius, Start, At; public Color Color;
+            public Vector3 From, To; public float MovedAt = -1f;   // one that follows a unit (Seek): on its way from From to To since MovedAt
+
+            /// <summary>Put it where it is at 'now'.</summary>
+            public void Move(float now)
+            {
+                if (MovedAt >= 0f) Center = Vector3.Lerp(From, To, (now - MovedAt) / (BattleSimulation.BlastMoveTicks * BattleSimulation.TickLength));
+            }
+        }
         private readonly Dictionary<string, BlastFx> blasts = new Dictionary<string, BlastFx>();   // delayed explosions waiting to go off
         private readonly Dictionary<string, WallInfo> walls = new Dictionary<string, WallInfo>();   // Obstruction's walls standing now
         private readonly Dictionary<string, Unit> summoned = new Dictionary<string, Unit>();       // units that joined mid-battle, as they arrived
-        private readonly Dictionary<string, KeyValuePair<string, string>> beams = new Dictionary<string, KeyValuePair<string, string>>();   // channeling unit -> (target, beam ability)
+        private readonly Dictionary<string, KeyValuePair<string, string>> beams = new Dictionary<string, KeyValuePair<string, string>>();   // channeling unit -> (the unit its channel links to, its ability)
+        private readonly Dictionary<string, KeyValuePair<float, VaultArc>> vaults = new Dictionary<string, KeyValuePair<float, VaultArc>>();   // who is on a vault, since when
         private readonly Dictionary<string, DomeFx> domes = new Dictionary<string, DomeFx>();   // aura id -> its dome (Sanctity, Chronosphere)
         private readonly Dictionary<string, KeyValuePair<string, QueuedActionInfo>> orders = new Dictionary<string, KeyValuePair<string, QueuedActionInfo>>();   // unit -> (target, order)
         private string hoverText;
@@ -163,6 +177,7 @@ namespace TacticsGame.Presentation
             if (puffs != null) puffs.Clear();
             if (glow != null) glow.Clear();
             foreach (var f in flashPool) { f.Light.enabled = false; f.Age = f.Life = 0f; }
+            corpses.RemoveAll(c => Clock >= c.At + UnitView.CrumbleSeconds);   // dust already: no more to throw up
             ResetInk();
         }
 
@@ -171,7 +186,7 @@ namespace TacticsGame.Presentation
             foreach (var v in meldHidden) if (v != null) foreach (var r in Renderers(v)) if (r != null) r.enabled = true;
             meldHidden.Clear();
             bullets.Clear(); chains.Clear(); splinters.Clear(); windups.Clear(); lines.Clear(); rings.Clear(); texts.Clear(); lastAim.Clear(); lastReach.Clear(); slashRun.Clear(); slashAt.Clear();
-            statuses.Clear(); stunned.Clear(); flashes.Clear(); orders.Clear(); charges.Clear(); domes.Clear(); blasts.Clear(); beams.Clear(); summoned.Clear(); walls.Clear(); teamNow.Clear();
+            statuses.Clear(); stunned.Clear(); flashes.Clear(); orders.Clear(); charges.Clear(); vaults.Clear(); domes.Clear(); blasts.Clear(); links.Clear(); territories.Clear(); beams.Clear(); summoned.Clear(); walls.Clear(); teamNow.Clear();
             sparks.Clear(); puffs.Clear();
             ResetAccents();
             ResetInk();
@@ -383,6 +398,7 @@ namespace TacticsGame.Presentation
                 {
                     if (actor == null) break;
                     var dash = (DashInfo)evt.Payload;
+                    if (dash.Fall || dash.Teleport) vaults.Remove(evt.ActorId);   // knocked or taken out of it
                     if (dash.Settle || dash.Step) break;   // a small shuffle out of someone's body, or a step in behind a strike: no effect
                     if (dash.Teleport)
                     {
@@ -417,6 +433,22 @@ namespace TacticsGame.Presentation
                         rings.Add(new RingFx { Center = dash.From, From = 0.5f, To = 0.2f, Width = 0.06f, Life = 0.4f, Color = new Color(0.4f, 1f, 0.95f) });
                     }
                     EndTrail();
+                    break;
+                }
+                case TacticsGame.Core.EventType.Vault:
+                {
+                    var arc = ((VaultInfo)evt.Payload).Arc;
+                    vaults[evt.ActorId] = new KeyValuePair<float, VaultArc>(evt.SimTime, arc);
+                    if (actor == null) break;
+                    Burst(puffs, arc.From + Vector3.up * 0.1f, 12, Palette.Dust, 1.5f, 0.4f, 0.5f);
+                    BeginTrail(actor, arc.To, arc.Seconds);
+                    break;
+                }
+                case TacticsGame.Core.EventType.Landed:
+                {
+                    KeyValuePair<float, VaultArc> vault;
+                    if (vaults.TryGetValue(evt.ActorId, out vault) && actor != null) Burst(puffs, vault.Value.To + Vector3.up * 0.1f, 10, Palette.Dust, 1.3f, 0.4f, 0.5f);
+                    vaults.Remove(evt.ActorId);
                     break;
                 }
                 case TacticsGame.Core.EventType.Jump:
@@ -527,6 +559,22 @@ namespace TacticsGame.Presentation
                 {
                     var b = (BlastInfo)evt.Payload;
                     blasts[b.Id] = new BlastFx { ActorId = evt.ActorId, Center = b.Center, Radius = b.Radius, Start = evt.SimTime, At = b.At, Color = DomeColor(b.ActionId) };
+                    break;
+                }
+                case TacticsGame.Core.EventType.BlastMoved:
+                {
+                    var b = (BlastInfo)evt.Payload;
+                    BlastFx fx;
+                    if (blasts.TryGetValue(b.Id, out fx)) { fx.From = fx.Center; fx.To = b.Center; fx.MovedAt = evt.SimTime; }
+                    break;
+                }
+                case TacticsGame.Core.EventType.BlastCancelled:
+                    blasts.Remove(((BlastInfo)evt.Payload).Id);
+                    break;
+                case TacticsGame.Core.EventType.TerritoryChanged:
+                {
+                    var t = (TerritoryInfo)evt.Payload;
+                    if (t.Active) territories[evt.ActorId] = new TerritoryFx { CentreId = evt.TargetId, Info = t }; else territories.Remove(evt.ActorId);
                     break;
                 }
                 case TacticsGame.Core.EventType.BlastDetonated:
@@ -711,12 +759,17 @@ namespace TacticsGame.Presentation
                     }
                     else if (f.Kind == "chain_on")
                     {
-                        if (evt.ActorId != null && evt.TargetId != null) chains[evt.TargetId] = new ChainFx { AnchorId = evt.ActorId, Length = f.Radius };
+                        if (evt.ActorId != null && evt.TargetId != null) chains[evt.TargetId] = new ChainFx { AnchorId = evt.ActorId, Length = f.Radius, Color = DomeColor(f.ActionId) };
                     }
                     else if (f.Kind == "chain_off")
                     {
                         if (evt.TargetId != null) chains.Remove(evt.TargetId);
                     }
+                    else if (f.Kind == SoulLinkHealBehavior.LinkOn)
+                    {
+                        if (evt.ActorId != null && evt.TargetId != null) links.Add(new LinkFx { FromId = evt.ActorId, ToId = evt.TargetId, Color = DomeColor(f.ActionId) });
+                    }
+                    else if (f.Kind == SoulLinkHealBehavior.LinkOff) links.RemoveAll(l => l.StatusId == null && l.FromId == evt.ActorId && l.ToId == evt.TargetId);
                     else if (f.Kind == "chain_snap")
                     {
                         // The chain snapping taut: a bright flash along it and sparks on the yanked unit.
@@ -729,6 +782,8 @@ namespace TacticsGame.Presentation
                     else if (f.Kind == "redirect")
                     {
                         if (evt.ActorId != null && evt.TargetId != null) bullets[evt.ActorId] = evt.TargetId;   // the bullet moved on
+                        KeyValuePair<string, string> link;
+                        if (evt.ActorId != null && evt.TargetId != null && beams.TryGetValue(evt.ActorId, out link)) beams[evt.ActorId] = new KeyValuePair<string, string>(evt.TargetId, link.Value);
                         // Soulseeker's bullet sent on: a bright tracer from where it was to its new target.
                         var c = new Color(0.55f, 0.95f, 1f);
                         Vector3 to = target != null ? Chest(target) : f.Center + Vector3.up * 1f;
@@ -776,17 +831,25 @@ namespace TacticsGame.Presentation
                 }
                 case TacticsGame.Core.EventType.ChannelStarted:
                 {
-                    // A channeled beam (its look is a Beam): drawn from the user to its target while the channel lasts.
+                    // A channel that links to another unit: a beam (its look is a Beam) or a tether between them while it lasts.
                     var ch = (ChannelInfo)evt.Payload;
                     ActionDefinition beamDef;
                     // A redirectable channel (Soulseeker): its bullet rides in the target, marked until the channel ends.
                     if (evt.TargetId != null && defs.TryGetValue(ch.ActionId ?? "", out beamDef) && ActionBehaviors.Get(beamDef.BehaviorId) is IRedirectable) bullets[evt.ActorId] = evt.TargetId;
-                    if (evt.TargetId != null && defs.TryGetValue(ch.ActionId ?? "", out beamDef) && beamDef.Visuals != null && beamDef.Visuals.Kind == VfxKind.Beam)
+                    ShowChannelWindup(evt, ch);
+                    if (evt.TargetId != null && evt.TargetId != evt.ActorId && !ch.LandsAfter && defs.TryGetValue(ch.ActionId ?? "", out beamDef) && (IsBeam(beamDef) || ActionBehaviors.Get(beamDef.BehaviorId).ChannelLinks))
                         beams[evt.ActorId] = new KeyValuePair<string, string>(evt.TargetId, ch.ActionId);
                     break;
                 }
                 case TacticsGame.Core.EventType.ChannelEnded:
                     if (evt.ActorId != null) beams.Remove(evt.ActorId);
+                    var over = (ChannelInfo)evt.Payload;
+                    if (over.Broken || !over.LandsAfter) windups.RemoveAll(x => x.ActorId == evt.ActorId && x.Def.Id == over.ActionId);   // else it lands next: ActionResolved takes it off
+                    if (over.Broken && over.LandsAfter && actor != null)
+                    {
+                        Burst(sparks, Chest(actor), 14, new Color(0.75f, 0.75f, 0.8f), 3f, 0.12f, 0.4f);
+                        AddText(Head(actor) + Vector3.up * 0.4f, "INTERRUPTED", new Color(0.8f, 0.8f, 0.85f), 18f);
+                    }
                     if (evt.ActorId != null) bullets.Remove(evt.ActorId);
                     break;
                 case TacticsGame.Core.EventType.AuraEnded:
@@ -847,6 +910,12 @@ namespace TacticsGame.Presentation
                     HashSet<string> set;
                     if (!statuses.TryGetValue(evt.TargetId, out set)) statuses[evt.TargetId] = set = new HashSet<string>();
                     set.Add(id);
+                    var entry = StatusCatalog.Of(id);
+                    if (entry != null && entry.Tether && evt.ActorId != null && evt.ActorId != evt.TargetId)
+                    {
+                        links.RemoveAll(l => l.StatusId == id && l.ToId == evt.TargetId);   // applied again: from whoever holds it now
+                        links.Add(new LinkFx { FromId = evt.ActorId, ToId = evt.TargetId, Color = StatusDisplay.Get(id).Color, StatusId = id });
+                    }
                     StatusDisplay.Look look;
                     if (StatusDisplay.TryGet(id, out look) && look.Word != null)
                     {
@@ -870,6 +939,7 @@ namespace TacticsGame.Presentation
                 {
                     HashSet<string> set;
                     if (evt.ActorId != null && statuses.TryGetValue(evt.ActorId, out set)) set.Remove((string)evt.Payload);
+                    links.RemoveAll(l => l.StatusId != null && l.StatusId == (string)evt.Payload && l.ToId == evt.ActorId);
                     if (evt.ActorId != null && (string)evt.Payload == StatusIds.Splinter) splinters.Remove(evt.ActorId);
                     break;
                 }
@@ -913,6 +983,7 @@ namespace TacticsGame.Presentation
                     if (target == null) break;
                     windups.RemoveAll(x => x.ActorId == evt.TargetId);
                     charges.Remove(evt.TargetId);
+                    vaults.Remove(evt.TargetId);
                     statuses.Remove(evt.TargetId);
                     splinters.Remove(evt.TargetId);
                     orders.Remove(evt.TargetId);
@@ -1219,32 +1290,55 @@ namespace TacticsGame.Presentation
             markers.Line(crack, PerplexityA, PerplexityB, 0.05f, 0.05f);
         }
 
-        // You.'s chains: per chained unit, its anchor and the chain's length (from "chain_on" / "chain_off" AbilityFx).
-        private struct ChainFx { public string AnchorId; public float Length; }
-        private readonly Dictionary<string, ChainFx> chains = new Dictionary<string, ChainFx>();
-        private static readonly Color ChainColor = new Color(0.72f, 0.74f, 0.8f), ChainTautColor = new Color(1f, 0.45f, 0.35f);
+        // Lasting links between units, a tether each; a unit can have several. SOUL LINK's, from LinkOn until LinkOff, and those
+        // of a status that tethers its holder to whoever put it there (StatusCatalog.Entry.Tether: Beckon), while it lasts.
+        private struct LinkFx { public string FromId, ToId; public Color Color; public string StatusId; }
+        private readonly List<LinkFx> links = new List<LinkFx>();
 
-        /// <summary>Each chain as a sagging line of links between its ends; red once it is pulled past its length (about to snap).</summary>
+        // The ground territorial units guard (TerritoryRules), by unit.
+        private struct TerritoryFx { public string CentreId; public TerritoryInfo Info; }
+        private readonly Dictionary<string, TerritoryFx> territories = new Dictionary<string, TerritoryFx>();
+
+        private void DrawLinks()
+        {
+            foreach (var l in links)
+            {
+                var from = Director.FindView(l.FromId);
+                var to = Director.FindView(l.ToId);
+                if (from != null && to != null && !from.IsDead && !to.IsDead) DrawTether(Chest(from), Chest(to), WithAlpha(l.Color, 0.6f), Clock);
+            }
+        }
+
+        /// <summary>The edge of the ground each territorial unit guards, as far as it reaches now (the tactical view has it too).</summary>
+        private void DrawTerritories()
+        {
+            foreach (var pair in territories)
+            {
+                var centre = Director.FindView(pair.Value.CentreId);
+                if (centre == null) continue;
+                float radius = pair.Value.Info.Radius + pair.Value.Info.Growth * Clock;
+                Vector3 at = centre.transform.position + Vector3.up * 0.08f;
+                Color c = TeamColor(TeamOf(pair.Key));
+                markers.Circle(at, radius, WithAlpha(c, 0.75f), 0.1f, 96);
+                markers.Circle(at, radius - 0.3f, WithAlpha(c, 0.3f), 0.05f, 96);
+            }
+        }
+
+        // You.'s chains: per chained unit, its anchor and the chain's length (from "chain_on" / "chain_off" AbilityFx).
+        private struct ChainFx { public string AnchorId; public float Length; public Color Color; }
+        private readonly Dictionary<string, ChainFx> chains = new Dictionary<string, ChainFx>();
+        private static readonly Color ChainTautColor = new Color(1f, 0.35f, 0.25f);
+
+        /// <summary>Each chain as a tether from its anchor; it reddens as it is pulled toward its length (about to snap).</summary>
         private void DrawChains()
         {
             foreach (var kv in chains)
             {
-                var held = Director != null ? Director.FindView(kv.Key) : null;
-                var anchor = Director != null ? Director.FindView(kv.Value.AnchorId) : null;
+                var held = Director.FindView(kv.Key);
+                var anchor = Director.FindView(kv.Value.AnchorId);
                 if (held == null || anchor == null) continue;
-                Vector3 a = Chest(anchor), b = Chest(held);
-                Vector3 flat = b - a; flat.y = 0f;
-                float stretch = kv.Value.Length > 0f ? flat.magnitude / kv.Value.Length : 0f;
-                float sag = Mathf.Max(0f, 1f - stretch) * 0.6f;
-                const int n = 12;
-                var pts = new Vector3[n + 1];
-                for (int i = 0; i <= n; i++)
-                {
-                    float t = i / (float)n;
-                    pts[i] = Vector3.Lerp(a, b, t) + Vector3.down * (sag * 4f * t * (1f - t));
-                }
-                Color c = stretch > 1f ? ChainTautColor : ChainColor;
-                markers.Line(pts, c, c, 0.06f, 0.06f);
+                float stretch = kv.Value.Length > 0f ? Flat(held.transform.position - anchor.transform.position).magnitude / kv.Value.Length : 0f;
+                DrawTether(Chest(anchor), Chest(held), Color.Lerp(kv.Value.Color, ChainTautColor, Mathf.InverseLerp(0.7f, 1f, stretch)), Clock);
             }
         }
 
@@ -1329,6 +1423,8 @@ namespace TacticsGame.Presentation
             DrawFormShifts();
             DrawBullets();
             DrawChains();
+            DrawLinks();
+            DrawTerritories();
             DrawWeakpoints();
             DrawCorpses();
             DrawProjectiles();
@@ -1400,7 +1496,7 @@ namespace TacticsGame.Presentation
         /// </summary>
         /// <summary>
         /// Delayed explosions waiting to go off (an outer ring where it will hit, an inner one filling in toward the moment),
-        /// and channeled beams (a line from the user to its target, flickering).
+        /// and what channels link to: a beam (a line from the user to its target, flickering) or a tether (DrawTether).
         /// </summary>
         private void DrawBlastsAndBeams()
         {
@@ -1408,6 +1504,7 @@ namespace TacticsGame.Presentation
             foreach (var b in blasts.Values)
             {
                 if (now < b.Start) continue;
+                b.Move(now);
                 float k = Mathf.Clamp01((now - b.Start) / Mathf.Max(0.01f, b.At - b.Start));
                 AreaEdge(b.Center + Vector3.up * 0.05f, b.Radius, b.Color, 0.9f);
                 markers.Circle(b.Center + Vector3.up * 0.05f, b.Radius * k, WithAlpha(Color.Lerp(b.Color, Color.white, k), 0.5f + 0.5f * k), 0.05f, 48);
@@ -1418,10 +1515,47 @@ namespace TacticsGame.Presentation
                 var to = Director.FindView(pair.Value.Key);
                 if (from == null || to == null) continue;
                 Color c = DomeColor(pair.Value.Value);
+                ActionDefinition def;
+                if (!defs.TryGetValue(pair.Value.Value ?? "", out def) || !IsBeam(def)) { DrawTether(Chest(from), Chest(to), c, now); continue; }
                 float flicker = 0.8f + 0.2f * Mathf.Sin(now * 40f);
                 markers.Line(new[] { Chest(from), Chest(to) }, WithAlpha(c, 0.95f * flicker), WithAlpha(Color.white, 0.8f), 0.3f * flicker, 0.18f);
                 if (Chance(30f)) Burst(sparks, Chest(to), 2, Color.Lerp(c, Color.white, 0.4f), 3f, 0.08f, 0.25f);
             }
+        }
+
+        private static bool IsBeam(ActionDefinition def) { return def.Visuals != null && def.Visuals.Kind == VfxKind.Beam; }
+
+        private readonly Vector3[] tetherPoints = new Vector3[25];
+
+        /// <summary>A channel's tether from its user to the unit it is linked to: two strands winding round each other, with
+        /// pulses running along them to the target, on the battle's clock.</summary>
+        private void DrawTether(Vector3 from, Vector3 to, Color c, float now)
+        {
+            Vector3 along = to - from;
+            float length = along.magnitude;
+            if (length < 0.05f) return;
+            Vector3 side = Vector3.Cross(Vector3.up, along);
+            side = side.sqrMagnitude < 1e-6f ? Vector3.right : side.normalized;
+            Vector3 up = Vector3.Cross(along / length, side);
+            int last = tetherPoints.Length - 1;
+            float turns = Mathf.Max(1f, length * 0.35f);
+            for (int strand = 0; strand < 2; strand++)
+            {
+                for (int i = 0; i <= last; i++)
+                {
+                    float k = i / (float)last, a = (k * turns - now * 0.9f + strand * 0.5f) * Mathf.PI * 2f;
+                    float r = 0.12f * Mathf.Sin(k * Mathf.PI);   // the strands meet at both ends
+                    tetherPoints[i] = from + along * k + side * (Mathf.Cos(a) * r) + up * (Mathf.Sin(a) * r);
+                }
+                markers.Line(tetherPoints, WithAlpha(c, 0.9f), WithAlpha(Color.Lerp(c, Color.white, 0.35f), 0.9f), 0.07f, 0.07f);
+            }
+            int pulses = Mathf.Max(1, Mathf.RoundToInt(length / 2.5f));
+            for (int i = 0; i < pulses; i++)
+            {
+                float k = Mathf.Repeat(now * 3f / length + i / (float)pulses, 1f), half = Mathf.Min(0.04f, 0.15f / length);
+                markers.Line(new[] { from + along * Mathf.Max(0f, k - half), from + along * Mathf.Min(1f, k + half) }, WithAlpha(c, 0.5f), Color.white, 0.1f, 0.16f);
+            }
+            if (Chance(12f)) Burst(sparks, to, 1, Color.Lerp(c, Color.white, 0.4f), 1.5f, 0.07f, 0.3f);
         }
 
         /// <summary>
@@ -1559,6 +1693,19 @@ namespace TacticsGame.Presentation
             }
         }
 
+        /// <summary>A channel that ends in a hit is marked like a windup toward it: the rings, the aim, the area it will cover.
+        /// (One whose hit is a blast of its own, Seek's, shows that instead.)</summary>
+        private void ShowChannelWindup(TimelineEvent evt, ChannelInfo ch)
+        {
+            ActionDefinition def;
+            if (!defs.TryGetValue(ch.ActionId ?? "", out def) || !(ch.LandsAfter || (def.ShowsHeavyChannel && def.Shape == AreaShape.None))) return;
+            Vector3 aim; Vector2 reach;
+            lastAim.TryGetValue(evt.ActorId, out aim);
+            lastReach.TryGetValue(evt.ActorId, out reach);
+            windups.RemoveAll(x => x.ActorId == evt.ActorId && x.Def.Id == def.Id);
+            windups.Add(new Windup { Def = def, ActorId = evt.ActorId, TargetId = evt.TargetId, TargetPos = aim, Start = evt.SimTime, Duration = ch.Seconds, Range = reach.x, Radius = reach.y });
+        }
+
         private void DrawWindups()
         {
             float now = Clock;
@@ -1667,7 +1814,7 @@ namespace TacticsGame.Presentation
 
         /// <summary>
         /// Hovering a unit shows what it is aiming at: a line and ring to its target (or the area it will hit), plus a label
-        /// by the cursor. A unit chasing or holding a queued ranged order shows that target too. It also shows everything
+        /// by the cursor. A unit chasing somebody shows that target too. It also shows everything
         /// aimed at it: each unit winding up on it, chasing it or holding a queued order on it (an area it stands in included)
         /// is highlighted, with a line to the hovered unit, both pulsing.
         /// </summary>
@@ -1722,7 +1869,7 @@ namespace TacticsGame.Presentation
                 UnitHighlighter.Request(ordered, oc);
                 ActionDefinition od;
                 string name = defs.TryGetValue(order.Value.ActionId ?? "", out od) ? od.DisplayName : order.Value.ActionId;
-                hoverText = string.Format("{0} > {1}   ({2})", name, NameOf(order.Key), order.Value.Chase ? "chasing" : "queued, fires in range");
+                hoverText = string.Format("{0} > {1}   (chasing)", name, NameOf(order.Key));
                 hoverColor = oc;
             }
             if (incoming != null) hoverText += "\n" + incoming;
@@ -1760,7 +1907,7 @@ namespace TacticsGame.Presentation
                 Color line = WithAlpha(OrderColor, Mathf.Lerp(0.35f, 0.9f, pulse));
                 markers.Line(new[] { Chest(attacker), to }, line, line, width * 0.7f, width * 0.7f);
                 UnitHighlighter.Request(attacker, OrderColor, true);
-                names.Add(string.Format("{0} ({1})", NameOf(pair.Key), pair.Value.Value.Chase ? "chasing" : "queued"));
+                names.Add(string.Format("{0} (chasing)", NameOf(pair.Key)));
             }
             return names.Count > 0 ? "Targeted by: " + string.Join(", ", names.ToArray()) : null;
         }

@@ -215,35 +215,5 @@ static partial class Program
             var sim = DSim(p, en);
             Check(!sim.Evades(sim.GetUnit("p")) && sim.Evades(sim.GetUnit("en")), "Evasion: only enemy units the AI plays look out for hazards");
         }
-
-        // --- The Monarch: Ascension lasts 2.5s, flies about up there, comes down, and only happens once.
-        {
-            var m = U(enemies.Monarch, "m", Team.Enemy, 0f, 0f);
-            var p = Dummy("p", Team.Player, 0f, -30f, 99999f);
-            var sim = DSim(p, m);
-            var mu = sim.GetUnit("m");
-            Vector3 flyTo = new Vector3(6f, 0f, 0f);
-            Func<Unit, UnitCommand> plan = u => u.Id == "m" ? (u.CanFly ? UnitCommand.MoveTo("m", flyTo) : UnitCommand.Idle("m", 0.1f)) : UnitCommand.Idle(u.Id, 0.2f);
-            RunTo(sim, 0.1f, plan);
-            sim.DealTickDamage(sim.GetUnit("p"), mu, mu.MaxHealth * 0.75f, null);
-            float at = sim.Now;
-            bool flew = false, stayedUp = true; float topY = 0f, lastUp = -1f; bool unstoppableLate = false;
-            while (sim.Now < at + 4f)
-            {
-                RunTo(sim, sim.Now + 0.05f, plan);
-                if (mu.Hovering) { lastUp = sim.Now; topY = Mathf.Max(topY, mu.Position.y); }
-                if (mu.Hovering && mu.Position.x > 2f) flew = true;
-                if (mu.Hovering && sim.Now > at + 0.6f && mu.Position.y < 7f) stayedUp = false;
-                if (sim.Now > at + 2.7f && mu.IsUnstoppable) unstoppableLate = true;
-            }
-            var move = FirstEv(sim, EventType.MoveStarted, x => x.ActorId == "m" && ((MoveInfo)x.Payload).Fly);
-            Check(mu.HasStatus(StatusIds.Ascended) && flew && stayedUp && move != null && topY > 7.5f,
-                "Monarch: Ascended, it flies across up there (x " + mu.Position.x.ToString("0.0") + ", top " + topY.ToString("0.0") + "m, flight event " + (move != null) + ")");
-            Check(lastUp > at + 2.3f && lastUp < at + 3.2f && !unstoppableLate && mu.Position.y < 0.5f,
-                "Monarch: Ascension ends after 2.5s: UNSTOPPABLE gone, back on the ground (up until +" + (lastUp - at).ToString("0.00") + "s)");
-            sim.DealTickDamage(sim.GetUnit("p"), mu, 5f, null);
-            RunTo(sim, sim.Now + 0.5f, plan);
-            Check(!mu.Hovering, "Monarch: Ascension happens only once a battle");
-        }
     }
 }

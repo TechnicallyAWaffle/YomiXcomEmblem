@@ -3,11 +3,14 @@ using UnityEngine;
 
 namespace TacticsGame.Core
 {
-    /// <summary>A unit folded out of the world (VOIDED): it does nothing and nothing reaches it until EndsAt (or VoidSystem.End).</summary>
+    /// <summary>A unit folded out of the world (VOIDED): nothing reaches it until EndsAt (or VoidSystem.End). It can still move and
+    /// act, unless it is stunned there (VoidSystem.Banish).</summary>
     public class VoidState : ControlState
     {
         public float EndsAt;
         public string SourceId;
+        public bool Stunned;         // stunned for as long as it is gone (Banish): coming back ends that stun
+        public bool EndsOnAbility;   // the next ability it starts brings it back (Stratum)
 
         public override bool BlocksDodgeDash { get { return true; } }
         public override bool BlocksTeleport { get { return true; } }
@@ -32,21 +35,44 @@ namespace TacticsGame.Core
         private readonly BattleSimulation sim;
         private readonly List<PendingVoid> pending = new List<PendingVoid>();
 
-        internal VoidSystem(BattleSimulation sim) { this.sim = sim; }
+        internal VoidSystem(BattleSimulation sim)
+        {
+            this.sim = sim;
+            sim.Triggers.Subscribe(TriggerType.ActionStarted, ctx =>
+            {
+                var v = ctx.Subject.GetState<VoidState>();
+                if (v != null && v.EndsOnAbility && !ActionBehaviors.Get(ctx.Action.BehaviorId).CountsAsMove) End(ctx.Subject);
+            });
+        }
 
         /// <summary>
-        /// Fold 'u' out of the world for 'seconds' (float.MaxValue: until End): whatever it was doing is dropped, and it
-        /// is untargetable, takes no damage, can't be stunned or moved, and can't act. Not an Unstoppable unit someone else
-        /// tries to send, nor one mid-split.
+        /// VOID 'u' for 'seconds' (float.MaxValue: until End): it is untargetable, takes no damage and can't be stunned or moved, but
+        /// goes on with whatever it is doing. Not an Unstoppable unit someone else tries to send, nor one mid-split.
         /// </summary>
-        public bool Begin(Unit u, float seconds, Unit source)
+        public bool Begin(Unit u, float seconds, Unit source, bool endsOnAbility = false)
+        {
+            if (!CanSend(u, source)) return false;
+            Enter(u, new VoidState { EndsOnAbility = endsOnAbility }, seconds, source);
+            return true;
+        }
+
+        private bool CanSend(Unit u, Unit source)
         {
             if (u == null || !u.IsAlive || sim.IsInviolable(u) || u.GetState<VoidState>() != null || u.GetState<MeldState>() != null) return false;
-            if (source != u && u.IsUnstoppable) return false;
+            return source == u || !u.IsUnstoppable;
+        }
+
+        /// <summary>
+        /// VOID 'u' and stun it for as long as it is gone: whatever it was doing is dropped. 'stunSeconds': how long that is expected
+        /// to be, where 'seconds' doesn't say (a channel holds it).
+        /// </summary>
+        public bool Banish(Unit u, float seconds, Unit source, float stunSeconds = 0f)
+        {
+            if (!CanSend(u, source)) return false;
             if (u.Phase == UnitPhase.Windup || u.Phase == UnitPhase.Charging) sim.Interrupt(u, "voided", false);
             if (u.Phase == UnitPhase.Channeling) sim.EndChannel(u, "voided", false);
             if (u.Phase == UnitPhase.Moving) sim.HaltWalk(u);
-            sim.ClearChase(u); sim.ClearQueued(u, null);
+            sim.ClearChase(u);
             if (u.Grapple != null) sim.Grapples.End(u);
             if (u.HeldById != null) sim.Grapples.ReleaseHeld(u);
             sim.ClearHover(u);
@@ -55,17 +81,25 @@ namespace TacticsGame.Core
             if (u.IsJumping) { u.Position = u.JumpTo; u.JumpEnd = -1f; }
             if (u.FallLandAt >= 0f || u.GlideEnd >= 0f) { u.Position = terrain.OnGround(u.GlideEnd >= 0f ? u.GlideTo : u.Position); u.FallLandAt = -1f; u.GlideEnd = -1f; }
             sim.DropDodgeDecision(u);
-            u.AddState(new VoidState { EndsAt = seconds >= BattleSimulation.UntimedStatus ? float.MaxValue : sim.Now + Mathf.Max(BattleSimulation.TickLength, seconds), SourceId = source != null ? source.Id : null });
+            u.Phase = UnitPhase.Ready;   // a recovery or a stun it was in is dropped too
+            u.PhaseEndsAt = sim.Now;
+            u.Waiting = false;
+            sim.ApplyStun(u, stunSeconds > 0f ? stunSeconds : seconds, source, true);   // first: VOIDED, nothing can stun it
+            Enter(u, new VoidState { Stunned = true }, seconds, source);
+            return true;
+        }
+
+        private void Enter(Unit u, VoidState v, float seconds, Unit source)
+        {
+            v.EndsAt = seconds >= BattleSimulation.UntimedStatus ? float.MaxValue : sim.Now + Mathf.Max(BattleSimulation.TickLength, seconds);
+            v.SourceId = source != null ? source.Id : null;
+            u.AddState(v);
             sim.ApplyStatus(u, new StatusEffect
             {
                 Id = StatusIds.Voided, SourceId = source != null ? source.Id : u.Id, ExpiresAt = float.MaxValue,
                 Flags = StatusFlags.Untargetable | StatusFlags.NegatesDamage | StatusFlags.StunImmune | StatusFlags.Unstoppable,
             }, source);
-            u.Phase = UnitPhase.Recovery;   // nothing at all while it is gone
-            u.PhaseEndsAt = float.MaxValue;
-            u.Waiting = false;
             sim.EmitFx(u, null, "void", null, u.Position);
-            return true;
         }
 
         /// <summary>Bring 'u' back from the void, stunned for 'stun' seconds if any (Spatial Chrysalis).</summary>
@@ -76,12 +110,12 @@ namespace TacticsGame.Core
             u.RemoveState(v);
             if (u.HasStatus(StatusIds.Voided)) sim.RemoveStatus(u, StatusIds.Voided);
             if (!u.IsAlive) return;
-            u.PhaseEndsAt = sim.Now;   // free again at the end of this tick
+            if (v.Stunned && u.Phase == UnitPhase.Stunned) u.PhaseEndsAt = sim.Now;   // free again at the end of this tick
             sim.EmitFx(u, null, "unvoid", null, u.Position);
             if (stun > 0f) sim.StunUnit(u, stun, source);
         }
 
-        /// <summary>VOID 'u' for 'seconds', starting 'delay' from now (after Scepter Of Tyranny's lift).</summary>
+        /// <summary>Banish 'u' for 'seconds', starting 'delay' from now (after Scepter Of Tyranny's lift).</summary>
         public void After(Unit u, float delay, float seconds, Unit source)
         {
             if (u == null) return;
@@ -97,12 +131,13 @@ namespace TacticsGame.Core
                 var p = pending[i];
                 if (now + 1e-4f < p.At) continue;
                 pending.RemoveAt(i);
-                Begin(sim.GetUnit(p.UnitId), p.Seconds, sim.GetUnit(p.SourceId));
+                Banish(sim.GetUnit(p.UnitId), p.Seconds, sim.GetUnit(p.SourceId));
             }
             foreach (var u in sim.State.Units.ToArray())
             {
                 var v = u.GetState<VoidState>();
                 if (v != null && (!u.IsAlive || now + 1e-4f >= v.EndsAt)) End(u);
+                else if (v != null && v.Stunned && u.Phase == UnitPhase.Stunned) u.PhaseEndsAt = Mathf.Max(u.PhaseEndsAt, now + 2f * BattleSimulation.TickLength);   // stunned until it is back
                 var t = u.GetState<ThresholdState>();
                 if (t != null && (!u.IsAlive || !u.HasStatus(StatusIds.BeyondThresholds))) u.RemoveState(t);   // the status ran out: it stays where it is
             }

@@ -27,6 +27,7 @@ namespace TacticsGame.Core
             new StrategistModule(),
             new DeliverancePassivesModule(),
             new DuelistModule(),
+            new TerritoryModule(),
         };
     }
 
@@ -34,6 +35,16 @@ namespace TacticsGame.Core
     public class PassivesModule : RuleModule
     {
         public override void Attach(BattleSimulation sim) { Passives.Attach(sim); }
+    }
+
+    /// <summary>Units that guard the ground around a map objective (TerritoryRules).</summary>
+    public class TerritoryModule : RuleModule
+    {
+        public override void Attach(BattleSimulation sim)
+        {
+            TerritoryRules.Tick(sim);   // whoever is here already picks what it guards before its first decision
+            sim.Hooks.PassivesTick.Add((s, _) => TerritoryRules.Tick(s));
+        }
     }
 
     /// <summary>The Etchings' rules of their own (EtchingTraits).</summary>

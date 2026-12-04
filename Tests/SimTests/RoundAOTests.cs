@@ -68,7 +68,7 @@ static partial class Program
             Check(left == 4 && none.WeakpointsBroken == 0 && two.WeakpointsBroken == 2 && e.Weakpoints.Count == 2, area.DisplayName + " (area): breaks none by default, 2 when it says 2");
         }
 
-        // --- The last one breaking interrupts, through an Unstoppable the unit gave itself; not one an ally gave it.
+        // --- The last one breaking doesn't interrupt (Round BU).
         {
             Func<string, string> interrupted = giver =>
             {
@@ -85,9 +85,8 @@ static partial class Program
                 StrikeFrom(sim, "f", "b", A(sim.GetUnit("f"), "slash"));
                 return b.Phase != UnitPhase.Windup && EvAF(sim, EventType.ActionInterrupted).Any(x => x.ActorId == "b" && ((InterruptInfo)x.Payload).Reason == "weakpoints broken") ? "interrupted" : b.Phase == UnitPhase.Windup ? "held" : "other: " + b.Phase + " wp=" + b.Weakpoints.Count;
             };
-            string own = interrupted("b"), ally = interrupted("c");
-            Check(own == "interrupted", "Last weakpoint broken: its windup is interrupted through its own Unstoppable (" + own + ")");
-            Check(ally == "held", "An Unstoppable an ally gave it still holds (" + ally + ")");
+            string held = interrupted("b");
+            Check(held == "held", "Last weakpoint broken: its windup goes on (" + held + ")");
         }
 
         // --- Weakpoints on the user while it winds up: behind it, gone when the windup is over.

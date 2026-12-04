@@ -60,7 +60,7 @@ namespace TacticsGame.Core
             {
                 string id = (!string.IsNullOrEmpty(s.Definition.Id) ? s.Definition.Id : !string.IsNullOrEmpty(s.Definition.DisplayName) ? s.Definition.DisplayName : "Summon") + "_summon_" + (++spawnCounter);
                 var u = Unit.FromDefinition(s.Definition, id, s.Team, Terrain.OnGround(WalkablePointNear(s.At, SummonerSpot(s))), null);
-                u.Position = Terrain.OnGround(FreeSpotNear(u, u.Position, u.Position, false));
+                u.Position = Flights.Place(u, FreeSpotNear(u, u.Position, u.Position, false));
                 if (!string.IsNullOrEmpty(s.AIStyle)) { u.AIControlled = true; u.AIProfile = s.AIStyle; }
                 if (s.Setup != null) s.Setup(u);
                 EnterField(u, s.SummonerId, s.Definition);
@@ -73,7 +73,7 @@ namespace TacticsGame.Core
         // ------------------------------------------------------------------ delayed blasts
 
         // World: nobody's (Temperance's, PlaceWorldBlast): it hits every unit in it for Damage and Stun; ActionId names it.
-        private class Blast { public string Id; public Unit Source; public ActionDefinition Definition; public Vector3 Center; public float Radius, At; public bool DodgesRolled; public bool World; public float Damage, Stun; public string ActionId; }
+        private class Blast { public string Id; public Unit Source; public ActionDefinition Definition; public Vector3 Center; public float Radius, At; public bool DodgesRolled; public bool World; public float Damage, Stun; public string ActionId; public string FollowId; public float FollowSpeed; }
 
         private readonly List<Blast> blasts = new List<Blast>();
         private int blastCounter;
@@ -96,11 +96,37 @@ namespace TacticsGame.Core
 
         /// <summary>An explosion of 'radius' at 'center' that goes off 'delay' seconds from now, hitting its owner's enemies there
         /// with 'def' (its damage and stun; no cover, no range check).</summary>
-        public void ScheduleBlast(Unit source, ActionDefinition def, Vector3 center, float radius, float delay)
+        /// <param name="follow">It follows this unit over the ground at 'followSpeed' until it goes off (Seek).</param>
+        public void ScheduleBlast(Unit source, ActionDefinition def, Vector3 center, float radius, float delay, Unit follow = null, float followSpeed = 0f)
         {
-            var b = new Blast { Id = "blast_" + (++blastCounter), Source = source, Definition = def, Center = Terrain.OnGround(center), Radius = radius, At = Now + Mathf.Max(0f, delay) };
+            var b = new Blast { Id = "blast_" + (++blastCounter), Source = source, Definition = def, Center = Terrain.OnGround(center), Radius = radius, At = Now + Mathf.Max(0f, delay), FollowId = follow != null ? follow.Id : null, FollowSpeed = followSpeed };
             blasts.Add(b);
             Emit(EventType.BlastPending, source != null ? source.Id : null, null, new BlastInfo { Id = b.Id, ActionId = def.Id, Center = b.Center, Radius = radius, At = b.At });
+        }
+
+        /// <summary>The explosions 'source' has waiting from 'def' are taken away (Seek's channel broke).</summary>
+        public void CancelBlasts(Unit source, ActionDefinition def)
+        {
+            for (int i = blasts.Count - 1; i >= 0; i--)
+            {
+                var b = blasts[i];
+                if (b.Source != source || b.Definition != def) continue;
+                blasts.RemoveAt(i);
+                Emit(EventType.BlastCancelled, source.Id, null, new BlastInfo { Id = b.Id, ActionId = def.Id, Center = b.Center, Radius = b.Radius, At = b.At });
+            }
+        }
+
+        /// <summary>How often (in ticks) the views are told where a blast that follows a unit has got to.</summary>
+        public const int BlastMoveTicks = 2;
+
+        private void FollowWithBlast(Blast b)
+        {
+            var t = GetUnit(b.FollowId);
+            if (t == null || !t.IsAlive) return;
+            Vector3 to = t.Position; to.y = b.Center.y;
+            b.Center = Terrain.OnGround(Vector3.MoveTowards(b.Center, to, b.FollowSpeed * TickLength));
+            if (IsStep(BlastMoveTicks))
+                Emit(EventType.BlastMoved, b.Source != null ? b.Source.Id : null, null, new BlastInfo { Id = b.Id, ActionId = b.ActionId ?? b.Definition.Id, Center = b.Center, Radius = b.Radius, At = b.At });
         }
 
         // A hit held back for a moment (Mental Weapon's bullet): it lands at At, out of FromId's mind if set (that is where it is drawn from).
@@ -156,6 +182,7 @@ namespace TacticsGame.Core
             for (int i = blasts.Count - 1; i >= 0; i--)
             {
                 var b = blasts[i];
+                if (b.FollowId != null) FollowWithBlast(b);
                 if (!b.DodgesRolled && (b.Source != null || b.World) && b.At - Now <= Rules.DodgeLead + 1e-4f)
                 {
                     // About to go off: those in it roll their dodge (a dash out of it; away from the centre for a world blast).

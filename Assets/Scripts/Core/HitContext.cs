@@ -34,8 +34,9 @@ namespace TacticsGame.Core
         public float Shielded;             // what shields on the target soaked up of it (AbsorbWithShields)
         public bool Negated;               // a Transcended Block: no damage, no strain, no wear
         public bool Critical;              // it struck critically (BattleSimulation.CritChanceFor): DamageMultiplier already counts it
-        public int WeakpointsBroken;       // weakpoints this hit broke (BreakWeakpointsOnHit): DamageMultiplier counts them, and its stun will
-        public bool Shattered;             // that was the target's last one: what it was doing is interrupted
+        public int WeakpointsBroken;       // weakpoints this hit broke (WeakpointSystem.BreakOnHit): DamageMultiplier counts them, and its stun and strain will
+        /// <summary>The target's shields soaked all of it: it doesn't knock anyone out of the air or break a channel.</summary>
+        public bool Soaked { get { return Shielded > 0f && Dealt <= 1e-4f; } }
 
         // Landed
         public bool Unravel;               // a Heavy hit at max strain: unravels, whatever the target is immune to

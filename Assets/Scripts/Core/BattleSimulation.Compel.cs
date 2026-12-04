@@ -56,7 +56,7 @@ namespace TacticsGame.Core
             var path = new List<Vector3>();
             if (!PlanMove(u, UnitCommand.MoveTo(u.Id, toward.Position), path)) { RemoveStatus(u, StatusIds.Beckoned); return false; }
             if (u.Phase == UnitPhase.Moving) HaltWalk(u);
-            ClearChase(u); ClearQueued(u, null);
+            ClearChase(u);
             u.Waiting = false;
             s.ExpiresAt = Now + seconds;   // shown for as long as the walk lasts
             u.AddState(new CompelledState { EndsAt = Now + seconds, TowardId = toward.Id });

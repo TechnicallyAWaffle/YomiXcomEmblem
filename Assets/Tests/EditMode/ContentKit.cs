@@ -43,7 +43,7 @@ namespace TacticsGame.ContentTests
         public static List<ActionDefinition> Kit(UnitDefinition def)
         {
             var list = def.Actions.Where(a => a != null).ToList();
-            foreach (var a in new[] { def.BasicAttack, def.Universal, def.Dash }) if (a != null && !list.Contains(a)) list.Add(a);
+            foreach (var a in new[] { def.BasicAttack, def.Universal, def.Dash, def.Vault }) if (a != null && !list.Contains(a)) list.Add(a);
             return list;
         }
 

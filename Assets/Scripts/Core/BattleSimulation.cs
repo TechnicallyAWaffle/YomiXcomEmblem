@@ -121,6 +121,10 @@ namespace TacticsGame.Core
         public readonly VoidSystem Voids;
         /// <summary>Weakpoints opened on units and broken by hits (WeakpointSystem).</summary>
         public readonly WeakpointSystem Weakpoints;
+        /// <summary>Leaps onto ledges and across gaps (VaultSystem).</summary>
+        public readonly VaultSystem Vaults;
+        /// <summary>Units that fly (FlightSystem).</summary>
+        public readonly FlightSystem Flights;
         /// <summary>Walls raised on the field for a while (Obstruction: WallSystem).</summary>
         public readonly WallSystem Walls;
         /// <summary>Stitch's meld: units inside lifted ones (MeldSystem).</summary>
@@ -147,12 +151,14 @@ namespace TacticsGame.Core
         private readonly IStaticOcclusion staticOcclusion;
 
         /// <summary>Does the segment a-b run into cover or terrain: the level's static geometry, or a cover piece or wall
-        /// (State.Occluders)? Bodies don't count.</summary>
-        public bool CoverBlocks(Vector3 a, Vector3 b)
+        /// (State.Occluders)? Bodies don't count. 'leaving': a cover piece 'a' is inside of doesn't count either (a shot fired
+        /// from within it).</summary>
+        public bool CoverBlocks(Vector3 a, Vector3 b, bool leaving = false)
         {
             if (staticOcclusion != null && staticOcclusion.IsBlocked(a, b)) return true;
             foreach (var o in State.Occluders)
-                if (OcclusionMath.SegmentHitsCylinder(a, b, o.Position, o.Radius, o.Height)) return true;
+                if (OcclusionMath.SegmentHitsCylinder(a, b, o.Position, o.Radius, o.Height) &&
+                    !(leaving && OcclusionMath.SegmentHitsCylinder(a, a, o.Position, o.Radius, o.Height))) return true;
             return false;
         }
         private TerrainPaths terrainPaths;
@@ -179,13 +185,15 @@ namespace TacticsGame.Core
             Grapples = new GrappleSystem(this);
             Voids = new VoidSystem(this);
             Weakpoints = new WeakpointSystem(this);
+            Vaults = new VaultSystem(this);
+            Flights = new FlightSystem(this);
             Walls = new WallSystem(this);
             Melds = new MeldSystem(this);
             Timeline = new BattleTimeline { InitialState = start.Clone() };
             State = start.Clone();
             if (State.Terrain == null) State.Terrain = Timeline.InitialState.Terrain = new TerrainMap();
-            foreach (var u in State.Units) u.Position = Terrain.OnGround(u.Position);   // everyone starts standing on the ground
-            foreach (var u in Timeline.InitialState.Units) u.Position = Terrain.OnGround(u.Position);
+            foreach (var u in State.Units) u.Position = Flights.Place(u, u.Position);   // everyone starts standing on the ground (or flying over it)
+            foreach (var u in Timeline.InitialState.Units) u.Position = Flights.Place(u, u.Position);
             rng = new System.Random(seed);
             this.seed = seed;
             pathService = paths;   // kept for Fork
@@ -219,7 +227,7 @@ namespace TacticsGame.Core
                 if (def != null) AttachBehavior(def.LinkedAction);   // Take Aim's Snipe, Retaliate's shot
                 if (def != null) AttachBehavior(def.DivergedVersion);   // the Forsaken's other form of it
             }
-            if (u.Definition != null) { AttachBehavior(u.Definition.DivergeAction); AttachBehavior(u.Definition.RegressAction); AttachBehavior(u.Definition.InsanityAction); AttachBehavior(u.Definition.ProximityAction); AttachBehavior(u.Definition.LastStandAction); }
+            if (u.Definition != null) { AttachBehavior(u.Definition.DivergeAction); AttachBehavior(u.Definition.RegressAction); AttachBehavior(u.Definition.InsanityAction); AttachBehavior(u.Definition.ProximityAction); AttachBehavior(u.Definition.LastStandAction); AttachBehavior(u.Definition.LowHealthAction); }
         }
 
         private void AttachBehavior(ActionDefinition def)
@@ -544,6 +552,19 @@ namespace TacticsGame.Core
         /// <summary>Strain 'u' sheds per second while in Clear Mind (FocusStrainPerSecond, with its modifiers).</summary>
         public float FocusStrainOf(Unit u) { return Mathf.Max(0f, u.Stat(StatId.FocusStrainRelief, Rules.FocusStrainPerSecond)); }
 
+        /// <summary>Can 'u' shed strain by Focusing? Not a Makina, nor a unit that can't Focus (they only wait).</summary>
+        public bool CanFocus(Unit u) { return !u.IsMakina && (u.Definition == null || !u.Definition.CannotFocus); }
+
+        /// <summary>Seconds of Focus until 'u' has no strain left, from where it is (the rest of its FocusDelay, then Clear Mind).
+        /// 0: it has none, or can't Focus it off.</summary>
+        public float RestSeconds(Unit u)
+        {
+            float rate = FocusStrainOf(u);
+            if (u.Strain <= 0f || rate <= 0f || !CanFocus(u)) return 0f;
+            float delay = u.HasStatus(StatusIds.ClearMind) ? 0f : u.FocusSince < 0f ? FocusDelayOf(u) : Mathf.Max(0f, FocusDelayOf(u) - (Now - u.FocusSince));
+            return delay + u.Strain / rate;
+        }
+
 
         /// <summary>Seconds 'def' would wind up for if 'actor' started it now: its behavior's windup (Flowing Death shortens with
         /// stacks) at the actor's action speed.</summary>
@@ -552,9 +573,13 @@ namespace TacticsGame.Core
             return ActionBehaviors.Get(def.BehaviorId).WindupSeconds(this, actor, def) / actor.EffectiveActionSpeed();
         }
 
+        /// <summary>Seconds from starting 'def' to it landing: its windup, then its channel if that comes first.</summary>
+        public float LandsIn(Unit actor, ActionDefinition def) { return WindupOf(actor, def) + (def.LandsAfterChannel ? def.ChannelSeconds : 0f); }
+
         /// <summary>Seconds a walk along 'path' takes the unit: ground distance at its speed now, plus any jumps.</summary>
         public float MoveSeconds(Unit unit, List<Vector3> path)
         {
+            if (unit.IsFlyer) return FlightSystem.Length(path) / Mathf.Max(0.01f, unit.EffectiveMoveSpeed());
             float length = 0f;
             for (int i = 1; i < path.Count; i++) length += FlatDistance(path[i - 1], path[i]);
             return length / Mathf.Max(0.01f, unit.EffectiveMoveSpeed()) + Terrain.JumpSecondsAlong(path);
@@ -584,7 +609,7 @@ namespace TacticsGame.Core
             return def != null && def.IsRanged && HasHighGround(attacker, target) ? Rules.HighGroundAccuracyBonus : 0f;
         }
 
-        private static float FlatDistance(Vector3 a, Vector3 b) { a.y = 0f; b.y = 0f; return Vector3.Distance(a, b); }
+        internal static float FlatDistance(Vector3 a, Vector3 b) { a.y = 0f; b.y = 0f; return Vector3.Distance(a, b); }
 
         /// <summary>Range, sight and targetability only: can this action land on that unit from where the actor stands?
         /// For reactions that skip cooldown/cost (Take Aim's snipe, Retaliate's shot, Final Cut's follow-up).</summary>
@@ -663,7 +688,7 @@ namespace TacticsGame.Core
         {
             if (!actor.IsAlive || (actor.Phase == UnitPhase.Channeling && !duringChannel)) return null;   // a channel allows nothing else, reactions included
             var behavior = ActionBehaviors.Get(def.BehaviorId);
-            float windup = windupOverride >= 0f ? windupOverride : actor.ActionStat(def, ActionStat.Windup) / actor.EffectiveActionSpeed();
+            float windup = windupOverride >= 0f ? windupOverride : actor.ActionStat(def, ActionStat.Windup) / actor.EffectiveActionSpeed() + (def.LandsAfterChannel ? def.ChannelSeconds : 0f);   // no channel of its own: it just takes as long
             var inst = new ActionInstance
             {
                 Actor = actor, Definition = def, Behavior = behavior, TargetUnitId = targetId,

@@ -202,9 +202,14 @@ namespace TacticsGame.Core
         public override bool MovesUser { get { return true; } }   // not while airborne
         public override bool Dashes { get { return true; } }      // a CRIPPLED unit can't
 
-        public override IEnumerable<BehaviorParam> Parameters { get { yield return new BehaviorParam("strike_reach", 2f); } }   // the slash lands if the dash ends this close
-
-        public override bool ClosesDistance { get { return true; } }   // a chase goes the moment the dash can reach
+        public override IEnumerable<BehaviorParam> Parameters
+        {
+            get
+            {
+                yield return new BehaviorParam("strike_reach", 2f);   // the slash lands if the dash ends this close
+                yield return new BehaviorParam("grounds_user", 0f);   // 1: a user that flies comes down with it, and no longer flies (Intrepid Advance)
+            }
+        }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
         {
@@ -215,6 +220,7 @@ namespace TacticsGame.Core
             from = from.sqrMagnitude > 1e-6f ? from.normalized : Vector3.forward;
             Vector3 beside = target.Position - from * (actor.BodyRadius + target.BodyRadius + 0.3f);
             Vector3 landed = sim.Paths.ClampDash(target.Position, beside);   // from the target out: walls between don't matter
+            if (Param(a.Definition, "grounds_user") > 0f) sim.Flights.Land(actor);
             sim.SlideUnitTo(actor, landed, BattleSimulation.DashDuration, target.Position);
             sim.FollowDuringGlide(actor, target);   // a target on the move is still caught
             if (Vector3.Distance(landed, target.Position) > Param(a.Definition, "strike_reach")) return;
@@ -235,7 +241,7 @@ namespace TacticsGame.Core
             if (target == null || !target.IsAlive) return;
             Vector3 dir = target.Position - a.Actor.Position; dir.y = 0f;
             dir = dir.sqrMagnitude > 1e-6f ? dir.normalized : Vector3.forward;
-            Vector3 landed = sim.Paths.ClampDash(target.Position, target.Position + dir * a.Stat(ActionStat.DisplaceDistance));
+            Vector3 landed = sim.ClampShove(target.Position, target.Position + dir * a.Stat(ActionStat.DisplaceDistance));
             effects.Add(new AttackEffect
             {
                 Source = a.Actor, TargetId = target.Id, Definition = a.Definition, DamageMultiplier = a.DamageMultiplier, Tag = a.Tag,
@@ -285,7 +291,6 @@ namespace TacticsGame.Core
 
         public override bool Dashes { get { return true; } }      // a CRIPPLED unit can't
         public override bool MovesUser { get { return true; } }
-        public override bool ClosesDistance { get { return true; } }
 
         public override IEnumerable<BehaviorParam> Parameters
         {
@@ -314,6 +319,8 @@ namespace TacticsGame.Core
             a.Steps = 0;
             a.NextStepAt = sim.Now + BattleSimulation.DashDuration;   // the first cut as it arrives
         }
+
+        public override bool ChannelLinks { get { return false; } }
 
         public override bool OnChannelTick(BattleSimulation sim, ActionInstance a)
         {

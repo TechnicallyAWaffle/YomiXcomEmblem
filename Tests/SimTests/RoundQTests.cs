@@ -93,19 +93,6 @@ static partial class Program
                 "Incineration: flew in to " + reach.ToString("0.0") + "m (7m up), beamed " + hits + " hits for " + dealt.ToString("0") + ", landed");
         }
 
-        // --- Monarch's Ascension: below 30% it is Unstoppable, 8m up for good, and hits don't knock it down.
-        {
-            var gun = U(gunner, "p", Team.Player, 0, 0);
-            var sim = Versus(U(enemies.Monarch, "m", Team.Enemy, 0, 8), gun);
-            var m = sim.GetUnit("m");
-            sim.StunUnit(m, 3f, sim.GetUnit("p"));
-            sim.DealTickDamage(sim.GetUnit("p"), m, m.MaxHealth * 0.75f, null);
-            Run(sim, u => u.Id == "p" ? UnitCommand.UseAction(u.Id, u.Actions[0], "m") : UnitCommand.Idle(u.Id, 0.5f), 3);
-            bool hit = Ev(sim, EventType.Damage).Count(x => x.TargetId == "m") >= 2;
-            Check(m.HasStatus(StatusIds.Ascended) && m.IsUnstoppable && m.Hovering && Math.Abs(m.Position.y - 8f) < 0.1f && m.Phase != UnitPhase.Stunned && hit,
-                "Monarch's Ascension: stun shaken off, Unstoppable, still " + m.Position.y.ToString("0.0") + "m up after being shot");
-        }
-
         // --- Zola: Wasteful Thought strains enemies within 7m (5/s); Stomp hits, stuns and flings; Mental Overload reaches 15m.
         {
             var near = Dummy("near", Team.Player, 0, 5); near.StrainRecoveryPerSecond = 0f;
@@ -205,7 +192,7 @@ static partial class Program
                     var playerAI = new AIRouter();
                     Run(sim, u => playerAI.Decide(sim, u), 3000);
                     if (sim.Outcome != BattleOutcome.InProgress) done++;
-                    else if (sim.State.Units.Any(x => x.IsAlive && x.Team == Team.Player && (x.RedirectPending || (x.Hovering && !x.Hover.OutlastsActions) || x.Phase == UnitPhase.Channeling)   /* the Monarch's Ascension hovers for good */)) stuck++;   // a mechanic that never let go
+                    else if (sim.State.Units.Any(x => x.IsAlive && x.Team == Team.Player && (x.RedirectPending || x.Hovering || x.Phase == UnitPhase.Channeling))) stuck++;   // a mechanic that never let go
                     else kiting++;   // an AI chase that never closes (a lone ranged unit dashing away for ever)
                     summons += Ev(sim, EventType.UnitSpawned).Count();
                 }

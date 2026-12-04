@@ -75,8 +75,7 @@ namespace TacticsGame.Presentation
             if (winding) ShowWindup(r, clock);
 
             health.Health(r.Health, r.Dead ? 0f : r.Shield, r.MaxHealth, r.Team == Team.Player && !r.Dead ? executeAt : 0f);
-            strain.Fill(r.MaxStrain > 0f ? r.Strain / r.MaxStrain : 0f);
-            strain.Segments(r.MaxStrain);
+            strain.Strain(r.Strain, r.MaxStrain, !r.Dead);
             ShowImportant(r, clock);
 
             shownStatuses.Clear();
@@ -100,25 +99,26 @@ namespace TacticsGame.Presentation
 
         /// <summary>
         /// The windup: a Light one a slim blue bar, a Heavy one (it will break windups) bigger and bold with a pulsing frame,
-        /// a charge building to full, a channel draining as it runs out. Both blink for the last 20% so an incoming hit is
+        /// a charge building to full, a channel draining as it runs out (one that ends in a Heavy hit looks and
+        /// fills like a Heavy windup). Both blink for the last 20% so an incoming hit is
         /// easy to spot.
         /// </summary>
         private void ShowWindup(UnitHudModel.UnitReadout r, float clock)
         {
             float left = Mathf.Max(0f, r.WindupEnd - clock);
             float fill = r.WindupFull > 0f ? Mathf.Clamp01(1f - left / r.WindupFull) : 1f;
-            bool heavy = r.WindupHeavy && !r.Charging && !r.Channeling;
-            string kind = r.Channeling ? "windup--channel" : r.Charging ? "windup--charge" : heavy ? "windup--heavy" : "windup--light";
+            bool heavy = r.WindupHeavy && !r.Charging, channel = r.Channeling && !heavy;
+            string kind = heavy ? "windup--heavy" : channel ? "windup--channel" : r.Charging ? "windup--charge" : "windup--light";
             if (kind != windupClass)
             {
                 if (windupClass != null) windup.RemoveFromClassList(windupClass);
                 windupClass = kind;
                 windup.AddToClassList(kind);
             }
-            bool flash = !r.Channeling && fill > 0.8f && Mathf.Repeat(Time.unscaledTime * 8f, 1f) < 0.5f;
+            bool flash = !channel && fill > 0.8f && Mathf.Repeat(Time.unscaledTime * 8f, 1f) < 0.5f;
             windup.EnableInClassList("windup--flash", flash);
             windup.EnableInClassList("windup--pulse", heavy && Mathf.Sin(Time.unscaledTime * 12f) > 0f);
-            if (r.Channeling) fill = 1f - fill;
+            if (channel) fill = 1f - fill;
 
             windupLabel.text = r.Charging ? GameText.Format("hud.windup.charge", "{0}  {1:0}%", r.WindupName, fill * 100f)
                 : r.Channeling ? GameText.Format("hud.windup.channel", "{0} (channel)  {1:0.00}s", r.WindupName, left)

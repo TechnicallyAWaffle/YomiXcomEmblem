@@ -72,7 +72,7 @@ namespace TacticsGame.Presentation
     /// </summary>
     public class OrderTile : VisualElement
     {
-        private const float NameMax = 13f, NameMin = 9f, CaptionMax = 11f, CaptionMin = 7f;
+        private const float NameMax = 11f, NameMin = 8f, CaptionMax = 9f, CaptionMin = 6f;
 
         private readonly VisualElement body, icon, impact, transcend, hold;
         private readonly Label key, title, detail, caption, corner;
@@ -85,7 +85,7 @@ namespace TacticsGame.Presentation
 
         public OrderTileSpec Spec { get; private set; }
 
-        /// <summary>'measure': a hidden label in the name's style (13 bold) that text is measured with.</summary>
+        /// <summary>'measure': a hidden label in the name's style (NameMax, bold) that text is measured with.</summary>
         public OrderTile(Label measure)
         {
             this.measure = measure;
@@ -195,7 +195,7 @@ namespace TacticsGame.Presentation
                 return;
             }
             icon.style.bottom = StyleKeyword.Null;
-            float width = r.width - 8f, height = r.height - (spec.Key != null ? 9f : 2f) - (hasDetail ? 13f : 2f);
+            float width = r.width - 8f, height = r.height - (spec.Key != null ? 8f : 2f) - (hasDetail ? 10f : 2f);
             float longest = 0f;
             foreach (var word in text.Split(' ')) longest = Mathf.Max(longest, Measure(word, 0f).x);
             float s = NameMax;

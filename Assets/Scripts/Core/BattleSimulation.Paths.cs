@@ -14,10 +14,26 @@ namespace TacticsGame.Core
         /// </summary>
         public bool PlanPath(Unit unit, Vector3 from, Vector3 to, List<Vector3> path)
         {
+            if (unit.IsFlyer) { Flights.PlanPath(unit, from, WalkablePointNear(to, from), path); return true; }   // to above a point that could be stood on
             if (!Paths.TryGetPath(from, to, path) || path.Count < 2) return false;
             path[0] = from;
             RouteAroundBodies(unit, path);
             return true;
+        }
+
+        /// <summary>'length' metres along 'unit's way on foot to 'to' (its end, if that is nearer); where there is none, along the
+        /// way to as near as it gets.</summary>
+        public Vector3 StepToward(Unit unit, Vector3 to, float length)
+        {
+            var path = new List<Vector3>();
+            if (!PlanPath(unit, unit.Position, to, path) && !terrainPaths.TryApproach(unit.Position, to, path)) return unit.Position;
+            for (int i = 1; i < path.Count; i++)
+            {
+                float leg = Flat(path[i - 1], path[i]);
+                if (leg >= length) return Terrain.OnGround(Vector3.Lerp(path[i - 1], path[i], length / Mathf.Max(1e-4f, leg)));
+                length -= leg;
+            }
+            return path[path.Count - 1];
         }
 
         private void RouteAroundBodies(Unit unit, List<Vector3> path)
@@ -80,7 +96,7 @@ namespace TacticsGame.Core
 
         private bool Walkable(Vector3 a, Vector3 b)
         {
-            Vector3 gap = terrainPaths.ClampWalk(a, b) - b; gap.y = 0f;   // walks jump height changes: only walls stop them
+            Vector3 gap = terrainPaths.ClampWalk(a, b) - b; gap.y = 0f;   // a wall or a ledge to climb in between stops it
             return gap.sqrMagnitude < 0.01f;
         }
 
@@ -172,7 +188,8 @@ namespace TacticsGame.Core
             foreach (var u in State.Units)
             {
                 if (!u.IsAlive || u == unit || Holds(unit, u) || Holds(u, unit)) continue;
-                Vector3 spot = IsGliding(u) ? u.GlideTo
+                var settling = u.GetState<SettleState>();
+                Vector3 spot = IsGliding(u) ? u.GlideTo : settling != null ? settling.To : u.Vault != null ? u.Vault.To
                     : u.Phase == UnitPhase.Moving && u.Move != null && u.Move.Path.Count > 0 ? u.Move.Path[u.Move.Path.Count - 1] : u.Position;
                 float dx = spot.x - p.x, dz = spot.z - p.z, min = unit.BodyRadius + u.BodyRadius + StandingGap;
                 if (dx * dx + dz * dz < min * min) return false;
@@ -182,15 +199,30 @@ namespace TacticsGame.Core
 
         /// <summary>
         /// A walk that stops partway (cancelled, rooted, stunned) or arrives where someone else got stopped can leave the
-        /// unit inside another body: slide it to the nearest free spot. Shown as a short shuffle, not a dodge or shove.
+        /// unit inside another body: slide it to the nearest free spot (SettleState). Shown as a short shuffle, not a dodge or shove.
         /// </summary>
-        private void SettleOutOfBodies(Unit u)
+        internal void SettleOutOfBodies(Unit u)
         {
-            if (!u.IsAlive || IsSpotFree(u, u.Position)) return;
+            if (!u.IsAlive || IsGliding(u) || u.GetState<SettleState>() != null || IsSpotFree(u, u.Position)) return;   // a slide already ends somewhere free
             Vector3 from = u.Position, to = FreeSpotNear(u, from, from, false);
             if ((to - from).sqrMagnitude < 1e-6f) return;
-            u.Position = to;
+            u.AddState(new SettleState { From = from, To = to, At = from, Start = Now });
             Emit(EventType.Dash, u.Id, null, new DashInfo { From = from, To = to, Duration = SettleDuration, Forced = true, Settle = true });
+        }
+
+        /// <summary>Units settling out of a body slide there, keeping pace with their models. It holds nothing up: walking off, a
+        /// dash, or anything else that moves the unit ends it where it is.</summary>
+        private void AdvanceSettles()
+        {
+            foreach (var u in State.Units)
+            {
+                var s = u.GetState<SettleState>();
+                if (s == null) continue;
+                if (!u.IsAlive || IsWalking(u) || u.GlideEnd >= 0f || (u.Position - s.At).sqrMagnitude > 1e-6f) { u.RemoveState(s); continue; }
+                float k = Mathf.Clamp01((Now - s.Start) / SettleDuration);
+                s.At = u.Position = k >= 1f ? s.To : Vector3.Lerp(s.From, s.To, k);
+                if (k >= 1f) u.RemoveState(s);
+            }
         }
 
         /// <summary>
@@ -231,8 +263,12 @@ namespace TacticsGame.Core
             return Paths.ClampDash(from, desired);
         }
 
+        /// <summary>Where a shove or pull from 'from' toward 'to' ends: at a wall, the map's edge or the face of a ledge, if one is in the way.</summary>
+        public Vector3 ClampShove(Vector3 from, Vector3 to) { return terrainPaths.ClampShove(from, to); }
+
         private void Relocate(Unit unit, Vector3 to, float duration, bool forced, Unit source = null, Vector3? phaseFrom = null, bool step = false, float arc = 0f)
         {
+            if (forced && unit.Vault != null && CanDisplace(unit, source)) { BreakJump(unit, source); return; }   // shoved off its vault
             if (unit.FallLandAt >= 0f || unit.IsLifted) return;   // falling or held up in the air: nothing moves it
             if (forced && !CanDisplace(unit, source)) return;     // Unstoppable: shoves, pulls and knockbacks don't move it
             if (forced && Withstands(unit, to, source)) return;    // Transcended Block: nothing knocks it back
@@ -245,11 +281,11 @@ namespace TacticsGame.Core
             }
             Vector3 from = unit.Position;
             unit.GlideFollowId = null;   // a new move: any dash it was following a unit with is over
-            to = Paths.ClampDash(phaseFrom ?? from, to);   // a slide or shove stops at the map's edge, whoever picked the spot
+            to = forced ? ClampShove(phaseFrom ?? from, to) : Paths.ClampDash(phaseFrom ?? from, to);   // a slide or shove stops at the map's edge, whoever picked the spot
             to = Terrain.OnGround(FreeSpotNear(unit, to, phaseFrom ?? from, false));
             if (IsWalking(unit)) EndMove(unit, false);   // assumption: being relocated ends a walk in progress (charging or not)
             float drop = from.y - to.y;
-            if (forced && drop > TerrainMap.StepHeight)
+            if (forced && drop > TerrainMap.LowLedge && !unit.IsFlyer)
             {
                 StartFall(unit, to, drop, duration, source, false);
                 return;

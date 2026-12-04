@@ -150,7 +150,7 @@ namespace TacticsGame.Core
             var actor = a.Actor;
             Vector3 away = actor.Position - target.Position; away.y = 0f;
             away = away.sqrMagnitude > 1e-6f ? away.normalized : Vector3.back;
-            Vector3 to = sim.Paths.ClampDash(actor.Position, actor.Position + away * Param(a.Definition, "recoil"));
+            Vector3 to = sim.ClampShove(actor.Position, actor.Position + away * Param(a.Definition, "recoil"));
             sim.PushUnit(actor, to, BattleSimulation.DisplaceDuration, actor);
         }
     }

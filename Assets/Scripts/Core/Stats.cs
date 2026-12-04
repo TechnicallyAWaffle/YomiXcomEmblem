@@ -26,6 +26,8 @@ namespace TacticsGame.Core
         FocusStrainRelief,  // strain shed per second while in Clear Mind; base BattleSimulation.FocusStrainPerSecond
         StrainDealt,        // multiplier on the strain its abilities put on enemies (Despair and Panic), base 1
         StunTaken,          // multiplier on how long stuns that land on it last (Block: x0.5), base 1; Unravel and falls ignore it
+        VaultSpeed,         // how fast it vaults, in m/s; base VaultRules.Speed
+        FlightHeight,       // how high it hovers while it flies, in m; base UnitDefinition.FlightHeight (Carapace: Add -4)
     }
 
     /// <summary>

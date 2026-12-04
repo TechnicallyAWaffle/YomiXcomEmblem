@@ -1,6 +1,9 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <ui:Style src="BattleHud.uss" />
     <ui:VisualElement name="hud" class="hud" picking-mode="Ignore">
+        <ui:VisualElement name="dim" class="hud__dim hidden" picking-mode="Ignore">
+            <ui:VisualElement name="dimEdges" class="hud__dim-edges" picking-mode="Ignore" />
+        </ui:VisualElement>
         <ui:VisualElement name="nameplates" class="hud__nameplates" picking-mode="Ignore" />
         <ui:Label name="banner" class="hud__banner hidden" />
         <ui:VisualElement name="log" class="hud__log">

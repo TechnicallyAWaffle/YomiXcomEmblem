@@ -20,9 +20,6 @@ static partial class Program
             Check(off.Count == 0, "Accuracy: all " + all.Count + " abilities at 1" + (off.Count > 0 ? " (not: " + string.Join(", ", off) + ")" : ""));
         }
 
-        // --- Melee chase: strikes only once within 25% of its range.
-        Check(new BattleSimulation(new BattleState(), 1).Rules.ChaseStrikeFraction == 0.25f, "Melee chase: closes to 25% of the range before striking");
-
         // --- Trammels: 14 damage and a 2s root on every enemy in 4m of the point.
         {
             Check(para.Actions.Any(a => a.Id == "trammels") && para.Actions.Any(a => a.Id == "minutes_turn_to_centuries"), "Trammels and Minutes Turn To Centuries are on the Paradigm User");

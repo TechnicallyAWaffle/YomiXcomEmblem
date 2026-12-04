@@ -9,6 +9,14 @@ namespace TacticsGame.Core
     {
         // ------------------------------------------------------------------ effects
 
+        /// <summary>Heal 'target' by 'amount' (up to its max), credited to 'source'.</summary>
+        public void HealUnit(Unit target, float amount, Unit source)
+        {
+            if (target == null || !target.IsAlive) return;
+            target.Health = Mathf.Min(target.MaxHealth, target.Health + amount);
+            Emit(EventType.Heal, source != null ? source.Id : null, target.Id, amount);
+        }
+
         private void ApplyEffect(SimEffect effect, Dictionary<string, CombatSnapshot> snapshot)
         {
             var attack = effect as AttackEffect;
@@ -17,10 +25,7 @@ namespace TacticsGame.Core
             var heal = effect as HealEffect;
             if (heal != null)
             {
-                var t = GetUnit(heal.TargetId);
-                if (t == null || !t.IsAlive) return;
-                t.Health = Mathf.Min(t.MaxHealth, t.Health + heal.Amount);
-                Emit(EventType.Heal, heal.Source != null ? heal.Source.Id : null, t.Id, heal.Amount);
+                HealUnit(GetUnit(heal.TargetId), heal.Amount, heal.Source);
                 return;
             }
 
@@ -196,13 +201,19 @@ namespace TacticsGame.Core
                 return false;
             }
             // Range: melee whiffs if the target moved away during the windup; area hits only need to be in the area.
-            if (!atk.IgnoreRange && Vector3.Distance(src.Position, target.Position) > src.ActionStat(def, ActionStat.Range) * RangeTolerance)
+            if (!atk.IgnoreRange && ReachTo(src, target, atk.Swing != null && atk.Swing.Leaping) > src.ActionStat(def, ActionStat.Range) * RangeTolerance)
             {
                 Emit(EventType.Miss, src.Id, target.Id, new MissInfo { Reason = "out_of_range" });
                 return false;
             }
             // A hitscan shot fires along the line it locked onto: a target that has left it (a dodge, a blink) is missed.
             if (atk.HasLineOfFire && !atk.Unerring && target.Id == atk.TargetId && !LineOfFireCatches(src, def, atk.LineOfFire, target))
+            {
+                Emit(EventType.Miss, src.Id, target.Id, new MissInfo { Reason = "off_line", ActionId = def.Id });
+                return false;
+            }
+            // A melee strike lands in the cone it committed to: a target that had left it, or has since (a dodge), is missed.
+            if (atk.Swing != null && !atk.Unerring && !atk.IgnoreRange && target.Id == atk.TargetId && (!atk.Swing.OnTarget || !InFreeAimCone(src.Position, atk.Swing.Direction, target.Position)))
             {
                 Emit(EventType.Miss, src.Id, target.Id, new MissInfo { Reason = "off_line", ActionId = def.Id });
                 return false;
@@ -263,7 +274,7 @@ namespace TacticsGame.Core
         private void RollIncomingDodges()
         {
             foreach (var u in State.Units)
-                if (u.IsAlive && u.Phase == UnitPhase.Windup && u.ActiveAction != null) RollDodgesFor(u.ActiveAction);
+                if (u.IsAlive && u.LandingAction != null) RollDodgesFor(u.LandingAction);
             foreach (var f in freeActions) RollDodgesFor(f);
         }
 
@@ -272,6 +283,7 @@ namespace TacticsGame.Core
             if (a.DodgesRolled || a.ResolveAt - Now > Rules.DodgeLead + 1e-4f) return;
             a.DodgesRolled = true;
             LockAim(a);   // before the dodges: a dodge dashes off the line it is now set on
+            if (!LockSwing(a)) return;   // a melee strike that is already missing: nothing to dodge
             if (a.Actor == null || !a.Behavior.RollsToHit(a.Definition)) return;
             foreach (var t in IncomingTargets(a)) RollDodgeAgainst(a.Actor, t, a.Definition);
         }
@@ -286,6 +298,34 @@ namespace TacticsGame.Core
             a.AimLocked = true;
             a.AimPoint = t.Position + Vector3.up * (t.BodyHeight * 0.5f);
             Emit(EventType.AimLocked, a.Actor.Id, t.Id, a.AimPoint);
+        }
+
+        /// <summary>
+        /// A melee strike commits: from now it goes the way its target is (a FreeAimCone toward it, out to the strike's reach).
+        /// False: it has no target there any more, so it is going to miss. Anything else than a melee strike: true.
+        /// A freely aimed one committed to its direction as it was ordered; it only needs somebody in its cone.
+        /// </summary>
+        private bool LockSwing(ActionInstance a)
+        {
+            if (a.Actor == null || !a.Behavior.IsMeleeStrike(a.Definition)) return true;
+            if (a.FreeAimed) return FreeAimTarget(a.Actor, a.Definition, a.TargetPos) != null;
+            var t = GetUnit(a.TargetUnitId);
+            if (t == null || !t.IsAlive) return true;
+            Vector3 d = t.Position - a.Actor.Position; d.y = 0f;
+            a.Swing = new SwingAim
+            {
+                Direction = d.sqrMagnitude > 1e-6f ? d.normalized : Vector3.zero,
+                Leaping = a.FromVault,
+                OnTarget = ReachTo(a.Actor, t, a.FromVault) <= a.Stat(ActionStat.Range) * RangeTolerance,
+            };
+            return a.Swing.OnTarget;
+        }
+
+        /// <summary>How far 'src' has to reach for 'target'. Leaping (a strike begun on a vault): only over the ground, so it follows
+        /// through on its way down.</summary>
+        private static float ReachTo(Unit src, Unit target, bool leaping)
+        {
+            return leaping ? Flat(src.Position, target.Position) : Vector3.Distance(src.Position, target.Position);
         }
 
         /// <summary>
@@ -315,7 +355,7 @@ namespace TacticsGame.Core
             var def = a.Definition;
             if (def.Shape != AreaShape.None && def.Targeting != TargetType.Enemy) return UnitsInArea(a.Actor, def, a.TargetPos);
             var list = new List<Unit>();
-            var t = GetUnit(a.TargetUnitId);
+            var t = a.FreeAimed && a.Behavior.IsMeleeStrike(def) ? FreeAimTarget(a.Actor, def, a.TargetPos) : GetUnit(a.TargetUnitId);
             if (t != null) list.Add(t);
             if (def.Shape != AreaShape.None) foreach (var o in UnitsInArea(a.Actor, def, t != null ? t.Position : a.TargetPos)) if (!list.Contains(o)) list.Add(o);
             return list;
@@ -440,7 +480,7 @@ namespace TacticsGame.Core
             // not a Transcended Block that stops the damage, not Unstoppable.
             bool atMaxStrain = target.Strain >= target.MaxStrain - 0.001f;
             hit.Unravel = atMaxStrain && hit.Impact == ImpactType.Heavy && Hooks.CanUnravel.Run(this, new UnravelCheck { Target = target, Source = src }).Unravels;   // rules may say no (the Forsaken turns Diverged instead)
-            if (!hit.Negated) AddStrain(target, src.ActionStat(def, ActionStat.StrainOnTarget) * src.StrainDealtMult());
+            if (!hit.Negated) AddStrain(target, src.ActionStat(def, ActionStat.StrainOnTarget) * src.StrainDealtMult() * Weakpoints.BonusOf(hit));
 
             Emit(EventType.Damage, src.Id, target.Id, new DamageInfo
             {
@@ -466,7 +506,9 @@ namespace TacticsGame.Core
         private void ReactToHit(HitContext hit)
         {
             var src = hit.Source; var target = hit.Target; var def = hit.Definition; var atk = hit.Effect;
-            BreakJump(target, src);   // any hit that lands knocks a jumping unit out of the air
+            // A hit its shields soaked whole leaves an airborne unit up there: no knocking it down, no stun, no shove.
+            bool steady = hit.Soaked && Airborne(target);
+            if (!steady) BreakJump(target, src);   // any other hit that lands knocks a jumping unit out of the air
             foreach (var s in target.States.ToArray()) s.OnStruck(this, hit);   // damage knocks a hovering unit down (ControlState.OnStruck)
             // A status that strikes when it runs out (RUPTURED) carries the ability's LinkedAction: the blow it lands then.
             if (!atk.NoStatuses) foreach (var spec in def.TargetStatusesOnHit) if (spec.AppliesToUnit(src, target)) ApplyStatus(target, spec.Create(Now, src.Id, spec.Has(StatusFlags.StrikesOnExpire) ? def.LinkedAction : null, src.DurationScale(def)), src);
@@ -475,10 +517,11 @@ namespace TacticsGame.Core
                 var pick = def.RandomStatusesOnHit[Mathf.Min(def.RandomStatusesOnHit.Count - 1, (int)(rng.NextDouble() * def.RandomStatusesOnHit.Count))];
                 if (pick != null && pick.AppliesToUnit(src, target)) ApplyStatus(target, pick.Create(Now, src.Id, null, src.DurationScale(def)), src);
             }
-            if (def.Displace == DisplaceMode.TowardSource || def.Displace == DisplaceMode.AwayFromSource) DisplaceUnit(target, src, def);
-            hit.StunFor = (atk.FlatStun >= 0f ? atk.FlatStun : src.ActionStat(def, ActionStat.StunDuration)) * atk.StunMultiplier * (1f + Rules.Weakpoints.Bonus * hit.WeakpointsBroken);
-            // A channeling unit whose shields soaked the hit whole keeps channeling: the shield takes its stun too (ChannelState).
-            if (target.Phase == UnitPhase.Channeling && hit.Shielded > 0f && hit.Dealt <= 1e-4f) hit.StunFor = 0f;
+            if (!steady && (def.Displace == DisplaceMode.TowardSource || def.Displace == DisplaceMode.AwayFromSource)) DisplaceUnit(target, src, def);
+            hit.StunFor = (atk.FlatStun >= 0f ? atk.FlatStun : src.ActionStat(def, ActionStat.StunDuration)) * atk.StunMultiplier * Weakpoints.BonusOf(hit);
+            // A unit winding up or channeling whose shields soaked the hit whole carries on: the shield takes its stun too.
+            bool guarded = hit.Soaked && (target.Phase == UnitPhase.Windup || target.Phase == UnitPhase.Channeling);
+            if (steady || guarded) hit.StunFor = 0f;
             // Weakpoints the hit opens: the ability's own (when its hits carry them), what its user's Etchings add (on enemies:
             // Gaps In Their Mind), and a granted Transcend's (Unwind Their Self).
             int own = ActionBehaviors.Get(def.BehaviorId).WeakpointsOnHit(def) ? def.WeakpointsOnTarget : 0;
@@ -486,16 +529,16 @@ namespace TacticsGame.Core
             if (own + etched > 0) Weakpoints.AddOnTarget(src, target, def, own + etched);
             if (atk.ExtraWeakpoints > 0 && target.Team != src.Team && target != src) Weakpoints.Add(target, atk.ExtraWeakpoints, target.Position - src.Position, atk.ExtraWeakpointSeconds, src);
             bool willStun = hit.WillStun;
-            if (atk.HasPush) Relocate(target, atk.PushTo, DisplaceDuration, true, src);
-            else if (!MovesWhatItHits(def)) GuardKnockback(hit);
-            // Any damage breaks a charge or a channel, and a Heavy one a windup, unless the unit is Unstoppable (Unravel, below, still does).
+            if (atk.HasPush) { if (!steady) Relocate(target, atk.PushTo, DisplaceDuration, true, src); }
+            else if (!steady && !MovesWhatItHits(def)) GuardKnockback(hit);
+            // Any damage breaks a charge or a channel, and a Heavy one a windup, unless the unit is Unstoppable (Unravel, below,
+            // still does) or, for a windup or a channel, its shields soaked the hit whole.
             bool unstoppable = target.IsUnstoppable;
             if (target.Phase == UnitPhase.Charging && !unstoppable) Interrupt(target, "charge broken", !willStun);
             foreach (var s in target.States.ToArray()) s.OnDamaged(this, hit);   // breaks a channel, knocks a slam out of the air (ControlState.OnDamaged)
-            if (target.Phase == UnitPhase.Windup && target.ActiveAction != null && !unstoppable &&
+            if (target.Phase == UnitPhase.Windup && target.ActiveAction != null && !unstoppable && !hit.Soaked &&
                 (hit.Impact == ImpactType.Heavy || target.ActiveAction.Definition.InterruptedByDamage))
                 Interrupt(target, hit.Impact == ImpactType.Heavy ? "heavy impact" : "damage", !willStun);
-            if (hit.Shattered) Weakpoints.Shatter(target);   // its last weakpoint broke: nothing it gave itself holds what it was doing
         }
 
         /// <summary>Does 'def' move what it hits by itself (a pull, a knockback, a line push)? Its own move is all a Block gets.</summary>
@@ -588,7 +631,7 @@ namespace TacticsGame.Core
         internal Vector3 InstinctDodgeSpot(Unit unit, Unit attacker)
         {
             var a = unit.ActiveAction;
-            string id = a != null ? a.TargetUnitId : unit.Chase != null ? unit.Chase.TargetUnitId : unit.Queued != null ? unit.Queued.TargetUnitId : null;
+            string id = a != null ? a.TargetUnitId : unit.Chase != null ? unit.Chase.TargetUnitId : null;
             var aim = GetUnit(id);
             if (aim == unit || (aim != null && !aim.IsAlive)) aim = null;
             if (aim == null && a != null && a.Definition.Targeting == TargetType.Position) return DashDestination(unit, a.TargetPos);

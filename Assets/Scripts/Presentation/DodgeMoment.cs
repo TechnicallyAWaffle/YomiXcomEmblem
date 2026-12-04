@@ -7,7 +7,7 @@ namespace TacticsGame.Presentation
     /// A dodge, as the player sees it: while the stretch playing ends in a unit's dodge (BattleController.DodgingUnitId, the
     /// clock easing to its stop: PlaybackDirector.PlayUntil with ease seconds) and while that dodge is being ordered, the
     /// screen darkens toward the edges and the camera glides onto the dodger. The darkening follows the slowdown in and
-    /// fades out once the dodge is ordered. Drawn under the HUD and the orders panel, so bars and buttons stay clear.
+    /// fades out once the dodge is ordered. It is part of the HUD (BattleHUD.Darken), under its bars.
     /// Every dodge, the squad's or anyone's, also picks out the dodger and the attacker it dodged while the other units are
     /// greyed out (UnitSpotlight): while a dodge is being ordered, and for SpotlightSeconds of real time after any Dodge.
     /// </summary>
@@ -18,6 +18,7 @@ namespace TacticsGame.Presentation
         {
             Controller = s.Controller;
             rig = s.CameraRig;
+            hud = s.Hud;
         }
 
         public BattleController Controller;
@@ -40,6 +41,7 @@ namespace TacticsGame.Presentation
         private float strength;     // 0..1, what is drawn
         private string focusedOn;   // the dodger the camera was sent to (once per dodge)
         private TacticsCamera rig;
+        private BattleHUD hud;
 
         private void OnDisable() { if (listening != null) listening.OnEventDispatched -= OnEvent; listening = null; }
 
@@ -77,6 +79,12 @@ namespace TacticsGame.Presentation
 
         private void Update()
         {
+            Follow();
+            if (hud != null) hud.Darken(Dim * strength, EdgeDark * strength);   // behind the HUD: bars (a windup's too) and buttons stay clear
+        }
+
+        private void Follow()
+        {
             string id = Controller != null ? Controller.DodgingUnitId : null;
             var director = Controller != null ? Controller.Director : null;
             if (id == null || director == null)
@@ -92,20 +100,6 @@ namespace TacticsGame.Presentation
             if (view == null) return;
             if (rig != null) rig.FocusOn(view.transform.position, false);
             focusedOn = id;
-        }
-
-        private void OnGUI()
-        {
-            if (UiModal.Open) return;   // a UI Toolkit screen (Controls...) is up over the battle
-            if (strength <= 0.001f || Event.current.type != EventType.Repaint || UiDeclutter.On) return;
-            GUI.depth = 10;   // behind the HUD and the orders panel
-            var screen = new Rect(0f, 0f, Screen.width, Screen.height);
-            var old = GUI.color;
-            GUI.color = new Color(0f, 0f, 0.02f, Dim * strength);
-            GUI.DrawTexture(screen, Texture2D.whiteTexture);
-            GUI.color = new Color(1f, 1f, 1f, EdgeDark * strength);
-            GUI.DrawTexture(screen, TacticalView.Vignette(), ScaleMode.StretchToFill);
-            GUI.color = old;
         }
     }
 }

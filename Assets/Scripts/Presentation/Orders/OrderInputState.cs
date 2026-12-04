@@ -151,14 +151,13 @@ namespace TacticsGame.Presentation
             ChooseAction(unit, def);
         }
 
-        /// <summary>The numbered ability buttons: every action but Dash, which has its own key (G).</summary>
-        /// <summary>The abilities on the number keys, in order: the basic attack always first (key 1), then the rest as the unit has them. Dash has its own key (G).</summary>
+        /// <summary>The abilities on the number keys, in order: the basic attack always first (key 1), then the rest as the unit has them. Dash and Vault have their own keys.
         /// Chain follow-ups (another of its abilities' FollowUps: Fate Encumbers Its Prey, Witness To The End) have no slot of
         /// their own: while one is open it takes its opener's slot (and key), and the slot is framed as a follow-up.
         public static List<ActionDefinition> Slots(Unit unit)
         {
             // Always-on abilities (a Makina's passives) are no buttons: they show when the unit is hovered (BattleHUD).
-            var list = unit.Actions.Where(a => a.BehaviorId != "dash" && !a.InnatePassive && !IsChainStage(unit, a)).Select(a => OpenStage(unit, a, 0)).ToList();
+            var list = unit.Actions.Where(a => !IsMove(a) && !a.InnatePassive && !IsChainStage(unit, a)).Select(a => OpenStage(unit, a, 0)).ToList();
             int basic = list.FindIndex(a => a.Id == unit.BasicAttackId);
             if (basic > 0) { var b = list[basic]; list.RemoveAt(basic); list.Insert(0, b); }
             return list;
@@ -192,6 +191,16 @@ namespace TacticsGame.Presentation
                 if (f.RequiresLink && unit.LinkedOpen.Contains(f.Id)) return f;   // a linked stage, open now
             }
             return a;
+        }
+
+        /// <summary>Is 'a' a way of getting about (Dash, Vault): aimed at open ground, with a key of its own?</summary>
+        public static bool IsMove(ActionDefinition a) { return ActionBehaviors.Get(a.BehaviorId).CountsAsMove; }
+
+        /// <summary>The notice for why 'unit' can't be told to Move now: it is on a vault, or immobilized. Null: it can.</summary>
+        public string CantMove(Unit unit)
+        {
+            if (unit.Vault != null) return GameText.Get("orders.notice.vaulting", "Can't move while vaulting");
+            return Plan.Count == 0 && unit.IsRooted ? GameText.Get("orders.notice.immobilized", "Can't move: immobilized") : null;
         }
 
         public static ActionDefinition DashOf(Unit unit) { return unit.Actions.FirstOrDefault(a => a.BehaviorId == "dash"); }
@@ -330,9 +339,8 @@ namespace TacticsGame.Presentation
             if (def.Targeting == TargetType.Ally && !BattleSimulation.AllyTargetable(planned, target)) { reason = "not an ally"; return false; }
             // Cost/cooldown of a later queued order are only known when it starts; the sim re-checks then.
             bool ok = Sim.CanUse(planned, def, target, out reason, Plan.Count == 0, def == Selected && SelectedTranscend);
-            // Ranged abilities only pick targets the unit can see (from where the plan leaves it), out-of-range ones too: no
-            // queueing a shot at a target behind a wall. Melee can still chase around it.
-            if (def.IsRanged && (ok || reason == "out of range") && !Sim.HasSightOf(planned, def, target)) { reason = "no line of sight"; return false; }
+            // Ranged abilities only hit what the unit can see (from where the plan leaves it).
+            if (def.IsRanged && ok && !Sim.HasSightOf(planned, def, target)) { reason = "no line of sight"; return false; }
             return ok;
         }
 
@@ -381,11 +389,9 @@ namespace TacticsGame.Presentation
             string label = target.Id == unit.Id ? def.DisplayName : def.DisplayName + " > " + target.DisplayName;
             if (!CanTarget(planned, def, target, out reason))
             {
-                // Out of reach is fine. Melee: the unit chases the target and strikes once in range. Ranged: it is queued and fires
-                // when the target is in range, while the unit stays free to move or wait.
-                if (reason != "out of range") { Message = CantMessage(reason); return; }
-                bool chase = !def.IsRanged;
-                AddOrder(UnitCommand.UseActionWhenInRange(unit.Id, def, target.Id).Transcended(transcend), (chase ? GameText.Format("orders.plan.chase", "{0} (chase)", label) : GameText.Format("orders.plan.queued", "{0} (queued)", label)), chase ? target.Position : planned.Position);
+                // Out of reach is fine: the unit chases the target and uses it once in range.
+                if (!BattleSimulation.ChaseMends(reason)) { Message = CantMessage(reason); return; }
+                AddOrder(UnitCommand.UseActionWhenInRange(unit.Id, def, target.Id).Transcended(transcend), GameText.Format("orders.plan.chase", "{0} (chase)", label), target.Position);
                 return;
             }
             AddOrder(UnitCommand.UseActionWhenInRange(unit.Id, def, target.Id).Transcended(transcend), label, planned.Position);
@@ -431,13 +437,15 @@ namespace TacticsGame.Presentation
                     }
                     if (Selected.Targeting == TargetType.Position)
                     {
-                        bool dash = Selected.BehaviorId == "dash";
-                        Vector3 point = dash ? pick.Floor : pick.Aim;
+                        bool move = IsMove(Selected), vault = Selected.BehaviorId == "vault";
+                        Vector3 point = move ? pick.Floor : pick.Aim;
+                        string blocked;
+                        if (vault && !ActionBehaviors.Get(Selected.BehaviorId).CanStart(Sim, PlannedUnit(unit), UnitCommand.UseActionAt(unit.Id, Selected, point), out blocked)) { Message = GameText.Format("orders.notice.cant", "Can't: {0}", blocked); return; }
                         if (Selected.Shape != AreaShape.Line && Selected.Shape != AreaShape.Cone && Vector3.Distance(from, point) > Sim.ReachNow(unit, Selected)) { Message = GameText.Get("orders.notice.out_of_range", "Out of range."); return; }
                         var at = UnitCommand.UseActionAt(unit.Id, Selected, point).Transcended(SelectedTranscend);
                         if (ActionBehaviors.Get(Selected.BehaviorId).Rotatable(Selected)) at.Facing = PlaceFacing(from, point);   // Obstruction: as the preview showed it
-                        AddOrder(at, (dash ? Selected.DisplayName : GameText.Format("orders.plan.point", "{0} (point)", Selected.DisplayName)),
-                            dash ? Sim.DashDestination(PlannedUnit(unit), point, SelectedTranscend) : from);
+                        AddOrder(at, (move ? Selected.DisplayName : GameText.Format("orders.plan.point", "{0} (point)", Selected.DisplayName)),
+                            vault ? Sim.Vaults.Plan(PlannedUnit(unit), from, point).To : move ? Sim.DashDestination(PlannedUnit(unit), point, SelectedTranscend) : from);
                     }
                     else if (clickedUnit != null && ActionBehaviors.Get(Selected.BehaviorId).PicksSecondUnit(Selected)) { BeginDestination(unit, clickedUnit); PickingSecond = Mode == OrderMode.PickDestination; }
                     else if (clickedUnit != null && ActionBehaviors.Get(Selected.BehaviorId).PicksDestination(Sim, PlannedUnit(unit), Selected)) { PickingSecond = false; BeginDestination(unit, clickedUnit); }
@@ -471,6 +479,7 @@ namespace TacticsGame.Presentation
                 {
                     if (clickedUnit != null) { Message = GameText.Get("orders.notice.click_ground", "Click open ground."); return; }
                     var path = new List<Vector3>();
+                    from = PlannedPosition(unit);
                     Vector3 to = pick.Floor;   // the exact point: under a floating platform, that ground; on it, its top
                     if (!Sim.PlanPath(unit, from, Sim.FreeSpotNear(unit, to, from, true), path)) { Message = GameText.Get("orders.notice.cant_get_there", "Can't get there."); return; }
                     if (Releasing) { Sim.SubmitCommand(UnitCommand.MoveTo(unit.Id, to)); Next(); return; }   // walking on charging: one walk, sent now
@@ -498,7 +507,7 @@ namespace TacticsGame.Presentation
         public void BeginDestination(Unit unit, Unit target)
         {
             string reason;
-            if (!CanTarget(PlannedUnit(unit), Selected, target, out reason) && reason != "out of range")
+            if (!CanTarget(PlannedUnit(unit), Selected, target, out reason) && !BattleSimulation.ChaseMends(reason))
             {
                 Message = CantMessage(reason);
                 return;

@@ -745,8 +745,8 @@ MonoBehaviour:
   HoldWaitStep: 0.1
   HoldPlaybackSpeed: 0.35
   MoveIcon: {fileID: 2800000, guid: 8d38e2e45ffdbe84d926c5a39386196a, type: 3}
-  FocusIcon: {fileID: 0}
-  ButtonHeight: 68
+  FocusIcon: {fileID: 2800000, guid: 5889b26562b1c8f4788f026a0dbd5d6d, type: 3}
+  ButtonHeight: 48
   SelectionColor: {r: 1, g: 0.9, b: 0.3, a: 0.9}
   FreeAimSeconds: 1
   FreeAimColor: {r: 1, g: 0.75, b: 0.35, a: 0.9}

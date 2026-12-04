@@ -34,25 +34,5 @@ static partial class Program
                 "Assassin: " + dashes + " dashes over " + runs + " approaches from 22m, none from beyond one dash of reach; " + strikes + " strikes, strain at most " + (worstStrainAtStrike * 100f).ToString("0") + "% when striking");
         }
 
-        // --- A ranged shot queued at an out-of-range target survives a Dash, and fires once the dash puts it in range.
-        {
-            var s = U(squad.Sharpshooter, "s", Team.Player, 0, 0);
-            var shot = A(s, "rifle_shot");
-            float range = s.ActionStat(shot, ActionStat.Range);
-            var st = new BattleState(); st.Units.AddRange(new[] { s, Dummy("e", Team.Enemy, 0, range + 2f, 2000f) });
-            var sim = new BattleSimulation(st, 3, enemyAI: new WaitAI());
-            int n = 0;
-            Run(sim, u =>
-            {
-                n++;
-                if (n == 1) return UnitCommand.UseActionWhenInRange(u.Id, shot, "e");
-                if (n == 2) return UnitCommand.UseActionAt(u.Id, A(u, "dash"), new Vector3(0, 0, 10));
-                return UnitCommand.Wait(u.Id, 0.5f);
-            }, 12);
-            var dashAt = Ev(sim, EventType.ActionStarted).Where(x => x.ActorId == "s" && ((ActionStartedInfo)x.Payload).ActionId == "dash").Select(x => x.SimTime).DefaultIfEmpty(-1f).First();
-            var shotAt = Ev(sim, EventType.ActionStarted).Where(x => x.ActorId == "s" && ((ActionStartedInfo)x.Payload).ActionId == "rifle_shot").Select(x => x.SimTime).DefaultIfEmpty(-1f).First();
-            bool cleared = Ev(sim, EventType.QueuedActionChanged).Any(x => x.ActorId == "s" && x.SimTime >= dashAt && x.SimTime < shotAt - 1e-4f && ((QueuedActionInfo)x.Payload).ActionId == null);
-            Check(dashAt >= 0f && shotAt > dashAt && !cleared, "Queued shot: dashed at " + dashAt.ToString("0.00") + "s, the queued Rifle Shot still fired at " + shotAt.ToString("0.00") + "s");
-        }
     }
 }

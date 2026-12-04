@@ -200,11 +200,31 @@ namespace TacticsGame.Presentation
             ResetPlayback();
             playbackSpeed = speed;
             targetSimTime = Mathf.Clamp(simTime, 0f, Timeline.Duration);
-            playbackClock = targetSimTime;
-            DispatchDueEvents();
+            CatchUp(targetSimTime);
             ReachedTarget = true;
             if (unitRegistry != null) foreach (var v in unitRegistry.Values) if (v != null) v.SettleAfterCatchUp();
             if (OnCaughtUp != null) OnCaughtUp();
+        }
+
+        /// <summary>A rebuild from the start (ScrubTo) is dispatching events long past: what they set off isn't happening now.</summary>
+        public bool CatchingUp { get; private set; }
+
+        /// <summary>Dispatch every event up to 'simTime' at once, the clock standing at each one's own time as it goes out, so
+        /// whatever is timed from it (a stun, a corpse, a windup) is as far along as it should be.</summary>
+        private void CatchUp(float simTime)
+        {
+            CatchingUp = true;
+            try
+            {
+                var events = Timeline.Events;
+                while (nextEventIndex < events.Count && events[nextEventIndex].SimTime <= simTime + 1e-4f)
+                {
+                    var evt = events[nextEventIndex++];
+                    playbackClock = Mathf.Min(evt.SimTime, simTime);
+                    Dispatch(evt);
+                }
+            }
+            finally { CatchingUp = false; playbackClock = simTime; }
         }
 
         private void ApplyTimescale()
@@ -336,6 +356,7 @@ namespace TacticsGame.Presentation
                         bool ownDash = !d.Forced && !d.Step && !d.Teleport && !d.Fall;
                         bool keepFacing = ownDash && actor.PlayDash(d.From, d.To);
                         if (d.Teleport) actor.EndMotion(d.To);   // gone, and there
+                        else if (d.Curve.Seconds > 0f) actor.BeginVault(d.Curve, evt.SimTime, true);
                         else if (d.Fall) actor.BeginFall(d.From, d.To, d.Duration, evt.SimTime);
                         else actor.BeginGlide(d.From, d.To, d.Duration, evt.SimTime, d.Arc, keepFacing);
                         if (!ownDash && !d.Forced && !d.Step) actor.PlayDodge();
@@ -344,8 +365,18 @@ namespace TacticsGame.Presentation
                 case TacticsGame.Core.EventType.Jump:
                     if (actor != null) { var j = (JumpInfo)evt.Payload; actor.BeginJump(j.From, j.To, j.Duration, evt.SimTime); }
                     break;
+                case TacticsGame.Core.EventType.Vault:
+                    if (actor != null) actor.BeginVault(((VaultInfo)evt.Payload).Arc, evt.SimTime);
+                    break;
+                case TacticsGame.Core.EventType.Altitude:
+                    if (actor != null)
+                    {
+                        var h = (AltitudeInfo)evt.Payload;
+                        if (h.Landed) actor.EndFlight(); else actor.BeginAltitude(h.Height, h.Seconds, evt.SimTime);
+                    }
+                    break;
                 case TacticsGame.Core.EventType.Lift:
-                    if (target != null) { var l = (LiftInfo)evt.Payload; target.BeginLift(l.From, l.To, l.RiseSeconds, evt.SimTime); }
+                    if (target != null) { var l = (LiftInfo)evt.Payload; if (l.Curve.Seconds > 0f) target.BeginVault(l.Curve, evt.SimTime, true); else target.BeginLift(l.From, l.To, l.RiseSeconds, evt.SimTime); }
                     break;
                 case TacticsGame.Core.EventType.DropStarted:   // a reinforcement coming down from the sky
                     if (target != null) { var d = (DropInfo)evt.Payload; target.BeginLift(d.From, d.To, d.Seconds, evt.SimTime); }
@@ -374,6 +405,19 @@ namespace TacticsGame.Presentation
                 case TacticsGame.Core.EventType.ActionInterrupted:
                     if (actor != null) actor.PlayInterrupted();
                     break;
+                case TacticsGame.Core.EventType.ChannelStarted:
+                {
+                    // It lands as the channel ends: the channel is its windup to look at.
+                    var c = (ChannelInfo)evt.Payload;
+                    if (actor != null && c.LandsAfter) actor.PlayWindup(c.ActionId, c.Seconds, target);
+                    break;
+                }
+                case TacticsGame.Core.EventType.ChannelEnded:
+                {
+                    var c = (ChannelInfo)evt.Payload;
+                    if (actor != null && c.LandsAfter && c.Broken) actor.PlayInterrupted();
+                    break;
+                }
                 case TacticsGame.Core.EventType.Damage:
                     if (target != null) target.PlayHit(((DamageInfo)evt.Payload).Impact);
                     break;

@@ -59,7 +59,7 @@ namespace TacticsGame.Core
             if (ally.Phase == UnitPhase.Windup || ally.Phase == UnitPhase.Charging) sim.Interrupt(ally, "grasped", false);
             if (ally.Phase == UnitPhase.Channeling) sim.EndChannel(ally, "grasped", false);
             if (ally.Phase == UnitPhase.Moving) sim.HaltWalk(ally);
-            sim.ClearChase(ally); sim.ClearQueued(ally, null);
+            sim.ClearChase(ally);
             Vector3 facing = ally.Position - unit.Position; facing.y = 0f;
             float now = sim.Now;
             unit.AddState(new GrappleState
@@ -68,13 +68,19 @@ namespace TacticsGame.Core
                 Facing = facing.sqrMagnitude > 1e-6f ? facing.normalized : Vector3.forward,
             });
             ally.AddState(new HeldState { HolderId = unit.Id, Locked = true });
-            ally.Phase = UnitPhase.Recovery;   // it does nothing while held
-            ally.PhaseEndsAt = float.MaxValue;
-            ally.Waiting = false;
+            LockHeld(ally);
             sim.ApplyStatus(unit, new StatusEffect { Id = StatusIds.Grappling, SourceId = unit.Id, ExpiresAt = float.MaxValue }, unit);
             sim.ApplyStatus(ally, new StatusEffect { Id = StatusIds.Grasped, SourceId = unit.Id, ExpiresAt = float.MaxValue }, unit);
             sim.Emit(EventType.Carry, unit.Id, ally.Id, new CarryInfo { Carrying = true, Offset = CarryOffset(unit, ally), Position = ally.Position });
             Hold(unit);
+        }
+
+        /// <summary>A held ally does nothing: it recovers for as long as it is held (End frees it).</summary>
+        private static void LockHeld(Unit ally)
+        {
+            ally.Phase = UnitPhase.Recovery;
+            ally.PhaseEndsAt = float.MaxValue;
+            ally.Waiting = false;
         }
 
         /// <summary>What the unit holding someone would throw them with (its behavior's GrappleThrow), or null.</summary>
@@ -155,7 +161,7 @@ namespace TacticsGame.Core
             if (held != null)
             {
                 var hs = held.GetState<HeldState>();
-                if (hs != null && hs.Locked && held.IsAlive && held.Phase == UnitPhase.Recovery && held.PhaseEndsAt >= float.MaxValue * 0.5f) held.PhaseEndsAt = sim.Now;   // free to act again
+                if (hs != null && hs.Locked && held.IsAlive && held.Phase == UnitPhase.Recovery) held.PhaseEndsAt = sim.Now;   // free to act again
                 held.RemoveState<HeldState>();
                 if (held.HasStatus(StatusIds.Grappled)) sim.RemoveStatus(held, StatusIds.Grappled);
                 if (held.HasStatus(StatusIds.Grasped)) sim.RemoveStatus(held, StatusIds.Grasped);
@@ -206,6 +212,7 @@ namespace TacticsGame.Core
                     if (d.sqrMagnitude > 1e-4f) g.Facing = d.normalized;   // carried in front, the way it walks
                 }
                 if (!sim.IsGliding(held)) PlaceHeld(u, held);   // one still being pulled in is carried once it arrives
+                if (held.Phase == UnitPhase.Ready && held.GetState<HeldState>() != null && held.GetState<HeldState>().Locked) LockHeld(held);   // stunned in the grip, and over it: still held
                 if (g.Throwing) continue;
                 if (g.AwaitingThrow)
                 {

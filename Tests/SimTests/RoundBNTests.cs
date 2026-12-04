@@ -126,6 +126,23 @@ static partial class Program
             Check(wavesOk && gapsOk && all, "Waves: each reinforcement wave is at most 15 points (or one unit), 7-10s after the one before");
         }
 
+        // --- A pack (Together) is never split between waves; a lone unit that doesn't fit the first wave still opens the battle.
+        {
+            var pack = new MissionBuilderSettings { FirstWavePoints = 6, FirstWavePointsPerMission = 0, WavePointsMin = 10, WavePointsMax = 15 };
+            pack.Enemies.Add(new SpawnOption { Unit = enemies.Caster, Cost = 3 });
+            pack.Enemies.Add(new SpawnOption { Unit = enemies.Wraith, Cost = 2, Together = true });
+            bool whole = true, first = true; int later = 0;
+            for (int seed = 0; seed < 60; seed++)
+            {
+                var w = MissionBuilder.Waves(pack, 0, new Dictionary<string, int> { { enemies.Caster.Id, 6 }, { enemies.Wraith.Id, 6 } }, new System.Random(seed));
+                var packs = w.Where(x => x.UnitId == enemies.Wraith.Id).ToList();
+                whole &= packs.Count == 1 && packs[0].Count == 6 && w.Where(x => x.UnitId == enemies.Caster.Id).Sum(x => x.Count) == 6;
+                first &= w.Any(x => x.ArriveAfter == 0f) && w.Any(x => x.ArriveAfter > 0f);
+                if (packs[0].ArriveAfter > 0f) later++;
+            }
+            Check(whole && first && later > 0 && later < 60, "Waves: a pack of 6 always comes whole (" + later + " of 60 as reinforcements)");
+        }
+
         // --- Awaiting reinforcements: beating the first wave early doesn't win while more are on their way.
         {
             foreach (bool wait in new[] { false, true })

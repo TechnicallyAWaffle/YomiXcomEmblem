@@ -1,4 +1,4 @@
-/* The unit giving orders (UnitPanel), lower left above the order panel: its statuses, health and strain, its icon;
+/* The unit giving orders (UnitPanel), in the bottom left corner, beside the order panel (UnitPanel.Room: its width and gaps): its statuses, health and strain, its icon;
    hovering the icon lists its Etchings. Sizes are in GUI units. */
 
 .unit-panel-layer {
@@ -11,7 +11,8 @@
 
 .unit-panel {
     position: absolute;
-    left: 10px;
+    left: 4px;
+    bottom: 4px;
     width: 210px;
     padding: 8px;
     background-color: rgba(22, 23, 28, 0.9);

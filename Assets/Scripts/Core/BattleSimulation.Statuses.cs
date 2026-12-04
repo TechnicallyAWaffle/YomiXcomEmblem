@@ -67,7 +67,6 @@ namespace TacticsGame.Core
         {
             queues.Remove(u.Id);
             ClearChase(u);
-            ClearQueued(u, null);
             if (u.Phase == UnitPhase.Moving) { EndMove(u); }
             else if (u.Phase == UnitPhase.Recovery && u.Waiting) EndRecoveryNow(u);   // standing waiting: it acts at once
         }
@@ -182,7 +181,7 @@ namespace TacticsGame.Core
                 to = from + away.normalized * distance;
             }
             else return;
-            Relocate(target, Paths.ClampDash(from, to), DisplaceDuration, true, source);
+            Relocate(target, ClampShove(from, to), DisplaceDuration, true, source);
         }
     }
 }

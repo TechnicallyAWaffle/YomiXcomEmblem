@@ -9,9 +9,9 @@ static partial class Program
 {
     static void RoundATTests()
     {
-        Console.WriteLine("\nRound AT: Crash Down rises diagonally, Gift of Thought, the Incessant Etching");
+        Console.WriteLine("\nRound AT: Crash Down's arc, Gift of Thought, the Incessant Etching");
 
-        // --- Crash Down: a diagonal rise to above the target point, then straight down onto it.
+        // --- Crash Down: up in an arc (its top most of the way there), speeding up then down; over and down onto the point, faster and faster.
         {
             var sim = DSim(U(squad.Strategist, "s", Team.Player, 0, 0), Dummy("e", Team.Enemy, 20f, 20f, 5000f));
             RunTo(sim, 3.2f, ThenIdle(UnitCommand.UseActionAt("s", A(sim.GetUnit("s"), "termouls_monolith"), new Vector3(0, 0, 8f))));
@@ -23,9 +23,12 @@ static partial class Program
             RunTo(sim, sim.Now + 0.6f, u => UnitCommand.Idle(u.Id, 0.2f));
             var rise = EvAF(sim, EventType.Lift).Where(x => x.TargetId == m.Id && ((LiftInfo)x.Payload).Hover).Select(x => (LiftInfo)x.Payload).LastOrDefault();
             var fall = EvAF(sim, EventType.Dash).Where(x => x.ActorId == m.Id && ((DashInfo)x.Payload).Fall).Select(x => (DashInfo)x.Payload).LastOrDefault();
-            Check(FlatD(rise.To, aim) < 0.05f && Mathf.Abs(rise.To.y - 5f) < 0.1f && mid.x > start.x + 0.5f && mid.x < aim.x - 0.5f && mid.y > 0.5f,
-                "Crash Down: rises diagonally to 5m above the point (mid-rise at x " + mid.x.ToString("0.0") + ", " + mid.y.ToString("0.0") + "m up)");
-            Check(FlatD(fall.From, fall.To) < 0.05f && FlatD(fall.To, aim) < 0.6f && FlatD(m.Position, aim) < 0.6f, "Crash Down: then crashes straight down onto it");
+            var speeds = Enumerable.Range(0, 20).Select(i => Vector3.Distance(rise.Curve.At(i / 20f), rise.Curve.At((i + 1) / 20f))).ToList();
+            bool crashes = true; for (int i = 1; i < 20; i++) crashes &= Vector3.Distance(fall.Curve.At(i / 20f), fall.Curve.At((i + 1) / 20f)) > Vector3.Distance(fall.Curve.At((i - 1) / 20f), fall.Curve.At(i / 20f));
+            Check(speeds[0] < 0.5f * speeds[9] && speeds[19] < 0.5f * speeds[9] && crashes, "Crash Down: eases in and out on the way up, and faster and faster down");
+            Check(FlatD(rise.To, Vector3.Lerp(start, aim, 0.75f)) < 0.05f && Mathf.Abs(rise.To.y - 5f) < 0.1f && mid.x > start.x + 0.5f && mid.x < aim.x - 0.5f && mid.y > 0.5f,
+                "Crash Down: up to 5m above the point in an arc (mid-rise at x " + mid.x.ToString("0.0") + ", " + mid.y.ToString("0.0") + "m up)");
+            Check((fall.From - rise.To).magnitude < 0.05f && FlatD(fall.To, aim) < 0.6f && FlatD(m.Position, aim) < 0.6f, "Crash Down: then over and down onto it");
         }
 
         // --- Gift of Thought: channel into an ally; HASTENED (+50% action speed) while it lasts.

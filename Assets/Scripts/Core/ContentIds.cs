@@ -12,7 +12,7 @@ namespace TacticsGame.Core
     {
         public static readonly IReadOnlyList<string> Passives = new[]
         {
-            Core.Passives.StrainReliefOnDodge, Core.Passives.Ascension, Core.Passives.KarranosSigil,
+            Core.Passives.StrainReliefOnDodge, Core.Passives.Ascension, Core.Passives.KarranosSigil, TerritoryRules.Territorial,
             ForsakenRules.EntropyBeast,
             StrategistPassives.ConscienceFlows,
             DeliverancePassives.UnravelResistance, DeliverancePassives.FreedomsEmbrace, DeliverancePassives.SplitTheMinds,

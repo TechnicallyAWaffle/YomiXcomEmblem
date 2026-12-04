@@ -33,6 +33,8 @@ MonoBehaviour:
       MaxCount: 2
       MissionCooldown: 2
       MinimumMissionLevel: 1
+      NeedsObjective: 0
+      Together: 0
       Rules: []
     - Unit: {fileID: 11400000, guid: f25ff2504edf3184eacc4c4f041c0b72, type: 2}
       Cost: 2
@@ -40,6 +42,8 @@ MonoBehaviour:
       MaxCount: 1
       MissionCooldown: 1
       MinimumMissionLevel: 2
+      NeedsObjective: 0
+      Together: 0
       Rules:
       - Id: fifth_notion
         Params: []
@@ -49,6 +53,8 @@ MonoBehaviour:
       MaxCount: 1
       MissionCooldown: 1
       MinimumMissionLevel: 2
+      NeedsObjective: 0
+      Together: 0
       Rules: []
     - Unit: {fileID: 11400000, guid: a9a92cb600765ac428eca13ffe12663c, type: 2}
       Cost: 7
@@ -56,6 +62,8 @@ MonoBehaviour:
       MaxCount: 1
       MissionCooldown: 2
       MinimumMissionLevel: 3
+      NeedsObjective: 0
+      Together: 0
       Rules: []
     Enemies:
     - Unit: {fileID: 11400000, guid: 83cb6da5dfd1a1b4b9abb25a0305e2cf, type: 2}
@@ -64,6 +72,8 @@ MonoBehaviour:
       MaxCount: 3
       MissionCooldown: 0
       MinimumMissionLevel: 0
+      NeedsObjective: 0
+      Together: 0
       Rules: []
     - Unit: {fileID: 11400000, guid: dafc72907786a7047b178f9b0053191c, type: 2}
       Cost: 3
@@ -71,6 +81,8 @@ MonoBehaviour:
       MaxCount: 3
       MissionCooldown: 0
       MinimumMissionLevel: 0
+      NeedsObjective: 0
+      Together: 0
       Rules: []
     - Unit: {fileID: 11400000, guid: 0d44a1eeb31fbf044a97835909eade0d, type: 2}
       Cost: 3
@@ -78,6 +90,8 @@ MonoBehaviour:
       MaxCount: 2
       MissionCooldown: 0
       MinimumMissionLevel: 1
+      NeedsObjective: 0
+      Together: 0
       Rules: []
     - Unit: {fileID: 11400000, guid: 6f68201e8fd253d429c466fdad6f1969, type: 2}
       Cost: 4
@@ -85,6 +99,8 @@ MonoBehaviour:
       MaxCount: 3
       MissionCooldown: 0
       MinimumMissionLevel: 1
+      NeedsObjective: 0
+      Together: 0
       Rules: []
     - Unit: {fileID: 11400000, guid: e95ee1d8a76adb142a7fb71940391e01, type: 2}
       Cost: 4
@@ -92,6 +108,8 @@ MonoBehaviour:
       MaxCount: 2
       MissionCooldown: 0
       MinimumMissionLevel: 1
+      NeedsObjective: 0
+      Together: 0
       Rules: []
     - Unit: {fileID: 11400000, guid: 41c12fa6ba1a286488b5a76fc28cb6f9, type: 2}
       Cost: 2
@@ -99,27 +117,35 @@ MonoBehaviour:
       MaxCount: 6
       MissionCooldown: 0
       MinimumMissionLevel: 2
+      NeedsObjective: 0
+      Together: 1
       Rules: []
     - Unit: {fileID: 11400000, guid: 013132de130d91440a47ad4d7459b743, type: 2}
-      Cost: 3
+      Cost: 4
       MinCount: 1
       MaxCount: 1
       MissionCooldown: 1
       MinimumMissionLevel: 2
+      NeedsObjective: 0
+      Together: 0
       Rules: []
     - Unit: {fileID: 11400000, guid: 1c1630d06c3ce1341b0febc38013f263, type: 2}
-      Cost: 6
-      MinCount: 1
-      MaxCount: 2
-      MissionCooldown: 1
-      MinimumMissionLevel: 3
-      Rules: []
-    - Unit: {fileID: 11400000, guid: 0f1833ed2b2883c469a1093e9f4303e8, type: 2}
       Cost: 7
       MinCount: 1
       MaxCount: 2
       MissionCooldown: 1
       MinimumMissionLevel: 3
+      NeedsObjective: 0
+      Together: 0
+      Rules: []
+    - Unit: {fileID: 11400000, guid: 0f1833ed2b2883c469a1093e9f4303e8, type: 2}
+      Cost: 6
+      MinCount: 1
+      MaxCount: 2
+      MissionCooldown: 1
+      MinimumMissionLevel: 3
+      NeedsObjective: 0
+      Together: 0
       Rules: []
     - Unit: {fileID: 11400000, guid: d86f79d27c898af4aba4b4449007afff, type: 2}
       Cost: 1
@@ -127,6 +153,8 @@ MonoBehaviour:
       MaxCount: 5
       MissionCooldown: 0
       MinimumMissionLevel: 0
+      NeedsObjective: 0
+      Together: 0
       Rules: []
     - Unit: {fileID: 11400000, guid: ac52d1cc6a76fa3419af737d6105f6c1, type: 2}
       Cost: 7
@@ -134,6 +162,8 @@ MonoBehaviour:
       MaxCount: 2
       MissionCooldown: 0
       MinimumMissionLevel: 4
+      NeedsObjective: 0
+      Together: 0
       Rules: []
     - Unit: {fileID: 11400000, guid: 34772a92fcd716444a8e59c7aca4a735, type: 2}
       Cost: 8
@@ -141,13 +171,44 @@ MonoBehaviour:
       MaxCount: 1
       MissionCooldown: 1
       MinimumMissionLevel: 5
+      NeedsObjective: 0
+      Together: 0
       Rules: []
     - Unit: {fileID: 11400000, guid: ae325096baf019346b947d358fe96619, type: 2}
-      Cost: 7
+      Cost: 8
       MinCount: 1
       MaxCount: 3
       MissionCooldown: 1
       MinimumMissionLevel: 6
+      NeedsObjective: 0
+      Together: 0
+      Rules: []
+    - Unit: {fileID: 11400000, guid: 0bcd2eed415643bb8dfe4dad69913c86, type: 2}
+      Cost: 3
+      MinCount: 1
+      MaxCount: 2
+      MissionCooldown: 0
+      MinimumMissionLevel: 1
+      NeedsObjective: 0
+      Together: 0
+      Rules: []
+    - Unit: {fileID: 11400000, guid: 47b4390df01844f5bfa8ad5d8b1d22c6, type: 2}
+      Cost: 2
+      MinCount: 1
+      MaxCount: 3
+      MissionCooldown: 0
+      MinimumMissionLevel: 1
+      NeedsObjective: 0
+      Together: 0
+      Rules: []
+    - Unit: {fileID: 11400000, guid: 161d12f0cf1d40749579ef790ffa57fe, type: 2}
+      Cost: 9
+      MinCount: 1
+      MaxCount: 1
+      MissionCooldown: 1
+      MinimumMissionLevel: 2
+      NeedsObjective: 1
+      Together: 0
       Rules: []
     FirstWavePoints: 10
     FirstWavePointsPerMission: 3
@@ -162,30 +223,3 @@ MonoBehaviour:
     Enabled: 1
     ArriveAfter: 45
   MissionName: Mission {0}
-  OfferedUnits:
-  - {fileID: 11400000, guid: 0d44a1eeb31fbf044a97835909eade0d, type: 2}
-  - {fileID: 11400000, guid: dafc72907786a7047b178f9b0053191c, type: 2}
-  - {fileID: 11400000, guid: 83cb6da5dfd1a1b4b9abb25a0305e2cf, type: 2}
-  - {fileID: 11400000, guid: ae325096baf019346b947d358fe96619, type: 2}
-  - {fileID: 11400000, guid: 013132de130d91440a47ad4d7459b743, type: 2}
-  - {fileID: 11400000, guid: 41c12fa6ba1a286488b5a76fc28cb6f9, type: 2}
-  - {fileID: 11400000, guid: 1c1630d06c3ce1341b0febc38013f263, type: 2}
-  - {fileID: 11400000, guid: 34772a92fcd716444a8e59c7aca4a735, type: 2}
-  - {fileID: 11400000, guid: ac52d1cc6a76fa3419af737d6105f6c1, type: 2}
-  - {fileID: 11400000, guid: 6f68201e8fd253d429c466fdad6f1969, type: 2}
-  - {fileID: 11400000, guid: e95ee1d8a76adb142a7fb71940391e01, type: 2}
-  - {fileID: 11400000, guid: d86f79d27c898af4aba4b4449007afff, type: 2}
-  - {fileID: 11400000, guid: 0f1833ed2b2883c469a1093e9f4303e8, type: 2}
-  - {fileID: 11400000, guid: 21f78fe3b50bcc5498955da80da97dbb, type: 2}
-  - {fileID: 11400000, guid: f25ff2504edf3184eacc4c4f041c0b72, type: 2}
-  - {fileID: 11400000, guid: edf5e2a53036c7e4c8a35631770903da, type: 2}
-  - {fileID: 11400000, guid: a9a92cb600765ac428eca13ffe12663c, type: 2}
-  OfferedMaps:
-  - {fileID: 11400000, guid: f9df28007b1f7b6408add43d0cde1b7d, type: 2}
-  - {fileID: 11400000, guid: af85aeb558410da41b10a5f5266d73da, type: 2}
-  - {fileID: 11400000, guid: 9a9d234af44a3fb4bb4ee36a3f2a29b1, type: 2}
-  - {fileID: 11400000, guid: 635d43a59cfa58648b67ed3e4af2f6f8, type: 2}
-  - {fileID: 11400000, guid: c21d0d0f0029e3f4b9d3d2833d1521aa, type: 2}
-  - {fileID: 11400000, guid: 8f661bc0c47a09548b452dd09c648d9e, type: 2}
-  - {fileID: 11400000, guid: 97df434dce3955646b88e3dc75e024f6, type: 2}
-  OfferedRecorded: 1

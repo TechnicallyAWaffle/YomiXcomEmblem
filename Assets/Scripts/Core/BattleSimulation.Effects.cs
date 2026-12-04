@@ -126,7 +126,7 @@ namespace TacticsGame.Core
         {
             if (u == null || !u.IsAlive) return false;
             if (u.IsLifted || u.Hovering || u.IsJumping || u.FallLandAt >= 0f) return true;
-            return u.Position.y - Terrain.HeightAt(u.Position) > TerrainMap.StepHeight;
+            return u.Position.y - Terrain.HeightAt(u.Position) > TerrainMap.LowLedge;
         }
 
         /// <summary>

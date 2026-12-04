@@ -185,13 +185,10 @@ namespace TacticsGame.Core
         public UnitPhase Phase = UnitPhase.Ready;
         public float PhaseEndsAt;
         public ActionInstance ActiveAction;
-        // Out-of-range orders (UnitCommand.WaitForRange). Melee: walk at the target and strike once in reach (Chase).
-        // Ranged: a standing order that fires once the target is in range while the unit moves or waits (Queued).
+        // An out-of-range order (UnitCommand.WaitForRange): walk at the target and use the ability once it is in reach.
         public UnitCommand Chase;
         public float ChaseUntil, ChaseRepathAt;
-        public UnitCommand Queued;
-        public float QueuedUntil;
-        public bool Waiting;                  // in the recovery of a Wait (Focus) order (a queued ranged ability may fire through it)
+        public bool Waiting;                  // in the recovery of a Wait (Focus) order
         public bool Idling;                   // ...and that Wait is an Idle pause: it doesn't count toward Focus
         public bool StoppableWait;            // ...and the player may stop it early (UnitCommand.Stoppable: a held Focus)
         public float FocusSince = -1f;        // sim time an unbroken run of Focus orders began (-1 = not focusing); see BattleSimulation.TickFocus
@@ -232,6 +229,7 @@ namespace TacticsGame.Core
                 if (Definition.InsanityAction != null) yield return Definition.InsanityAction;
                 if (Definition.ProximityAction != null) yield return Definition.ProximityAction;   // given to the squad near it (Overwrite)
                 if (Definition.LastStandAction != null) yield return Definition.LastStandAction;   // cast instead of dying (ANAMNESIS)
+                if (Definition.LowHealthAction != null) yield return Definition.LowHealthAction;   // cast as its health drops low (DESPERATE ASCENSION)
             }
         }
 
@@ -259,6 +257,10 @@ namespace TacticsGame.Core
         /// <summary>Lifted or hovering: its lift, or null.</summary>
         public LiftState Lift { get { return GetState<LiftState>(); } }
         public HoverState Hover { get { return GetState<HoverState>(); } }
+        /// <summary>In the air on a vault, or null.</summary>
+        public VaultState Vault { get { return GetState<VaultState>(); } }
+        /// <summary>It flies: always in the air, moving about up there. So it was made (UnitDefinition.Flies), unless an ability has changed it since (FlightModeState).</summary>
+        public bool IsFlyer { get { var m = GetState<FlightModeState>(); return m != null ? m.Flies : Definition != null && Definition.Flies; } }
         public bool Hovering { get { return Hover != null; } }
         /// <summary>Hovering in a flight that lets it move about up there (the Monarch's Ascension): moves fly straight, at its height.</summary>
         public bool CanFly { get { var h = Hover; return h != null && h.Flies; } }
@@ -269,6 +271,18 @@ namespace TacticsGame.Core
         /// <summary>A map objective (UnitDefinition.MapObjective): it doesn't count toward victory.</summary>
         public bool IsMapObjective { get { return Definition != null && Definition.MapObjective; } }
         public bool HoverEndsAfterAction { get { var h = Hover; return h != null && h.EndsAfterAction; } }
+        /// <summary>The action of its own it is about to land (ActionInstance.ResolveAt): the one it winds up, or channels if the
+        /// channel comes first (ActionDefinition.LandsAfterChannel). Null: none.</summary>
+        public ActionInstance LandingAction
+        {
+            get
+            {
+                if (Phase == UnitPhase.Windup) return ActiveAction;
+                var c = Phase == UnitPhase.Channeling ? Channel : null;
+                return c != null && c.Action.Definition.LandsAfterChannel ? c.Action : null;
+            }
+        }
+
         /// <summary>Channeling (UnitPhase.Channeling): its channel, or null.</summary>
         public ChannelState Channel { get { return GetState<ChannelState>(); } }
         /// <summary>The aerial slam this unit is carrying out, or null; and who is carrying this one up in one.</summary>
@@ -444,11 +458,11 @@ namespace TacticsGame.Core
             return null;
         }
 
-        /// <summary>Stunned and mid-jump units cannot dodge.</summary>
-        public float EffectiveDodge() { return Phase == UnitPhase.Stunned || IsJumping ? 0f : UnstunnedDodge(); }
+        /// <summary>Stunned units can't dodge, nor can those in mid-air.</summary>
+        public float EffectiveDodge() { return Phase == UnitPhase.Stunned ? 0f : UnstunnedDodge(); }
 
         /// <summary>Dodge once any stun has worn off (previews of hits that land after the stun ends).</summary>
-        public float UnstunnedDodge() { return Mathf.Clamp01(Stat(StatId.Dodge, BaseDodge)); }
+        public float UnstunnedDodge() { return IsJumping || IsLifted || FallLandAt >= 0f ? 0f : Mathf.Clamp01(Stat(StatId.Dodge, BaseDodge)); }
 
         public float EffectiveBlock() { return Mathf.Clamp01(Stat(StatId.Block, Block)); }
 
@@ -478,6 +492,8 @@ namespace TacticsGame.Core
         }
 
         /// <summary>The unit's Dash ability (BehaviorId "dash"), or null.</summary>
+        public ActionDefinition VaultAction() { return Actions.Find(a => a != null && a.BehaviorId == "vault"); }
+
         public ActionDefinition DashAction() { return Actions.Find(a => a != null && a.BehaviorId == "dash"); }
 
         /// <summary>
@@ -498,6 +514,7 @@ namespace TacticsGame.Core
             if (def.BasicAttack != null && !actions.Contains(def.BasicAttack)) actions.Add(def.BasicAttack);
             if (def.Universal != null && !def.Makina && !def.CannotBlock && !actions.Contains(def.Universal)) actions.Add(def.Universal);   // Block (a Makina has none)
             if (def.Dash != null && !def.Makina && !def.CannotDash && !actions.Contains(def.Dash)) actions.Add(def.Dash);
+            if (def.Vault != null && !def.Makina && !def.CannotMove && !def.Flies && !actions.Contains(def.Vault)) actions.Add(def.Vault);
             // Follow-up chains and linked abilities come with the ability that opens them (Destiny Closes In -> Fate Encumbers Its Prey -> ...).
             for (int i = 0; i < actions.Count; i++)
             {

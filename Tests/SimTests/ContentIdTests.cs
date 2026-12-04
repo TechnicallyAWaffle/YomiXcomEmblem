@@ -45,9 +45,9 @@ static partial class Program
             for (int i = 0; i < defs.Count; i++)
             {
                 var d = defs[i];
-                Take(d.BasicAttack); Take(d.Universal); Take(d.Dash);
+                Take(d.BasicAttack); Take(d.Universal); Take(d.Dash); Take(d.Vault);
                 foreach (var a in d.Actions) Take(a);
-                Take(d.DivergeAction); Take(d.RegressAction); Take(d.InsanityAction); Take(d.ProximityAction); Take(d.LastStandAction);
+                Take(d.DivergeAction); Take(d.RegressAction); Take(d.InsanityAction); Take(d.ProximityAction); Take(d.LastStandAction); Take(d.LowHealthAction);
             }
             var badBehaviors = actions.Where(a => !ActionBehaviors.Has(a.BehaviorId)).Select(a => a.Id + ":" + a.BehaviorId).ToList();
             var badSummonAI = actions.Where(a => !string.IsNullOrEmpty(a.SummonAIStyle) && !UnitAIs.Has(a.SummonAIStyle)).Select(a => a.Id + ":" + a.SummonAIStyle).ToList();

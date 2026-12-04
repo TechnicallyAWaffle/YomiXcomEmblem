@@ -86,6 +86,8 @@ namespace TacticsGame.Presentation
             hud = r.Q("hud");
             if (hud == null) return false;
             nameplateLayer = hud.Q("nameplates");
+            dim = hud.Q("dim");
+            dimEdges = hud.Q("dimEdges");
             banner = hud.Q<Label>("banner");
             log = hud.Q("log");
             logHeader = hud.Q<Label>("logHeader");
@@ -127,6 +129,20 @@ namespace TacticsGame.Presentation
             ShowDetails();
             ShowLog();
             ShowBanner();
+        }
+
+        private VisualElement dim, dimEdges;
+
+        /// <summary>Darken the battle behind the HUD (its bars stay clear): 'all' the whole screen, 'edges' toward its edges (0..1).</summary>
+        public void Darken(float all, float edges)
+        {
+            if (!Ready() || dim == null) return;
+            bool on = (all > 0.001f || edges > 0.001f) && !UiDeclutter.On;
+            dim.EnableInClassList("hidden", !on);
+            if (!on) return;
+            dim.style.backgroundColor = new Color(0f, 0f, 0.02f, all);
+            dimEdges.style.backgroundImage = new StyleBackground(TacticalView.Vignette());
+            dimEdges.style.opacity = edges;
         }
 
         // ------------------------------------------------------------------ nameplates
@@ -199,8 +215,8 @@ namespace TacticsGame.Presentation
                 M.Defs.TryGetValue(r.WindupId ?? "", out def);
                 float left = Mathf.Max(0f, r.WindupEnd - Director.PlaybackClock);
                 detailsWindup.text = GameText.Format("hud.details.windup", "{0}: {1}  {2:0.00}s", r.Channeling ? GameText.Get("hud.details.channeling", "Channeling") : r.Charging ? GameText.Get("hud.details.charging", "Charging") : GameText.Get("hud.details.winding_up", "Winding up"), r.WindupName, left);
-                detailsWindup.EnableInClassList("windup--heavy", r.WindupHeavy && !r.Channeling && !r.Charging);
-                detailsWindup.EnableInClassList("windup--channel", r.Channeling);
+                detailsWindup.EnableInClassList("windup--heavy", r.WindupHeavy && !r.Charging);
+                detailsWindup.EnableInClassList("windup--channel", r.Channeling && !r.WindupHeavy);
                 detailsWindup.EnableInClassList("windup--charge", r.Charging && !r.Channeling);
                 note = def != null && !string.IsNullOrEmpty(def.Description) ? def.Description : null;
             }
@@ -268,8 +284,8 @@ namespace TacticsGame.Presentation
         private const float LogHeaderHeight = 22f, LogLineHeight = 20f, LogPadding = 8f;
 
         /// <summary>
-        /// The battle log, bottom left: on top of the unit panel (the unit giving orders, its Etchings) while there is one,
-        /// else down in the corner over the order bar. It stays small, the last CollapsedLogLines entries, until the mouse is
+        /// The battle log, bottom left: on top of the unit panel (the unit giving orders) and the order bar while they are up,
+        /// else down in the corner. It stays small, the last CollapsedLogLines entries, until the mouse is
         /// over it; then it opens upward to the rest of the history (newest at the bottom, as many as fit). Lines are rich
         /// text (BattleLogText colours the impacts).
         /// </summary>
@@ -278,7 +294,9 @@ namespace TacticsGame.Presentation
             log.RemoveFromClassList("hidden");
             float guiToPanel = GuiToPanel();
             // Its bottom edge, from the IMGUI panels below it (UnitPanel, the orders bar), in GUI units.
-            float bottomGui = (UnitPanel.ScreenRect.height > 0f ? UnitPanel.ScreenRect.y : UiScale.Height - PlayerOrdersUI.BottomReserved) - 6f;
+            float bottomGui = UiScale.Height - PlayerOrdersUI.BottomReserved;
+            if (UnitPanel.ScreenRect.height > 0f) bottomGui = Mathf.Min(bottomGui, UnitPanel.ScreenRect.y);
+            bottomGui -= 6f;
             float bottom = bottomGui * guiToPanel;
             int fit = Mathf.Max(1, Mathf.FloorToInt((bottom - 10f - LogHeaderHeight - LogPadding) / LogLineHeight));
             Vector2 pointer;

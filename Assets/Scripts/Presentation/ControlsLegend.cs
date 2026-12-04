@@ -13,9 +13,13 @@ namespace TacticsGame.Presentation
     public class ControlsLegend : MonoBehaviour, IBattleBound
     {
         private ControlsScreen screen;
+        private CampaignScreens campaign;
 
-        /// <summary>Wired by the composition root (BattleScene): the Controls screen its button opens.</summary>
-        public void Bind(BattleServices s) { screen = s.Controls; }
+        /// <summary>Wired by the composition root (BattleScene): the Controls screen its button opens, and the campaign's
+        /// screens (the upgrade screen has its ability list where this panel would be).</summary>
+        public void Bind(BattleServices s) { screen = s.Controls; campaign = s.Campaign; }
+
+        private bool Upgrading { get { return campaign != null && campaign.isActiveAndEnabled && campaign.Flow.Screen == CampaignScreen.Upgrades; } }
 
         public bool StartOpen = true;
 
@@ -65,6 +69,7 @@ namespace TacticsGame.Presentation
             {
                 R("controls.orders.ability", "{0}", () => null, "Use ability (again: repeat a follow-up)"),
                 R("controls.orders.move", "{0}", () => o.Move, "Move"),
+                R("controls.orders.vault", "{0}", () => o.Vault, "Vault (leap onto ledges)"),
                 R("controls.orders.focus", "Hold {0}", () => o.Focus, "Focus or keep charging (time slows)"),
                 R("controls.orders.pick", "{0}", () => o.Select, "Pick target / point / dash spot"),
                 R("controls.orders.free_aim", "Hold {0} 1s", () => o.Select, "Aim a single-target ability that way (hits the closest in a 90\u00b0 cone)"),
@@ -102,13 +107,14 @@ namespace TacticsGame.Presentation
 
         private void Update()
         {
-            if (GameInput.Take(GameInput.UI.ToggleControls)) { open = !open; remembered = open; }
+            if (!Upgrading && GameInput.Take(GameInput.UI.ToggleControls)) { open = !open; remembered = open; }
         }
 
         private void OnGUI()
         {
             if (UiModal.Open) return;   // a UI Toolkit screen (Controls...) is up over the battle
             if (UiDeclutter.On) return;   // the tactical view (Alt) hides the UI, this panel too
+            if (Upgrading) return;
             UiScale.Begin();
             if (keyStyle == null)
             {

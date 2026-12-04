@@ -145,7 +145,7 @@ namespace TacticsGame.Presentation
         private Label noticeText, hoverText;
         private Button noticeOk;
         private readonly AbilityTipElement[] hoverTips = new AbilityTipElement[2];
-        private ScrollView scroll;   // the shown screen's scrolling list (null: none)
+        private readonly List<ScrollView> scrolls = new List<ScrollView>();   // the shown screen's scrolling lists, in the order they were built
         private bool dirty = true, resetScroll;
         private int shownStamp;
 
@@ -213,13 +213,13 @@ namespace TacticsGame.Presentation
 
         private void Rebuild()
         {
-            float keep = scroll != null && !resetScroll ? scroll.scrollOffset.y : 0f;
+            var keep = resetScroll ? new List<float>() : scrolls.ConvertAll(x => x.scrollOffset.y);
             resetScroll = false;
             StopHold();
             tips.Clear();
             hoverTip = null;
             panel.Clear();
-            scroll = null;
+            scrolls.Clear();
             panel.ClearClassList();
             panel.AddToClassList("campaign-panel");
             bool shown = true;
@@ -237,10 +237,10 @@ namespace TacticsGame.Presentation
             bool note = !string.IsNullOrEmpty(F.SaveNotice);
             UiSpace.Show(notice, note);
             if (note) { noticeText.text = F.SaveNotice; noticeOk.text = GameText.Get("campaign.save_notice_ok", "OK"); }
-            if (scroll != null && keep > 0f)   // the list stays where it was scrolled to, once it is laid out again
+            for (int i = 0; i < scrolls.Count && i < keep.Count; i++)   // each list stays where it was scrolled to, once it is laid out again
             {
-                var s = scroll;
-                s.contentContainer.RegisterCallbackOnce<GeometryChangedEvent>(_ => s.scrollOffset = new Vector2(0f, keep));
+                var s = scrolls[i]; float at = keep[i];
+                if (at > 0f) s.contentContainer.RegisterCallbackOnce<GeometryChangedEvent>(_ => s.scrollOffset = new Vector2(0f, at));
             }
         }
 
@@ -290,9 +290,10 @@ namespace TacticsGame.Presentation
 
         private ScrollView Scroll(VisualElement into)
         {
-            scroll = new ScrollView(ScrollViewMode.Vertical);
+            var scroll = new ScrollView(ScrollViewMode.Vertical);
             scroll.AddToClassList("campaign__fill");
             into.Add(scroll);
+            scrolls.Add(scroll);
             return scroll;
         }
 
@@ -454,18 +455,19 @@ namespace TacticsGame.Presentation
                 Space(s, true);
                 Text(s, GameText.Get("campaign.classes.starting", "Starting abilities"), "campaign__head");
                 var start = Config != null ? Config.StartFor(u) : null;
-                if (u.BasicAttack != null) Tip(Text(s, PairName(u.BasicAttack) + "  (basic attack)", "campaign__text"), AbilityTip(u.BasicAttack, null));
+                var row = Box(s, "campaign-abilities");
+                if (u.BasicAttack != null) Tip(AbilityTile(row, u.BasicAttack, GameText.Get("upgrades.basic_attack_note", "basic")), AbilityTip(u.BasicAttack, null));
                 if (F.PendingStart == LoadoutStart.Default && start != null && start.DefaultAbilities.Count > 0)
                 {
-                    foreach (var a in start.DefaultAbilities) if (a != null) Tip(Text(s, PairName(a), "campaign__text"), AbilityTip(a, null));
+                    foreach (var a in start.DefaultAbilities) if (a != null) Tip(AbilityTile(row, a, null), AbilityTip(a, null));
                 }
-                else Text(s, string.Format("{0} of its abilities, at random.", start != null ? start.RandomCount : 3), "campaign__small");
-                var later = u.Actions.FindAll(a => a != null && a != u.BasicAttack && (F.PendingStart != LoadoutStart.Default || start == null || !start.DefaultAbilities.Contains(a)));
-                if (later.Count > 0)
+                else   // which ones isn't known yet: all it draws from
                 {
+                    Text(s, string.Format("{0} of its abilities, at random.", start != null ? start.RandomCount : 3), "campaign__small");
                     Space(s, true);
-                    Text(s, F.PendingStart == LoadoutStart.Default ? GameText.Get("campaign.classes.later", "Can unlock later") : GameText.Get("campaign.classes.all", "All its abilities"), "campaign__head");
-                    foreach (var a in later) Tip(Text(s, PairName(a), "campaign__text"), AbilityTip(a, null));
+                    Text(s, GameText.Get("campaign.classes.all", "All its abilities"), "campaign__head");
+                    var all = Box(s, "campaign-abilities");
+                    foreach (var a in u.Actions) if (a != null && a != u.BasicAttack) Tip(AbilityTile(all, a, null), AbilityTip(a, null));
                 }
                 bool inSquad = F.PickedClasses.Contains(u);
                 bool full = F.PickedClasses.Count >= size;
@@ -554,8 +556,8 @@ namespace TacticsGame.Presentation
         /// <summary>
         /// The upgrade phase: a tab per member, in any order, and for the shown one its Grasp (used / max, and the strain an
         /// overburdened unit gains in battle). Three kinds of upgrade, a tab each: Form (stat rituals), Cognition (the offered
-        /// Etchings: taking one draws a fresh set) and Knowledge (abilities to learn). Beside them what the member has; holding
-        /// the mouse on an ability or Etching destroys it. Done whenever the player says so.
+        /// Etchings: taking one draws a fresh set) and Knowledge (abilities to learn). Beside all that, the panel's full height,
+        /// what the member has; holding the mouse on an ability or Etching destroys it. Done whenever the player says so.
         /// </summary>
         private void BuildUpgrades(VisualElement p)
         {
@@ -565,34 +567,36 @@ namespace TacticsGame.Presentation
             var m = F.Roster.Members[F.MemberIndex];
             var def = Catalog.Unit(m.Class);
 
-            MemberTabs(p);
+            // Picking the ability an Etching goes on takes the whole panel; otherwise what the member has stands on the right.
+            bool picking = F.EtchingId != null;
+            var columns = def == null || picking ? null : Box(p, "campaign__fill", "campaign-upgrades__columns");
+            var main = columns != null ? Box(columns, "campaign-upgrades__main") : p;
+            MemberTabs(main);
             if (def == null) { Text(p, GameText.Get("upgrades.no_class", "This member's class is missing from the catalog."), "campaign__small"); FinishButton(p); return; }
-            var top = Box(p, "campaign__row");
+            var top = Box(main, "campaign__row");
             Text(top, def.DisplayName, "campaign__title", "campaign-upgrades__name");
             GraspLine(top, m);
-            Text(p, F.Message ?? "", "campaign__small");
+            Text(main, F.Message ?? "", "campaign__small");
 
-            if (F.EtchingId != null) { AbilityPicker(p, m, def, config.Etching(F.EtchingId)); return; }
+            if (picking) { AbilityPicker(p, m, def, config.Etching(F.EtchingId)); return; }
 
-            var tabs = Box(p, "campaign__row");
+            var tabs = Box(main, "campaign__row");
             foreach (UpgradeTab t in System.Enum.GetValues(typeof(UpgradeTab)))
             {
                 var tab = t;
                 var b = Act(tabs, TabName(t), () => { if (tab == upgradeTab) return; upgradeTab = tab; resetScroll = true; F.Message = null; }, "campaign-upgrades__tab");
                 b.EnableInClassList("campaign__button--chosen", t == upgradeTab);
             }
-            Space(p, true);
+            Space(main, true);
 
-            var s = Scroll(p);
-            var row = Box(s, "campaign__row", "campaign__top");
-            var main = Box(row, "campaign-upgrades__main");
+            var s = Scroll(main);
             switch (upgradeTab)
             {
-                case UpgradeTab.Form: BuildForm(main, m, def, config); break;
-                case UpgradeTab.Cognition: BuildCognition(main, m, def, config); break;
-                case UpgradeTab.Knowledge: BuildKnowledge(main, m, def, config); break;
+                case UpgradeTab.Form: BuildForm(s, m, def, config); break;
+                case UpgradeTab.Cognition: BuildCognition(s, m, def, config); break;
+                case UpgradeTab.Knowledge: BuildKnowledge(s, m, def, config); break;
             }
-            BuildHeld(Box(row, "campaign-upgrades__held"), m, def, config);
+            BuildHeld(Scroll(Box(columns, "campaign-upgrades__held")), m, def, config);
 
             FinishButton(p);
         }
@@ -608,14 +612,24 @@ namespace TacticsGame.Presentation
             }
         }
 
-        /// <summary>"Grasp 140 / 200 (60 free)", or how far over it is and the strain that costs in battle.</summary>
+        /// <summary>"Grasp 140 / 200" and a bar of how much of it is used; under them, how far over it is and the strain that costs in battle.</summary>
         private void GraspLine(VisualElement into, RosterMember m)
         {
             int used = Progression.UsedGrasp(m), max = Progression.MaxGrasp(m, Config);
-            string text = used > max
-                ? GameText.Format("upgrades.grasp_over", "Grasp {0} / {1}   <color=#FF7A6A><b>OVERBURDENED</b>: {2} over, +{3:0.#} strain per second in battle</color>", used, max, used - max, Progression.OverburdenStrain(m, Config))
-                : GameText.Format("upgrades.grasp", "Grasp {0} / {1}   <color=#BBBBBB>({2} free)</color>", used, max, max - used);
-            Text(into, text, "campaign-upgrades__grasp");
+            var box = Box(into, "campaign-upgrades__grasp");
+            var row = Box(box, "campaign__row");
+            Text(row, GameText.Format("upgrades.grasp", "Grasp {0} / {1}", used, max), "campaign-upgrades__grasp-text");
+            GraspBar(row, used, max);
+            if (used > max) Text(box, GameText.Format("upgrades.grasp_over", "<color=#FF7A6A><b>OVERBURDENED</b>: {0} over, +{1:0.#} strain per second in battle</color>", used - max, Progression.OverburdenStrain(m, Config)), "campaign__small");
+        }
+
+        /// <summary>How much of a member's max Grasp is used, as a bar.</summary>
+        private static void GraspBar(VisualElement into, int used, int max)
+        {
+            var bar = new HudBar();
+            bar.AddToClassList("campaign-grasp-bar");
+            bar.Fill(max > 0 ? (float)used / max : used > 0 ? 1f : 0f);
+            into.Add(bar);
         }
 
         // Form: the stat whose rituals are open (null: none; click a stat to open them).
@@ -730,15 +744,29 @@ namespace TacticsGame.Presentation
             Space(into, true);
             var offered = m.AbilityOffer.ConvertAll(id => def.Actions.Find(a => a != null && a.Id == id)).FindAll(a => a != null && !m.Unlocked.Contains(a.Id));
             if (offered.Count == 0) Text(into, Progression.Locked(m, def).Count == 0 ? GameText.Get("upgrades.knowledge_all", "Every ability learned.") : GameText.Get("upgrades.knowledge_none", "Nothing left to learn this time."), "campaign__small");
+            var grid = Box(into, "campaign-abilities");
             foreach (var a in offered)
             {
                 var ability = a;
-                var row = Box(into, "campaign__row");
-                Tip(Text(row, PairName(a), "campaign__text", "campaign-knowledge__name"), AbilityTip(a, m));
+                var cell = Box(grid, "campaign-knowledge__offer");
+                Tip(AbilityTile(cell, a, null), AbilityTip(a, m));
                 string label = price > free ? GameText.Format("upgrades.learn_over", "Learn: {0} Grasp  (over)", price) : GameText.Format("upgrades.learn", "Learn: {0} Grasp", price);
-                var b = Act(row, label, () => { Progression.Learn(m, ability, config); F.Save(); F.Message = GameText.Format("upgrades.msg_learned", "{0} learned.", PairName(ability)); }, "campaign-knowledge__learn");
+                var b = Act(cell, label, () => { Progression.Learn(m, ability, config); F.Save(); F.Message = GameText.Format("upgrades.msg_learned", "{0} learned.", PairName(ability)); }, "campaign-knowledge__learn");
                 b.EnableInClassList("campaign__button--over", price > free);
             }
+        }
+
+        /// <summary>An ability as a tile of a grid (campaign-abilities): its picture (its initials until it has one) over its name,
+        /// and 'note' in the corner (null: none).</summary>
+        private static VisualElement AbilityTile(VisualElement into, ActionDefinition a, string note)
+        {
+            var tile = Box(into, "campaign-ability");
+            var icon = Text(tile, a.Icon == null ? UnitPanel.Initials(a.DisplayName) : "", "campaign-ability__icon");
+            if (a.Icon != null) icon.style.backgroundImage = Background.FromTexture2D(a.Icon);
+            Text(tile, PairName(a), "campaign-ability__name");
+            if (note != null) Text(tile, note, "campaign-ability__note");
+            tile.Query<Label>().ForEach(l => l.pickingMode = PickingMode.Ignore);
+            return tile;
         }
 
         /// <summary>What the member has: its abilities and Etchings (hold the mouse on one to destroy it) and its rituals.</summary>
@@ -746,14 +774,14 @@ namespace TacticsGame.Presentation
         {
             Text(into, GameText.Get("upgrades.held_abilities", "Abilities"), "campaign__head");
             Text(into, GameText.Format("upgrades.destroy_hint", "Hold the mouse on an ability or Etching for {0:0.#}s to destroy it: its Grasp is freed, max Grasp -{1}.", config.DestroyHoldSeconds, config.DestroyGraspLoss), "campaign__small");
-            if (def.BasicAttack != null) Tip(Text(into, GameText.Format("upgrades.basic_attack", "{0}  (basic attack)", PairName(def.BasicAttack)), "campaign__text"), AbilityTip(def.BasicAttack, m));
+            var grid = Box(into, "campaign-abilities");
+            if (def.BasicAttack != null) Tip(AbilityTile(grid, def.BasicAttack, GameText.Get("upgrades.basic_attack_note", "basic")), AbilityTip(def.BasicAttack, m));
             foreach (var a in def.Actions)
             {
                 if (a == null || a == def.BasicAttack || !m.Unlocked.Contains(a.Id)) continue;
                 var use = m.AbilityGrasp.Find(g => g.Id == a.Id);
-                string text = use != null ? GameText.Format("upgrades.held_ability", "{0}  <color=#BBBBBB>{1}</color>", PairName(a), use.Grasp) : PairName(a);
                 var gone = a;
-                HoldToDestroy(into, "a:" + a.Id, text, AbilityTip(a, m),
+                HoldToDestroy(AbilityTile(grid, a, use != null ? use.Grasp.ToString() : null), "a:" + a.Id, AbilityTip(a, m),
                     () => { Progression.DestroyAbility(m, gone.Id, config); F.Save(); F.Message = GameText.Format("upgrades.msg_destroyed", "{0} destroyed.", PairName(gone)); });
             }
             Space(into);
@@ -769,7 +797,9 @@ namespace TacticsGame.Presentation
                 string where = on == null ? "" : also != null ? GameText.Format("upgrades.etched_on_two", "  on {0} and {1}", PairName(on), PairName(also)) : GameText.Format("upgrades.etched_on", "  on {0}", PairName(on));
                 string text = GameText.Format("upgrades.held_etching", "{0}{1}  <color=#BBBBBB>{2}</color>", e != null ? e.Name : p.Id, where, p.Grasp);
                 int index = i; string name = e != null ? e.Name : p.Id;
-                HoldToDestroy(into, "e:" + i + ":" + p.Id, text, EtchingTip(e, on),
+                var row = Box(into, "campaign-hold");
+                Text(row, text, "campaign-hold__text").pickingMode = PickingMode.Ignore;
+                HoldToDestroy(row, "e:" + i + ":" + p.Id, EtchingTip(e, on),
                     () => { Progression.DestroyEtching(m, index, config); F.Save(); F.Message = GameText.Format("upgrades.msg_destroyed", "{0} destroyed.", name); });
             }
             if (m.Rituals.Count > 0)
@@ -788,22 +818,22 @@ namespace TacticsGame.Presentation
             }
         }
 
-        // Hold to destroy: the row the mouse went down on, when, its red fill, and what completing it does.
+        // Hold to destroy: the row or tile the mouse went down on, when, its red fill, and what completing it does.
         private string holdKey;
         private float holdStart;
         private VisualElement holdFill;
         private System.Action holdAction;
 
         /// <summary>
-        /// A row that is destroyed by holding the left mouse button on it for DestroyHoldSeconds: it fills red as the hold goes
-        /// on (UpdateHold), and letting go (or leaving it) stops. 'destroy' runs the moment the hold completes.
+        /// Makes 'row' (a row or a tile) destroyed by holding the left mouse button on it for DestroyHoldSeconds: it fills red
+        /// as the hold goes on (UpdateHold), and letting go (or leaving it) stops. 'destroy' runs the moment the hold completes.
         /// </summary>
-        private void HoldToDestroy(VisualElement into, string key, string text, Hover tip, System.Action destroy)
+        private void HoldToDestroy(VisualElement row, string key, Hover tip, System.Action destroy)
         {
-            var row = Box(into, "campaign-hold");
-            var fill = Box(row, "campaign-hold__fill");
-            fill.pickingMode = PickingMode.Ignore;
-            Text(row, text, "campaign-hold__text").pickingMode = PickingMode.Ignore;
+            row.AddToClassList("campaign-hold");
+            var fill = new VisualElement { pickingMode = PickingMode.Ignore };
+            fill.AddToClassList("campaign-hold__fill");
+            row.Insert(0, fill);   // under what it shows
             Tip(row, tip);
             row.RegisterCallback<PointerDownEvent>(e =>
             {
@@ -834,7 +864,7 @@ namespace TacticsGame.Presentation
         }
 
         /// <summary>
-        /// One tab per member, in any order: its name and its Grasp (red when overburdened). Clicking one shows that member;
+        /// One tab per member, in any order: its name and its Grasp (red when overburdened), with a bar of how much is used. Clicking one shows that member;
         /// nothing is lost by switching.
         /// </summary>
         private void MemberTabs(VisualElement p)
@@ -852,6 +882,7 @@ namespace TacticsGame.Presentation
                     F.MemberIndex = index; F.Message = null; F.EtchingId = null; resetScroll = true; formStat = null;
                 }, "campaign-upgrades__member");
                 b.EnableInClassList("campaign__button--chosen", i == F.MemberIndex);
+                GraspBar(b, used, max);
             }
         }
 
@@ -879,20 +910,23 @@ namespace TacticsGame.Presentation
             Text(p, !pair ? GameText.Get("etch.pick", "Etch it onto which ability?")
                   : first == null ? GameText.Get("etch.pick_first", "Etch it onto which ability? (the first of two)")
                   : GameText.Format("etch.pick_second", "Link {0} to which other ability?", PairName(first)), "campaign__head");
-            var s = Scroll(p);
+            var grid = Box(Scroll(p), "campaign-abilities");
             foreach (var a in Progression.Etchable(m, def, e))
             {
                 if (first != null && a.Id == first.Id) continue;
                 var ability = a;
-                var row = Box(s, "campaign__row");
-                Tip(Act(row, PairName(a), () =>
+                var cell = Box(grid, "campaign-picker__ability");
+                var tile = AbilityTile(cell, a, null);
+                Tip(tile, AbilityTip(a, m));
+                tile.AddManipulator(new Clickable(() =>
                 {
+                    dirty = true;
                     if (pair && first == null) { F.FirstAbilityId = ability.Id; resetScroll = true; return; }
                     if (pair) { if (Progression.TakeEtching(F.Roster, m, def, e, Config, first.Id, ability.Id)) { F.Save(); F.Message = GameText.Format("upgrades.msg_linked", "{0} links {1} and {2}.", e.Name, PairName(first), PairName(ability)); } }
                     else if (Progression.TakeEtching(F.Roster, m, def, e, Config, ability.Id)) { F.Save(); F.Message = GameText.Format("upgrades.msg_etched_onto", "{0} etched onto {1}.", e.Name, PairName(ability)); }
                     F.EtchingId = null; F.FirstAbilityId = null; resetScroll = true;
-                }, "campaign-picker__ability"), AbilityTip(a, m));
-                Text(row, Changes(e, a, preview), "campaign__small", "campaign-picker__changes");
+                }));
+                Text(cell, Changes(e, a, preview), "campaign__small", "campaign-picker__changes");
             }
             Act(p, GameText.Get("etch.back", "Back"), () => { if (F.FirstAbilityId != null) F.FirstAbilityId = null; else F.EtchingId = null; }, "campaign__button--small", "campaign__footer");
         }

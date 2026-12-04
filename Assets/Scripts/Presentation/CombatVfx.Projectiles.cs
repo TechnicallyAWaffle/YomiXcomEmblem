@@ -29,9 +29,9 @@ namespace TacticsGame.Presentation
             Vector3 end = path.Points.Count > 0 ? path.Points[path.Points.Count - 1] : Vector3.zero;
             Color c = ProjectileColor(path);
             if (path.HitId != null) Burst(sparks, end, 8, Color.Lerp(c, Color.white, 0.3f), 3f, 0.08f, 0.3f);
-            else if (path.Homing != ProjectileHoming.None && path.EndsAt < path.Times[0] + path.Lifetime - 0.01f)
+            else if (path.EndsAt < path.Times[0] + path.Lifetime - 0.01f)
             {
-                // A homing one that fizzled on cover or terrain: a spit of its colour and a little smoke.
+                // One that broke on a surface (a wall, cover, the ground): a spit of its colour and a little smoke.
                 Burst(sparks, end, 6, c, 1.6f, 0.06f, 0.25f);
                 Burst(puffs, end, 3, Palette.Dust, 0.5f, 0.2f, 0.45f, Vector3.up * 0.3f);
             }
@@ -154,9 +154,9 @@ namespace TacticsGame.Presentation
         private void DrawTacticalProjectiles()
         {
             float now = Clock;
-            var state = Director.Timeline != null ? Director.Timeline.InitialState : null;
-            var terrain = state != null ? state.Terrain : null;
-            System.Func<Vector3, bool> solid = q => ProjectileSystem.IsInsideGround(terrain, q);
+            var sim = controller != null ? controller.Sim : null;
+            System.Func<Vector3, Vector3, bool> stopped = null;
+            if (sim != null) stopped = (a, b) => ProjectileSystem.Stopped(sim, a, b);
             foreach (var path in flying.Values)
             {
                 Vector3 p, dir;
@@ -170,7 +170,7 @@ namespace TacticsGame.Presentation
                     var target = EtaTarget(path, p);
                     if (target != null) aim = target.transform.position + Vector3.up * (HeightOf(target) * 0.55f);
                 }
-                path.Predict(now, aim, solid, course);
+                path.Predict(now, aim, stopped, course);
                 CourseArrows(course, c);
                 Vector3 side = Vector3.Cross(Vector3.up, dir);
                 if (side.sqrMagnitude < 1e-4f) side = Vector3.right;

@@ -36,8 +36,7 @@ static partial class Program
         Check(Math.Abs(BattleSimulation.LineHeightAt(Vector3.zero, new Vector3(0, 2.4f, 12), 6f) - 1.2f) < 1e-4f, "half way up the ramp at half the distance");
         Check(Math.Abs(BattleSimulation.LineHeightAt(Vector3.zero, new Vector3(0, 2.4f, 12), 16f) - 3.2f) < 1e-4f, "past the aim point the line keeps its slope (straight, no bend)");
 
-        // Melee chase: an out-of-range strike closes to half its range (bodies permitting) before swinging; a dash strike
-        // (Phantom Strike) goes as soon as the target is within its full range.
+        // Melee chase: an out-of-range strike starts its windup as soon as the target is within its range, not closer.
         foreach (string id in new[] { "slash", "phantom_strike" })
         {
             var f = U(squad.Melee, "f", Team.Player, 0, 0);
@@ -50,9 +49,7 @@ static partial class Program
             var started = Ev(csim, EventType.ActionStarted).FirstOrDefault(x => x.ActorId == "f" && ((ActionStartedInfo)x.Payload).ActionId == id);
             var stop = Ev(csim, EventType.MoveEnded).Where(x => x.ActorId == "f" && x.SimTime <= started.SimTime + 1e-4f).Select(x => ((MoveEndedInfo)x.Payload).Position).LastOrDefault();
             float d = Vector3.Distance(stop, csim.GetUnit("e").Position);
-            bool dash = id == "phantom_strike";
-            float want = dash ? def.Range : Mathf.Max(def.Range * csim.Rules.ChaseStrikeFraction, f.BodyRadius + e.BodyRadius + 0.15f);
-            Check(started.Type == EventType.ActionStarted && d <= want + 0.1f && (!dash || d > def.Range - 0.5f), id + ": chase strikes from " + d.ToString("0.00") + "m (range " + def.Range + ", wants <= " + want.ToString("0.00") + ")");
+            Check(started.Type == EventType.ActionStarted && d <= def.Range + 0.1f && d > def.Range - 0.5f, id + ": chase strikes from " + d.ToString("0.00") + "m, as soon as it is in range (" + def.Range + ")");
         }
 
         // Lance from the ground at the ledge unit: it rises to it instead of stopping on nobody.

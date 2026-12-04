@@ -319,9 +319,9 @@ namespace TacticsGame.Presentation
 
         /// <summary>
         /// A Makina dies: no corpse, it bursts into bits that fly apart and fade. Its look is hidden (not destroyed: a replay
-        /// that rewinds past the death shows it again, Restore). False if 'view' isn't a Makina.
+        /// that rewinds past the death shows it again, Restore). debris: false if it broke long ago (a catch-up): just gone. False if 'view' isn't a Makina.
         /// </summary>
-        public static bool Shatter(UnitView view)
+        public static bool Shatter(UnitView view, bool debris = true)
         {
             if (!Has(view)) return false;
             var shell = view.Model.GetComponentInChildren<MakinaShell>(true);
@@ -332,7 +332,7 @@ namespace TacticsGame.Presentation
                 if (r.forceRenderingOff) continue;
                 var b = r.bounds;
                 var mat = r.sharedMaterial;
-                int pieces = Mathf.Clamp(Mathf.RoundToInt(b.size.magnitude * 3f), 1, 4);
+                int pieces = debris ? Mathf.Clamp(Mathf.RoundToInt(b.size.magnitude * 3f), 1, 4) : 0;
                 for (int i = 0; i < pieces && made < MaxDebris; i++, made++)
                 {
                     float s = Mathf.Clamp(Mathf.Min(b.size.x, Mathf.Min(b.size.y, b.size.z)) * 0.8f + Random.Range(0.06f, 0.16f), 0.05f, 0.3f);

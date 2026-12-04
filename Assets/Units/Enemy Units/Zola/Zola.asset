@@ -19,9 +19,7 @@ MonoBehaviour:
   BaseBlock: 0.25
   MaxStrain: 100
   StrainRecoveryPerSecond: 6
-  StrainRecoveryDelay: 0.5
-  MaxEnergy: 0
-  StartingEnergy: 0
+  StrainRecoveryDelay: 1
   ActionSpeed: 1
   MoveSpeed: 5.5
   DashDistance: 3
@@ -38,6 +36,23 @@ MonoBehaviour:
   CannotDodge: 0
   MapObjective: 0
   StrainPerSecond: 0
+  MakinaWalks: 0
+  AtMaxStrain: 0
+  ProximityAction: {fileID: 0}
+  ProximityRadius: 5
+  LastStandAction: {fileID: 0}
+  LowHealthAction: {fileID: 0}
+  PointCost: 6
+  StormRadius: 0
+  ReviveAs: {fileID: 0}
+  ReviveShare: 0.5
+  CannotBeRevived: 0
+  WanderRadius: 30
+  StartingStatuses: []
+  NeutralObjective: 0
+  Bodiless: 0
+  CarrierMinCost: 0
+  CarrierCostShare: 0.5
   StrainName: 
   ExcludedEtchings: []
   DivergeAction: {fileID: 0}
@@ -46,13 +61,17 @@ MonoBehaviour:
   Description: 
   Universal: {fileID: 11400000, guid: 8d752144b2c92e640a8570bb313d0a88, type: 2}
   Dash: {fileID: 11400000, guid: af957ff18056eb34eb52cf0373026d02, type: 2}
+  Vault: {fileID: 11400000, guid: 7c1e5b0a94d84f2e9b63a1f0d25c8e47, type: 2}
+  Flies: 0
+  FlightHeight: 4
+  MaxFlightHeight: 10
+  MinGroundClearance: 2
   Actions:
   - {fileID: 11400000, guid: d414cd9a91ff4d44481788dd85349619, type: 2}
   - {fileID: 11400000, guid: b7e6778a2d0b02a4f9cb3f0db61fa831, type: 2}
   - {fileID: 11400000, guid: c156440689dfbcb41b75047700f64dcc, type: 2}
   Passives: []
   AIProfile: zola
-  AI: {fileID: 0}
   Boss: 0
   ViewPrefab: {fileID: 2525647911054256709, guid: b57f9a915ba94bb468bedf8d04e76ee2, type: 3}
   Model: {fileID: 919132149155446097, guid: e78a923de5660ee4a80fe755c21ea904, type: 3}
@@ -61,5 +80,3 @@ MonoBehaviour:
   DivergedModel: {fileID: 0}
   DivergedAnimations: {fileID: 0}
   Icon: {fileID: 0}
-  GrantedActions: []
-  DataVersion: 16

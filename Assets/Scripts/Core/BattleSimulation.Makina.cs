@@ -42,7 +42,7 @@ namespace TacticsGame.Core
         }
 
         /// <summary>
-        /// Bring 'u' down hard at 'landing' over 'seconds' (Crash Down): from where it hangs in the air, or, if it is on the
+        /// Bring 'u' down hard at 'landing' over 'seconds' (Crash Down): in an arc from where it hangs in the air, or, if it is on the
         /// ground (an entrance), from 'fromHeight' above the landing, as if dropped from the sky. Any hover or lift ends.
         /// </summary>
         public Vector3 CrashTo(Unit u, Vector3 landing, float seconds, float fromHeight)
@@ -56,7 +56,7 @@ namespace TacticsGame.Core
             Vector3 from = airborne ? u.Position : ground + Vector3.up * fromHeight;
             u.Position = ground;
             u.GlideFrom = from; u.GlideTo = ground; u.GlideStart = Now; u.GlideEnd = Now + Mathf.Max(TickLength, seconds);
-            Emit(EventType.Dash, u.Id, null, new DashInfo { From = from, To = ground, Duration = seconds, Fall = true });
+            Emit(EventType.Dash, u.Id, null, new DashInfo { From = from, To = ground, Duration = seconds, Fall = true, Curve = VaultArc.Crash(from, ground, seconds) });
             return ground;
         }
     }

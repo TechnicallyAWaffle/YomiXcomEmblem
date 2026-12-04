@@ -34,7 +34,7 @@ namespace TacticsGame.Core
         public List<Vector3> Waypoints = new List<Vector3>();
         public bool HasWaypoints;
         public float WaitSeconds;
-        public bool WaitForRange, Transcend, Aimed, NoFocus, Stoppable, FreeAim;
+        public bool WaitForRange, Transcend, Aimed, NoFocus, Stoppable, UntilRested, FreeAim;
         public float Facing;
 
         [System.NonSerialized] public ActionDefinition Action;   // the asset itself, while in memory
@@ -46,7 +46,7 @@ namespace TacticsGame.Core
                 UnitId = c.UnitId, Type = c.Type, Action = c.Action, TargetUnitId = c.TargetUnitId, SecondTargetId = c.SecondTargetId,
                 TargetPos = c.TargetPos, HasWaypoints = c.Waypoints != null, Waypoints = c.Waypoints != null ? new List<Vector3>(c.Waypoints) : new List<Vector3>(),
                 WaitSeconds = c.WaitSeconds, WaitForRange = c.WaitForRange, Transcend = c.Transcend, Aimed = c.Aimed, NoFocus = c.NoFocus,
-                Stoppable = c.Stoppable, FreeAim = c.FreeAim, Facing = c.Facing,
+                Stoppable = c.Stoppable, UntilRested = c.UntilRested, FreeAim = c.FreeAim, Facing = c.Facing,
             };
         }
 
@@ -62,7 +62,7 @@ namespace TacticsGame.Core
             {
                 UnitId = UnitId, Type = Type, Action = Action, TargetUnitId = TargetUnitId, SecondTargetId = SecondTargetId, TargetPos = TargetPos,
                 Waypoints = HasWaypoints ? new List<Vector3>(Waypoints) : null, WaitSeconds = WaitSeconds, WaitForRange = WaitForRange,
-                Transcend = Transcend, Aimed = Aimed, NoFocus = NoFocus, Stoppable = Stoppable, FreeAim = FreeAim, Facing = Facing,
+                Transcend = Transcend, Aimed = Aimed, NoFocus = NoFocus, Stoppable = Stoppable, UntilRested = UntilRested, FreeAim = FreeAim, Facing = Facing,
             };
         }
     }

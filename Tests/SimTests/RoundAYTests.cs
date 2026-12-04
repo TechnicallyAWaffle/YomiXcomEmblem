@@ -61,20 +61,11 @@ static partial class Program
                 "Floating: a point under it is walked to on the ground (" + u.Position + ")");
             Check(!Ev(sim, EventType.Jump).Any(x => x.ActorId == "p"), "Floating: no jump to get under it");
         }
-        // A point on top: up from beside its nearest edge, then on to the point.
+        // A point on top can't be walked to: nothing leads up there.
         {
             var sim = walk(new Vector3(0, 0, 4), new Vector3(4, 3, 4));
             var u = sim.GetUnit("p");
-            var jumps = Ev(sim, EventType.Jump).Where(x => x.ActorId == "p").ToList();
-            Check(Mathf.Abs(u.Position.y - 3f) < 0.01f && Mathf.Abs(u.Position.x - 4f) < 0.1f && Mathf.Abs(u.Position.z - 4f) < 0.1f,
-                "Floating: a point on top is reached on top (" + u.Position + ")");
-            Check(jumps.Count == 1, "Floating: one jump up (" + jumps.Count + ")");
-            if (jumps.Count == 1)
-            {
-                var j = (JumpInfo)jumps[0].Payload;
-                Check(j.From.y < 0.01f && Mathf.Abs(j.To.y - 3f) < 0.01f && j.From.x < 2f && j.To.x > 2f,
-                    "Floating: jumps from beside its west edge (the nearest) onto it (" + j.From + " -> " + j.To + ")");
-            }
+            Check(u.Position.y < 0.01f && Mathf.Abs(u.Position.x) < 0.1f && !Ev(sim, EventType.Jump).Any(x => x.ActorId == "p"), "Floating: a point on top is out of reach on foot (" + u.Position + ")");
         }
         // From the top to the ground under it: off the nearest edge, then back underneath.
         {
@@ -91,18 +82,6 @@ static partial class Program
             var sim = walk(new Vector3(4, 3, 4), new Vector3(8, 0, 4));
             var u = sim.GetUnit("p");
             Check(u.Position.y < 0.01f && Mathf.Abs(u.Position.x - 8f) < 0.1f, "Floating: walks off its edge to the ground beside it (" + u.Position + ")");
-        }
-        // The path the orders panel draws matches: it ends on top, and counts the jump up.
-        {
-            var p = U(brawler, "p", Team.Player, 0, 4);
-            var e = U(gunner, "e", Team.Enemy, -9, -9);
-            var st = new BattleState(); st.Units.AddRange(new[] { p, e });
-            st.Terrain = FloatingTerrain();
-            var sim = new BattleSimulation(st, 41, enemyAI: new WaitAI());
-            var path = new List<Vector3>();
-            Check(sim.PlanPath(sim.GetUnit("p"), sim.GetUnit("p").Position, new Vector3(4, 3, 4), path) && Mathf.Abs(path[path.Count - 1].y - 3f) < 0.01f,
-                "Floating: PlanPath ends on top");
-            Check(Mathf.Abs(st.Terrain.JumpSecondsAlong(path) - TerrainMap.JumpSeconds(3f)) < 0.01f, "Floating: JumpSecondsAlong counts the jump up");
         }
     }
 }

@@ -18,7 +18,7 @@ namespace TacticsGame.Core
         /// out of the way: it doesn't stop the hit, so a dash that doesn't get out of reach in time is hit anyway).</summary>
         [Header("Core: dodges, focus, falls, guards, high ground, Transcend")]
         public float DodgeLead = 0.1f;
-        /// <summary>Longest a melee chase runs, or a queued ranged ability waits, for its out-of-range target before giving up.</summary>
+        /// <summary>Longest a unit chases a target that is out of its ability's range before giving up.</summary>
         public float MaxRangeWait = 10f;
         // Elevation (see TerrainMap). A fall: shoved off a ledge, or hit out of a jump. The unit is stunned until it lands
         // plus FallLandingSeconds, and takes FallDamageBase + FallDamagePerMeter * the height it fell.
@@ -68,9 +68,8 @@ namespace TacticsGame.Core
         [Header("Hits")]
         public float HitscanTolerance = 0.1f;
 
-        /// <summary>A chase only strikes once inside this fraction of the ability's range, so a target stepping back doesn't
-        /// leave it swinging at the edge (never closer than the two bodies allow). Abilities that close the distance themselves
-        /// (ActionBehavior.ClosesDistance: Phantom Strike) go as soon as the target is in range.</summary>
+        /// <summary>A melee unit chasing a target that is up in the air waits for it this fraction of its reach from where it will
+        /// land (never closer than the two bodies allow). On the ground a chase strikes as soon as the target is in range.</summary>
         [Header("Chasing a target")]
         public float ChaseStrikeFraction = 0.25f;
 
@@ -101,6 +100,7 @@ namespace TacticsGame.Core
         public TemperanceRules Temperance = new TemperanceRules();
         public TetherRules Tethers = new TetherRules();
         public WeakpointRules Weakpoints = new WeakpointRules();
+        public VaultRules Vaults = new VaultRules();
         public DeliveranceRules Deliverance = new DeliveranceRules();
         public DeliverancePartRules DeliveranceParts = new DeliverancePartRules();
         public PassiveRules Passives = new PassiveRules();
@@ -114,6 +114,7 @@ namespace TacticsGame.Core
             c.Temperance = Copy(Temperance);
             c.Tethers = Copy(Tethers);
             c.Weakpoints = Copy(Weakpoints);
+            c.Vaults = Copy(Vaults);
             c.Deliverance = Copy(Deliverance);
             c.DeliveranceParts = Copy(DeliveranceParts);
             c.Passives = Copy(Passives);
@@ -153,6 +154,8 @@ namespace TacticsGame.Core
         public float RangedDropClearance = 10f;
         /// <summary>Clearance from every unit a random drop looks for (it takes the clearest spot it finds).</summary>
         public float RandomDropClearance = 5f;
+        /// <summary>With one enemy left on the field (map objectives aside), the next wave comes this soon.</summary>
+        public float LoneEnemySeconds = 1f;
     }
 
     /// <summary>Temperance, the ship over the map (TemperanceSystem): its explosions and executions.</summary>
@@ -176,13 +179,32 @@ namespace TacticsGame.Core
         public float YankSeconds = 0.15f;
     }
 
+    /// <summary>Vaults (BattleSimulation.Vaults).</summary>
+    [System.Serializable]
+    public class VaultRules : RuleSettings
+    {
+        /// <summary>How fast a vault flies along its curve, in m/s (StatId.VaultSpeed changes it per unit), and the least time one takes.</summary>
+        public float Speed = 18.2f, MinSeconds = 0.27f;
+        /// <summary>How high it goes: this far above the highest ground on its way, and this much more for every metre it covers.</summary>
+        public float ApexClearance = 1.2f, ApexPerMeter = 0.12f;
+        /// <summary>The kick it starts with (0..1): the more, the faster it sets off and the later its highest point comes.</summary>
+        public float Impulse = 0.3f;
+        /// <summary>How much it slows down toward its highest point, off the ground and onto it at full speed (0: not at all, 1: to a stop).</summary>
+        public float ApexSlowdown = 0.4f;
+        /// <summary>An enemy that could walk there vaults at a unit only while this many others are going at it.</summary>
+        public int AiPack = 2;
+        /// <summary>An enemy vaults instead of walking when that gets it there this many seconds sooner, it is at least this far, and it
+        /// would be left with no more than this share of its strain.</summary>
+        public float AiSecondsSaved = 0.25f, AiMinDistance = 5f, AiMaxStrain = 0.4f;
+    }
+
     /// <summary>Weakpoints (BattleSimulation.Weakpoints).</summary>
     [System.Serializable]
     public class WeakpointRules : RuleSettings
     {
         /// <summary>How long one lasts when its ability doesn't say (ActionDefinition.WeakpointSeconds).</summary>
         public float Seconds = 1.5f;
-        /// <summary>How much harder a hit that breaks one lands, per weakpoint broken: damage and stun (0.3: +30%).</summary>
+        /// <summary>How much harder a hit that breaks one lands, per weakpoint broken: damage, stun and strain (0.3: +30%).</summary>
         public float Bonus = 0.3f;
         /// <summary>A hit breaks the weakpoint whose side it comes from: within this many degrees of it (45: a quarter each).</summary>
         public float Arc = 45f;
@@ -228,9 +250,10 @@ namespace TacticsGame.Core
     [System.Serializable]
     public class PassiveRules : RuleSettings
     {
-        /// <summary>Ascension (the Monarch): the share of max health it triggers below, how high it flies, and how long it stays
-        /// up there (Unstoppable, flying about) before it glides back down.</summary>
-        public float AscensionHealth = 0.3f, AscensionHeight = 8f, AscensionSeconds = 2.5f;
+        /// <summary>Ascension (the Monarch): the share of max health it casts its LowHealthAction below.</summary>
+        public float AscensionHealth = 0.3f;
+        /// <summary>Territorial (the Abalith): how far around what it guards its ground reaches as the battle starts, and how much further each second.</summary>
+        public float TerritoryRadius = 15f, TerritoryGrowth = 0.5f;
         /// <summary>Karranos Sigil (the Duelist): how long NEMESIS lasts, and how much more damage the Duelist deals its NEMESIS.</summary>
         public float NemesisSeconds = 5f, NemesisDamageBonus = 0.3f;
     }

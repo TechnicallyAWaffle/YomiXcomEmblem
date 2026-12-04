@@ -86,6 +86,10 @@ namespace TacticsGame.Core
             K("ally_strain", "Ally Strain", StatUnit.Signed, StatGroup.Effect, 30);
             K("heal", "Heal", StatUnit.Plain, StatGroup.Effect, 90);
             K("heal_per_second", "Heal per Second", StatUnit.Plain, StatGroup.Effect, 85);
+            K("link_heal", "Link Heal per Second", StatUnit.Plain, StatGroup.Effect, 70);
+            K("clone_share", "Copy's Health and Strain", StatUnit.Percent, StatGroup.Effect, 50);
+            K("follow_speed", "Follow Speed", StatUnit.MetresPerSecond, StatGroup.Effect, 30);
+            K("drag_distance", "Drag Distance", StatUnit.Metres, StatGroup.Effect, 30);
             K("heal_missing", "Heal of Missing Health", StatUnit.Percent, StatGroup.Effect, 80);
             K("heal_on_kill", "Heal on Kill", StatUnit.Plain, StatGroup.Effect, 40);
             K("shield", "Shield", StatUnit.Plain, StatGroup.Effect, 88);

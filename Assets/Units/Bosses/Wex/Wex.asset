@@ -19,7 +19,7 @@ MonoBehaviour:
   BaseBlock: 0.2
   MaxStrain: 125
   StrainRecoveryPerSecond: 6
-  StrainRecoveryDelay: 0.5
+  StrainRecoveryDelay: 1
   MaxEnergy: 0
   StartingEnergy: 0
   ActionSpeed: 1
@@ -46,6 +46,7 @@ MonoBehaviour:
   Description: 
   Universal: {fileID: 11400000, guid: 8d752144b2c92e640a8570bb313d0a88, type: 2}
   Dash: {fileID: 11400000, guid: af957ff18056eb34eb52cf0373026d02, type: 2}
+  Vault: {fileID: 11400000, guid: 7c1e5b0a94d84f2e9b63a1f0d25c8e47, type: 2}
   Actions:
   - {fileID: 11400000, guid: c134630dfd022ded4a75cc1abaa77426, type: 2}
   Passives:

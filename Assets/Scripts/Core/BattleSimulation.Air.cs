@@ -18,20 +18,27 @@ namespace TacticsGame.Core
         /// <param name="riseSeconds">How long it takes to rise (0: LiftRiseSeconds). Stitch raises its target over the meld.</param>
         public void LiftUnit(Unit target, float height, Unit source, float riseSeconds = 0f)
         {
-            float rise = riseSeconds > 0f ? riseSeconds : Rules.LiftRiseSeconds;
-            if (!target.IsAlive || target.Phase != UnitPhase.Stunned || target.IsLifted || target.FallLandAt >= 0f || height <= 0f || !CanDisplace(target, source)) return;
+            if (height > 0f) LiftUnitTo(target, target.Position + Vector3.up * height, source, riseSeconds > 0f ? riseSeconds : Rules.LiftRiseSeconds);
+        }
+
+        /// <summary>LiftUnit to any point in the air, over 'rise' seconds. 'fallDamage' scales what the drop afterwards does to it.
+        /// False: it couldn't be lifted.</summary>
+        public bool LiftUnitTo(Unit target, Vector3 to, Unit source, float rise, float fallDamage = 1f)
+        {
+            if (!target.IsAlive || target.Phase != UnitPhase.Stunned || target.IsLifted || target.FallLandAt >= 0f || !CanDisplace(target, source)) return false;
             if (target.HeldById != null) Grapples.ReleaseHeld(target);
             if (target.Grapple != null) Grapples.End(target);
             target.GlideEnd = -1f;
             var lift = target.AddState(new LiftState
             {
-                From = target.Position, To = target.Position + Vector3.up * height, Start = Now, RiseEnd = Now + rise,
+                From = target.Position, To = to, Start = Now, RiseEnd = Now + rise, FallDamage = fallDamage,
                 SourceId = source != null ? source.Id : null,
             });
             lift.DropAt = Mathf.Max(lift.RiseEnd, target.PhaseEndsAt);
             target.PhaseEndsAt = lift.DropAt;   // never free to act in mid-air
             Emit(EventType.Lift, source != null ? source.Id : null, target.Id,
                 new LiftInfo { From = lift.From, To = lift.To, RiseSeconds = rise, DropAt = lift.DropAt });
+            return true;
         }
 
         private void TickLifts()
@@ -40,14 +47,15 @@ namespace TacticsGame.Core
             {
                 var lift = u.Lift;   // lifts and hovers (an aerial slam moves itself: TickAerialSlams)
                 if (lift == null || !u.IsAlive) continue;
+                if (lift is VaultState) { Vaults.Tick((VaultState)lift); continue; }
                 float k = Mathf.Clamp01((Now - lift.Start) / Mathf.Max(1e-4f, lift.RiseEnd - lift.Start));
-                u.Position = Vector3.Lerp(lift.From, lift.To, k * k * (3f - 2f * k));
+                u.Position = lift.Curve.Seconds > 0f ? lift.Curve.At(k) : Vector3.Lerp(lift.From, lift.To, k * k * (3f - 2f * k));
                 if (Now + 1e-4f < lift.DropAt) continue;
                 if (lift is DropState) { Reinforcements.EndDrop(u, (DropState)lift); continue; }
                 if (lift is HoverState) { EndHover(u, false, null); continue; }
                 u.RemoveState(lift);
                 Vector3 landing = Terrain.OnGround(u.Position);
-                StartFall(u, landing, u.Position.y - landing.y, 0f, GetUnit(lift.SourceId), false);
+                StartFall(u, landing, u.Position.y - landing.y, 0f, GetUnit(lift.SourceId), false, 1f, lift.FallDamage);
             }
         }
 
@@ -61,8 +69,9 @@ namespace TacticsGame.Core
         /// riseSeconds / descendSeconds (0 = HoverRiseSeconds / HoverDescendSeconds): how long it takes up and back down (a
         /// flight timed to an ability's windup and recovery). outlastsActions: an ability started up there doesn't bring it
         /// down, only 'until' does; flies: it can move about up there (StartFlight). Both: the Monarch's Ascension.
+        /// curved: up in an arc that levels out at 'to', instead of straight.
         /// False if the unit couldn't take off (already in the air, falling, dead).
-        public bool HoverUnit(Unit unit, Vector3 to, float until, List<string> statuses, float riseSeconds = 0f, float descendSeconds = 0f, bool outlastsActions = false, bool flies = false)
+        public bool HoverUnit(Unit unit, Vector3 to, float until, List<string> statuses, float riseSeconds = 0f, float descendSeconds = 0f, bool outlastsActions = false, bool flies = false, bool curved = false)
         {
             if (!unit.IsAlive || unit.IsLifted || unit.FallLandAt >= 0f) return false;
             if (unit.HeldById != null) Grapples.ReleaseHeld(unit);
@@ -70,9 +79,10 @@ namespace TacticsGame.Core
             unit.GlideEnd = -1f;
             float rise = riseSeconds > 0f ? riseSeconds : Rules.HoverRiseSeconds;
             var hover = unit.AddState(new HoverState { From = unit.Position, To = to, Start = Now, RiseEnd = Now + rise, SourceId = unit.Id, Statuses = statuses, DescendSeconds = descendSeconds, OutlastsActions = outlastsActions, Flies = flies });
+            if (curved) hover.Curve = VaultArc.Rise(unit.Position, to, rise);
             hover.DropAt = Mathf.Max(hover.RiseEnd, until);
             Emit(EventType.Lift, unit.Id, unit.Id,
-                new LiftInfo { From = hover.From, To = hover.To, RiseSeconds = rise, DropAt = hover.DropAt, Hover = true });
+                new LiftInfo { From = hover.From, To = hover.To, RiseSeconds = rise, DropAt = hover.DropAt, Hover = true, Curve = hover.Curve });
             return true;
         }
 
@@ -121,6 +131,7 @@ namespace TacticsGame.Core
         /// <summary>One tick of a flight: the hover itself is carried across (its rise, if still going, goes on as it moves).</summary>
         private void FlyStep(Unit u)
         {
+            if (u.IsFlyer) { Flights.Step(u); return; }
             var hover = u.Hover;
             if (hover == null) { EndMove(u, false); return; }
             Vector3 next = u.Move.Path[u.Move.Path.Count - 1];
@@ -158,7 +169,7 @@ namespace TacticsGame.Core
             if (a == null || b == null || a == b || !a.IsAlive || !b.IsAlive) return false;
             foreach (var u in new[] { a, b })
                 if (u.FallLandAt >= 0f || u.AnyState(s => s.BlocksTeleport) || !CanDisplace(u, source)) return false;
-            Vector3 pa = Terrain.OnGround(a.Position), pb = Terrain.OnGround(b.Position);
+            Vector3 pa = Terrain.OnGround(a.Position), pb = Terrain.OnGround(b.Position), na = Flights.Place(a, pb), nb = Flights.Place(b, pa);
             foreach (var u in new[] { a, b })
             {
                 if (u.HeldById != null) Grapples.ReleaseHeld(u);
@@ -168,9 +179,9 @@ namespace TacticsGame.Core
                 if (u.IsJumping) u.JumpEnd = -1f;
                 if (u.Phase == UnitPhase.Moving) EndMove(u, false);
             }
-            a.Position = pb; b.Position = pa;
-            Emit(EventType.Dash, a.Id, null, new DashInfo { From = pa, To = pb, Duration = 0f, Forced = source != a, Teleport = true, Blink = source == a });
-            Emit(EventType.Dash, b.Id, null, new DashInfo { From = pb, To = pa, Duration = 0f, Forced = source != b, Teleport = true, Blink = source == b });
+            a.Position = na; b.Position = nb;
+            Emit(EventType.Dash, a.Id, null, new DashInfo { From = pa, To = na, Duration = 0f, Forced = source != a, Teleport = true, Blink = source == a });
+            Emit(EventType.Dash, b.Id, null, new DashInfo { From = pb, To = nb, Duration = 0f, Forced = source != b, Teleport = true, Blink = source == b });
             return true;
         }
 
@@ -186,7 +197,7 @@ namespace TacticsGame.Core
             to = Terrain.OnGround(WalkablePointNear(to, from));   // never off the map, whoever picked the spot
             to = Terrain.OnGround(FreeSpotNear(unit, to, to, false));   // crowded: the nearest free spot around the destination
             if (unit.Phase == UnitPhase.Moving) EndMove(unit, false);
-            unit.Position = to;
+            unit.Position = to = Flights.Place(unit, to);
             if (source != unit) foreach (var s in unit.States.ToArray()) s.OnDisplaced(this);
             Emit(EventType.Dash, unit.Id, null, new DashInfo { From = from, To = to, Duration = 0f, Forced = source != unit, Teleport = true, Blink = source == unit });
         }

@@ -40,7 +40,7 @@ namespace TacticsGame.Presentation
             public WindupKind WindupAttack;   // what the bar's icon shows: an attack's reach, or nothing
             public bool Charging;   // the bar is a charge building toward full power (WindupEnd = full)
             public bool Channeling; // the bar is a channel running out (WindupEnd = when it ends at most)
-            public string Order;   // out-of-range order in progress: "Slash > Brawler (chasing)" / "Snipe > Gunner (queued)"
+            public string Order;   // out-of-range order in progress: "Slash > Brawler (chasing)"
             public string Holding, HeldBy;   // Subjugate in progress: whom this unit holds / who holds it (names)
             public bool Suspended;           // lifted into the air (Amblivate) until it falls
             public bool Airborne;            // hovering by its own leap (Skyward Demise) until it comes down
@@ -130,6 +130,7 @@ namespace TacticsGame.Presentation
                     var a = (ActionStartedInfo)evt.Payload;
                     if (actor == null) break;
                     if (!a.Free) { actor.Charging = actor.Channeling = false; actor.WindupName = null; }   // a released charge (or anything new) ends the charge bar
+                    if (a.Free && actor.WindupName != null) break;   // a reaction (Retaliate) runs alongside the windup: that one's bar stays up
                     if (a.ActionId == "wait") { actor.Activity = a.Transcended ? GameText.Get("hud.activity.focusing_transcended", "focusing (transcended)") : GameText.Get("hud.activity.focusing", "focusing"); break; }
                     if (a.ActionId == "idle") { actor.Activity = ""; break; }   // an AI pausing (not a Focus)
                     actor.Activity = GameText.Format("hud.activity.windup", "{0} (windup)", ActionName(a.ActionId));
@@ -146,10 +147,14 @@ namespace TacticsGame.Presentation
                     break;
                 }
                 case TacticsGame.Core.EventType.ActionResolved:
+                {
                     if (actor == null) break;
+                    var r = (ActionResolvedInfo)evt.Payload;
+                    if (r.Free && actor.WindupId != r.ActionId) break;   // a reaction landed: what it is winding up goes on
                     actor.Activity = GameText.Get("hud.activity.recovering", "recovering");
                     actor.WindupName = actor.WindupId = null;
                     break;
+                }
                 case TacticsGame.Core.EventType.ActionInterrupted:
                     if (actor == null) break;
                     actor.Activity = "";
@@ -185,8 +190,9 @@ namespace TacticsGame.Presentation
                     actor.WindupId = c.ActionId;
                     actor.WindupFull = Mathf.Max(0.01f, c.Seconds);
                     actor.WindupEnd = evt.SimTime + c.Seconds;
-                    actor.WindupHeavy = false;
-                    actor.WindupAttack = WindupKind.None;
+                    ActionDefinition def;
+                    actor.WindupHeavy = Defs.TryGetValue(c.ActionId ?? "", out def) && def.ShowsHeavyChannel;   // a heavy hit at its end
+                    actor.WindupAttack = actor.WindupHeavy ? KindOf(def) : WindupKind.None;
                     actor.Channeling = true;
                     break;
                 }
@@ -206,6 +212,12 @@ namespace TacticsGame.Presentation
                 case TacticsGame.Core.EventType.AerialSlamEnded:
                     if (actor != null) actor.Holding = null;
                     if (target != null) target.HeldBy = null;
+                    break;
+                case TacticsGame.Core.EventType.Vault:
+                    if (actor != null) actor.Activity = GameText.Get("hud.activity.vaulting", "vaulting");
+                    break;
+                case TacticsGame.Core.EventType.Landed:
+                    if (actor != null && actor.WindupName == null) actor.Activity = GameText.Get("hud.activity.recovering", "recovering");
                     break;
                 case TacticsGame.Core.EventType.DropStarted:
                     if (target != null) target.Activity = GameText.Get("hud.activity.dropping_in", "dropping in");
@@ -302,7 +314,7 @@ namespace TacticsGame.Presentation
                     ActionDefinition qd;
                     if (evt.TargetId == null) { actor.Order = null; break; }
                     string name = Defs.TryGetValue(q.ActionId ?? "", out qd) ? qd.DisplayName : q.ActionId;
-                    actor.Order = GameText.Format("hud.order", "{0} > {1} ({2})", name, NameOf(evt.TargetId), q.Chase ? GameText.Get("hud.activity.chasing", "chasing") : GameText.Get("hud.activity.queued", "queued"));
+                    actor.Order = GameText.Format("hud.order", "{0} > {1} ({2})", name, NameOf(evt.TargetId), GameText.Get("hud.activity.chasing", "chasing"));
                     break;
                 }
                 case TacticsGame.Core.EventType.UnitSpawned:

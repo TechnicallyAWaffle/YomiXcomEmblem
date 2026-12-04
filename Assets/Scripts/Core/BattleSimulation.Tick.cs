@@ -16,8 +16,10 @@ namespace TacticsGame.Core
             TickLifts();
             TickAerialSlams();
             AdvanceGlides();
+            AdvanceSettles();
             TickSweeps();     // after glides: a thrown unit's front is where it has flown to
             AdvanceMovement();
+            Flights.Tick();   // flying units keep their height over wherever they are now
             Grapples.Tick();   // after movement, so the held unit is carried to where the grappler walked
             Walls.Tick();     // after movement: who is inside a wall now (Obstruction)
             Tethers.Tick();    // after everyone has moved: chains pulled past their length snap
@@ -64,7 +66,7 @@ namespace TacticsGame.Core
                 if (u.Move.Flying)
                 {
                     FlyStep(u);
-                    if (u.Move != null && u.Move.NextIndex >= u.Move.Path.Count) EndMove(u, false);   // up there: no bodies to settle out of
+                    if (u.Move != null && u.Move.NextIndex >= u.Move.Path.Count && u.Chase == null) EndMove(u, false);   // up there: no bodies to settle out of
                     continue;
                 }
                 if (u.IsJumping)
@@ -90,13 +92,10 @@ namespace TacticsGame.Core
         }
 
         /// <summary>
-        /// One tick of walking along the path, on the ground. Where the ground ahead changes height by more than
-        /// TerrainMap.StepHeight the unit stops a body's width short of the edge and jumps it (StartJump), landing a
-        /// body's width past it; the walk resumes once it lands.
+        /// One tick of walking along the path, on the ground. Where the ground ahead drops by more than
+        /// TerrainMap.StepHeight the unit stops a body's width short of the edge and jumps off it (StartJump), landing a
+        /// body's width past it; the walk resumes once it lands. At a ledge higher than that it stops: paths go around them.
         /// </summary>
-        /// <summary>How far from a floating platform's edge a unit jumps up onto it.</summary>
-        public const float ClimbReach = 1.5f;
-
         private void WalkStep(Unit u)
         {
             float remaining = u.Move.Speed * TickLength;
@@ -110,19 +109,17 @@ namespace TacticsGame.Core
                 d /= dist;
                 float step = Mathf.Min(dist, remaining);
                 float ground = Terrain.HeightAt(pos);
-                // A corner up on a floating platform (a route onto one, TerrainPaths): walking would pass under it, so once
-                // beside it the unit jumps up onto it.
-                if (next.y > ground + TerrainMap.StepHeight && next.y > Terrain.HeightAt(TerrainMap.Level(next, ground)) + TerrainMap.StepHeight
-                    && dist <= ClimbReach)
-                {
-                    u.Move.NextIndex++;
-                    StartJump(u, TerrainMap.Level(pos, ground), Terrain.OnGround(next));
-                    return;
-                }
                 // Look a body radius ahead (within this leg), so the unit takes off before its body meets the ledge.
                 float reach = step + Mathf.Min(u.BodyRadius, dist - step);
-                float edge = Terrain.FirstEdge(pos, pos + d * reach, ground);
-                if (edge >= 0f)
+                float before, edge = Terrain.FirstEdge(pos, pos + d * reach, ground, false, out before);
+                bool climb = edge >= 0f && Terrain.HeightAt(TerrainMap.Level(pos + d * edge, before)) > before;
+                if (climb && edge <= step)
+                {
+                    u.Position = Terrain.OnGround(pos + d * Mathf.Max(0f, edge - 0.02f));
+                    u.Move.NextIndex = u.Move.Path.Count;   // nothing walks up that
+                    return;
+                }
+                if (edge >= 0f && !climb)
                 {
                     float takeoff = Mathf.Clamp(edge - u.BodyRadius, 0f, step);
                     float land = Mathf.Min(edge + u.BodyRadius, dist);
@@ -199,7 +196,10 @@ namespace TacticsGame.Core
             var due = new List<ActionInstance>();
             foreach (var u in State.Units)
                 if (u.Phase == UnitPhase.Windup && u.ActiveAction != null && Now + 1e-4f >= u.ActiveAction.ResolveAt)
-                    due.Add(u.ActiveAction);
+                {
+                    if (ChannelsFirst(u.ActiveAction)) StartChannel(u.ActiveAction);   // it lands when the channel runs out (EndChannel)
+                    else due.Add(u.ActiveAction);
+                }
             foreach (var f in freeActions.ToArray())
                 if (Now + 1e-4f >= f.ResolveAt) { due.Add(f); freeActions.Remove(f); }
             if (due.Count == 0) return;
@@ -225,6 +225,8 @@ namespace TacticsGame.Core
                     if (atk != null && atk.Source == a.Actor) atk.DamageMultiplier *= dealt;
                     if (atk != null && a.AimLocked && atk.Source == a.Actor && atk.Definition == a.Definition && atk.TargetId == a.TargetUnitId)
                     { atk.HasLineOfFire = true; atk.LineOfFire = a.AimPoint; }   // a hitscan shot fires where it locked on
+                    if (atk != null && a.Swing != null && atk.Source == a.Actor && atk.Definition == a.Definition && atk.TargetId == a.TargetUnitId)
+                        atk.Swing = a.Swing;   // a melee strike goes where it committed
                     if (atk != null && atk.Source == a.Actor && atk.CritChance < 0f && atk.Definition == a.Definition)
                         atk.CritChance = CritChanceFor(a.Actor, a.Definition, a.Transcended);   // Transcended or not, as it was used
                     if (atk != null && atk.Source == a.Actor && atk.Definition == a.Definition && a.Transcended)
@@ -248,14 +250,14 @@ namespace TacticsGame.Core
                     foreach (var spec in a.Definition.SelfStatuses)
                         effects.Add(new ApplyStatusEffect { Source = a.Actor, TargetId = a.Actor.Id, Status = SelfStatus(a.Actor, a.Definition, spec) });
                 float recovery = a.IsFree || a.NoRecovery ? 0f : a.Stat(ActionStat.Recovery) * a.RecoveryScale / a.Actor.EffectiveActionSpeed();
-                Emit(EventType.ActionResolved, a.Actor.Id, a.TargetUnitId, new ActionResolvedInfo { ActionId = a.Definition.Id, Recovery = recovery });
-                if (!a.IsFree && !a.Behavior.KeepsQueuedOrder) OpenLinks(a);   // what it links to is open now
+                Emit(EventType.ActionResolved, a.Actor.Id, a.TargetUnitId, new ActionResolvedInfo { ActionId = a.Definition.Id, Recovery = recovery, Free = a.IsFree });
+                if (!a.IsFree && !a.Behavior.CountsAsMove) OpenLinks(a);   // what it links to is open now
                 if (!a.IsFree)
                 {
                     a.Actor.ActiveAction = null;
                     a.Actor.Phase = UnitPhase.Recovery;
-                    a.Actor.PhaseEndsAt = Now + recovery;
-                    if (a.Definition.ChannelSeconds > 0f && a.Actor.IsAlive) StartChannel(a);   // the recovery waits for the channel
+                    a.Actor.PhaseEndsAt = Vaults.RecoveredBy(a.Actor, Now + recovery);
+                    if (a.Definition.ChannelSeconds > 0f && !a.Channeled && a.Actor.IsAlive) StartChannel(a);   // the recovery waits for the channel
                 }
                 Triggers.Fire(new TriggerContext { Type = TriggerType.ActionResolved, Sim = this, Subject = a.Actor, Action = a.Definition });
             }
@@ -335,9 +337,10 @@ namespace TacticsGame.Core
                 if (u.Health > 0f || u.Phase == UnitPhase.Dead) continue;
                 if (HoldsOn(u)) continue;   // Unkillable, or a boss whose last blow starts its next phase (Split The Minds)
                 // Killed in mid-air (jumping, shoved, falling, lifted): drop the body where it was headed.
-                bool airborne = u.IsJumping || u.GlideEnd >= 0f || u.IsLifted;
+                bool airborne = u.IsJumping || u.GlideEnd >= 0f || u.IsLifted || u.IsFlyer;
                 if (u.IsJumping) u.Position = u.JumpFrom.y <= u.JumpTo.y ? u.JumpFrom : u.JumpTo;
                 else if (u.GlideEnd >= 0f) u.Position = u.GlideTo;
+                else if (u.IsFlyer) u.Position = TerrainMap.Level(u.Position, Terrain.SolidAt(u.Position.x, u.Position.z));   // onto the cover under it, not into it
                 else if (u.IsLifted) u.Position = Terrain.OnGround(u.Position);
                 if (airborne) Emit(EventType.MoveEnded, u.Id, null, new MoveEndedInfo { Position = u.Position });
                 if (u.Phase == UnitPhase.Windup) ClearWindupStatuses(u.ActiveAction);
@@ -345,7 +348,7 @@ namespace TacticsGame.Core
                 u.Phase = UnitPhase.Dead;
                 u.ActiveAction = null;
                 u.Move = null;
-                u.Chase = u.Queued = null;
+                u.Chase = null;
                 u.GlideEnd = -1f;
                 u.JumpEnd = -1f;
                 u.FallLandAt = -1f;

@@ -67,7 +67,26 @@ namespace TacticsGame.Presentation
             var loader = maps;
             if (loader != null && loader.Current != null && loader.Current.Blockout != null && loader.Current.Heights != null && !loader.Current.Heights.IsEmpty)
                 terrain.Grid = loader.Current.Heights;
+            if (loader != null && loader.Current != null) terrain.Solids = SampleSolids(loader.Current.GroundSize, LayerMask.GetMask(loader.EnvironmentLayer));
             return terrain;
+        }
+
+        /// <summary>The top of everything solid on the map (cover, walls, raised ground), as tall as its highest point in each cell.</summary>
+        private static HeightGrid SampleSolids(Vector2 ground, int mask)
+        {
+            const float cell = TerrainMap.SolidStep, above = 100f;
+            var grid = new HeightGrid { MinX = -ground.x / 2f, MinZ = -ground.y / 2f, Cell = cell, Width = Mathf.CeilToInt(ground.x / cell), Depth = Mathf.CeilToInt(ground.y / cell) };
+            grid.Heights = new float[grid.Width * grid.Depth];
+            Physics.SyncTransforms();   // the map may have been built this frame
+            var half = new Vector3(cell / 2f - 0.005f, 0.01f, cell / 2f - 0.005f);
+            for (int j = 0; j < grid.Depth; j++)
+                for (int i = 0; i < grid.Width; i++)
+                {
+                    RaycastHit hit;
+                    if (Physics.BoxCast(grid.Center(i, j) + Vector3.up * above, half, Vector3.down, out hit, Quaternion.identity, above, mask, QueryTriggerInteraction.Ignore))
+                        grid.Heights[j * grid.Width + i] = Mathf.Max(0f, above - half.y - hit.distance);
+                }
+            return grid;
         }
 
         /// <summary>A saved battle's opening state (its units exactly as they began, on the scene's ground), with the placed

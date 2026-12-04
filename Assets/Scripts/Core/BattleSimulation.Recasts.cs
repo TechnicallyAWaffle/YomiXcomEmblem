@@ -12,7 +12,7 @@ namespace TacticsGame.Core
     ///
     /// Linked abilities (ActionDefinition.LinkedAbilities, and Related Concepts' partner): once an ability lands, those it
     /// links to open (Unit.LinkedOpen, shown as StatusIds.Linked) and stay open, with no time limit, until the unit starts
-    /// any other ability; walking, dashing (a behavior that KeepsQueuedOrder) and waiting don't count. An interrupted ability
+    /// any other ability; walking, dashing (a behavior that CountsAsMove) and waiting don't count. An interrupted ability
     /// opens nothing, and starting anything closes what was open. A linked use can be aimed anywhere (no same-target rule,
     /// unlike follow-ups) and opens its own links in turn; Unit.LinkDepth counts linked uses in a row (Sever grows with it).
     /// One that RequiresLink can only be used that way. Related Concepts' partner, used linked, winds up and recovers 'speed'

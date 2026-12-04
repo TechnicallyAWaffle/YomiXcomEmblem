@@ -84,6 +84,9 @@ Howler, which can't guard) and clips for its own abilities:
 | Skirmisher (Eviscerim) | Light plates, a short blade in each hand (read from its kit: no look was given) | `skirmisher_strike`, `flowing_death` |
 | Howler | A canine quadruped with a plated spine, metal jaw, glowing eyes (own skeleton: on all fours, plus a tail) | `ravenous_jaws`, `howling_lament` |
 | Matriarch | A floating jellyfish: a bell of mismatched slabs and gems round a glowing core, six tentacles (own skeleton, plus two tentacle bones) | `needlestorm`, `carapace`, `captivate` |
+| Commune | A humanoid standing lopsided, its two halves slipped apart along a glowing seam, a swollen right arm it fires out of | `warped_blast`, `schism` |
+| Sapentia | A floating cross of paper windmill and distorted flower: six uneven petals round a glowing eye (petal bones; own skeleton) | `seek` (strike only), `discompose` |
+| Abalith | A wide, low crocodile with a scorpion's tail (own skeleton: on all fours, plus five tail bones and a jaw) | `rake`, `stratum`, `integument`, `faultline` (with a `.Dash`), `subduction` |
 
 ## The Forsaken: two models
 

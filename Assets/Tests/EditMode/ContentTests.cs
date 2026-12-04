@@ -36,6 +36,15 @@ namespace TacticsGame.ContentTests
             Assert.IsEmpty(errors, "Class lists disagree:\n" + string.Join("\n", errors));
         }
 
+        /// <summary>What a unit says it costs (UnitDefinition.PointCost, which the AI reads) is what the mission builder charges for it.</summary>
+        [Test]
+        public void PointCostsMatchTheMissionBuilder()
+        {
+            var errors = All<MissionBuilderDefinition>().SelectMany(b => b.Settings.Enemies).Where(o => o.Unit != null && o.Unit.PointCost != o.Cost)
+                                                        .Select(o => Describe(o.Unit) + ": Point Cost " + o.Unit.PointCost + ", mission builder " + o.Cost).ToList();
+            Assert.IsEmpty(errors, string.Join("\n", errors));
+        }
+
         // ------------------------------------------------------------------ every ability of every class, once
 
         public static IEnumerable<TestCaseData> ClassAbilities()

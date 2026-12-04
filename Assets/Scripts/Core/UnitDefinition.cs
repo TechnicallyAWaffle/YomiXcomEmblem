@@ -24,7 +24,7 @@ namespace TacticsGame.Core
         public float MaxStrain = 100f;
         [Tooltip("Strain shed per second once the unit has gone StrainRecoveryDelay seconds without gaining any.")]
         public float StrainRecoveryPerSecond = 6f;
-        public float StrainRecoveryDelay = 0.5f;
+        public float StrainRecoveryDelay = 1f;
         public float ActionSpeed = 1f;     // scales windup/recovery (2 = twice as fast)
         public float MoveSpeed = 4f;
         public float DashDistance = 3f;
@@ -61,6 +61,10 @@ namespace TacticsGame.Core
         [Min(0f)] public float ProximityRadius = 5f;
         [Tooltip("Cast for it instead of dying, once: the killing blow leaves it at 1 health (Convergence: ANAMNESIS).")]
         public ActionDefinition LastStandAction;
+        [Tooltip("Cast for it, once, when its health drops low, whatever was holding it (a unit with the Ascension passive: the Monarch's DESPERATE ASCENSION). Never ordered.")]
+        public ActionDefinition LowHealthAction;
+        [Tooltip("How big a part of an enemy force it is: the same points as its Cost in the Mission Builder. AIs read it (the Exemplar).")]
+        [Min(0)] public int PointCost;
         [Tooltip("A storm around it this wide (Convergence's Mnemonic Storm): sight can't pass in or out of it, and squad and enemy units that die in it rise as Revive As on the enemies' side. 0: none. An Unravel blows it away for the length of the Unravel's stun.")]
         [Min(0f)] public float StormRadius;
         [Tooltip("What a unit that dies in its storm rises as (a Wraith).")]
@@ -97,6 +101,17 @@ namespace TacticsGame.Core
         public ActionDefinition Universal;
         [Tooltip("The universal Dash (shared asset; key G). Every unit has it alongside Block.")]
         public ActionDefinition Dash;
+        [Tooltip("The universal Vault (shared asset; key V). Every unit that walks has it.")]
+        public ActionDefinition Vault;
+        [Header("Flying")]
+        [Tooltip("It flies: it moves about in the air and never touches the ground unless it is stunned. Damage can't knock it down.")]
+        public bool Flies;
+        [Tooltip("How high above the highest thing (ground or cover) at the point it hovers over it likes to be (m). It flies there diagonally, at its move speed.")]
+        public float FlightHeight = 4f;
+        [Tooltip("The highest it can fly (m above the map's base ground).")]
+        public float MaxFlightHeight = 10f;
+        [Tooltip("The closest it comes to the ground or cover under it (m). Counts for more than Max Flight Height where they conflict.")]
+        public float MinGroundClearance = 2f;
         public List<ActionDefinition> Actions = new List<ActionDefinition>();
         [Tooltip("Its always-on traits (Passives, ContentIds.Passives).")]
         [PassiveId] public List<string> Passives = new List<string>();

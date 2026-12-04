@@ -7,7 +7,8 @@ namespace TacticsGame.Presentation
     ///   WASD / arrows: pan    Middle-drag: pan    Right-drag: rotate (and tilt)    Scroll: zoom    Q / E: rotate
     ///   (GameInput.Camera: rebindable; a gamepad pans with the left stick, turns with the shoulders or right stick, zooms with it)
     /// FocusOn glides to a point and restores the starting rotation (used when a unit is ready for orders). Everything is
-    /// eased: input moves a target view and the camera SmoothDamps toward it; the glide follows FocusCurve.
+    /// eased except key and stick pans: input moves a target view and the camera SmoothDamps toward it (a key pan moves
+    /// both, so it answers at once); the glide follows FocusCurve.
     /// Runs on unscaled time, so it keeps working while the world is frozen waiting for orders.
     /// Starts from wherever it is placed in the scene. Lives on the TacticalCam CinemachineCamera; the brain on the
     /// main camera blends between it and InteractionCamera's cinematic shots.
@@ -29,7 +30,7 @@ namespace TacticsGame.Presentation
         public float FocusTime = 0.45f;
         [Tooltip("Easing of the FocusOn glide (0..1 over FocusTime).")]
         public AnimationCurve FocusCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
-        [Tooltip("Seconds the view takes to catch up with pans, zooms and turns (SmoothDamp easing). 0 = immediate.")]
+        [Tooltip("Seconds the view takes to catch up with drag pans, zooms and turns (SmoothDamp easing; WASD / stick pans aren't eased). 0 = immediate.")]
         public float SmoothTime = 0.12f;
         [Tooltip("Ground area the focus point is kept inside (XZ).")]
         public Vector2 BoundsMin = new Vector2(-20f, -25f);
@@ -127,7 +128,13 @@ namespace TacticsGame.Presentation
             Vector2 keys = controls.Pan.ReadValue<Vector2>();   // keys or a stick
             if (keys.sqrMagnitude > 1f) keys.Normalize();
             if (keys.sqrMagnitude > 0f) input = true;
+            // Key and stick pans aren't eased: the shown view moves with the target, so the view answers at once. (What is
+            // still easing, a drag or a zoom, carries on.)
+            Vector3 beforeKeys = focus;
             focus += (right * keys.x + forward * keys.y) * PanSpeed * zoomScale * dt;
+            focus.x = Mathf.Clamp(focus.x, BoundsMin.x, BoundsMax.x);
+            focus.z = Mathf.Clamp(focus.z, BoundsMin.y, BoundsMax.y);
+            shownFocus += focus - beforeKeys;
             PannedByInput += keys.magnitude * PanSpeed * zoomScale * dt;
 
             Vector3 mouse = GameInput.PointerPosition;

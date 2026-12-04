@@ -48,7 +48,7 @@ namespace TacticsGame.Core
         {
             var list = new List<Hazard>();
             foreach (var other in State.Units)
-                if (other.IsAlive && other.Phase == UnitPhase.Windup && other.ActiveAction != null) AddAreaHazard(list, u, other.ActiveAction);
+                if (other.IsAlive && other.LandingAction != null) AddAreaHazard(list, u, other.LandingAction);
             foreach (var f in freeActions) AddAreaHazard(list, u, f);
             foreach (var b in blasts)
             {

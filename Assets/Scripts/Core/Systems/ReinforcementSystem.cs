@@ -117,6 +117,7 @@ namespace TacticsGame.Core
         internal void Tick()
         {
             float now = sim.Now;
+            HurryNextWave();
             for (int i = 0; i < drops.Count; i++)
             {
                 var d = drops[i];
@@ -129,6 +130,19 @@ namespace TacticsGame.Core
             int up = sim.State.Units.Count(u => u.IsAlive && u.Team == waveTeam && !u.IsBoss) + drops.Count(d => d.Team == waveTeam);
             for (int i = 0; i < waveCount && (waveCap <= 0 || up < waveCap); i++, up++)
                 ScheduleDrop(wavePool[wavePick++ % wavePool.Count], waveTeam, sim.Now, true);
+        }
+
+        /// <summary>Down to one enemy (map objectives aside), with more still to come: the next wave of them comes LoneEnemySeconds from now.</summary>
+        private void HurryNextWave()
+        {
+            float next = float.MaxValue, soon = sim.Now + Rules.Reinforcements.LoneEnemySeconds;
+            foreach (var d in drops) if (d.Team != Team.Player && !d.Anywhere) next = Mathf.Min(next, d.At);
+            if (next == float.MaxValue || next <= soon) return;
+            int up = 0, down = 0;
+            foreach (var u in sim.State.Units)
+                if (u.Team != Team.Player && u.HomeTeam != Team.Player && !u.IsMapObjective) { if (u.IsAlive) up++; else down++; }
+            if (up != 1 || down == 0) return;   // one that began alone isn't the last one left
+            foreach (var d in drops) if (d.Team != Team.Player && !d.Anywhere && d.At <= next + 1e-3f) d.At = soon;
         }
 
         private void DropIn(PendingDrop d)

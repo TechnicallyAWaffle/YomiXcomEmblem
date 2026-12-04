@@ -1,4 +1,4 @@
-using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace TacticsGame.Presentation
 {
@@ -7,27 +7,30 @@ namespace TacticsGame.Presentation
     /// except the windup bars and the health and strain bars. Each UI script checks On before drawing what should go. In a
     /// live battle (not a replay) it is also the tactical view (TacticalView): terrain and models see-through with solid
     /// edges, no effects, and arrows along every targeting line, weakpoints highlighted (CombatVfx.Tactical).
+    /// The key flips it as the press comes in (the action's performed callback), so a press counts whichever script reads
+    /// On first that frame, or none (it used to be polled with WasPressedThisFrame by whoever asked, and could be missed).
     /// </summary>
     public static class UiDeclutter
     {
         private static bool on;
-        private static int checkedFrame = -1;
+        private static GameControls hooked;   // the controls instance the toggle listens to (a new one after a domain reload)
 
         public static bool On
         {
-            get
-            {
-                // Read the key once a frame, however many scripts ask.
-                if (checkedFrame != Time.frameCount)
-                {
-                    checkedFrame = Time.frameCount;
-                    if (GameInput.UI.Declutter.WasPressedThisFrame()) on = !on;
-                }
-                return on;
-            }
+            get { Listen(); return on; }
         }
 
         /// <summary>Hide (true) or bring back (false) the UI, as Alt does: a replay starts hidden.</summary>
-        public static void Set(bool hidden) { on = hidden; }
+        public static void Set(bool hidden) { Listen(); on = hidden; }
+
+        private static void Listen()
+        {
+            var controls = GameInput.Controls;
+            if (hooked == controls) return;
+            hooked = controls;
+            controls.UI.Declutter.performed += Toggle;
+        }
+
+        private static void Toggle(InputAction.CallbackContext context) { on = !on; }
     }
 }

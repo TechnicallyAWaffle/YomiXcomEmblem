@@ -124,7 +124,7 @@ namespace TacticsGame.Core
     }
 
     /// <summary>
-    /// Spatial Chrysalis (chrysalis): VOIDs its target and channels (ChannelSeconds at most). When the channel ends, or is
+    /// Spatial Chrysalis (chrysalis): VOIDs and stuns its target and channels (ChannelSeconds at most). When the channel ends, or is
     /// broken, the target comes back and is stunned for StunDuration.
     /// </summary>
     public class ChrysalisBehavior : ActionBehavior
@@ -141,7 +141,7 @@ namespace TacticsGame.Core
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
         {
             var target = sim.GetUnit(a.TargetUnitId);
-            a.Steps = target != null && sim.InReach(a.Actor, a.Definition, target) && sim.Voids.Begin(target, float.MaxValue, a.Actor) ? 1 : 0;
+            a.Steps = target != null && sim.InReach(a.Actor, a.Definition, target) && sim.Voids.Banish(target, float.MaxValue, a.Actor, a.Definition.ChannelSeconds) ? 1 : 0;
         }
 
         public override bool OnChannelTick(BattleSimulation sim, ActionInstance a)
@@ -361,8 +361,8 @@ namespace TacticsGame.Core
             if (each <= 0.01f) return;
             Vector3 a1 = first.Position, a2 = second.Position;
             Vector3 to1 = a1 + (a.Transcended ? -dir : dir) * each, to2 = a2 + (a.Transcended ? dir : -dir) * each;
-            sim.PushUnit(first, sim.Paths.ClampDash(a1, to1), BattleSimulation.DisplaceDuration, actor);
-            sim.PushUnit(second, sim.Paths.ClampDash(a2, to2), BattleSimulation.DisplaceDuration, actor);
+            sim.PushUnit(first, sim.ClampShove(a1, to1), BattleSimulation.DisplaceDuration, actor);
+            sim.PushUnit(second, sim.ClampShove(a2, to2), BattleSimulation.DisplaceDuration, actor);
             foreach (var u in new[] { first, second })
                 if (u.Team != actor.Team) sim.Weakpoints.AddOnTarget(actor, u, def);
             sim.EmitFx(actor, first, "displacement", def, second.Position, a.Transcended ? 1f : 0f, a1);

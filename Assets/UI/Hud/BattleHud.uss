@@ -14,7 +14,16 @@
     --hud-windup-channel: rgb(102, 255, 191);
     --hud-order: rgb(255, 217, 102);
     --hud-passive: rgb(217, 191, 255);
-    --hud-outline: rgba(0, 0, 0, 0.85);
+    --hud-outline: rgb(0, 0, 0);
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+/* A dodge's darkening (BattleHUD.Darken): first in the document, so under the nameplates and everything else here. */
+.hud__dim, .hud__dim-edges {
     position: absolute;
     left: 0;
     top: 0;
@@ -71,25 +80,30 @@
     margin: 0;
     white-space: nowrap;
     -unity-text-align: lower-center;
-    /* The outline straddles the glyph's edge: 2px shows about as much as the IMGUI labels' 1-unit outline. */
-    -unity-text-outline-width: 2px;
+    /* A text outline straddles the glyph's edge, so a wide one eats into the letters (small text turns dark). Keep it
+       thin and solid, and let a soft shadow behind the text give the dark edge. NameplateFont is GameFont with twice
+       the atlas padding (18 at 90pt), room for both; GameFont keeps 9, which stays sharper for plain panel text. */
+    -unity-font-definition: url("project://database/Assets/UI/Theme/NameplateFont.asset");
+    -unity-text-outline-width: 1.5px;
     -unity-text-outline-color: var(--hud-outline);
+    text-shadow: 0 0 3px var(--hud-outline);
 }
 
 .np .np__name {
-    font-size: 13px;
+    font-size: 15px;
+    -unity-font-style: bold;
     margin-bottom: 1px;
 }
 
 .np .np__activity {
-    font-size: 13px;
+    font-size: 14px;
     margin-bottom: 2px;
 }
 
 .np .np__rank {
-    font-size: 18px;
+    font-size: 20px;
     -unity-font-style: bold;
-    -unity-text-outline-width: 2.5px;
+    -unity-text-outline-width: 2px;
 }
 
 .np--player .np__name,
@@ -152,13 +166,13 @@
 }
 
 .np .np__statuses {
-    font-size: 12px;
+    font-size: 13px;
     color: rgb(230, 230, 230);
     margin-top: 1px;
 }
 
 .np .np__order {
-    font-size: 12px;
+    font-size: 13px;
     -unity-font-style: bold;
     color: var(--hud-order);
 }
@@ -179,21 +193,22 @@
 }
 
 .np .np__windup-label {
-    font-size: 11px;
+    font-size: 14px;
+    -unity-font-style: bold;
     margin-bottom: 2px;
 }
 
 .np__windup-frame {
-    width: 100px;
+    width: 110px;
     padding: 1px;
-    background-color: rgba(0, 0, 0, 0.8);
-    border-width: 0;
-    border-color: rgb(255, 255, 255);
+    background-color: rgb(0, 0, 0);
+    border-width: 1px;
+    border-color: rgba(0, 0, 0, 0.9);
     transition-duration: 0.2s;
 }
 
 .np__windup-bar {
-    height: 3px;
+    height: 5px;
     background-color: rgba(0, 0, 0, 0);
 }
 
@@ -248,9 +263,9 @@
 /* A Heavy windup (it will break windups) is unmistakable: bigger bold text, a thick bar in a pulsing frame. */
 .np .windup--heavy .np__windup-label {
     color: var(--hud-windup-heavy);
-    font-size: 14px;
+    font-size: 17px;
     -unity-font-style: bold;
-    -unity-text-outline-width: 3px;
+    -unity-text-outline-width: 2px;
 }
 
 .windup--heavy .hud-bar__fill {

@@ -85,14 +85,15 @@ namespace TacticsGame.Core
                     if (mt == null || !mt.IsAlive) EndMesmer(unit);
                 }
 
+                UnitCommand cmd = null;
+                if (!charging && Vaults.Holds(unit, out cmd)) continue;   // on a vault: no orders until it lands
                 if (!charging && TryCompel(unit)) continue;   // Beckoned: it walks where it was called, not where it would go
 
-                UnitCommand cmd = null;
                 bool isPlayer = unit.PlayerOrdered;   // an AI-played summon on the squad's side decides for itself, and so does a Maddened unit
                 if (isPlayer)
                 {
                     Queue<UnitCommand> q;
-                    if (queues.TryGetValue(unit.Id, out q) && q.Count > 0) cmd = q.Dequeue();
+                    if (cmd == null && queues.TryGetValue(unit.Id, out q) && q.Count > 0) cmd = q.Dequeue();
                 }
                 else if (unit.IsMaddened)
                 {
@@ -103,12 +104,13 @@ namespace TacticsGame.Core
                 {
                     cmd = UnitCommand.UseAction(unit.Id, unit.MesmerStrike, unit.MesmerTargetId);   // the AI always keeps striking
                 }
-                else
+                else if (cmd == null)
                 {
                     var ai = unit.AIControlled && unit.Team == Team.Player ? AllyAI : HoldEnemies ? heldAI : EnemyAI;
                     cmd = (charging ? null : EvadeHazards(unit, ai))   // out of an area or a projectile's way first (BattleSimulation.Evasion)
                           ?? ai.Decide(this, unit) ?? (charging ? UnitCommand.ContinueCharge(unit.Id, 0.25f) : UnitCommand.Idle(unit.Id, 0.5f));
                     cmd = Weakpoints.Flank(unit, cmd) ?? cmd;   // a weakpoint on its target, on another side: dash round to it first
+                    if (Vaults.Takes(unit, cmd)) continue;      // somewhere it does better to vault to
                 }
 
                 if (cmd == null)
@@ -140,11 +142,11 @@ namespace TacticsGame.Core
         }
 
         /// <summary>Is 'u' free to start something of its own: standing ready or walking (not winding up, recovering,
-        /// stunned, held, in the air, channeling or folded away)?</summary>
+        /// stunned, held, in the air or channeling)?</summary>
         public bool FreeToAct(Unit u)
         {
             return (u.Phase == UnitPhase.Ready || u.Phase == UnitPhase.Moving) && u.HeldById == null && !u.IsLifted && u.Grapple == null
-                   && u.GlideEnd < 0f && u.FallLandAt < 0f && !IsVoided(u);
+                   && u.GlideEnd < 0f && u.FallLandAt < 0f;
         }
 
         /// <summary>Start 'cmd' for 'u' at once, as its own rules cast it (a walk is cut short; queued orders dropped).</summary>
@@ -159,7 +161,6 @@ namespace TacticsGame.Core
         /// <summary>Every order 'u' had waiting is dropped (its plan and its queue).</summary>
         internal void DropOrders(Unit u)
         {
-            ClearQueued(u, null);
             DropQueue(u);
         }
 
@@ -176,10 +177,11 @@ namespace TacticsGame.Core
             if (u.Phase == UnitPhase.Windup || u.Phase == UnitPhase.Charging) Interrupt(u, "overtaken", false);
             if (u.Phase == UnitPhase.Channeling) EndChannel(u, "overtaken", false);
             if (u.Phase == UnitPhase.Moving) HaltWalk(u);
-            ClearChase(u); ClearQueued(u, null);
+            ClearChase(u);
             if (u.Grapple != null) Grapples.End(u);
             if (u.HeldById != null) Grapples.ReleaseHeld(u);
             ClearHover(u);
+            if (u.Vault != null) u.Position = Terrain.OnGround(u.Position);
             u.RemoveState<LiftState>();
             if (u.IsJumping) { u.Position = u.JumpTo; u.JumpEnd = -1f; }
             if (u.FallLandAt >= 0f || u.GlideEnd >= 0f) { u.Position = Terrain.OnGround(u.GlideEnd >= 0f ? u.GlideTo : u.Position); u.FallLandAt = -1f; u.GlideEnd = -1f; }
@@ -187,6 +189,7 @@ namespace TacticsGame.Core
             u.Phase = UnitPhase.Ready;
             var behavior = ActionBehaviors.Get(def.BehaviorId);
             StartAction(u, UnitCommand.UseAction(u.Id, def, targetId), behavior, WindupOf(u, def));   // a "resumed" start: no costs
+            if (def.SelfStatusesOnWindup) ApplySelfStatuses(u, def);   // which come with the costs otherwise
         }
 
         private float creepCarry;
@@ -231,7 +234,6 @@ namespace TacticsGame.Core
             if (u.Phase == UnitPhase.Moving) EndMove(u, false);
             if (u.Phase == UnitPhase.Recovery) EndRecoveryNow(u);
             ClearChase(u);
-            ClearQueued(u, null);
             queues.Remove(u.Id);
             return TryStartCommand(u, UnitCommand.UseAction(u.Id, block, u.Id), out why);
         }
@@ -279,7 +281,7 @@ namespace TacticsGame.Core
                     unit.LastActionId = null;   // a wait breaks a follow-up chain (a move or a dash doesn't)
                     if (!cmd.NoFocus) BreakFollowups(unit, null);   // a Focus (an AI's idle pause isn't one)
                     if (cmd.NoFocus) StartIdle(unit, cmd.WaitSeconds);
-                    else StartWait(unit, cmd.WaitSeconds, cmd.Stoppable);
+                    else StartWait(unit, cmd.WaitSeconds, cmd.Stoppable, cmd.UntilRested);
                     return true;
 
                 case CommandType.Move:
@@ -320,10 +322,7 @@ namespace TacticsGame.Core
                     var target = GetUnit(cmd.TargetUnitId);
                     if (!CanUse(unit, cmd.Action, target, out reason, true, cmd.Transcend))
                     {
-                        if (!cmd.WaitForRange || reason != "out of range") return false;
-                        if (!cmd.Action.IsRanged) return StartChase(unit, cmd, target, out reason);
-                        QueueRanged(unit, cmd, target);   // the unit stays ready: it is asked for its next order straight away
-                        return true;
+                        return cmd.WaitForRange && ChaseMends(reason) && StartChase(unit, cmd, target, out reason);
                     }
                     // Point-targeted actions must land in range; a line only takes its direction from the point.
                     if (cmd.Action.Targeting == TargetType.Position && cmd.Action.Shape != AreaShape.Line &&
@@ -360,13 +359,14 @@ namespace TacticsGame.Core
 
         // ------------------------------------------------------------------ starting things
 
-        /// <summary>A Wait order, shown to the player as Focus: back-to-back ones add up toward FocusDelay (see TickFocus).</summary>
-        private void StartWait(Unit unit, float seconds, bool stoppable = false)
+        /// <summary>A Wait order, shown to the player as Focus: back-to-back ones add up toward FocusDelay (see TickFocus).
+        /// 'untilRested': with strain to shed it lasts until there is none (RestState), else for 'seconds'.</summary>
+        private void StartWait(Unit unit, float seconds, bool stoppable = false, bool untilRested = false)
         {
             if (unit.Grapple != null) { Grapples.Hold(unit); return; }   // no focusing with someone in your grip
             for (int i = unit.Statuses.Count - 1; i >= 0; i--)
                 if (i < unit.Statuses.Count && unit.Statuses[i].Has(StatusFlags.EndsOnFocus)) RemoveStatus(unit, unit.Statuses[i].Id);   // Focusing starts a staged follow-up over
-            if (unit.FocusSince < 0f && !unit.IsMakina && (unit.Definition == null || !unit.Definition.CannotFocus))   // a Makina (or a unit that can't Focus) only waits: no Clear Mind
+            if (unit.FocusSince < 0f && CanFocus(unit))   // a Makina (or a unit that can't Focus) only waits: no Clear Mind
             {
                 unit.FocusSince = Now;
                 ApplyStatus(unit, new StatusEffect { Id = StatusIds.Focusing, SourceId = unit.Id, ExpiresAt = Now + FocusDelayOf(unit) }, unit);
@@ -374,6 +374,13 @@ namespace TacticsGame.Core
             unit.Waiting = true;
             unit.Idling = false;
             unit.StoppableWait = stoppable;
+            unit.RemoveState<RestState>();
+            float rest = untilRested ? RestSeconds(unit) : 0f;
+            if (rest > 0f)
+            {
+                seconds = rest;
+                unit.AddState(new RestState { By = Now + rest * 2f + FocusDelayOf(unit) });
+            }
             unit.Phase = UnitPhase.Recovery;
             unit.PhaseEndsAt = Now + seconds;
             Emit(EventType.ActionStarted, unit.Id, null, new ActionStartedInfo { ActionId = "wait", Windup = 0f, Recovery = seconds });
@@ -381,7 +388,7 @@ namespace TacticsGame.Core
 
         /// <summary>
         /// An Idle order: stand still for 'seconds' without Focusing (it ends a run of Focus). Otherwise like a Wait: a hit
-        /// hands the unit back at once, and a queued ranged order can fire through it.
+        /// hands the unit back at once.
         /// </summary>
         private void StartIdle(Unit unit, float seconds)
         {

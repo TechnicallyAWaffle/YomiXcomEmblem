@@ -56,3 +56,8 @@
     border-right-width: 1px;
     border-color: rgba(0, 0, 0, 0.8);
 }
+
+/* A full strain bar flashing (HudBar.Strain): white over the fill, whose own colour is the screen's. */
+.hud-bar--flash .hud-bar__segments {
+    background-color: rgba(255, 255, 255, 0.85);
+}

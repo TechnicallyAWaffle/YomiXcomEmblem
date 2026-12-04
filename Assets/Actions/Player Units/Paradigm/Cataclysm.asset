@@ -20,17 +20,16 @@ MonoBehaviour:
     damage breaks the channel.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 4
   Range: 16
   IsRanged: 1
   CannotTargetSelf: 0
   DestinationRange: 0
-  Windup: 3
+  Windup: 0
   Recovery: 1.2
   Cooldown: 15
-  EnergyCost: 0
-  EnergyGain: 0
   RequiredStatus: 
   ConsumesRequiredStatus: 0
   RequiredStatusOnTarget: 0
@@ -52,7 +51,7 @@ MonoBehaviour:
   Form: 0
   Shape: 1
   ConeAngle: 90
-  AreaRadius: 7.5
+  AreaRadius: 8
   LineWidth: 0
   AreaHeight: 0
   AuraStatuses: []
@@ -69,7 +68,9 @@ MonoBehaviour:
   SummonAIStyle: 
   GuardBreakSeconds: 0
   StartsOnCooldown: 0
-  ChannelSeconds: 0
+  CooldownPerDamageTaken: 0
+  ChannelSeconds: 3
+  LandsAfterChannel: 1
   MissingHealthDamage: 0
   ChannelNeedsSight: 0
   ChannelIgnoresDamage: 0
@@ -121,6 +122,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  Icon: {fileID: 2800000, guid: 9cb67d7f987142242b77e28d14e83dcc, type: 3}
   ExtraCinematic: 0
   Visuals:
     Kind: 5
@@ -131,4 +133,3 @@ MonoBehaviour:
   InterruptedByDamage: 1
   InterruptedByStun: 1
   Params: []
-  DataVersion: 16

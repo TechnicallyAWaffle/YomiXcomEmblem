@@ -195,7 +195,7 @@
 .orders .orders__measure {
     position: absolute;
     visibility: hidden;
-    font-size: 13px;
+    font-size: 11px;
     -unity-font-style: bold;
     white-space: normal;
 }
@@ -328,8 +328,8 @@
 
 .order-tile .order-tile__key {
     left: 5px;
-    top: 1px;
-    font-size: 11px;
+    top: 0;
+    font-size: 9px;
     -unity-font-style: bold;
     color: var(--orders-key);
 }
@@ -339,26 +339,26 @@
     right: 4px;
     top: 2px;
     bottom: 2px;
-    font-size: 13px;
+    font-size: 11px;
     -unity-font-style: bold;
     -unity-text-align: middle-center;
     white-space: normal;
 }
 
 .order-tile--keyed .order-tile__name {
-    top: 9px;
+    top: 8px;
 }
 
 .order-tile--detailed .order-tile__name {
-    bottom: 13px;
+    bottom: 10px;
 }
 
 .order-tile .order-tile__detail {
     left: 2px;
     right: 2px;
-    bottom: 2px;
-    height: 13px;
-    font-size: 10px;
+    bottom: 1px;
+    height: 10px;
+    font-size: 8px;
     -unity-text-align: lower-center;
     white-space: nowrap;
     color: var(--orders-detail);
@@ -368,17 +368,17 @@
     left: 3px;
     right: 3px;
     bottom: 1px;
-    font-size: 11px;
+    font-size: 9px;
     -unity-font-style: bold;
     -unity-text-align: lower-center;
     white-space: nowrap;
 }
 
 .order-tile .order-tile__corner {
-    left: 30px;
+    left: 22px;
     right: 4px;
-    top: 2px;
-    font-size: 9px;
+    top: 1px;
+    font-size: 7px;
     -unity-text-align: upper-right;
     white-space: nowrap;
     color: var(--orders-detail);

@@ -16,7 +16,7 @@ namespace TacticsGame.Presentation
         public bool Panel;
         public string Header, Hint;
         public bool HintIsMessage;
-        public float TilesHeight;
+        public float TilesHeight, PanelWidth;
         public string Note, Plan;
 
         public readonly List<OrderTileSpec> Tiles = new List<OrderTileSpec>();
@@ -214,7 +214,7 @@ namespace TacticsGame.Presentation
             panel.EnableInClassList("hidden", !f.Panel);
             if (f.Panel)
             {
-                panel.style.width = Mathf.Min(Width - 12f, PlayerOrdersUI.PanelMaxWidth);
+                panel.style.width = f.PanelWidth;
                 SetText(header, GameText.Shown(f.Header) ? f.Header : null);   // a line emptied in GameText is hidden
                 SetText(hint, GameText.Shown(f.Hint) ? f.Hint : null);
                 hint.EnableInClassList("orders__hint--message", f.HintIsMessage);

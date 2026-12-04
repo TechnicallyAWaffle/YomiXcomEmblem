@@ -21,7 +21,7 @@ namespace TacticsGame.Core
                 Vector3 p = Vector3.Lerp(u.GlideFrom, u.GlideTo, k);
                 float ground = Terrain.HeightAt(TerrainMap.Level(p, u.Position.y));   // on the floor it is gliding along
                 // A fall keeps its height a while, then drops faster and faster (never below the ground it is over).
-                p.y = u.FallLandAt >= 0f ? Mathf.Max(ground, u.GlideFrom.y + (u.GlideTo.y - u.GlideFrom.y) * k * k) : ground;
+                p.y = u.FallLandAt >= 0f ? Mathf.Max(ground, u.GlideFrom.y + (u.GlideTo.y - u.GlideFrom.y) * k * k) : u.IsFlyer ? Mathf.Max(Terrain.SolidAt(p.x, p.z), u.Position.y) : ground;
                 u.Position = p;
                 if (k < 1f) continue;
                 u.GlideEnd = -1f;
@@ -74,8 +74,18 @@ namespace TacticsGame.Core
         {
             u.FallLandAt = -1f;
             if (!u.IsAlive) return;
-            var source = GetUnit(u.FallSourceId);
-            float dealt = u.FallDamage;
+            FallHurts(u, u.FallDamage, GetUnit(u.FallSourceId));
+        }
+
+        /// <summary>'u' hits the ground 'drop' metres down, stunned (one that flies: FlightSystem).</summary>
+        internal void HitGround(Unit u, float drop, Unit source)
+        {
+            FallHurts(u, Rules.FallDamageBase + Rules.FallDamagePerMeter * drop, source);
+        }
+
+        private void FallHurts(Unit u, float dealt, Unit source)
+        {
+            if (dealt <= 0f) return;
             u.Health -= dealt;
             if (source != null) u.LastAttackerId = source.Id;
             u.LastHitAction = null;
@@ -86,9 +96,10 @@ namespace TacticsGame.Core
             });
         }
 
-        /// <summary>Hit, stunned or shoved mid-jump: the jump fails and the unit falls to the lower of its two sides.</summary>
+        /// <summary>Hit, stunned or shoved mid-jump: the jump fails and the unit falls to the lower of its two sides (off a vault, straight down).</summary>
         private void BreakJump(Unit u, Unit source)
         {
+            if (Vaults.Break(u, source)) return;
             if (!u.IsJumping) return;
             Vector3 low = u.JumpFrom.y <= u.JumpTo.y ? u.JumpFrom : u.JumpTo;
             float drop = u.Position.y - low.y;
@@ -128,8 +139,8 @@ namespace TacticsGame.Core
             if (unit.Phase == UnitPhase.Charging) unit.ChargeDecisionAt = float.MaxValue;
             else unit.Phase = UnitPhase.Moving;
             float moveSpeed = WalkSpeedOf(unit);
-            unit.Move = new ActiveMove { Path = path, NextIndex = 1, Speed = moveSpeed };
-            Emit(EventType.MoveStarted, unit.Id, null, new MoveInfo { Path = new List<Vector3>(path), Speed = moveSpeed });
+            unit.Move = new ActiveMove { Path = path, NextIndex = 1, Speed = moveSpeed, Flying = unit.IsFlyer };
+            Emit(EventType.MoveStarted, unit.Id, null, new MoveInfo { Path = new List<Vector3>(path), Speed = moveSpeed, Fly = unit.IsFlyer });
         }
 
         /// <summary>windupLeft &gt;= 0 resumes an action a dodge cut short: that much windup, and no costs (already paid).</summary>
@@ -154,9 +165,8 @@ namespace TacticsGame.Core
                 * (grant == TranscendGrant.QuickWindup ? Mathf.Max(0f, unit.GrantParam(def, "windup_mult", 0.25f)) : 1f)   // Quickness And Lethargy
                 * link;
             if (start != null) Hooks.AbilityWindupSet.Run(this, start);   // what the windup spent (Revenge Maxim)
-            var carried = !resuming && !behavior.KeepsQueuedOrder ? SpendOnAbility(unit, def) : null;   // Clear and Steady, INTENTION (a Dash doesn't spend them)
+            var carried = !resuming && !behavior.CountsAsMove ? SpendOnAbility(unit, def) : null;   // Clear and Steady, INTENTION (a Dash doesn't spend them)
             unit.Waiting = false;
-            if (!resuming && unit.Queued != cmd && !behavior.KeepsQueuedOrder) ClearQueued(unit, null);   // using another ability overrides a queued ranged one (a Dash doesn't)
             var inst = new ActionInstance
             {
                 Actor = unit, Definition = def, Behavior = behavior,
@@ -167,13 +177,14 @@ namespace TacticsGame.Core
                 RecoveryScale = (grant == TranscendGrant.QuickWindup ? Mathf.Max(0f, unit.GrantParam(def, "recovery_mult", 1.25f)) : 1f) * link,
             };
             if (carried != null) inst.Carried = carried;
+            inst.FromVault = unit.Vault != null;
             inst.Facing = cmd.Facing;
             inst.LinkedUse = linkedUse;
             inst.LinkDepth = linkedUse ? unit.LinkDepth + 1 : 0;
             unit.Phase = UnitPhase.Windup;
             unit.PhaseEndsAt = inst.ResolveAt;
             unit.ActiveAction = inst;
-            if (!behavior.KeepsQueuedOrder)   // a Dash is a move: the ability before it can still be followed up
+            if (!behavior.CountsAsMove)   // a Dash is a move: the ability before it can still be followed up
             {
                 unit.LastActionId = def.Id;
                 unit.LastActionTargetId = cmd.TargetUnitId;
@@ -185,8 +196,8 @@ namespace TacticsGame.Core
                 inst.UnravelsActor = def.UnravelsOverMaxStrain && unit.Strain + StrainCostOf(unit, def, cmd.TargetUnitId, inst.Transcended) > unit.MaxStrain + 1e-4f;
                 PayCosts(unit, def, behavior, cmd.TargetUnitId, inst.Transcended);
                 NoteRecastStart(unit, cmd, recast);   // after the costs: they read the open recast
-                if (!behavior.KeepsQueuedOrder) BreakLinks(unit);   // after the costs (they read the run): any ability but a dash ends a linked run, and opens its own as it lands
-                if (!behavior.KeepsQueuedOrder) BreakFollowups(unit, def);   // and loses every follow-up but its own
+                if (!behavior.CountsAsMove) BreakLinks(unit);   // after the costs (they read the run): any ability but a dash ends a linked run, and opens its own as it lands
+                if (!behavior.CountsAsMove) BreakFollowups(unit, def);   // and loses every follow-up but its own
                 if (unit.Hover != null && !unit.Hover.OutlastsActions) unit.Hover.EndsAfterAction = true;   // one ability from the air, then it comes down
             }
             var mesmer = unit.Mesmer;

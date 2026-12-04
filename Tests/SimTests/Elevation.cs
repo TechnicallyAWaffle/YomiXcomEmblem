@@ -26,38 +26,58 @@ static partial class Program
     {
         Console.WriteLine("Elevation tests");
 
-        // --- Walking onto raised ground and off it again takes a jump each way, and the unit ends up on top / back down.
+        // --- A ledge higher than the step height can't be walked up: no path onto it, and a way past goes around it. Off it: a jump down.
         {
             var p = U(brawler, "p", Team.Player, 0, 0);
             var e = U(gunner, "e", Team.Enemy, 30, 30);
             var st = new BattleState(); st.Units.AddRange(new[] { p, e });
-            st.Terrain.Blocks.Add(Block(-2, 4, 2, 8, 1.2f));
+            st.Terrain.Blocks.Add(Block(-2, 4, 2, 8, 1.5f));
             var sim = new BattleSimulation(st, 31, enemyAI: new WaitAI());
+            var path = new List<Vector3>();
+            Check(!sim.PlanPath(sim.GetUnit("p"), Vector3.zero, new Vector3(0, 1.5f, 6), path), "no path up onto a 1.5m block");
             int n = 0;
-            Run(sim, u => n++ == 0 ? UnitCommand.MoveTo(u.Id, new Vector3(0, 0, 6)) : null, 6);
+            Run(sim, u => n++ == 0 ? UnitCommand.MoveTo(u.Id, new Vector3(0, 0, 12)) : null, 8);
             var up = sim.GetUnit("p");
-            var jumps = Ev(sim, EventType.Jump).Where(x => x.ActorId == "p").ToList();
-            Check(jumps.Count == 1, "one jump up onto the block (" + jumps.Count + ")");
-            Check(Math.Abs(up.Position.y - 1.2f) < 0.01f && Math.Abs(up.Position.z - 6f) < 0.05f, "standing on top at the destination (" + up.Position + ")");
-            if (jumps.Count == 1)
-            {
-                var j = (JumpInfo)jumps[0].Payload;
-                Check(j.From.y < 0.01f && Math.Abs(j.To.y - 1.2f) < 0.01f && j.From.z < 4f - up.BodyRadius + 0.05f && j.To.z > 4f,
-                    "takes off below the edge and lands on top (" + j.From.z.ToString("0.00") + " -> " + j.To.z.ToString("0.00") + ")");
-                var arrived = Ev(sim, EventType.MoveEnded).First(x => x.ActorId == "p");
-                float walk = (6f - (j.To.z - j.From.z)) / up.MoveSpeed;   // the jump itself covers its stretch of ground
-                Check(Math.Abs(arrived.SimTime - (walk + j.Duration)) < 0.06f, "the walk takes walking + jump time (" + arrived.SimTime.ToString("0.00") + "s vs " + (walk + j.Duration).ToString("0.00") + "s)");
-                Check(Math.Abs(j.Duration - TerrainMap.JumpSeconds(1.2f)) < 0.001f, "jump takes JumpSeconds(1.2) = " + j.Duration.ToString("0.00") + "s");
-            }
+            Check(!Ev(sim, EventType.Jump).Any(x => x.ActorId == "p"), "a walk past the block doesn't jump it");
+            Check(up.Position.y < 0.01f && up.Position.z > 11.9f, "it goes around, and gets there (" + up.Position + ")");
+            var line = ((MoveInfo)Ev(sim, EventType.MoveStarted).First(x => x.ActorId == "p").Payload).Path;
+            Check(line.Count >= 3 && line.Count <= 8 && line.All(c => Math.Abs(c.x) > 1.9f || c.z < 4f || c.z > 8f), "around it in a few straight legs (" + string.Join(" ", line) + ")");
 
-            var sim2 = new BattleSimulation(st, 31, enemyAI: new WaitAI());
+            // Off the top: one jump down, and the previews count it.
+            var t = U(brawler, "p", Team.Player, 0, 6);
+            var st2 = new BattleState(); st2.Units.AddRange(new[] { t, U(gunner, "e", Team.Enemy, 30, 30) });
+            st2.Terrain.Blocks.Add(Block(-2, 4, 2, 8, 1.5f));
+            var sim2 = new BattleSimulation(st2, 31, enemyAI: new WaitAI());
             n = 0;
             Run(sim2, u => n++ == 0 ? UnitCommand.MoveTo(u.Id, new Vector3(0, 0, 12)) : null, 6);
-            Check(Ev(sim2, EventType.Jump).Count(x => x.ActorId == "p") == 2, "walking straight over it jumps up and back down");
-            Check(sim2.GetUnit("p").Position.y < 0.01f && sim2.GetUnit("p").Position.z > 11.9f, "and ends on the ground past it (" + sim2.GetUnit("p").Position + ")");
-            var line = new List<Vector3> { new Vector3(0, 0, 0), new Vector3(0, 0, 12) };
-            Check(Math.Abs(st.Terrain.JumpSecondsAlong(line) - 2f * TerrainMap.JumpSeconds(1.2f)) < 0.01f, "JumpSecondsAlong counts both jumps");
-            Check(st.Terrain.Drape(line).Count == 6, "Drape adds a rise and a drop (" + st.Terrain.Drape(line).Count + " points)");
+            Check(Ev(sim2, EventType.Jump).Count(x => x.ActorId == "p") == 1 && sim2.GetUnit("p").Position.y < 0.01f && sim2.GetUnit("p").Position.z > 11.9f,
+                "walking off the top jumps down once (" + sim2.GetUnit("p").Position + ")");
+            var off = new List<Vector3> { new Vector3(0, 1.5f, 6), new Vector3(0, 0, 12) };
+            Check(Math.Abs(st2.Terrain.JumpSecondsAlong(off) - TerrainMap.JumpSeconds(1.5f)) < 0.01f, "JumpSecondsAlong counts the jump down");
+            Check(st2.Terrain.Drape(off).Count == 4, "Drape adds the drop (" + st2.Terrain.Drape(off).Count + " points)");
+        }
+
+        // --- A low ledge (1.2m) is walked over: straight up, across and down, without a jump.
+        {
+            var st = new BattleState(); st.Units.AddRange(new[] { U(brawler, "p", Team.Player, 0, 0), U(gunner, "e", Team.Enemy, 30, 30) });
+            st.Terrain.Blocks.Add(Block(-2, 4, 2, 8, 1.2f));
+            var sim = new BattleSimulation(st, 31, enemyAI: new WaitAI());
+            int n = 0; float top = 0f;
+            RunTo(sim, 6f, u => u.Id == "p" && n++ == 0 ? UnitCommand.MoveTo(u.Id, new Vector3(0, 0, 12)) : UnitCommand.Idle(u.Id, 0.2f), () => top = Mathf.Max(top, sim.GetUnit("p").Position.y));
+            var over = new List<Vector3> { Vector3.zero, new Vector3(0, 0, 12) };
+            Check(Mathf.Abs(top - 1.2f) < 0.01f && sim.GetUnit("p").Position.y < 0.01f && sim.GetUnit("p").Position.z > 11.9f && !Ev(sim, EventType.Jump).Any(x => x.ActorId == "p") && st.Terrain.Drape(over).Count == 6,
+                "a 1.2m ledge is walked over (up to " + top.ToString("0.0") + "m, then " + sim.GetUnit("p").Position + ")");
+            Check((sim.Paths.ClampDash(Vector3.zero, new Vector3(0, 0, 6)) - new Vector3(0, 1.2f, 6)).magnitude < 0.01f && sim.ClampShove(Vector3.zero, new Vector3(0, 0, 6)).z < 4f, "a dash goes up onto it, a shove stops at its face");
+        }
+
+        // --- Stairs and ramps of any height are walked up: it is each step that counts.
+        {
+            var st = new BattleState(); st.Units.AddRange(new[] { U(brawler, "p", Team.Player, 0, 0), U(gunner, "e", Team.Enemy, 30, 30) });
+            for (int i = 0; i < 4; i++) st.Terrain.Blocks.Add(Block(-2, 4 + i, 2, 12, 0.45f * (i + 1)));
+            var sim = new BattleSimulation(st, 31, enemyAI: new WaitAI());
+            int n = 0;
+            Run(sim, u => n++ == 0 ? UnitCommand.MoveTo(u.Id, new Vector3(0, 1.8f, 10)) : null, 6);
+            Check(Math.Abs(sim.GetUnit("p").Position.y - 1.8f) < 0.01f && !Ev(sim, EventType.Jump).Any(x => x.ActorId == "p"), "stairs of 0.45m lead 1.8m up without a jump (" + sim.GetUnit("p").Position + ")");
         }
 
         // --- Hit mid-jump: knocked out of the air (no dodging while airborne), falls back down, stunned, takes fall damage.
@@ -68,7 +88,7 @@ static partial class Program
             zap.Id = "zap"; zap.Range = 50f; zap.IsRanged = true; zap.Windup = 0f; zap.Recovery = 5f; zap.Damage = 5f; zap.BaseAccuracy = 1f; zap.StunDuration = 0f;
             e.Actions.Insert(0, zap);
             var st = new BattleState(); st.Units.AddRange(new[] { p, e });
-            st.Terrain.Blocks.Add(Block(-2, 4, 2, 8, 1.2f));
+            st.Terrain.Blocks.Add(Block(-2, -2, 2, 2, 1.5f));
             bool fired = false;
             var sim = new BattleSimulation(st, 32, enemyAI: new FuncAI((s, u) =>
             {
@@ -92,7 +112,7 @@ static partial class Program
                 Check(Math.Abs(((DamageInfo)landing.Payload).Amount - (sim.Rules.FallDamageBase + sim.Rules.FallDamagePerMeter * fi.Height)) < 0.01f,
                     "fall damage = base + per meter * " + fi.Height.ToString("0.00") + "m");
             }
-            Check(sim.GetUnit("p").Position.y < 0.01f && sim.GetUnit("p").Position.z < 4f, "fell back down to the low side (" + sim.GetUnit("p").Position + ")");
+            Check(sim.GetUnit("p").Position.y < 0.01f && sim.GetUnit("p").Position.z > 1.5f, "fell down to the low side (" + sim.GetUnit("p").Position + ")");
         }
 
         // --- Bash off a ledge: a fall with stun and fall damage. Bash into the face of higher ground: a wall hit.

@@ -44,6 +44,7 @@ MonoBehaviour:
     CountsUp: 0
     Hidden: 0
     Important: 1
+    Tether: 1
     Description: 
   - Id: beyond_thresholds
     Name: beyond
@@ -120,7 +121,7 @@ MonoBehaviour:
     Important: 1
     Description: The next ability used has no windup
   - Id: clear_mind
-    Name: clear mind
+    Name: Clear Mind
     Word: CLEAR MIND
     Color: {r: 0.6, g: 1, b: 0.7, a: 1}
     CountsUp: 0
@@ -200,6 +201,14 @@ MonoBehaviour:
     Hidden: 0
     Important: 1
     Description: 
+  - Id: discomposed
+    Name: Discomposed
+    Word: DISCOMPOSED
+    Color: {r: 0.95, g: 0.5, b: 0.75, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Description: Gaining Strain over time
   - Id: diverged
     Name: Diverged
     Word: DIVERGED
@@ -512,6 +521,15 @@ MonoBehaviour:
     Hidden: 0
     Important: 0
     Description: Gain a burst of decaying Movement Speed
+  - Id: movement_slowed
+    Name: slowed
+    Word: SLOWED
+    Color: {r: 0.45, g: 0.5, b: 0.85, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Tether: 0
+    Description: Moves slower.
   - Id: nemesis
     Name: nemesis
     Word: NEMESIS
@@ -725,6 +743,14 @@ MonoBehaviour:
     Hidden: 0
     Important: 0
     Description: Its actions are slower.
+  - Id: soul_link
+    Name: Soul Link
+    Word: SOUL LINK
+    Color: {r: 0.35, g: 1, b: 0.6, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Description: Healing over time for as long as the linked Healer lives
   - Id: splinter
     Name: splinter
     Word: SPLINTER

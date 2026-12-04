@@ -134,6 +134,9 @@ static partial class Program
         if (Environment.GetEnvironmentVariable("ONLY") == "ids") { ContentIdTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
         if (Environment.GetEnvironmentVariable("ONLY") == "det") { DeterminismTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
         if (Environment.GetEnvironmentVariable("ONLY") == "bt") { RoundBTTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
+        if (Environment.GetEnvironmentVariable("ONLY") == "bu") { ElevationTests(); RoundAYTests(); RoundBUTests(); RoundBXTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
+        if (Environment.GetEnvironmentVariable("ONLY") == "bv") { RoundBVTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
+        if (Environment.GetEnvironmentVariable("ONLY") == "bw") { RoundBWTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
         if (Environment.GetEnvironmentVariable("ONLY") == "br") { RoundBRTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
         if (Environment.GetEnvironmentVariable("ONLY") == "bq") { RoundBQTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
         if (Environment.GetEnvironmentVariable("ONLY") == "bn") { RoundBNTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
@@ -287,6 +290,10 @@ static partial class Program
         RoundBRTests();
         RoundBSTests();
         RoundBTTests();
+        RoundBUTests();
+        RoundBXTests();
+        RoundBVTests();
+        RoundBWTests();
         DeterminismTests();
         ContentIdTests();
         RecordTests();
@@ -306,9 +313,11 @@ static partial class Program
     /// <summary>Runs the sim, answering every decision with 'decide' (null = wait), until done or maxSegments.</summary>
     static void Run(BattleSimulation sim, Func<Unit, UnitCommand> decide, int maxSegments = 200)
     {
+        float at = -1f; int refused = 0;   // orders turned down in a row with no time passing: a player would pick another
         for (int i = 0; i < maxSegments; i++)
         {
             var seg = sim.RunUntilDecision(30f);
+            if (sim.Now != at) { at = sim.Now; refused = 0; }
             CountOverlaps(sim);
             if (seg.End == SegmentEnd.BattleOver || seg.End == SegmentEnd.TimedOut) return;
             foreach (var d in seg.Decisions)
@@ -316,7 +325,8 @@ static partial class Program
                 if (d.Kind == DecisionKind.Redirect) { sim.SubmitCommand(sim.AutoRedirect(sim.GetUnit(d.UnitId))); continue; }   // Soulseeker's bullet: on to the nearest
                 var unit = sim.GetUnit(d.UnitId);
                 if (d.Kind == DecisionKind.DodgeDash) { sim.SubmitDodgeDash(unit.Id, 0); continue; }
-                sim.SubmitCommand(decide(unit) ?? UnitCommand.Wait(unit.Id, 0.5f));
+                if (d.Reason != null) refused++;
+                sim.SubmitCommand((refused > 20 ? null : decide(unit)) ?? UnitCommand.Wait(unit.Id, 0.5f));
             }
         }
     }
@@ -324,7 +334,7 @@ static partial class Program
     static int overlapSamples, overlaps;
     static void CountOverlaps(BattleSimulation sim)
     {
-        var still = sim.State.Units.Where(u => u.IsAlive && u.Phase != UnitPhase.Moving && !u.IsLifted).ToList();   // hovering (Skyward Demise) is above whoever is below
+        var still = sim.State.Units.Where(u => u.IsAlive && u.Phase != UnitPhase.Moving && !u.IsLifted && u.GetState<SettleState>() == null).ToList();   // hovering (Skyward Demise) is above whoever is below
         for (int i = 0; i < still.Count; i++)
             for (int j = i + 1; j < still.Count; j++)
             {
@@ -491,47 +501,25 @@ static partial class Program
             });
             Run(sim, u => orders++ == 0 ? UnitCommand.UseActionWhenInRange(u.Id, slash, "b") : null, 10);
             var chase = sim.Timeline.Events.FirstOrDefault(x => x.ActorId == "f" && x.Type == EventType.QueuedActionChanged && x.TargetId == "b");
-            Check(chase.ActorId == "f" && ((QueuedActionInfo)chase.Payload).Chase, "out-of-range Slash became a chase");
+            Check(chase.ActorId == "f", "out-of-range Slash became a chase");
             Check(slashDist > 0f && slashDist <= slash.Range + 0.01f && slashDist > slash.Range - 0.5f, "struck as soon as it was in reach (" + slashDist.ToString("0.00") + "m, range " + slash.Range + ")");
         }
 
-        // --- Ranged out of range: queued. The unit is free to keep moving, and it fires mid-walk once in range.
+        // --- Ranged out of range: a chase too. It walks at the target and fires the moment it is in range.
         {
             var s = U(squad.Sharpshooter, "s", Team.Player, 0, 0);
             var g = U(gunner, "g", Team.Enemy, 0, 26);
             var st = new BattleState(); st.Units.AddRange(new[] { s, g });
             var sim = new BattleSimulation(st, 23, enemyAI: new WaitAI());
             var snap = A(s, "snapshot");
-            var decisionTimes = new List<float>();
-            float firedAt = -1f, firedZ = 0f;
+            int orders = 0;
+            float firedZ = -1f;
             sim.Triggers.Subscribe(TriggerType.ActionStarted, ctx =>
             {
-                if (ctx.Subject.Id == "s" && ctx.Action != null && ctx.Action.Id == "snapshot" && firedAt < 0f) { firedAt = sim.Now; firedZ = ctx.Subject.Position.z; }
+                if (ctx.Subject.Id == "s" && ctx.Action != null && ctx.Action.Id == "snapshot" && firedZ < 0f) firedZ = ctx.Subject.Position.z;
             });
-            Run(sim, u =>
-            {
-                decisionTimes.Add(sim.Now);
-                if (decisionTimes.Count == 1) return UnitCommand.UseActionWhenInRange(u.Id, snap, "g");
-                if (decisionTimes.Count == 2) return UnitCommand.MoveTo(u.Id, new Vector3(0, 0, 20));
-                return UnitCommand.Wait(u.Id, 5f);
-            }, 8);
-            Check(decisionTimes.Count >= 2 && decisionTimes[1] - decisionTimes[0] <= BattleSimulation.TickLength + 0.001f, "queueing it left the unit free for its next order at once (next tick)");
-            Check(firedAt > 0f && Math.Abs(26f - firedZ - snap.Range) < 0.3f, "it fired mid-walk the moment the gunner was in range (z=" + firedZ.ToString("0.0") + ")");
-        }
-
-        // --- Using another ability overrides a queued ranged one.
-        {
-            var s = U(squad.Sharpshooter, "s", Team.Player, 0, 0);
-            var g = U(gunner, "g", Team.Enemy, 0, 26);
-            var st = new BattleState(); st.Units.AddRange(new[] { s, g });
-            var sim = new BattleSimulation(st, 24, enemyAI: new WaitAI());
-            int n = 0;
-            Run(sim, u => ++n == 1 ? UnitCommand.UseActionWhenInRange(u.Id, A(u, "snapshot"), "g")
-                         : n == 2 ? UnitCommand.UseAction(u.Id, A(u, "block"), u.Id)   // any ability but a Dash (Round AB: a Dash keeps it)
-                         : n == 3 ? UnitCommand.MoveTo(u.Id, new Vector3(0, 0, 20)) : UnitCommand.Wait(u.Id, 5f), 8);
-            bool cleared = sim.Timeline.Events.Any(x => x.ActorId == "s" && x.Type == EventType.QueuedActionChanged && x.TargetId == null);
-            bool fired = sim.Timeline.Events.Any(x => x.ActorId == "s" && x.Type == EventType.ActionStarted && ((ActionStartedInfo)x.Payload).ActionId == "snapshot");
-            Check(cleared && !fired, "Block replaced the queued Snapshot (it never fired)");
+            Run(sim, u => orders++ == 0 ? UnitCommand.UseActionWhenInRange(u.Id, snap, "g") : UnitCommand.Wait(u.Id, 5f), 8);
+            Check(firedZ > 0f && Math.Abs(26f - firedZ - snap.Range) < 0.3f, "an out-of-range shot chases and fires the moment the gunner is in range (z=" + firedZ.ToString("0.0") + ")");
         }
 
         // --- Dodging: no new orders until the dash lands; dodging again mid-dash re-aims it from where the unit is.

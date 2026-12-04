@@ -63,6 +63,19 @@ namespace TacticsGame.Core
         public override void OnDeath(BattleSimulation sim) { sim.Tethers.End(Unit); }
     }
 
+    /// <summary>Shuffling out of another unit's body, From -> To (BattleSimulation.SettleOutOfBodies). At: where that last put it.</summary>
+    public class SettleState : ControlState
+    {
+        public Vector3 From, To, At;
+        public float Start;
+    }
+
+    /// <summary>Focusing until its strain is gone (UnitCommand.Rest): its Wait's end follows its strain (BattleSimulation.TickFocus).</summary>
+    public class RestState : ControlState
+    {
+        public float By;   // it gives up by then (something keeps adding strain)
+    }
+
     /// <summary>Held by a grappler (Subjugate).</summary>
     public class HeldState : ControlState
     {
@@ -80,6 +93,8 @@ namespace TacticsGame.Core
     {
         public Vector3 From, To;
         public float Start, RiseEnd, DropAt;
+        public float FallDamage = 1f;   // scales what the fall afterwards does to it
+        public VaultArc Curve;          // the way it rises; without one (no Seconds), straight
         public string SourceId;
 
         public override bool Airborne { get { return true; } }
@@ -114,8 +129,7 @@ namespace TacticsGame.Core
         public override void OnDamaged(BattleSimulation sim, HitContext hit)
         {
             // A hit its shields soaked whole (no more than the shield it had) doesn't break it.
-            bool soaked = hit.Shielded > 0f && hit.Dealt <= 1e-4f;
-            if (Unit.Phase == UnitPhase.Channeling && !hit.Negated && !soaked && !Unit.IsUnstoppable && !Action.Definition.ChannelIgnoresDamage) sim.EndChannel(Unit, "channel broken", !hit.WillStun);
+            if (Unit.Phase == UnitPhase.Channeling && !hit.Negated && !hit.Soaked && !Unit.IsUnstoppable && !Action.Definition.ChannelIgnoresDamage) sim.EndChannel(Unit, "channel broken", !hit.WillStun);
         }
         public override void OnDeath(BattleSimulation sim) { sim.EndChannel(Unit, "death", false); }
     }
@@ -134,7 +148,7 @@ namespace TacticsGame.Core
         // Damage before the slam starts knocks both out of the air.
         public override void OnDamaged(BattleSimulation sim, HitContext hit)
         {
-            if (!hit.Negated && AerialSlamPath.BeforeSlam(Path, sim.Now)) sim.BreakAerialSlam(Unit, hit.Source);
+            if (!hit.Negated && !hit.Soaked && AerialSlamPath.BeforeSlam(Path, sim.Now)) sim.BreakAerialSlam(Unit, hit.Source);
         }
     }
 

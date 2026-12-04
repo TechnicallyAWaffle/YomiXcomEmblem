@@ -45,12 +45,11 @@ namespace TacticsGame.Core
         public string TargetId;
 
         /// <summary>
-        /// The course it will fly from 'time' on, as the simulation would fly it (Steer, speed gain, the ground and raised
-        /// terrain ending it), added to 'into' every 'step' seconds: toward 'aimAt' if it homes (where its target is now, as
-        /// if it stays there), straight on if it doesn't (aimAt ignored). It ends where it would reach aimAt, meet solid ground
-        /// ('solid': under the terrain there), or fall apart (Lifetime). 'into' starts with where it is now.
+        /// The course it will fly from 'time' on, as the simulation would fly it (Steer, speed gain, any surface ending it), added to 'into' every 'step' seconds: toward 'aimAt' if it homes (where its target is now, as
+        /// if it stays there), straight on if it doesn't (aimAt ignored). It ends where it would reach aimAt, meet a surface
+        /// ('stopped': between two points of it), or fall apart (Lifetime). 'into' starts with where it is now.
         /// </summary>
-        public void Predict(float time, Vector3? aimAt, System.Func<Vector3, bool> solid, List<Vector3> into, float step = 0.05f, int maxPoints = 400)
+        public void Predict(float time, Vector3? aimAt, System.Func<Vector3, Vector3, bool> stopped, List<Vector3> into, float step = 0.05f, int maxPoints = 400)
         {
             Vector3 p, dir;
             if (!PositionAt(time, out p, out dir) || Times.Count == 0) return;
@@ -68,7 +67,7 @@ namespace TacticsGame.Core
                 Vector3 next = p + dir * (speed * step);
                 age += step;
                 if (homes && Vector3.Distance(next, aimAt.Value) <= Radius + 0.4f) { into.Add(next); return; }   // it gets there
-                if (age > 0.05f && solid != null && solid(next)) { into.Add(next); return; }   // into the ground or a wall
+                if (stopped != null && stopped(p, next)) { into.Add(next); return; }   // into the ground or a wall
                 p = next;
                 into.Add(p);
             }
@@ -137,6 +136,7 @@ namespace TacticsGame.Core
         public Vector3 Position, Direction;
         public float Speed, Born;
         public ProjectilePath Path;
+        public Vector3? Muzzle;   // until it first moves: the middle of whoever fired it, at that height (a wall in between stops it there)
         public HashSet<string> Dodged = new HashSet<string>();   // who has rolled their dodge against it (DodgeLead before it touches them)
     }
 
@@ -144,8 +144,8 @@ namespace TacticsGame.Core
     /// Projectiles and emitters, owned by the battle (BattleSimulation.Projectiles), for any ability (enemy or squad) that fires
     /// things that fly. A projectile (Launch) is a point moving through the world each tick: it speeds up (Accel, up to MaxSpeed),
     /// steers (Homing, after HomingDelay, turning faster the longer it steers), and lands its ability's hit, through the
-    /// full hit pipeline (dodge, block, shields, stun), on the first enemy of its owner whose body it touches. Striking the
-    /// ground or running out of Lifetime spends it; a homing one also fizzles on cover and terrain (BattleSimulation.CoverBlocks).
+    /// full hit pipeline (dodge, block, shields, stun), on the first enemy of its owner whose body it touches. Striking any
+    /// surface (the ground, terrain, walls and cover: Stopped) or running out of Lifetime spends it, homing or not.
     /// Its flight is recorded in a ProjectilePath for the view.
     /// An emitter (StartEmitter) calls back every few seconds for a while, for its owner, as long as the owner lives: a
     /// volley spread over time (Needlestorm), or a stream that goes on while the owner does other things (Carapace).
@@ -193,6 +193,7 @@ namespace TacticsGame.Core
                     HomingDelay = spec.HomingDelay, TurnRate = spec.TurnRate, TurnGrowth = spec.TurnGrowth,
                 },
             };
+            p.Muzzle = new Vector3(owner.Position.x, from.y, owner.Position.z);
             p.Path.Times.Add(now); p.Path.Points.Add(from);
             projectiles.Add(p);
             sim.Emit(EventType.ProjectileLaunched, owner.Id, targetId, p.Path);
@@ -249,19 +250,22 @@ namespace TacticsGame.Core
                 var p = projectiles[i];
                 float age = now - p.Born;
                 if (age >= p.Spec.Lifetime) { End(i, null); continue; }
+                bool walled = p.Muzzle.HasValue && Stopped(sim, p.Muzzle.Value, p.Position);   // fired with a wall right in front
+                p.Muzzle = null;
+                if (walled) { End(i, null); continue; }
                 Steer(p, age);
                 p.Speed = Mathf.Min(Mathf.Max(p.Spec.MaxSpeed, p.Spec.Speed), p.Speed + p.Spec.Accel * TickLength);
                 Vector3 from = p.Position, to = from + p.Direction * (p.Speed * TickLength);
                 // Sweep the tick's travel in short steps so a fast one can't skip over a body.
                 int steps = Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(from, to) / 0.25f));
                 Unit hit = null;
-                bool grounded = false;
-                for (int s = 1; s <= steps && hit == null && !grounded; s++)
+                bool stopped = false;
+                for (int s = 1; s <= steps && hit == null; s++)
                 {
                     Vector3 q = Vector3.Lerp(from, to, s / (float)steps);
+                    if (Stopped(sim, p.Position, q)) { stopped = true; break; }   // it ends short of the surface
                     p.Position = q;
                     hit = Touching(p, q);
-                    if (hit == null && age > 0.05f && IsInsideGround(sim.Terrain, q)) grounded = true;
                 }
                 if (hit != null)
                 {
@@ -272,10 +276,8 @@ namespace TacticsGame.Core
                     End(i, hit.Id);
                     continue;
                 }
-                if (grounded) { End(i, null); continue; }
+                if (stopped) { End(i, null); continue; }
                 RollDodgesAhead(p);
-                // A homing one fizzles on cover and terrain it flies into (not in its first moment, leaving its owner's cover).
-                if (p.Spec.Homing != ProjectileHoming.None && age > 0.1f && sim.CoverBlocks(from, p.Position)) { p.Position = from; End(i, null); continue; }
                 if (sim.IsStep(SampleTicks)) { p.Path.Times.Add(now); p.Path.Points.Add(p.Position); }
             }
         }
@@ -285,14 +287,25 @@ namespace TacticsGame.Core
         {
             float ahead = p.Speed * sim.Rules.DodgeLead;
             int steps = Mathf.Max(1, Mathf.CeilToInt(ahead / 0.25f));
+            Vector3 last = p.Position;
             for (int s = 1; s <= steps; s++)
             {
-                var u = Touching(p, p.Position + p.Direction * (ahead * s / steps));
+                Vector3 q = p.Position + p.Direction * (ahead * s / steps);
+                if (Stopped(sim, last, q)) return;
+                last = q;
+                var u = Touching(p, q);
                 if (u == null || p.Dodged.Contains(u.Id)) continue;
                 p.Dodged.Add(u.Id);
                 sim.RollDodgeAgainst(p.Owner, u, p.Definition);
                 return;   // it ends on the first body it touches
             }
+        }
+
+        /// <summary>Does a projectile flying from 'from' to 'to' run into a surface: the ground, raised terrain, a wall or cover?
+        /// (Cover it starts inside of lets it out.) The view's predicted courses use it too.</summary>
+        public static bool Stopped(BattleSimulation sim, Vector3 from, Vector3 to)
+        {
+            return IsInsideGround(sim.Terrain, to) || sim.CoverBlocks(from, to, true);
         }
 
         /// <summary>Is a point under the terrain there (the ground, a raised block's side): where a projectile ends. The view's
@@ -330,7 +343,7 @@ namespace TacticsGame.Core
 
         private bool Reachable(Unit u) { return !sim.IsVoided(u) && !u.HasStatus(StatusIds.Melded); }
 
-        /// <summary>The enemy whose body 'q' touches (a vertical capsule from its feet to its height), or null.</summary>
+        /// <summary>The enemy whose body 'q' touches (a vertical capsule from its feet to its height), or null. Not through a wall.</summary>
         private Unit Touching(Projectile p, Vector3 q)
         {
             foreach (var u in sim.EnemiesOf(p.Owner))
@@ -340,7 +353,8 @@ namespace TacticsGame.Core
                 float feet = u.Position.y, top = u.Position.y + u.BodyHeight;
                 float dy = q.y < feet ? feet - q.y : q.y > top ? q.y - top : 0f;
                 float r = p.Spec.HitRadius + u.BodyRadius;
-                if (dx * dx + dz * dz + dy * dy <= r * r) return u;
+                if (dx * dx + dz * dz + dy * dy > r * r) continue;
+                if (!sim.CoverBlocks(q, new Vector3(u.Position.x, Mathf.Clamp(q.y, feet + 0.05f, top), u.Position.z), true)) return u;
             }
             return null;
         }

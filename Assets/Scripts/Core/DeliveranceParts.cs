@@ -139,7 +139,7 @@ namespace TacticsGame.Core
             g.IsBoss = false; g.IsGhost = true;
             g.Statuses = new List<StatusEffect>();
             g.CooldownReadyAt = new Dictionary<string, float>();
-            g.Phase = UnitPhase.Ready; g.ActiveAction = null; g.Move = null; g.Chase = g.Queued = null; g.GlideEnd = -1f;
+            g.Phase = UnitPhase.Ready; g.ActiveAction = null; g.Move = null; g.Chase = null; g.GlideEnd = -1f;
             float ang = sim.RandomValue() * Mathf.PI * 2f;
             g.Position = sim.Terrain.OnGround(sim.FreeSpotNear(g, sim.WalkablePointNear(u.Position + new Vector3(Mathf.Cos(ang), 0f, Mathf.Sin(ang)) * 1.6f, u.Position), u.Position, false));
             sim.State.Units.Add(g);

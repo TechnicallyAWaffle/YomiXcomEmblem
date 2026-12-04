@@ -139,6 +139,13 @@ namespace TacticsGame.Core
         {
             get { return WindupDisplay == WindupDisplay.Heavy || (WindupDisplay == WindupDisplay.Auto && Impact == ImpactType.Heavy && IsAttack); }
         }
+
+        /// <summary>Does its channel show as Heavy (like a Heavy windup)? One that ends in the ability's hit, where that hit is Heavy.</summary>
+        public bool ShowsHeavyChannel
+        {
+            get { return ChannelSeconds > 0f && ShowsHeavyWindup && ActionBehaviors.Get(BehaviorId).ChannelEndsInHit(this); }
+        }
+
         public float Damage = 10f;
         public float BaseAccuracy = 1f;
         public float StunDuration = 0.5f;
@@ -204,10 +211,14 @@ namespace TacticsGame.Core
         [Header("Cooldown")]
         [Tooltip("The battle starts with it on cooldown (Tear Apart Reality).")]
         public bool StartsOnCooldown = false;
+        [Tooltip("Each point of damage its unit takes (after block) takes this many seconds off its cooldown (Mental Overload: 0.05).")]
+        [Min(0f)] public float CooldownPerDamageTaken = 0f;
 
         [Header("Channel")]
         [Tooltip("Above 0: once it lands, the user channels it for up to this many seconds, then recovers (Recovery). A channel can't be cancelled, the user can't do anything else meanwhile (the AI never cancels one either), and any damage or stun breaks it.")]
         public float ChannelSeconds = 0f;
+        [Tooltip("The channel comes first and the ability lands when it runs its course: a broken channel lands nothing (Cataclysm, Worldpiercer). Off: it lands, then the user channels.")]
+        public bool LandsAfterChannel = false;
         [Tooltip("Extra damage: this share of the target's missing health (Witness To The End: 0.2), added to Damage before multipliers and block.")]
         public float MissingHealthDamage = 0f;
         [Tooltip("The channel also breaks when its target unit leaves the user's sight or Range.")]
