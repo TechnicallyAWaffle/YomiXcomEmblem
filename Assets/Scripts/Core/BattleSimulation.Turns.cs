@@ -36,7 +36,7 @@ namespace TacticsGame.Core
                     var a = u.ActiveAction;
                     if (a == null) return u.PhaseEndsAt;
                     float recovery = a.NoRecovery ? 0f : a.Stat(ActionStat.Recovery) * a.RecoveryScale / speed;
-                    return a.ResolveAt + Mathf.Max(0f, a.Definition.ChannelSeconds) + recovery;
+                    return a.ResolveAt + (a.Channeled ? 0f : Mathf.Max(0f, a.Definition.ChannelSeconds)) + recovery;
                 }
                 case UnitPhase.Channeling:
                 {

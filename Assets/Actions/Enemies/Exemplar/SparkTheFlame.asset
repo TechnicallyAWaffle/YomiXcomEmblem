@@ -16,10 +16,11 @@ MonoBehaviour:
   DisplayName: Spark the Flame
   BehaviorId: basic_attack
   Roles: 0
-  Description: A melee attack. If it lands, even into a block, the Exemplar can follow
-    up with Light the Pyre.
+  Description: A melee attack that sparks a flame upon connecting, allowing the Exemplar
+    to follow up with Light the Pyre.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 2
   Range: 2
@@ -29,8 +30,6 @@ MonoBehaviour:
   Windup: 0.4
   Recovery: 0.2
   Cooldown: 2
-  EnergyCost: 0
-  EnergyGain: 0
   RequiredStatus: 
   ConsumesRequiredStatus: 0
   RequiredStatusOnTarget: 0
@@ -90,14 +89,6 @@ MonoBehaviour:
     Flags: 0
     ForbidsActions: []
     AppliesTo: 0
-    Look:
-      Name: 
-      Word: 
-      Color: {r: 0, g: 0, b: 0, a: 0}
-      CountsUp: 0
-      Hidden: 0
-      Important: 0
-      Description: 
     HealPerSecond: 0
     StrainPerSecond: 0
     StrainOnWeakpointBreak: 0
@@ -109,21 +100,6 @@ MonoBehaviour:
     DamageAsStrain: 0
     ReflectShare: 0
     ReflectDelay: 0.25
-    DodgeBonus: 0
-    BlockBonus: 0
-    IncomingAccuracyBonus: 0
-    DodgeDistanceBonus: 0
-    ActionSpeedMult: 1
-    MoveSpeedMult: 1
-    DamageDealtMult: 1
-    StrainCostMult: 1
-    Rooted: 0
-    Untargetable: 0
-    BreaksOnDamage: 0
-    StunImmune: 0
-    KeepsBlock: 0
-    Unstoppable: 0
-    RedirectsHits: 0
   TargetStatusesDuringWindup: []
   SelfStatusesDuringWindup: []
   TrapArmDelay: 1
@@ -162,6 +138,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  Icon: {fileID: 0}
   ExtraCinematic: 0
   Visuals:
     Kind: 3

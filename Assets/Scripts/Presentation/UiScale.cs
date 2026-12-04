@@ -52,7 +52,7 @@ namespace TacticsGame.Presentation
         /// <summary>The OS cursor in GUI units (top-left origin), read from the input system rather than the GUI event.</summary>
         public static Vector2 CursorGui
         {
-            get { Vector3 p = Input.mousePosition; float f = Factor; return new Vector2(p.x / f, (Screen.height - p.y) / f); }
+            get { Vector3 p = GameInput.PointerPosition; float f = Factor; return new Vector2(p.x / f, (Screen.height - p.y) / f); }
         }
 
         /// <summary>
@@ -64,7 +64,7 @@ namespace TacticsGame.Presentation
         public static bool HoverIsReal()
         {
             if (!Application.isFocused) return false;
-            Vector3 p = Input.mousePosition;
+            Vector3 p = GameInput.PointerPosition;
             if (p.x < 0f || p.y < 0f || p.x > Screen.width || p.y > Screen.height) return false;
             if (Event.current == null) return true;
             return (Event.current.mousePosition - CursorGui).sqrMagnitude <= 4f * 4f;

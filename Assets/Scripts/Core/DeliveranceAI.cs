@@ -102,7 +102,7 @@ namespace TacticsGame.Core
         /// </summary>
         public static Unit PickTarget(BattleSimulation sim, Unit unit)
         {
-            float bias = unit.Passives.Contains(DeliverancePassives.HuntsTheSquad) ? Mathf.Max(0.01f, sim.SquadHuntBias) : 1f;
+            float bias = unit.Passives.Contains(DeliverancePassives.HuntsTheSquad) ? Mathf.Max(0.01f, sim.Rules.Deliverance.SquadHuntBias) : 1f;
             Unit best = null; float bestScore = float.MaxValue;
             foreach (var e in sim.EnemiesOf(unit))
             {
@@ -255,7 +255,7 @@ namespace TacticsGame.Core
             Unit from = null, nearest = null; float fromDist = float.MaxValue, nearestDist = float.MaxValue;
             foreach (var e in sim.EnemiesOf(unit))
             {
-                if (e.Team != Team.Player || !sim.HasImprintable(unit, e)) continue;
+                if (e.Team != Team.Player || !DeliveranceParts.HasImprintable(unit, e)) continue;
                 float d = Flat(unit.Position, e.Position);
                 if (d < nearestDist) { nearestDist = d; nearest = e; }
                 if (d < fromDist && Reach(sim, unit, imprint, e)) { fromDist = d; from = e; }

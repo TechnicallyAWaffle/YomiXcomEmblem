@@ -47,13 +47,12 @@ namespace TacticsGame.Core
     /// <summary>
     /// Author-time description of a status an action applies, turned into a StatusEffect when it lands: what it changes
     /// (Modifiers on the unit's stats, ActionModifiers on its abilities' numbers) and the rules it gives (Flags).
-    /// Assets saved before statuses had modifier lists (DataVersion 14 and earlier) stored one field per bonus; those are
-    /// read once on load and folded into Modifiers and Flags (OnAfterDeserialize).
     /// </summary>
     [System.Serializable]
-    public class StatusSpec : ISerializationCallbackReceiver
+    public class StatusSpec
     {
-        public string Id = "status";
+        [Tooltip("The status it applies, from the status catalog (+ adds a new one).")]
+        [StatusId] public string Id = "status";
         public float Duration = 3f;
         public List<Modifier> Modifiers = new List<Modifier>();
         [Tooltip("Changes to the holder's ability numbers while it lasts (empty Action Id = every ability).")]
@@ -63,8 +62,6 @@ namespace TacticsGame.Core
         public List<string> ForbidsActions = new List<string>();
         [Tooltip("In a list of statuses an ability puts on its target: whom this one lands on.")]
         public StatusTarget AppliesTo = StatusTarget.Any;
-        [Tooltip("How it reads on screen. Left empty, the game's built-in look for this id is used (or a plain one).")]
-        public StatusLook Look = new StatusLook();
         [Tooltip("Health its holder regains per second while it lasts (Regeneration Seal).")]
         public float HealPerSecond;
         [Tooltip("Strain its holder gains per second while it lasts (REDUCTION).")]
@@ -124,66 +121,7 @@ namespace TacticsGame.Core
             if (target.Team == Team.Rogue && source.Team != Team.Rogue) return true;   // a neutral unit takes either side's (an ally ability may target it)
             return (target.Team == source.Team) == (AppliesTo == StatusTarget.Allies);
         }
-
-        // ---- the old one-field-per-bonus layout, kept only to read assets saved with it (see the class summary)
-#pragma warning disable 0649
-        [SerializeField, HideInInspector] private float DodgeBonus, BlockBonus, IncomingAccuracyBonus, DodgeDistanceBonus;
-        [SerializeField, HideInInspector] private float ActionSpeedMult = 1f, MoveSpeedMult = 1f, DamageDealtMult = 1f, StrainCostMult = 1f;
-        [SerializeField, HideInInspector] private bool Rooted, Untargetable, BreaksOnDamage, StunImmune, KeepsBlock, Unstoppable, RedirectsHits;
-#pragma warning restore 0649
-
-        public void OnBeforeSerialize() { }
-
-        public void OnAfterDeserialize()
-        {
-            if (Modifiers == null) Modifiers = new List<Modifier>();
-            if (ActionModifiers == null) ActionModifiers = new List<ActionModifier>();
-            if (ForbidsActions == null) ForbidsActions = new List<string>();
-            MigrateAdd(ref DodgeBonus, StatId.Dodge);
-            MigrateAdd(ref BlockBonus, StatId.Block);
-            MigrateAdd(ref IncomingAccuracyBonus, StatId.IncomingAccuracy);
-            MigrateAdd(ref DodgeDistanceBonus, StatId.DashDistance);
-            MigrateMult(ref ActionSpeedMult, StatId.ActionSpeed);
-            MigrateMult(ref MoveSpeedMult, StatId.MoveSpeed);
-            MigrateMult(ref DamageDealtMult, StatId.DamageDealt);
-            MigrateMult(ref StrainCostMult, StatId.StrainCost);
-            MigrateFlag(ref Rooted, StatusFlags.Rooted);
-            MigrateFlag(ref Untargetable, StatusFlags.Untargetable);
-            MigrateFlag(ref BreaksOnDamage, StatusFlags.BreaksOnDamage);
-            MigrateFlag(ref StunImmune, StatusFlags.StunImmune);
-            MigrateFlag(ref KeepsBlock, StatusFlags.KeepsBlock);
-            MigrateFlag(ref Unstoppable, StatusFlags.Unstoppable);
-            MigrateFlag(ref RedirectsHits, StatusFlags.RedirectsHits);
-        }
-
-        // Each moves a non-default old value into the new layout and resets it, so a saved asset converts once.
-        private void MigrateAdd(ref float old, StatId stat) { if (Mathf.Abs(old) > 1e-6f) Modifiers.Add(Modifier.Add(stat, old)); old = 0f; }
-        private void MigrateMult(ref float old, StatId stat) { if (Mathf.Abs(old - 1f) > 1e-6f) Modifiers.Add(Modifier.Mult(stat, old)); old = 1f; }
-        private void MigrateFlag(ref bool old, StatusFlags flag) { if (old) Flags |= flag; old = false; }
     }
-
-    /// <summary>How a status reads on screen (StatusDisplay): only the parts that are set replace the built-in look.</summary>
-    [System.Serializable]
-    public class StatusLook
-    {
-        [Tooltip("HUD name; empty = the built-in one, or made from the id.")]
-        public string Name;
-        [Tooltip("Pops over the unit when it lands, and gives it a ring at the feet; empty = the built-in one, if any.")]
-        public string Word;
-        [Tooltip("Ring and bar colour; transparent = the built-in one.")]
-        public Color Color = new Color(0f, 0f, 0f, 0f);
-        [Tooltip("The duration bar fills toward the end instead of draining (a countdown to something).")]
-        public bool CountsUp;
-        [Tooltip("Never shown (bookkeeping).")]
-        public bool Hidden;
-        [Tooltip("Important: while it lasts, a duration bar under the unit's health and strain bars (Trance, Wrath).")]
-        public bool Important;
-        [Tooltip("What it does, for this ability's popup (its STATUS EFFECTS section). Empty: the description every ability shares for this status (Tuning & Text > Statuses).")]
-        [TextArea(1, 4)] public string Description;
-
-        public bool IsSet { get { return Color.a > 0f || !string.IsNullOrEmpty(Name) || !string.IsNullOrEmpty(Word) || CountsUp || Hidden || Important; } }
-    }
-
 
     public class ActiveMove
     {
@@ -214,17 +152,7 @@ namespace TacticsGame.Core
         public float MaxStrain = 100f;
         public bool IsMakina;                // UnitDefinition.Makina: can't move, Block or Dash, Waits without Clear Mind, breaks at max strain
         public string StrainName;            // what its strain is called on screen (UnitDefinition.StrainName: Entropy); null or empty: Strain
-        public float FormSeconds;            // the Forsaken: time in Diverged form toward its next HYSTERIA stack (Forsaken.cs)
-        // The Forsaken's abilities that run on between casts (ForsakenPsycheAbilities.cs, BattleSimulation.TickPsyche):
-        public int BerserkLeft;              // Berserk: rampages still to come
-        public Vector3 BerserkOrigin;        // ... aimed back toward here
-        public ActionDefinition BerserkAction;   // ... Blind Rampage
-        public float BerserkRadius;
-        public string FrenzyTargetId;        // Madness Spills Forth: the unit it strikes (ally or enemy: BattleSimulation.CanUse lets it)
-        public int FrenzyStrikes;            // ... basic attacks still to start
-        public ActionInstance FrenzyCounted; // ... the last one counted
-        public bool CacophonyPending;        // Miserable Cacophony: it took damage, and casts it once free
-        public float PsycheHysteria;         // Wretched Visions: HYSTERIA building toward its next stack
+        // The Forsaken's abilities that run on between casts (ForsakenPsycheAbilities.cs, ForsakenPsyche.Tick):
         public Team? HomeTeam;               // INSANITY: the side it belongs to, while it is on none (Team.Rogue: everyone's enemy) for now
         public Team? SwayedFrom;             // a Makina gone over to another side at max strain (MaxStrainRule.ChangeSides): its own side, which an Unravel gives back
         public float StormDownUntil = -1f;   // its storm (UnitDefinition.StormRadius) is blown away until then (an Unravel)
@@ -232,8 +160,6 @@ namespace TacticsGame.Core
         public float StrainRecoveryPerSecond;
         public float StrainRecoveryDelay;
         public float LastStrainGainAt = -999f;   // sim time strain last went up (recovery waits StrainRecoveryDelay after it)
-        public float Energy;              // class resource (Melee energy); 0 MaxEnergy = the unit doesn't use it
-        public float MaxEnergy;
         public float ActionSpeed = 1f;
         public float MoveSpeed = 4f;
         public float DashDistance = 3f;
@@ -244,29 +170,25 @@ namespace TacticsGame.Core
         public Vector3 Position;
         public List<ActionDefinition> Actions = new List<ActionDefinition>();
         public List<string> Passives = new List<string>();
-        // From upgrades (UpgradeDefinition): modifiers on its stats (fixed ones are already baked into the fields above) and on
-        // its abilities' numbers. Read through Stat / ActionStat.
-        public List<Modifier> UpgradeModifiers = new List<Modifier>();
-        public List<ActionModifier> UpgradeActionModifiers = new List<ActionModifier>();
+        // From its growth (a squad member's Etchings: UnitGrowth): modifiers on its stats (fixed ones are already baked into the
+        // fields above) and on its abilities' numbers. Read through Stat / ActionStat.
+        public List<Modifier> GrowthModifiers = new List<Modifier>();
+        public List<ActionModifier> GrowthActionModifiers = new List<ActionModifier>();
         // From Etchings (UnitGrowth): their rules of their own (EtchingTraits), one per copy, and what to show for them.
         public List<UnitTrait> Traits = new List<UnitTrait>();
         /// <summary>Once-per-battle effects that have fired for this unit (Fractures Of Stress), by trait id.</summary>
         public HashSet<string> SpentOnce = new HashSet<string>();
         public List<EtchingNote> Etchings = new List<EtchingNote>();
         public string AIProfile = "";   // how the AI plays this unit (UnitAIs); empty = BasicEnemyAI, "auto" = picked from its abilities
-        public AIProfileDefinition AI;  // a style with tuned numbers, over AIProfile (see AIRouter)
 
         // Runtime state
         public UnitPhase Phase = UnitPhase.Ready;
         public float PhaseEndsAt;
         public ActionInstance ActiveAction;
-        // Out-of-range orders (UnitCommand.WaitForRange). Melee: walk at the target and strike once in reach (Chase).
-        // Ranged: a standing order that fires once the target is in range while the unit moves or waits (Queued).
+        // An out-of-range order (UnitCommand.WaitForRange): walk at the target and use the ability once it is in reach.
         public UnitCommand Chase;
         public float ChaseUntil, ChaseRepathAt;
-        public UnitCommand Queued;
-        public float QueuedUntil;
-        public bool Waiting;                  // in the recovery of a Wait (Focus) order (a queued ranged ability may fire through it)
+        public bool Waiting;                  // in the recovery of a Wait (Focus) order
         public bool Idling;                   // ...and that Wait is an Idle pause: it doesn't count toward Focus
         public bool StoppableWait;            // ...and the player may stop it early (UnitCommand.Stoppable: a held Focus)
         public float FocusSince = -1f;        // sim time an unbroken run of Focus orders began (-1 = not focusing); see BattleSimulation.TickFocus
@@ -307,6 +229,7 @@ namespace TacticsGame.Core
                 if (Definition.InsanityAction != null) yield return Definition.InsanityAction;
                 if (Definition.ProximityAction != null) yield return Definition.ProximityAction;   // given to the squad near it (Overwrite)
                 if (Definition.LastStandAction != null) yield return Definition.LastStandAction;   // cast instead of dying (ANAMNESIS)
+                if (Definition.LowHealthAction != null) yield return Definition.LowHealthAction;   // cast as its health drops low (DESPERATE ASCENSION)
             }
         }
 
@@ -317,6 +240,9 @@ namespace TacticsGame.Core
         }
 
         public T AddState<T>(T state) where T : ControlState { state.Unit = this; States.Add(state); return state; }
+
+        /// <summary>The Forsaken's running psyche (PsycheState), made the first time it is needed.</summary>
+        public PsycheState Psyche { get { return GetState<PsycheState>() ?? AddState(new PsycheState()); } }
         public void RemoveState(ControlState state) { States.Remove(state); }
         public void RemoveState<T>() where T : ControlState { States.RemoveAll(s => s is T); }
 
@@ -331,6 +257,10 @@ namespace TacticsGame.Core
         /// <summary>Lifted or hovering: its lift, or null.</summary>
         public LiftState Lift { get { return GetState<LiftState>(); } }
         public HoverState Hover { get { return GetState<HoverState>(); } }
+        /// <summary>In the air on a vault, or null.</summary>
+        public VaultState Vault { get { return GetState<VaultState>(); } }
+        /// <summary>It flies: always in the air, moving about up there. So it was made (UnitDefinition.Flies), unless an ability has changed it since (FlightModeState).</summary>
+        public bool IsFlyer { get { var m = GetState<FlightModeState>(); return m != null ? m.Flies : Definition != null && Definition.Flies; } }
         public bool Hovering { get { return Hover != null; } }
         /// <summary>Hovering in a flight that lets it move about up there (the Monarch's Ascension): moves fly straight, at its height.</summary>
         public bool CanFly { get { var h = Hover; return h != null && h.Flies; } }
@@ -341,6 +271,18 @@ namespace TacticsGame.Core
         /// <summary>A map objective (UnitDefinition.MapObjective): it doesn't count toward victory.</summary>
         public bool IsMapObjective { get { return Definition != null && Definition.MapObjective; } }
         public bool HoverEndsAfterAction { get { var h = Hover; return h != null && h.EndsAfterAction; } }
+        /// <summary>The action of its own it is about to land (ActionInstance.ResolveAt): the one it winds up, or channels if the
+        /// channel comes first (ActionDefinition.LandsAfterChannel). Null: none.</summary>
+        public ActionInstance LandingAction
+        {
+            get
+            {
+                if (Phase == UnitPhase.Windup) return ActiveAction;
+                var c = Phase == UnitPhase.Channeling ? Channel : null;
+                return c != null && c.Action.Definition.LandsAfterChannel ? c.Action : null;
+            }
+        }
+
         /// <summary>Channeling (UnitPhase.Channeling): its channel, or null.</summary>
         public ChannelState Channel { get { return GetState<ChannelState>(); } }
         /// <summary>The aerial slam this unit is carrying out, or null; and who is carrying this one up in one.</summary>
@@ -398,13 +340,13 @@ namespace TacticsGame.Core
         // ------------------------------------------------------------------ stats
 
         /// <summary>
-        /// A stat now: 'baseValue' with every modifier from the unit's upgrades (UpgradeModifiers) and statuses folded in, as
+        /// A stat now: 'baseValue' with every modifier from the unit's upgrades (GrowthModifiers) and statuses folded in, as
         /// (base + adds) x mults. The one place stats are worked out; the named helpers below just pick the base and the limits.
         /// </summary>
         public float Stat(StatId stat, float baseValue)
         {
             var f = StatFold.Start;
-            f.Take(UpgradeModifiers, stat);
+            f.Take(GrowthModifiers, stat);
             foreach (var s in Statuses) f.Take(s.Modifiers, stat);
             return f.Of(baseValue);
         }
@@ -429,7 +371,7 @@ namespace TacticsGame.Core
         public float ActionStat(ActionDefinition def, ActionStat stat, float baseValue, List<ActionModifier> carried)
         {
             var f = StatFold.Start;
-            f.Take(UpgradeActionModifiers, def, stat);
+            f.Take(GrowthActionModifiers, def, stat);
             foreach (var s in Statuses) if (carried == null || !s.Has(StatusFlags.SpentOnAbility)) f.Take(s.ActionModifiers, def, stat);
             if (carried != null) f.Take(carried, def, stat);
             float v = f.Of(baseValue);
@@ -516,11 +458,11 @@ namespace TacticsGame.Core
             return null;
         }
 
-        /// <summary>Stunned and mid-jump units cannot dodge.</summary>
-        public float EffectiveDodge() { return Phase == UnitPhase.Stunned || IsJumping ? 0f : UnstunnedDodge(); }
+        /// <summary>Stunned units can't dodge, nor can those in mid-air.</summary>
+        public float EffectiveDodge() { return Phase == UnitPhase.Stunned ? 0f : UnstunnedDodge(); }
 
         /// <summary>Dodge once any stun has worn off (previews of hits that land after the stun ends).</summary>
-        public float UnstunnedDodge() { return Mathf.Clamp01(Stat(StatId.Dodge, BaseDodge)); }
+        public float UnstunnedDodge() { return IsJumping || IsLifted || FallLandAt >= 0f ? 0f : Mathf.Clamp01(Stat(StatId.Dodge, BaseDodge)); }
 
         public float EffectiveBlock() { return Mathf.Clamp01(Stat(StatId.Block, Block)); }
 
@@ -550,36 +492,29 @@ namespace TacticsGame.Core
         }
 
         /// <summary>The unit's Dash ability (BehaviorId "dash"), or null.</summary>
+        public ActionDefinition VaultAction() { return Actions.Find(a => a != null && a.BehaviorId == "vault"); }
+
         public ActionDefinition DashAction() { return Actions.Find(a => a != null && a.BehaviorId == "dash"); }
 
         /// <summary>
         /// A unit for the battle from its definition. 'loadout': the class abilities it brings (null = all of them; the basic
-        /// attack, Block and Dash always come). 'upgrades': its permanent improvements: abilities they grant are added, fixed
-        /// stats (Stats.IsFixed) are baked in here, and every other modifier is kept on the unit (UpgradeModifiers,
-        /// UpgradeActionModifiers) and read through Stat / ActionStat. The definition is never changed.
+        /// attack, Block and Dash always come). 'growth': a squad member's Etchings (Progression.Growth): their modifiers (fixed
+        /// stats, Stats.IsFixed, are baked in here; every other one is kept on the unit, GrowthModifiers and
+        /// GrowthActionModifiers, and read through Stat / ActionStat) and their rules (Traits). The definition is never changed.
         /// </summary>
-        /// 'growth': a squad member's Etchings (Progression.Growth): more modifiers of the same kinds, and their rules (Traits).
         public static Unit FromDefinition(UnitDefinition def, string id, Team team, Vector3 position,
-                                          IList<ActionDefinition> loadout = null, IList<UpgradeDefinition> upgrades = null,
-                                          UnitGrowth growth = null)
+                                          IList<ActionDefinition> loadout = null, UnitGrowth growth = null)
         {
             var actions = new List<ActionDefinition>(loadout ?? def.Actions);
             var unitMods = new List<Modifier>();
             var actionMods = new List<ActionModifier>();
             if (growth != null) { unitMods.AddRange(growth.UnitModifiers); actionMods.AddRange(growth.ActionModifiers); }
-            if (upgrades != null)
-                foreach (var up in upgrades)
-                {
-                    if (up == null) continue;
-                    if (up.GrantsActions != null) foreach (var a in up.GrantsActions) if (a != null && !actions.Contains(a)) actions.Add(a);
-                    if (up.UnitModifiers != null) unitMods.AddRange(up.UnitModifiers);
-                    if (up.ActionModifiers != null) actionMods.AddRange(up.ActionModifiers);
-                }
             if (growth != null && growth.LockedStats.Count > 0) unitMods.RemoveAll(m => growth.LockedStats.Contains(m.Stat));   // Perpetuated: kept at its base
             // Every unit can always fall back on its basic attack; it goes last so AI tries abilities first.
             if (def.BasicAttack != null && !actions.Contains(def.BasicAttack)) actions.Add(def.BasicAttack);
             if (def.Universal != null && !def.Makina && !def.CannotBlock && !actions.Contains(def.Universal)) actions.Add(def.Universal);   // Block (a Makina has none)
             if (def.Dash != null && !def.Makina && !def.CannotDash && !actions.Contains(def.Dash)) actions.Add(def.Dash);
+            if (def.Vault != null && !def.Makina && !def.CannotMove && !def.Flies && !actions.Contains(def.Vault)) actions.Add(def.Vault);
             // Follow-up chains and linked abilities come with the ability that opens them (Destiny Closes In -> Fate Encumbers Its Prey -> ...).
             for (int i = 0; i < actions.Count; i++)
             {
@@ -611,8 +546,6 @@ namespace TacticsGame.Core
                 MaxStrain = Fixed(unitMods, StatId.MaxStrain, def.MaxStrain),
                 StrainRecoveryPerSecond = Fixed(unitMods, StatId.StrainRecovery, def.StrainRecoveryPerSecond),
                 StrainRecoveryDelay = Fixed(unitMods, StatId.StrainRecoveryDelay, def.StrainRecoveryDelay),
-                MaxEnergy = def.MaxEnergy,
-                Energy = Mathf.Min(def.StartingEnergy, def.MaxEnergy),
                 ActionSpeed = def.ActionSpeed,
                 MoveSpeed = def.MoveSpeed,
                 DashDistance = def.DashDistance,
@@ -622,9 +555,9 @@ namespace TacticsGame.Core
                 Position = position,
                 Actions = actions,
                 Passives = new List<string>(def.Passives),
-                AIProfile = def.AIProfile ?? "", AI = def.AI, IsBoss = def.Boss, Definition = def,
-                UpgradeModifiers = unitMods.FindAll(m => !Stats.IsFixed(m.Stat)),
-                UpgradeActionModifiers = actionMods,
+                AIProfile = def.AIProfile ?? "", IsBoss = def.Boss, Definition = def,
+                GrowthModifiers = unitMods.FindAll(m => !Stats.IsFixed(m.Stat)),
+                GrowthActionModifiers = actionMods,
                 Traits = growth != null ? new List<UnitTrait>(growth.Traits) : new List<UnitTrait>(),
                 Etchings = notes,
                 GrantedTranscends = transcends,
@@ -663,22 +596,30 @@ namespace TacticsGame.Core
             return Mathf.Max(0f, f.Of(baseValue));
         }
 
-        /// <summary>Copies stats and position; transient combat state starts fresh.</summary>
+        /// <summary>
+        /// Copies stats and position; transient combat state starts fresh. Every collection is the snapshot's own copy (its
+        /// items are shared, and are never changed in battle): the battle changes a unit's lists in place (a form change
+        /// swaps its abilities, a proximity grant adds one), and must never reach the opening state a fork or a replay
+        /// starts from (Timeline.InitialState).
+        /// </summary>
         public Unit Snapshot()
         {
             return new Unit
             {
                 Id = Id, DisplayName = DisplayName, Team = Team, BasicAttackId = BasicAttackId,
-                MaxHealth = MaxHealth, Health = Health, Block = Block, BaseDodge = BaseDodge,
-                Strain = Strain, MaxStrain = MaxStrain, StrainRecoveryPerSecond = StrainRecoveryPerSecond, StrainRecoveryDelay = StrainRecoveryDelay, LastStrainGainAt = LastStrainGainAt, Energy = Energy, MaxEnergy = MaxEnergy,
+                MaxHealth = MaxHealth, Health = Health, Block = Block, BaseDodge = BaseDodge, ReactionSpeed = ReactionSpeed,
+                Strain = Strain, MaxStrain = MaxStrain, StrainRecoveryPerSecond = StrainRecoveryPerSecond, StrainRecoveryDelay = StrainRecoveryDelay, LastStrainGainAt = LastStrainGainAt,
                 ActionSpeed = ActionSpeed, MoveSpeed = MoveSpeed, DashDistance = DashDistance,
                 EyeHeight = EyeHeight, BodyHeight = BodyHeight, BodyRadius = BodyRadius,
-                Position = Position, Actions = Actions, Passives = Passives, AIProfile = AIProfile, AI = AI, AIControlled = AIControlled, IsBoss = IsBoss,
-                Definition = Definition, Imprinted = Imprinted, IsGhost = IsGhost, StrainName = StrainName, IsMakina = IsMakina, StrainDrift = StrainDrift,
-                UpgradeModifiers = UpgradeModifiers, UpgradeActionModifiers = UpgradeActionModifiers, Traits = Traits, Etchings = Etchings,
-                GrantedTranscends = GrantedTranscends, GrantedFollowups = GrantedFollowups,
+                Position = Position, Actions = CopyOf(Actions), Passives = CopyOf(Passives), AIProfile = AIProfile, AIControlled = AIControlled, IsBoss = IsBoss,
+                Definition = Definition, Imprinted = Imprinted != null ? new HashSet<string>(Imprinted) : null, IsGhost = IsGhost, StrainName = StrainName, IsMakina = IsMakina, StrainDrift = StrainDrift,
+                GrowthModifiers = CopyOf(GrowthModifiers), GrowthActionModifiers = CopyOf(GrowthActionModifiers), Traits = CopyOf(Traits), Etchings = CopyOf(Etchings),
+                GrantedTranscends = GrantedTranscends != null ? new Dictionary<string, GrantedTranscend>(GrantedTranscends) : null,
+                GrantedFollowups = GrantedFollowups != null ? new Dictionary<string, GrantedFollowup>(GrantedFollowups) : null,
             };
         }
+
+        private static List<T> CopyOf<T>(List<T> list) { return list != null ? new List<T>(list) : null; }
     }
 
     public class BattleState

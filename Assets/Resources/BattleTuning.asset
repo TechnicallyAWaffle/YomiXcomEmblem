@@ -12,18 +12,96 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d9a4aa6c0642a5b4bafeaf0406e0794b, type: 3}
   m_Name: BattleTuning
   m_EditorClassIdentifier: Core::TacticsGame.Core.BattleTuning
-  Overrides:
-  - Field: TranscendDashSeconds
-    Value: 0.15
-  - Field: HeavyBlockCooldown
-    Value: 2
-  - Field: FallGravity
-    Value: 14
-  - Field: MoveCancelStrainPerSecond
-    Value: 4
-  - Field: HighGroundAccuracyBonus
-    Value: 0.2
-  - Field: FocusDelay
-    Value: 0.5
-  - Field: FocusStrainPerSecond
-    Value: 40
+  Rules:
+    DodgeLead: 0.1
+    MaxRangeWait: 10
+    FallGravity: 14
+    FallLandingSeconds: 0.25
+    FallDamageBase: 3
+    FallDamagePerMeter: 3
+    HighGroundAccuracyBonus: 0.2
+    HighGroundMinHeight: 0.75
+    AlertAiTargets: 1
+    FocusDelay: 0.5
+    ChargeMoveSpeedMultiplier: 0.2
+    MinFocusDelay: 0.1
+    FocusStrainPerSecond: 40
+    HeavyBlockCooldown: 2
+    BlockKnockbackPerDamage: 0.1
+    ReactionWindup: 0.1
+    DodgeStrainRelief: 15
+    TranscendDashDistanceMult: 1.8
+    TranscendDashSeconds: 0.15
+    SquadTargetPreference: 0.2
+    LineReachDown: 0.5
+    LineReachUp: 0.75
+    HitscanTolerance: 0.1
+    ChaseStrikeFraction: 0.25
+    MeleeApproachGap: 0.5
+    MeleeApproachMaxRange: 4
+    MeleeApproachRetarget: 0.25
+    LiftRiseSeconds: 0.4
+    HoverRiseSeconds: 0.5
+    HoverDescendSeconds: 0.45
+    EvasionCheckSeconds: 0.5
+    AreaReactionMin: 0.5
+    AreaReactionMax: 1.5
+    ProjectileReactionMin: 1
+    ProjectileReactionMax: 2
+    Grapples:
+      HeadbuttSeconds: 0.5
+      ThrowWindup: 0.35
+      ThrowDistance: 4
+      ThrowStun: 0.5
+    Reinforcements:
+      DropHeight: 7
+      DropSeconds: 1.2
+      MeleeDropDistance: 4
+      RangedDropClearance: 10
+      RandomDropClearance: 5
+    Temperance:
+      BlastEvery: 1
+      BlastDelay: 0.75
+      BlastRadius: 9
+      BlastSpread: 10
+      BlastDamage: 20
+      BlastStun: 1
+      WarningSeconds: 15
+      ExecuteThreshold: 0.15
+      ExecuteGrowth: 0.01
+      ExecuteWindup: 1
+    Tethers:
+      YankSeconds: 0.15
+    Weakpoints:
+      Seconds: 1.5
+      Bonus: 0.3
+      Arc: 45
+    Deliverance:
+      FreedomsEmbraceSeconds: 20
+      FreedomsEmbraceStun: 1.5
+      FreedomsEmbraceUnstoppable: 1
+      DecisionCreepRate: 0.01
+      SquadHuntBias: 1.25
+      FreedomsEmbraceResetAfter: 0.5
+      SplitSpread: 2.5
+      SplitRiseHeight: 6
+      PartScatterDistance: 20
+      PartScatterSeconds: 0.5
+      UnravelResistanceScale: 0.5
+    DeliveranceParts:
+      PathRangeBonus: 0.75
+      SeeEvery: 5
+      SeeMax: 3
+      PlightStrain: 0.5
+      PlightCooldown: 0.5
+      RevlSpeed: 0.7
+      WexBlockStrain: 0.25
+      WexAuraRadius: 15
+      WexAuraBlock: 0.5
+    Passives:
+      AscensionHealth: 0.3
+      AscensionHeight: 8
+      AscensionSeconds: 2.5
+      NemesisSeconds: 5
+      NemesisDamageBonus: 0.3
+  Overrides: []

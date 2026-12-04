@@ -8,11 +8,19 @@ namespace TacticsGame.Presentation
     /// in the battle (deaths marked on it), and the playback speed. Keys: Space play / pause, comma / period back / ahead
     /// SeekStep seconds, [ / ] slower / faster, Home back to the start.
     /// While the UI is hidden (Alt; a replay starts that way) the bar shows only as a thin progress line until the
-    /// cursor comes near the bottom of the screen, or while paused. The BattleController adds it to itself.
+    /// cursor comes near the bottom of the screen, or while paused. On the battle root (BattleScene binds it).
     /// </summary>
-    public class ReplayControls : MonoBehaviour
+    public class ReplayControls : MonoBehaviour, IBattleBound
     {
+        /// <summary>Wired by the composition root (BattleScene).</summary>
+        public void Bind(BattleServices s)
+        {
+            Director = s.Director;
+            controller = s.Controller;
+        }
+
         public PlaybackDirector Director;
+        private BattleController controller;
 
         [Tooltip("The playback speeds the bar offers, slowest first ([ and ] step through them).")]
         public float[] Speeds = { 0.25f, 0.5f, 1f, 2f, 4f };
@@ -38,13 +46,17 @@ namespace TacticsGame.Presentation
 
         private void Update()
         {
+            var keys = GameInput.Replay;
+            // Watch (R): once the battle is over, play it back (mid-battle it would rewind playback under the running loop).
+            if (!Active && controller != null && controller.Sim != null && controller.Sim.Outcome != BattleOutcome.InProgress && GameInput.Take(keys.Watch))
+                controller.PlayReplay();
             if (!Active) return;
-            if (Input.GetKeyDown(KeyCode.Space)) TogglePlay();
-            if (Input.GetKeyDown(KeyCode.Comma)) SeekTo(Director.PlaybackClock - SeekStep);
-            if (Input.GetKeyDown(KeyCode.Period)) SeekTo(Director.PlaybackClock + SeekStep);
-            if (Input.GetKeyDown(KeyCode.Home)) SeekTo(0f);
-            if (Input.GetKeyDown(KeyCode.LeftBracket)) StepSpeed(-1);
-            if (Input.GetKeyDown(KeyCode.RightBracket)) StepSpeed(1);
+            if (GameInput.Take(keys.PlayPause)) TogglePlay();
+            if (GameInput.Take(keys.SeekBack)) SeekTo(Director.PlaybackClock - SeekStep);
+            if (GameInput.Take(keys.SeekForward)) SeekTo(Director.PlaybackClock + SeekStep);
+            if (GameInput.Take(keys.Restart)) SeekTo(0f);
+            if (GameInput.Take(keys.Slower)) StepSpeed(-1);
+            if (GameInput.Take(keys.Faster)) StepSpeed(1);
             // A scrub held back by SeekInterval lands once the interval is up, so the last drag position always shows.
             if (pendingSeek >= 0f && Time.unscaledTime - lastSeekAt >= SeekInterval) SeekTo(pendingSeek);
         }
@@ -104,6 +116,7 @@ namespace TacticsGame.Presentation
 
         private void OnGUI()
         {
+            if (UiModal.Open) return;   // a UI Toolkit screen (Controls...) is up over the battle
             if (!Active) return;
             UiScale.Begin();
             Styles();
@@ -122,6 +135,7 @@ namespace TacticsGame.Presentation
                 return;
             }
 
+            UiPointer.Block(bar);   // clicks on it are not clicks in the battle
             GUI.Box(bar, GUIContent.none);
             GUI.Box(bar, GUIContent.none);   // doubled for a more opaque background with the default skin
             float x = bar.x + 8f, y = bar.y + 6f;

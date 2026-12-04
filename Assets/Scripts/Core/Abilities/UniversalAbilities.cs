@@ -18,7 +18,7 @@ namespace TacticsGame.Core
         public override void Describe(AbilityTip tip)
         {
             base.Describe(tip);
-            tip.Stat("heavy_block_cooldown", tip.Sim != null ? tip.Sim.HeavyBlockCooldown : 1f);
+            tip.Stat("heavy_block_cooldown", tip.Sim != null ? tip.Sim.Rules.HeavyBlockCooldown : 1f);
         }
 
         public override AbilityRole DefaultRoles(ActionDefinition def) { return base.DefaultRoles(def) | AbilityRole.Guard; }
@@ -36,7 +36,7 @@ namespace TacticsGame.Core
                 var u = ctx.Subject;
                 var guard = u.GetStatus(StatusIds.Blocking);
                 if (guard == null) return;
-                if (ctx.Impact == ImpactType.Heavy && guard.Stacks < TranscendedGuard) sim.BlockDownFor(u, sim.HeavyBlockCooldown);
+                if (ctx.Impact == ImpactType.Heavy && guard.Stacks < TranscendedGuard) sim.BlockDownFor(u, sim.Rules.HeavyBlockCooldown);
                 if (u.IsAlive && u.Phase == UnitPhase.Recovery) sim.EndRecoveryNow(u);
             });
         }
@@ -60,7 +60,7 @@ namespace TacticsGame.Core
                 guard.Modifiers.Add(Modifier.Add(StatId.Block, 1f));
                 guard.Flags |= StatusFlags.StunImmune | StatusFlags.KeepsBlock | StatusFlags.ResistsKnockback;
                 guard.Stacks = TranscendedGuard;
-                EtchingTraits.PrimeRevenge(sim, a.Actor);
+                sim.Hooks.TranscendedGuardRaised.Run(sim, a.Actor);   // rules that wait on one (Revenge Maxim)
             }
         }
     }
@@ -76,7 +76,7 @@ namespace TacticsGame.Core
         {
             base.Describe(tip);
             if (tip.Who != null) tip.Stat("dash", tip.Who.DashDistanceNow());
-            if (tip.Who != null ? tip.Who.CanTranscend(tip.Def) : tip.Def.CanTranscend) tip.Stat("transcend_distance", tip.Sim != null ? tip.Sim.TranscendDashDistanceMult : 1.8f);
+            if (tip.Who != null ? tip.Who.CanTranscend(tip.Def) : tip.Def.CanTranscend) tip.Stat("transcend_distance", tip.Sim != null ? tip.Sim.Rules.TranscendDashDistanceMult : 1.8f);
         }
 
         public override AbilityRole DefaultRoles(ActionDefinition def) { return base.DefaultRoles(def) | AbilityRole.Dash; }
@@ -84,7 +84,7 @@ namespace TacticsGame.Core
         public override bool MovesUser { get { return true; } }   // not while airborne
         public override bool Dashes { get { return true; } }      // a CRIPPLED unit can't
 
-        public override bool KeepsQueuedOrder { get { return true; } }   // dashing into range for a queued shot keeps the shot
+        public override bool CountsAsMove { get { return true; } }
 
         public override bool CanStart(BattleSimulation sim, Unit actor, UnitCommand cmd, out string reason)
         {
@@ -96,5 +96,30 @@ namespace TacticsGame.Core
         {
             sim.DashUnitTo(a.Actor, a.TargetPos, a.Transcended);
         }
+    }
+
+    /// <summary>
+    /// Vault, every unit's way up (key V): leap to a point in a high arc (VaultSystem), over anything no taller than it and onto ledges
+    /// that can't be walked up. The unit can't be given orders in the air; its recovery comes once it lands.
+    /// </summary>
+    public class VaultBehavior : ActionBehavior
+    {
+        public override AbilityRole DefaultRoles(ActionDefinition def) { return AbilityRole.None; }   // the AI has its own sense of when (VaultSystem.Instead)
+        public override bool MovesUser { get { return true; } }
+        public override bool CountsAsMove { get { return true; } }
+        public override bool RollsToHit(ActionDefinition def) { return false; }
+
+        public override bool CanStart(BattleSimulation sim, Unit actor, UnitCommand cmd, out string reason)
+        {
+            reason = actor.IsRooted ? "immobilized" : actor.CannotMove || actor.IsFlyer ? "it can't vault" : null;
+            if (reason == null && cmd.TargetUnitId == null && !sim.Vaults.IsClear(actor, sim.Vaults.Plan(actor, actor.Position, cmd.TargetPos))) reason = "something in the way";
+            return reason == null;
+        }
+
+        public override void OnWindupStart(BattleSimulation sim, ActionInstance a) { a.NoRecovery = true; }   // it recovers when it lands
+
+        public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects) { sim.Vaults.Start(a); }
+
+        public override void OnInterrupted(BattleSimulation sim, ActionInstance a) { if (a.Then != null) sim.Vaults.Forget(a.Actor); }
     }
 }

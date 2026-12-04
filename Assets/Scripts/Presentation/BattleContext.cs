@@ -10,16 +10,20 @@ namespace TacticsGame.Presentation
     /// simulation (using each view's current position, plus every ElevationBlock in the scene as terrain) and the
     /// Id -> UnitView registry for playback.
     /// </summary>
-    public class BattleContext : MonoBehaviour
+    public class BattleContext : MonoBehaviour, IBattleBound
     {
+        /// <summary>Wired by the composition root (BattleScene).</summary>
+        public void Bind(BattleServices s)
+        {
+            maps = s.Maps;
+        }
+
         [System.Serializable]
         public struct Placement
         {
             public UnitView View;
             public UnitDefinition Definition;
             public Team Team;
-            [Tooltip("Permanent upgrades this unit fights with; its definition is left as it is.")]
-            public List<UpgradeDefinition> Upgrades;
             /// <summary>The class abilities it brings (set by the pre-battle screen); null = all of its definition's.</summary>
             [System.NonSerialized] public List<ActionDefinition> Loadout;
             /// <summary>Share of max health it starts without (a squad member's wounds from earlier battles); 0 = unhurt.</summary>
@@ -40,19 +44,64 @@ namespace TacticsGame.Presentation
             {
                 var p = Placements[i];
                 string id = p.Definition.name + "_" + i;
-                var unit = Unit.FromDefinition(p.Definition, id, p.Team, p.View.transform.position, p.Loadout, p.Upgrades, p.Growth);
+                var unit = Unit.FromDefinition(p.Definition, id, p.Team, p.View.transform.position, p.Loadout, p.Growth);
                 Campaign.ApplyWounds(unit, p.Wounds);
                 state.Units.Add(unit);
                 p.View.UnitId = id;
                 UnitLooks.Apply(p.View, p.Definition);
                 Registry[id] = p.View;
             }
+            state.Terrain = BuildTerrain();
+            return state;
+        }
+
+        private MapLoader maps;
+
+        /// <summary>The scene's ground: every ElevationBlock, and a blockout map's climbable heights.</summary>
+        public TerrainMap BuildTerrain()
+        {
+            var terrain = new TerrainMap();
             foreach (var block in FindObjectsByType<ElevationBlock>(FindObjectsSortMode.InstanceID))
-                if (block.isActiveAndEnabled) state.Terrain.Blocks.Add(block.ToBlock());
+                if (block.isActiveAndEnabled) terrain.Blocks.Add(block.ToBlock());
             // A blockout map's climbable ground: its sampled heights.
-            var loader = FindFirstObjectByType<MapLoader>();
+            var loader = maps;
             if (loader != null && loader.Current != null && loader.Current.Blockout != null && loader.Current.Heights != null && !loader.Current.Heights.IsEmpty)
-                state.Terrain.Grid = loader.Current.Heights;
+                terrain.Grid = loader.Current.Heights;
+            if (loader != null && loader.Current != null) terrain.Solids = SampleSolids(loader.Current.GroundSize, LayerMask.GetMask(loader.EnvironmentLayer));
+            return terrain;
+        }
+
+        /// <summary>The top of everything solid on the map (cover, walls, raised ground), as tall as its highest point in each cell.</summary>
+        private static HeightGrid SampleSolids(Vector2 ground, int mask)
+        {
+            const float cell = TerrainMap.SolidStep, above = 100f;
+            var grid = new HeightGrid { MinX = -ground.x / 2f, MinZ = -ground.y / 2f, Cell = cell, Width = Mathf.CeilToInt(ground.x / cell), Depth = Mathf.CeilToInt(ground.y / cell) };
+            grid.Heights = new float[grid.Width * grid.Depth];
+            Physics.SyncTransforms();   // the map may have been built this frame
+            var half = new Vector3(cell / 2f - 0.005f, 0.01f, cell / 2f - 0.005f);
+            for (int j = 0; j < grid.Depth; j++)
+                for (int i = 0; i < grid.Width; i++)
+                {
+                    RaycastHit hit;
+                    if (Physics.BoxCast(grid.Center(i, j) + Vector3.up * above, half, Vector3.down, out hit, Quaternion.identity, above, mask, QueryTriggerInteraction.Ignore))
+                        grid.Heights[j * grid.Width + i] = Mathf.Max(0f, above - half.y - hit.distance);
+                }
+            return grid;
+        }
+
+        /// <summary>A saved battle's opening state (its units exactly as they began, on the scene's ground), with the placed
+        /// views (Placements, one per unit in the record's order) registered under its units' ids.</summary>
+        public BattleState BuildRecordedState(BattleRecord record, IContentResolver resolver)
+        {
+            var state = record.OpeningState(resolver, BuildTerrain());
+            Registry = new Dictionary<string, UnitView>();
+            for (int i = 0; i < Placements.Count && i < state.Units.Count; i++)
+            {
+                var p = Placements[i];
+                p.View.UnitId = state.Units[i].Id;
+                UnitLooks.Apply(p.View, p.Definition);
+                Registry[state.Units[i].Id] = p.View;
+            }
             return state;
         }
     }

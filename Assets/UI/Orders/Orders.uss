@@ -1,0 +1,444 @@
+/* The orders UI (PlayerOrdersUI through OrdersView): the panel along the bottom, its tiles (OrderTile) and buttons,
+   the Transcend veil, and the labels over the world and by the cursor. Sizes are in GUI units: the PanelSettings match
+   UiScale. Colours mirror PlayerOrdersUI's Inspector defaults. */
+
+/* The document's layers, back to front: the unit panel (UnitPanel.uxml), the orders, the timeline (Timeline.uss). */
+.battle-orders,
+.battle-orders__fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.orders {
+    --orders-selection: rgba(255, 230, 77, 0.9);
+    --orders-transcend: rgb(217, 153, 255);
+    --orders-followup: rgb(255, 204, 64);
+    --orders-linked: rgb(77, 217, 255);
+    --orders-combo: rgba(255, 191, 38, 0.95);
+    --orders-impact-light: rgb(89, 153, 255);
+    --orders-impact-heavy: rgb(255, 77, 64);
+    --orders-key: rgb(255, 217, 115);
+    --orders-detail: rgba(191, 217, 255, 0.95);
+    --orders-message: rgb(255, 191, 102);
+    --orders-shadow: rgba(0, 0, 0, 0.8);
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+/* ------------------------------------------------------------------ Transcend veil, banner, hold timer */
+
+.orders__veil,
+.orders__vignette,
+.orders__flash,
+.orders__labels {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.orders__veil {
+    background-color: rgb(20, 5, 38);
+}
+
+.orders__vignette {
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.orders__flash {
+    background-color: var(--orders-transcend);
+}
+
+.orders .orders__banner {
+    position: absolute;
+    top: 150px;
+    left: 0;
+    right: 0;
+    height: 34px;
+    font-size: 22px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: var(--orders-transcend);
+    text-shadow: 2px 2px 0 var(--orders-shadow);
+}
+
+.orders .orders__hold-timer {
+    position: absolute;
+    top: 110px;
+    left: 50%;
+    width: 300px;
+    height: 34px;
+    margin-left: -150px;
+    font-size: 18px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: rgb(255, 230, 128);
+    background-color: rgba(20, 20, 24, 0.8);
+    border-radius: 3px;
+}
+
+/* ------------------------------------------------------------------ over the world */
+
+.orders .orders__marker {
+    position: absolute;
+    width: 40px;
+    height: 40px;
+    margin-left: -20px;
+    margin-top: -20px;
+    font-size: 22px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: var(--orders-selection);
+    text-shadow: 1px 1px 0 var(--orders-shadow);
+}
+
+.orders .orders__combo {
+    position: absolute;
+    width: 100px;
+    height: 24px;
+    margin-left: -50px;
+    margin-top: -12px;
+    font-size: 14px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: var(--orders-combo);
+    text-shadow: 1px 1px 0 var(--orders-shadow);
+}
+
+.orders .orders__move {
+    position: absolute;
+    height: 24px;
+    margin-top: -12px;
+    padding: 0 6px;
+    translate: -50% 0;
+    font-size: 13px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: var(--orders-selection);
+    background-color: rgba(20, 20, 24, 0.82);
+    border-radius: 3px;
+}
+
+/* ------------------------------------------------------------------ by the cursor */
+
+.orders .orders__cursor-box {
+    position: absolute;
+    width: 220px;
+    padding: 4px 6px;
+    font-size: 13px;
+    white-space: normal;
+    background-color: rgba(20, 20, 24, 0.85);
+    border-radius: 3px;
+}
+
+.orders .orders__cursor-box--wide {
+    width: 330px;
+}
+
+/* ------------------------------------------------------------------ the panel */
+
+.orders__panel {
+    position: absolute;
+    bottom: 4px;
+    left: 50%;
+    translate: -50% 0;
+    padding: 6px 10px 8px 10px;
+    background-color: rgba(22, 23, 28, 0.88);
+    border-width: 1px;
+    border-color: rgb(70, 74, 86);
+    border-radius: 4px;
+}
+
+.orders--suspended .orders__panel {
+    opacity: 0.55;
+}
+
+.orders__panel > * {
+    flex-shrink: 0;
+}
+
+.orders__panel .unity-label {
+    padding: 0;
+    margin: 0;
+}
+
+.orders .orders__header {
+    height: 20px;
+    font-size: 14px;
+    -unity-font-style: bold;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.orders .orders__hint {
+    min-height: 20px;
+    margin-bottom: 4px;
+    font-size: 13px;
+    white-space: normal;
+}
+
+.orders .orders__hint--message {
+    color: var(--orders-message);
+}
+
+.orders__tiles {
+    margin-top: 2px;
+}
+
+.orders .orders__measure {
+    position: absolute;
+    visibility: hidden;
+    font-size: 11px;
+    -unity-font-style: bold;
+    white-space: normal;
+}
+
+.orders__row {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 2px;
+}
+
+.orders .orders__plan {
+    margin-top: 2px;
+    height: 20px;
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.orders .orders__note {
+    font-size: 13px;
+    white-space: normal;
+}
+
+.orders .orders__button {
+    height: 28px;
+    margin-right: 10px;
+    padding: 0 8px;
+    font-size: 13px;
+    -unity-text-align: middle-center;
+    white-space: nowrap;
+    overflow: hidden;
+    background-color: var(--color-button);
+    border-width: 1px;
+    border-color: var(--color-button-border);
+    border-radius: 3px;
+}
+
+.orders .orders__button:hover {
+    background-color: var(--color-button-hover);
+}
+
+.orders .orders__button:disabled {
+    opacity: 0.45;
+}
+
+.orders .orders__button--gold {
+    background-color: rgb(110, 88, 30);
+    border-color: var(--orders-followup);
+}
+
+.orders .orders__button--gold:hover {
+    background-color: rgb(140, 112, 38);
+}
+
+.orders__row .orders__button {
+    flex-shrink: 0;
+}
+
+.orders__plans .orders__button {
+    height: 24px;
+    margin-right: 6px;
+}
+
+.orders__stops .orders__button {
+    height: 22px;
+    margin-right: 6px;
+}
+
+/* ------------------------------------------------------------------ tiles (OrderTile) */
+
+.order-tile {
+    position: absolute;
+}
+
+.order-tile__frame {
+    position: absolute;
+    left: -3px;
+    top: -3px;
+    right: -3px;
+    bottom: -3px;
+    display: none;
+    border-radius: 4px;
+}
+
+.order-tile--followup .order-tile__frame {
+    display: flex;
+    background-color: var(--orders-followup);
+}
+
+.order-tile--linked .order-tile__frame {
+    display: flex;
+    background-color: var(--orders-linked);
+}
+
+.order-tile__body {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    overflow: hidden;
+    background-color: var(--color-button);
+    border-width: 1px;
+    border-color: var(--color-button-border);
+    border-radius: 3px;
+}
+
+.order-tile:hover .order-tile__body {
+    background-color: var(--color-button-hover);
+}
+
+.order-tile--followup .order-tile__body {
+    background-color: rgb(92, 78, 40);
+}
+
+.order-tile--linked .order-tile__body {
+    background-color: rgb(36, 76, 92);
+}
+
+.order-tile .unity-label {
+    position: absolute;
+    padding: 0;
+    margin: 0;
+    color: rgb(255, 255, 255);
+}
+
+.order-tile:disabled .unity-label {
+    opacity: 0.45;
+}
+
+.order-tile .order-tile__key {
+    left: 5px;
+    top: 0;
+    font-size: 9px;
+    -unity-font-style: bold;
+    color: var(--orders-key);
+}
+
+.order-tile .order-tile__name {
+    left: 4px;
+    right: 4px;
+    top: 2px;
+    bottom: 2px;
+    font-size: 11px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+.order-tile--keyed .order-tile__name {
+    top: 8px;
+}
+
+.order-tile--detailed .order-tile__name {
+    bottom: 10px;
+}
+
+.order-tile .order-tile__detail {
+    left: 2px;
+    right: 2px;
+    bottom: 1px;
+    height: 10px;
+    font-size: 8px;
+    -unity-text-align: lower-center;
+    white-space: nowrap;
+    color: var(--orders-detail);
+}
+
+.order-tile .order-tile__caption {
+    left: 3px;
+    right: 3px;
+    bottom: 1px;
+    font-size: 9px;
+    -unity-font-style: bold;
+    -unity-text-align: lower-center;
+    white-space: nowrap;
+}
+
+.order-tile .order-tile__corner {
+    left: 22px;
+    right: 4px;
+    top: 1px;
+    font-size: 7px;
+    -unity-text-align: upper-right;
+    white-space: nowrap;
+    color: var(--orders-detail);
+}
+
+.order-tile__icon {
+    position: absolute;
+    left: 4px;
+    right: 4px;
+    top: 3px;
+    bottom: 3px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.order-tile:disabled .order-tile__icon {
+    opacity: 0.4;
+}
+
+.order-tile .cooldown-wipe {
+    position: absolute;
+    left: 1px;
+    top: 1px;
+    right: 1px;
+    bottom: 1px;
+    color: rgba(0, 0, 0, 0.62);
+}
+
+.order-tile__impact {
+    position: absolute;
+    right: 1px;
+    top: 3px;
+    bottom: 3px;
+    width: 3px;
+    opacity: 0.9;
+    background-color: var(--orders-impact-light);
+}
+
+.order-tile__impact--heavy {
+    background-color: var(--orders-impact-heavy);
+}
+
+.order-tile__transcend {
+    position: absolute;
+    left: 1px;
+    top: 3px;
+    bottom: 3px;
+    width: 3px;
+    opacity: 0.9;
+    background-color: var(--orders-transcend);
+}
+
+.order-tile:disabled .order-tile__impact,
+.order-tile:disabled .order-tile__transcend {
+    opacity: 0.35;
+}
+
+.order-tile__hold {
+    position: absolute;
+    left: 2px;
+    bottom: 2px;
+    height: 3px;
+    background-color: var(--orders-transcend);
+}

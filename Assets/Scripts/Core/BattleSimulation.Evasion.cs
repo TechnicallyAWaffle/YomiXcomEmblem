@@ -31,10 +31,6 @@ namespace TacticsGame.Core
     /// </summary>
     public partial class BattleSimulation
     {
-        /// <summary>Seconds between a walking enemy's looks for hazards around it (it also looks each time it is ready).</summary>
-        public float EvasionCheckSeconds = 0.5f;
-        /// <summary>Reaction roll ranges, as multiples of the unit's ReactionSpeed: area attacks, then projectiles.</summary>
-        public float AreaReactionMin = 0.5f, AreaReactionMax = 1.5f, ProjectileReactionMin = 1f, ProjectileReactionMax = 2f;
 
         private class Noticed { public float ReactAt; public bool Answered; }
         // Per unit: the hazards it has noticed (by Hazard.Id), when it reacts to each, and whether its AI has answered it.
@@ -52,7 +48,7 @@ namespace TacticsGame.Core
         {
             var list = new List<Hazard>();
             foreach (var other in State.Units)
-                if (other.IsAlive && other.Phase == UnitPhase.Windup && other.ActiveAction != null) AddAreaHazard(list, u, other.ActiveAction);
+                if (other.IsAlive && other.LandingAction != null) AddAreaHazard(list, u, other.LandingAction);
             foreach (var f in freeActions) AddAreaHazard(list, u, f);
             foreach (var b in blasts)
             {
@@ -62,7 +58,7 @@ namespace TacticsGame.Core
                     catches = (p, who) => Flat(p, blast.Center) <= blast.Radius + who.BodyRadius };
                 if (h.Catches(u.Position, u)) list.Add(h);
             }
-            foreach (var p in projectiles) AddProjectileHazard(list, u, p);
+            foreach (var p in Projectiles.Flying) AddProjectileHazard(list, u, p);
             return list;
         }
 
@@ -145,7 +141,7 @@ namespace TacticsGame.Core
             {
                 live.Add(h.Id);
                 if (seen.ContainsKey(h.Id)) continue;
-                float lo = h.IsProjectile ? ProjectileReactionMin : AreaReactionMin, hi = h.IsProjectile ? ProjectileReactionMax : AreaReactionMax;
+                float lo = h.IsProjectile ? Rules.ProjectileReactionMin : Rules.AreaReactionMin, hi = h.IsProjectile ? Rules.ProjectileReactionMax : Rules.AreaReactionMax;
                 seen[h.Id] = new Noticed { ReactAt = Now + Mathf.Max(0f, u.ReactionSpeed) * Mathf.Lerp(lo, hi, HashRoll(u.Id, h.Id)) };
             }
             // Forget what no longer threatens it (landed, gone, or it is out of it), so a later one is noticed afresh.
@@ -168,7 +164,7 @@ namespace TacticsGame.Core
                     float next;
                     if (!nextHazardCheck.TryGetValue(u.Id, out next) || Now + 1e-4f >= next)
                     {
-                        nextHazardCheck[u.Id] = Now + EvasionCheckSeconds;
+                        nextHazardCheck[u.Id] = Now + Rules.EvasionCheckSeconds;
                         NoticeHazards(u);
                     }
                 }
@@ -204,6 +200,33 @@ namespace TacticsGame.Core
             foreach (char c in b) { h ^= c; h *= 16777619u; }
             h ^= h >> 15; h *= 0x2c1b3c6du; h ^= h >> 12; h *= 0x297a2d39u; h ^= h >> 15;
             return (h & 0xFFFFFF) / 16777216f;
+        }
+
+        // ------------------------------------------------------------------ after a unit settles
+
+        private readonly List<KeyValuePair<string, System.Action>> whenSettled = new List<KeyValuePair<string, System.Action>>();
+
+        /// <summary>
+        /// Run 'act' once 'u' has settled: no dodge direction still to pick and no dash or shove under way (at once if it
+        /// already has). For what has to happen where a unit ends up (Close The Loop teleporting to a target that dodged).
+        /// Dropped if the unit dies first.
+        /// </summary>
+        public void WhenSettled(Unit u, System.Action act)
+        {
+            if (u == null || act == null) return;
+            whenSettled.Add(new KeyValuePair<string, System.Action>(u.Id, act));
+        }
+
+        private void TickSettled()
+        {
+            for (int i = 0; i < whenSettled.Count; i++)
+            {
+                var u = GetUnit(whenSettled[i].Key);
+                if (u != null && u.IsAlive && (IsGliding(u) || pendingDashes.Exists(d => d.UnitId == u.Id))) continue;
+                var act = whenSettled[i].Value;
+                whenSettled.RemoveAt(i--);
+                if (u != null && u.IsAlive) act();
+            }
         }
     }
 }

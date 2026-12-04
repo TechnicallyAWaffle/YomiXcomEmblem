@@ -22,8 +22,14 @@ namespace TacticsGame.Presentation
     ///     the places it happens in, each held at least MinHoldSeconds (0.5s); both ease in and back out over EaseSeconds. Heavy hits, Unravels and deaths shake it.
     ///   None: no cinematic effects at all: the camera stays the player's, no slow motion, no shake.
     /// </summary>
-    public class InteractionCamera : MonoBehaviour
+    public class InteractionCamera : MonoBehaviour, IBattleBound
     {
+        /// <summary>Wired by the composition root (BattleScene).</summary>
+        public void Bind(BattleServices s)
+        {
+            Director = s.Director;
+        }
+
         public enum Mode { Cinematic, None }
 
         public PlaybackDirector Director;
@@ -36,7 +42,6 @@ namespace TacticsGame.Presentation
 
         [Header("Behavior")]
         public Mode CurrentMode = Mode.Cinematic;
-        public KeyCode CycleKey = KeyCode.C;
 
         [Header("Moments")]
         [Tooltip("A single hit dealing at least this much damage is a moment (as are heavy hits and killing blows).")]
@@ -333,7 +338,7 @@ namespace TacticsGame.Presentation
 
         private void LateUpdate()
         {
-            if (Director != null && Director.IsReplay && Input.GetKeyDown(CycleKey))
+            if (Director != null && Director.IsReplay && GameInput.Take(GameInput.Camera.CycleView))
                 CurrentMode = CurrentMode == Mode.Cinematic ? Mode.None : Mode.Cinematic;
 
             if (!Filming) { Release(); return; }
@@ -478,12 +483,13 @@ namespace TacticsGame.Presentation
 
         private void OnGUI()
         {
+            if (UiModal.Open) return;   // a UI Toolkit screen (Controls...) is up over the battle
             if (Director == null || !Director.IsReplay || UiDeclutter.On) return;
             UiScale.Begin();
             string label = CurrentMode == Mode.Cinematic ? "cinematic" : "none, no cinematic effects";
             var style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.LowerRight, fontSize = 13 };
             style.normal.textColor = new Color(1f, 1f, 1f, 0.7f);
-            GUI.Label(new Rect(UiScale.Width - 360, UiScale.Height - 26 - PlayerOrdersUI.BottomReserved, 350, 22), CycleKey + ": replay camera (" + label + ")", style);
+            GUI.Label(new Rect(UiScale.Width - 360, UiScale.Height - 26 - PlayerOrdersUI.BottomReserved, 350, 22), GameInput.Display(GameInput.Camera.CycleView) + ": replay camera (" + label + ")", style);
         }
 
         private static Vector3 Flat(Vector3 v) { v.y = 0f; return v; }

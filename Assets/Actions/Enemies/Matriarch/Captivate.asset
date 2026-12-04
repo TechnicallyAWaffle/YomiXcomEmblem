@@ -133,4 +133,6 @@ MonoBehaviour:
   Params:
   - Key: pull_speed
     Value: 6
+  - Key: breaks_guard
+    Value: 1
   DataVersion: 16

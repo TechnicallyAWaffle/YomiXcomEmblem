@@ -55,7 +55,7 @@ namespace TacticsGame.Core
             foreach (var u in State.Units.ToArray())
             {
                 if (!u.IsAlive || u.PlayerOrdered || u.IsMaddened) continue;
-                var ai = u.Team == Team.Player ? AllyAI : EnemyAI;
+                var ai = u.Team == Team.Player ? AllyAI : HoldEnemies ? heldAI : EnemyAI;
                 var router = ai as AIRouter;
                 var watcher = (router != null ? router.For(u) : ai) as IBattleWatcher;
                 if (watcher != null) watcher.Watch(this, u);

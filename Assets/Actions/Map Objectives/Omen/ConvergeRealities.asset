@@ -29,8 +29,6 @@ MonoBehaviour:
   Windup: 10
   Recovery: 0
   Cooldown: 0
-  EnergyCost: 0
-  EnergyGain: 0
   RequiredStatus: 
   ConsumesRequiredStatus: 0
   RequiredStatusOnTarget: 0
@@ -69,6 +67,7 @@ MonoBehaviour:
   SummonAIStyle: 
   GuardBreakSeconds: 0
   StartsOnCooldown: 0
+  CooldownPerDamageTaken: 0
   ChannelSeconds: 0
   MissingHealthDamage: 0
   ChannelNeedsSight: 0
@@ -92,14 +91,6 @@ MonoBehaviour:
     Flags: 128
     ForbidsActions: []
     AppliesTo: 0
-    Look:
-      Name: 
-      Word: 
-      Color: {r: 0, g: 0, b: 0, a: 0}
-      CountsUp: 0
-      Hidden: 0
-      Important: 0
-      Description: 
     HealPerSecond: 0
     StrainPerSecond: 0
     StrainOnWeakpointBreak: 0
@@ -111,21 +102,6 @@ MonoBehaviour:
     DamageAsStrain: 0
     ReflectShare: 0
     ReflectDelay: 0.25
-    DodgeBonus: 0
-    BlockBonus: 0
-    IncomingAccuracyBonus: 0
-    DodgeDistanceBonus: 0
-    ActionSpeedMult: 1
-    MoveSpeedMult: 1
-    DamageDealtMult: 1
-    StrainCostMult: 1
-    Rooted: 0
-    Untargetable: 0
-    BreaksOnDamage: 0
-    StunImmune: 0
-    KeepsBlock: 0
-    Unstoppable: 0
-    RedirectsHits: 0
   TrapArmDelay: 1
   TrapLifetime: 30
   LinkedAction: {fileID: 0}
@@ -174,5 +150,4 @@ MonoBehaviour:
   InterruptedByStun: 0
   Params:
   - Key: hasten_seconds
-    Value: 5
-  DataVersion: 16
+    Value: 15

@@ -4,15 +4,15 @@ using UnityEngine;
 namespace TacticsGame.Core
 {
     /// <summary>
-    /// Unit stats that modifiers (statuses, upgrades) can change. Each is read as (base + every Add) x every Multiply; see
+    /// Unit stats that modifiers (statuses, growth) can change. Each is read as (base + every Add) x every Multiply; see
     /// Unit.Stat. New values go at the end: assets store the number.
     /// </summary>
     public enum StatId
     {
-        MaxHealth,          // fixed for the battle: upgrades only (baked in when the unit is made)
-        MaxStrain,          // fixed: upgrades only
-        StrainRecovery,     // fixed: upgrades only (strain shed per second)
-        StrainRecoveryDelay,// fixed: upgrades only
+        MaxHealth,          // fixed for the battle: growth only (baked in when the unit is made)
+        MaxStrain,          // fixed: growth only
+        StrainRecovery,     // fixed: growth only (strain shed per second)
+        StrainRecoveryDelay,// fixed: growth only
         Dodge,              // 0..1
         Block,              // 0..1 (hits never wear it down)
         ActionSpeed,        // scales windups and recoveries; a status's also scales walking
@@ -26,6 +26,8 @@ namespace TacticsGame.Core
         FocusStrainRelief,  // strain shed per second while in Clear Mind; base BattleSimulation.FocusStrainPerSecond
         StrainDealt,        // multiplier on the strain its abilities put on enemies (Despair and Panic), base 1
         StunTaken,          // multiplier on how long stuns that land on it last (Block: x0.5), base 1; Unravel and falls ignore it
+        VaultSpeed,         // how fast it vaults, in m/s; base VaultRules.Speed
+        FlightHeight,       // how high it hovers while it flies, in m; base UnitDefinition.FlightHeight (Carapace: Add -4)
     }
 
     /// <summary>
@@ -36,7 +38,9 @@ namespace TacticsGame.Core
     public enum ActionStat
     {
         Damage, Windup, Recovery, Cooldown, Range, StunDuration, Accuracy, StrainOnSelf, StrainOnTarget,
-        Heal, AreaRadius, BlockPierce, DisplaceDistance, HealthCost, EnergyCost, Duration,
+        Heal, AreaRadius, BlockPierce, DisplaceDistance, HealthCost,
+        [InspectorName("(retired: energy cost)")] RetiredEnergyCost,   // energy was retired; the slot stays because assets save ActionStat as a number
+        Duration,
         TranscendStrain,   // the extra strain Transcending it costs (its own, or a granted one's): Stepweaver's Dash
         CritChance,        // its chance (0..1) to strike critically; 0 on every ability until something adds to it (Eye For Weakness)
         CritDamage,        // how much more a critical strike deals (0.75: +75%)
@@ -151,7 +155,6 @@ namespace TacticsGame.Core
                 case ActionStat.BlockPierce: return def.BlockPierce;
                 case ActionStat.DisplaceDistance: return def.DisplaceDistance;
                 case ActionStat.HealthCost: return def.HealthCost;
-                case ActionStat.EnergyCost: return def.EnergyCost;
                 case ActionStat.Duration: return LongestDuration(def);
                 case ActionStat.TranscendStrain: return def.CanTranscend ? def.TranscendStrain : 0f;
                 case ActionStat.Weakpoints: return def.WeakpointsOnTarget;

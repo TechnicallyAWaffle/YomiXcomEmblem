@@ -15,6 +15,7 @@ namespace TacticsGame.Core
     public class WitheringEndBehavior : ChanneledStatusBehavior
     {
         public override bool WeakpointsOnHit(ActionDefinition def) { return true; }   // its final burst is a hit: that opens them
+        public override bool ChannelEndsInHit(ActionDefinition def) { return true; }
 
         public override IEnumerable<BehaviorParam> Parameters
         {

@@ -19,7 +19,7 @@ MonoBehaviour:
   BaseBlock: 0
   MaxStrain: 1
   StrainRecoveryPerSecond: 6
-  StrainRecoveryDelay: 0.5
+  StrainRecoveryDelay: 1
   MaxEnergy: 0
   StartingEnergy: 0
   ActionSpeed: 1
@@ -62,6 +62,7 @@ MonoBehaviour:
     arrival closer.
   Universal: {fileID: 0}
   Dash: {fileID: 11400000, guid: af957ff18056eb34eb52cf0373026d02, type: 2}
+  Vault: {fileID: 11400000, guid: 7c1e5b0a94d84f2e9b63a1f0d25c8e47, type: 2}
   Actions:
   - {fileID: 11400000, guid: 81b4eff4765627d489b0597d3cdbeadb, type: 2}
   Passives: []

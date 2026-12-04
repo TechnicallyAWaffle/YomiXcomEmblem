@@ -10,8 +10,14 @@ namespace TacticsGame.Presentation
     /// has blown it away. The streaks fade out close to the camera (so a camera inside the storm still sees the battle) and
     /// none show in the tactical view. CombatVfx adds it to itself.
     /// </summary>
-    public class MnemonicStormView : MonoBehaviour
+    public class MnemonicStormView : MonoBehaviour, IBattleBound
     {
+        /// <summary>Wired by the composition root (BattleScene).</summary>
+        public void Bind(BattleServices s)
+        {
+            Director = s.Director;
+        }
+
         public PlaybackDirector Director;
         [Tooltip("Within this many metres of the camera a streak is invisible...")]
         public float NearFade = 5f;
@@ -30,7 +36,6 @@ namespace TacticsGame.Presentation
 
         private void Update()
         {
-            if (Director == null) Director = FindFirstObjectByType<PlaybackDirector>();
             var timeline = Director != null ? Director.Timeline : null;
             if (timeline == null) { Clear(); return; }
             float clock = Director.PlaybackClock;

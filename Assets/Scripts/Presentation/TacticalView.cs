@@ -14,8 +14,15 @@ namespace TacticsGame.Presentation
     /// object for a plain mesh, drawn each frame from a baked pose for a skinned one. Renderers that appear while it is on
     /// (summons, debris) are picked up every RescanSeconds.
     /// </summary>
-    public class TacticalView : MonoBehaviour
+    public class TacticalView : MonoBehaviour, IBattleBound
     {
+        /// <summary>Wired by the composition root (BattleScene).</summary>
+        public void Bind(BattleServices s)
+        {
+            Director = s.Director;
+            distortion = s.Distortion;
+        }
+
         public PlaybackDirector Director;
         [Tooltip("Faces this solid (0..1) in the tactical view.")]
         [Range(0f, 1f)] public float FaceAlpha = 0.1f;
@@ -38,6 +45,7 @@ namespace TacticsGame.Presentation
         private readonly List<Ghosted> ghosted = new List<Ghosted>();
         private readonly HashSet<Renderer> seen = new HashSet<Renderer>();
         private readonly List<Behaviour> hiddenEffects = new List<Behaviour>();
+        private DeliveranceDistortion distortion;
         private readonly List<Renderer> hiddenParticles = new List<Renderer>();
         private static readonly Dictionary<Mesh, Mesh> edgeMeshes = new Dictionary<Mesh, Mesh>();
         private static readonly Dictionary<Material, Material> faceGhosts = new Dictionary<Material, Material>();
@@ -152,6 +160,7 @@ namespace TacticsGame.Presentation
         /// </summary>
         private void OnGUI()
         {
+            if (UiModal.Open) return;   // a UI Toolkit screen (Controls...) is up over the battle
             if (Event.current.type != EventType.Repaint) return;
             float t = (Time.unscaledTime - switchedAt) / Mathf.Max(0.01f, TransitionSeconds);
             if (t < 0f || t >= 1f) return;
@@ -203,8 +212,7 @@ namespace TacticsGame.Presentation
                 if (Skip(r)) continue;
                 Ghost(r);
             }
-            foreach (var d in FindObjectsByType<DeliveranceDistortion>(FindObjectsSortMode.None))
-                if (d.enabled) { d.enabled = false; hiddenEffects.Add(d); }
+            if (distortion != null && distortion.enabled) { distortion.enabled = false; hiddenEffects.Add(distortion); }
         }
 
         private bool Skip(Renderer r)

@@ -65,14 +65,35 @@ namespace TacticsGame.Core
 
     /// <summary>
     /// The arena's elevation as pure data, so the headless simulation knows how high the ground is anywhere. The ground
-    /// is 0 except on top of TerrainBlocks and the Grid (a blockout's sampled heights); the highest wins where they overlap. There are no ramps: crossing a
-    /// height change of more than StepHeight takes a jump (see BattleSimulation's movement). Fixed for the whole
+    /// is 0 except on top of TerrainBlocks and the Grid (a blockout's sampled heights); the highest wins where they overlap. A walk climbs at
+    /// most StepHeight at once and jumps down anything lower (see BattleSimulation's movement). Fixed for the whole
     /// battle, so clones share it.
     /// </summary>
     public class TerrainMap
     {
-        /// <summary>Height changes up to this are just walked over.</summary>
-        public const float StepHeight = 0.3f;
+        /// <summary>The most any unit steps up at once. Ledges higher than this can only be walked down (a small jump), not up.</summary>
+        public const float StepHeight = 1.25f;
+        /// <summary>What counts as a ledge for anyone not walking by choice: shoved off one higher than this a unit falls, shoved
+        /// into one it stops as at a wall, and this far up it is in the air.</summary>
+        public const float LowLedge = 0.5f;
+        private TerrainLattice lattice;
+        /// <summary>The ways around ledges, for the battle map whose walls 'flat' knows (built when first needed).</summary>
+        public TerrainLattice LatticeFor(IPathService flat)
+        {
+            if (lattice == null || lattice.Flat != flat) lattice = new TerrainLattice(this, flat);
+            return lattice;
+        }
+
+        /// <summary>The ground the map covers (XZ): the playable area and everything raised.</summary>
+        public void Bounds(out Vector2 min, out Vector2 max)
+        {
+            min = AreaMin; max = AreaMax;
+            foreach (var b in Blocks) { min = Vector2.Min(min, new Vector2(b.MinX, b.MinZ)); max = Vector2.Max(max, new Vector2(b.MaxX, b.MaxZ)); }
+            if (Grid == null || Grid.IsEmpty) return;
+            min = Vector2.Min(min, new Vector2(Grid.MinX, Grid.MinZ));
+            max = Vector2.Max(max, new Vector2(Grid.MinX + Grid.Width * Grid.Cell, Grid.MinZ + Grid.Depth * Grid.Cell));
+        }
+
         /// <summary>A jump takes JumpBaseSeconds plus JumpSecondsPerMeter for every meter of height it changes
         /// (was 0.25 + 0.12/m; 30% faster now).</summary>
         public const float JumpBaseSeconds = 0.25f / 1.3f;
@@ -82,6 +103,9 @@ namespace TacticsGame.Core
         public List<TerrainBlock> Blocks = new List<TerrainBlock>();
         /// <summary>A blockout map's sampled heights (null: none); where it and a block overlap, the higher wins.</summary>
         public HeightGrid Grid;
+        /// <summary>The top of everything solid, cover and walls included (null: only the ground above): what a flying unit keeps
+        /// clear of. Nothing stands on it.</summary>
+        public HeightGrid Solids;
         /// <summary>The playable ground (XZ), for picking spots on it (reinforcement drops). Defaults to the Arena's 40 x 50 m.</summary>
         public Vector2 AreaMin = new Vector2(-20f, -25f), AreaMax = new Vector2(20f, 25f);
 
@@ -111,6 +135,30 @@ namespace TacticsGame.Core
             return h;
         }
 
+        /// <summary>The top of whatever is solid at (x, z): the ground, a platform, cover.</summary>
+        public float SolidAt(float x, float z)
+        {
+            float top = TopAt(x, z);
+            return Solids != null ? Mathf.Max(top, Solids.At(x, z)) : top;
+        }
+
+        /// <summary>The highest solid thing within 'radius' of 'p' (over the ground).</summary>
+        public float SolidTop(Vector3 p, float radius)
+        {
+            if (IsFlat && Solids == null) return 0f;
+            float top = SolidAt(p.x, p.z);
+            int n = Mathf.CeilToInt(radius / SolidStep);
+            for (int i = -n; i <= n; i++)
+                for (int j = -n; j <= n; j++)
+                {
+                    float x = radius * i / Mathf.Max(1, n), z = radius * j / Mathf.Max(1, n);
+                    if (x * x + z * z <= radius * radius + 1e-4f) top = Mathf.Max(top, SolidAt(p.x + x, p.z + z));
+                }
+            return top;
+        }
+        /// <summary>How finely solid things are looked for (m).</summary>
+        public const float SolidStep = 0.25f;
+
         /// <summary>The point with its height set to the ground there (the floor it is at, see HeightAt).</summary>
         public Vector3 OnGround(Vector3 p) { return new Vector3(p.x, HeightAt(p), p.z); }
 
@@ -126,26 +174,24 @@ namespace TacticsGame.Core
             return new Vector3(p.x, h, p.z);
         }
 
-        /// <summary>Does the map have floating platforms (floors with ground under them)?</summary>
-        public bool HasFloating { get { return Grid != null && Grid.HasUnder; } }
-
         /// <summary>
-        /// Where walking straight from a to b's XZ ends up, height and all: it follows the floor it is on, dropping off
-        /// ledges and climbing onto solid ground, but passing under floating platforms (onto one takes a jump up from
-        /// beside it, see TerrainPaths).
+        /// Where going straight from a to b's XZ ends up, height and all: it follows the floor it is on, dropping off ledges
+        /// and passing under floating platforms. (What is too high to climb is for the caller to stop at: TerrainPaths.)
         /// </summary>
         public Vector3 Follow(Vector3 a, Vector3 b)
         {
             if (IsFlat) return new Vector3(b.x, 0f, b.z);
             Vector3 cur = OnGround(a);
+            float floor = cur.y;
             for (int guard = 0; guard < 32; guard++)
             {
-                float edge = FirstEdge(cur, b, cur.y);
+                float edge = FirstEdge(cur, b, floor, false, out floor);
                 if (edge < 0f) break;
                 Vector3 dir = b - cur; dir.y = 0f; dir.Normalize();
-                cur = OnGround(Level(cur + dir * edge, cur.y));
+                cur = OnGround(Level(cur + dir * edge, floor));
+                floor = cur.y;
             }
-            return OnGround(Level(b, cur.y));
+            return OnGround(Level(b, floor));
         }
 
         public static float JumpSeconds(float heightChange) { return JumpBaseSeconds + JumpSecondsPerMeter * Mathf.Abs(heightChange); }
@@ -160,12 +206,16 @@ namespace TacticsGame.Core
         }
 
         /// <summary>
-        /// Distance along a-&gt;b (XZ) to the first point whose ground differs from baseHeight by more than StepHeight
-        /// (risesOnly: only higher ground counts), or -1 if there is none. Accurate to about a centimetre.
+        /// Distance along a-&gt;b (XZ) to the first ledge, walking the floor 'a' is on (at height 'floor'): where the ground
+        /// rises or drops by more than StepHeight at once (climbsOnly: only a rise; drops are walked off). -1 if there is none.
+        /// Slopes and stairs aren't ledges, however high they lead. Accurate to about a centimetre.
         /// </summary>
-        public float FirstEdge(Vector3 a, Vector3 b, float baseHeight, bool risesOnly = false)
+        /// <param name="ledge">How much at once counts (StepHeight, or LowLedge).</param>
+        /// <param name="height">The floor right before that ledge; with none, the floor at b.</param>
+        public float FirstEdge(Vector3 a, Vector3 b, float floor, bool climbsOnly, out float height, float ledge = StepHeight)
         {
-            if (IsFlat) return -1f;
+            height = floor;
+            if (IsFlat) { height = 0f; return -1f; }
             Vector3 d = b - a; d.y = 0f;
             float length = d.magnitude;
             if (length < 1e-5f) return -1f;
@@ -173,28 +223,33 @@ namespace TacticsGame.Core
             float prev = 0f;
             for (float s = Mathf.Min(SampleStep, length); ; s = Mathf.Min(s + SampleStep, length))
             {
-                if (Differs(HeightAt(Level(a + d * s, baseHeight)), baseHeight, risesOnly))
+                float h = HeightAt(Level(a + d * s, height));
+                if (IsLedge(h - height, climbsOnly, ledge))
                 {
                     float lo = prev, hi = s;
                     for (int i = 0; i < 8; i++)
                     {
                         float mid = (lo + hi) * 0.5f;
-                        if (Differs(HeightAt(Level(a + d * mid, baseHeight)), baseHeight, risesOnly)) hi = mid; else lo = mid;
+                        if (IsLedge(HeightAt(Level(a + d * mid, height)) - height, climbsOnly, ledge)) hi = mid; else lo = mid;
                     }
                     return hi;
                 }
+                height = h;
                 if (s >= length) return -1f;
                 prev = s;
             }
         }
 
+        public float FirstEdge(Vector3 a, Vector3 b, float floor, bool climbsOnly = false, float ledge = StepHeight)
+        {
+            float height;
+            return FirstEdge(a, b, floor, climbsOnly, out height, ledge);
+        }
+
+        private static bool IsLedge(float change, bool climbsOnly, float ledge) { return change > ledge || (!climbsOnly && change < -ledge); }
+
         /// <summary>p at height y (which floor a point is on goes by its height).</summary>
         public static Vector3 Level(Vector3 p, float y) { p.y = y; return p; }
-
-        private static bool Differs(float h, float baseHeight, bool risesOnly)
-        {
-            return risesOnly ? h > baseHeight + StepHeight : Mathf.Abs(h - baseHeight) > StepHeight;
-        }
 
         /// <summary>Seconds of jumping a walk along this path takes (on top of the walking itself).</summary>
         public float JumpSecondsAlong(IList<Vector3> path)
@@ -204,64 +259,19 @@ namespace TacticsGame.Core
             for (int i = 1; i < path.Count; i++)
             {
                 Vector3 a = OnGround(path[i - 1]);
+                float floor = a.y;
                 for (int guard = 0; guard < 16; guard++)
                 {
-                    float edge = FirstEdge(a, path[i], a.y);
+                    float edge = FirstEdge(a, path[i], floor, false, out floor);
                     if (edge < 0f) break;
                     Vector3 dir = path[i] - a; dir.y = 0f; dir.Normalize();
-                    Vector3 over = OnGround(Level(a + dir * edge, a.y));
-                    seconds += JumpSeconds(over.y - a.y);
+                    Vector3 over = OnGround(Level(a + dir * edge, floor));
+                    seconds += JumpSeconds(over.y - floor);
                     a = over;
+                    floor = a.y;
                 }
-                Vector3 end = OnGround(path[i]);
-                if (Mathf.Abs(end.y - a.y) > StepHeight) seconds += JumpSeconds(end.y - a.y);   // a jump up onto a floating platform
             }
             return seconds;
-        }
-
-        /// <summary>A spot on a floor's edge: Inside on the floor, Outside just over its edge on the lower ground below.</summary>
-        public struct FloorEdge { public Vector3 Inside, Outside; }
-
-        /// <summary>
-        /// The edges of the floor 'start' stands on (a blockout's cells connected to it within StepHeight): every place
-        /// where that floor ends over lower ground, with a point a little way in from the edge and one a little way past it,
-        /// down on the ground there. Up to 'maxCells' cells are searched.
-        /// </summary>
-        public List<FloorEdge> EdgesOf(Vector3 start, int maxCells = 40000)
-        {
-            var result = new List<FloorEdge>();
-            if (Grid == null || Grid.IsEmpty) return result;
-            int k0 = Grid.IndexAt(start.x, start.z);
-            if (k0 < 0) return result;
-            int w = Grid.Width, d = Grid.Depth;
-            var level = new Dictionary<int, float> { { k0, HeightAt(start) } };
-            var queue = new Queue<int>();
-            queue.Enqueue(k0);
-            int[] di = { 1, -1, 0, 0 }, dj = { 0, 0, 1, -1 };
-            while (queue.Count > 0 && level.Count < maxCells)
-            {
-                int k = queue.Dequeue();
-                int i = k % w, j = k / w;
-                float h = level[k];
-                Vector3 c = Grid.Center(i, j);
-                for (int n = 0; n < 4; n++)
-                {
-                    int ni = i + di[n], nj = j + dj[n];
-                    if (ni < 0 || nj < 0 || ni >= w || nj >= d) continue;
-                    int nk = nj * w + ni;
-                    if (level.ContainsKey(nk)) continue;
-                    Vector3 nc = Grid.Center(ni, nj);
-                    float nh = HeightAt(Level(nc, h));
-                    if (Mathf.Abs(nh - h) <= StepHeight) { level[nk] = nh; queue.Enqueue(nk); continue; }
-                    if (nh > h) continue;   // a wall up: not a way off
-                    Vector3 inward = c - nc; inward.y = 0f; inward.Normalize();
-                    Vector3 inside = Level(c + inward * 0.25f, h);
-                    if (Mathf.Abs(HeightAt(inside) - h) > StepHeight) inside = Level(c, h);
-                    Vector3 outside = OnGround(Level(nc - inward * 0.3f, nh));
-                    result.Add(new FloorEdge { Inside = OnGround(inside), Outside = outside });
-                }
-            }
-            return result;
         }
 
         /// <summary>A copy of the path for drawing: every corner on the ground, with a rise or drop at each edge it crosses.</summary>
@@ -273,14 +283,16 @@ namespace TacticsGame.Core
             result.Add(a);
             for (int i = 1; i < path.Count; i++)
             {
+                float floor = a.y;
                 for (int guard = 0; guard < 16; guard++)
                 {
-                    float edge = FirstEdge(a, path[i], a.y);
+                    float edge = FirstEdge(a, path[i], floor, false, out floor, LowLedge);
                     if (edge < 0f) break;
                     Vector3 dir = path[i] - a; dir.y = 0f; dir.Normalize();
                     Vector3 at = a + dir * edge;
-                    result.Add(new Vector3(at.x, a.y, at.z));
-                    a = OnGround(Level(at, a.y));
+                    result.Add(Level(at, floor));
+                    a = OnGround(Level(at, floor));
+                    floor = a.y;
                     result.Add(a);
                 }
                 a = OnGround(path[i]);
@@ -292,13 +304,16 @@ namespace TacticsGame.Core
 
     /// <summary>
     /// Wraps the flat path service (the navmesh only covers the base ground: raised blocks are left out of the bake)
-    /// with the terrain: queries go in at ground level and come back with real heights. Walking paths cross edges freely
-    /// (the walk jumps them); dashes, shoves and pulls (ClampDash) can drop off a ledge but stop short of higher ground.
+    /// with the terrain: queries go in at ground level and come back with real heights. Walks drop off ledges freely but
+    /// climb nothing higher than TerrainMap.StepHeight: they go around it (TerrainLattice), or there is no path (getting up
+    /// there takes a Vault). Dashes (ClampDash) go up what a walk does; shoves and pulls (ClampShove) stop at any LowLedge. All can drop off one.
     /// </summary>
     public class TerrainPaths : IPathService
     {
         /// <summary>How far short of a higher ledge a dash or shove stops.</summary>
         public const float LedgeMargin = 0.35f;
+        private const float SideRoom = 0.3f;    // how far off a ledge a walk keeps on either side of it...
+        private const float EndRoom = 0.6f;     // ...except this near its ends, which may well be beside one
 
         public readonly IPathService Flat;
         private readonly TerrainMap terrain;
@@ -310,68 +325,105 @@ namespace TacticsGame.Core
         }
 
         /// <summary>
-        /// A walk from 'from' to 'to', each corner on the floor the walk is on there (it follows its floor: see
-        /// TerrainMap.Follow). 'to' is on the floor its height says (TerrainMap.HeightAt): the ground under a floating
-        /// platform, or the platform's top. When walking straight there would end on the other one, the route goes by the
-        /// nearest edge of the platform: up onto it, a jump from beside it (the walk's climb, BattleSimulation.WalkStep),
-        /// or down off it, a drop over its edge.
+        /// A walk from 'from' to 'to', each corner on the floor the walk is on there. 'to' is on the floor its height says
+        /// (TerrainMap.HeightAt): the ground under a floating platform, or the platform's top. False if it can't be walked to.
         /// </summary>
-        public bool TryGetPath(Vector3 from, Vector3 to, List<Vector3> pathOut) { return Route(from, to, pathOut, 3); }
-
-        private bool Route(Vector3 from, Vector3 to, List<Vector3> pathOut, int depth)
+        public bool TryGetPath(Vector3 from, Vector3 to, List<Vector3> pathOut)
         {
             if (!Flat.TryGetPath(Base(from), Base(to), pathOut)) return false;
-            pathOut[0] = terrain.OnGround(from);
-            for (int i = 1; i < pathOut.Count; i++) pathOut[i] = terrain.Follow(pathOut[i - 1], pathOut[i]);
-            if (!terrain.HasFloating || depth <= 0) return true;
-            float want = terrain.HeightAt(to);
-            Vector3 arrive = pathOut[pathOut.Count - 1];
-            if (Mathf.Abs(arrive.y - want) <= TerrainMap.StepHeight) return true;
-
-            // The walk ends on the wrong floor. Up: by an edge of the platform 'to' is on. Down: by an edge of the one it is on.
-            bool up = want > arrive.y;
-            var edges = terrain.EdgesOf(up ? terrain.OnGround(to) : terrain.OnGround(from));
-            if (edges.Count == 0) return true;   // no way between them: as close as walking gets
-            Vector3 f = Base(from), t = Base(to);
-            edges.Sort((a, b) => Score(a, f, t, up).CompareTo(Score(b, f, t, up)));
-            var first = new List<Vector3>();
-            var rest = new List<Vector3>();
-            for (int k = 0; k < edges.Count && k < 6; k++)
+            if (terrain.IsFlat)
             {
-                var e = edges[k];
-                // Up: walk to beside the edge, jump onto the platform, walk on. Down: walk to the edge, over it, walk on.
-                Vector3 leave = up ? e.Outside : e.Inside, land = up ? e.Inside : e.Outside;
-                if (!Route(from, leave, first, depth - 1)) continue;
-                if (Mathf.Abs(first[first.Count - 1].y - leave.y) > TerrainMap.StepHeight) continue;   // it couldn't get there
-                if (!Route(land, to, rest, depth - 1)) continue;
-                pathOut.Clear();
-                pathOut.AddRange(first);
-                pathOut.AddRange(rest);   // rest starts at 'land': the step over the edge
+                for (int i = 0; i < pathOut.Count; i++) pathOut[i] = Base(pathOut[i]);
                 return true;
             }
+            from = terrain.OnGround(from);
+            pathOut[0] = from;
+            bool climbs = false, grazes = false;
+            for (int i = 1; i < pathOut.Count && !climbs; i++)
+            {
+                Vector3 a = pathOut[i - 1];
+                float h;
+                climbs = terrain.FirstEdge(a, pathOut[i], a.y, true, out h) >= 0f;
+                pathOut[i] = TerrainMap.Level(pathOut[i], h);
+                if (!climbs) grazes |= !SidesClear(a, pathOut[i], i == 1 ? EndRoom : 0f, i == pathOut.Count - 1 ? EndRoom : 0f);
+            }
+            // The flat route's end is as near as walls let it get to 'to'; it counts on the floor 'to' is on.
+            Vector3 end = pathOut[pathOut.Count - 1];
+            Vector3 goal = terrain.OnGround(TerrainMap.Level(end, terrain.HeightAt(to)));
+            if (Mathf.Abs(end.y - goal.y) > TerrainMap.StepHeight) climbs = true;   // it walked onto the other floor
+            if (!climbs && !grazes) return true;
+            var around = new List<Vector3>();
+            if (!terrain.LatticeFor(Flat).TryGetPath(from, goal, around)) return !climbs;
+            Straighten(around);
+            pathOut.Clear();
+            pathOut.AddRange(around);
             return true;
         }
 
-        private static float Score(TerrainMap.FloorEdge e, Vector3 from, Vector3 to, bool up)
+        /// <summary>As near to 'to' as walking straight for it gets: up to the first ledge in the way. False if that is no nearer.</summary>
+        public bool TryApproach(Vector3 from, Vector3 to, List<Vector3> pathOut)
         {
-            Vector3 leave = up ? e.Outside : e.Inside, land = up ? e.Inside : e.Outside;
-            return Vector3.Distance(from, Base(leave)) + Vector3.Distance(Base(land), to);
+            if (!Flat.TryGetPath(Base(from), Base(to), pathOut)) return false;
+            from = terrain.OnGround(from);
+            pathOut[0] = from;
+            for (int i = 1; i < pathOut.Count; i++)
+            {
+                Vector3 a = pathOut[i - 1], stop = Clamp(a, pathOut[i], LedgeMargin), gap = stop - pathOut[i];
+                gap.y = 0f;
+                pathOut[i] = stop;
+                if (gap.sqrMagnitude > 1e-3f) pathOut.RemoveRange(i + 1, pathOut.Count - i - 1);
+            }
+            return (pathOut[pathOut.Count - 1] - from).sqrMagnitude > 0.2f * 0.2f;
         }
 
-        public Vector3 ClampDash(Vector3 from, Vector3 desired)
+        /// <summary>Drop the corners a straight walk can do without.</summary>
+        private void Straighten(List<Vector3> path)
+        {
+            for (int i = 0; i + 2 < path.Count; i++)
+                for (int j = Mathf.Min(path.Count - 1, i + 40); j > i + 1; j--)
+                {
+                    float h;
+                    Vector3 a = path[i], b = path[j];
+                    if (terrain.FirstEdge(a, b, a.y, false, out h) >= 0f || Mathf.Abs(h - b.y) > 0.05f) continue;
+                    if (!SidesClear(a, b, i == 0 ? EndRoom : 0f, j == path.Count - 1 ? EndRoom : 0f) || !TerrainLattice.Open(Flat, a, b)) continue;
+                    path.RemoveRange(i + 1, j - i - 1);
+                    break;
+                }
+        }
+
+        /// <summary>No ledge to climb within SideRoom of the line a-b (leaving out the first 'skipA' and last 'skipB' of it)?</summary>
+        private bool SidesClear(Vector3 a, Vector3 b, float skipA, float skipB)
+        {
+            Vector3 d = b - a; d.y = 0f;
+            float length = d.magnitude;
+            if (length <= skipA + skipB + 0.01f) return true;
+            d /= length;
+            Vector3 side = new Vector3(-d.z, 0f, d.x) * SideRoom;
+            float h;
+            terrain.FirstEdge(a, a + d * skipA, a.y, true, out h);
+            Vector3 from = TerrainMap.Level(a + d * skipA, h), to = b - d * skipB;
+            return terrain.FirstEdge(from + side, to + side, h, true) < 0f && terrain.FirstEdge(from - side, to - side, h, true) < 0f;
+        }
+
+        public Vector3 ClampDash(Vector3 from, Vector3 desired) { return Clamp(from, desired, LedgeMargin); }
+
+        /// <summary>Like ClampDash, but shoved or pulled: any rise over LowLedge stops it.</summary>
+        public Vector3 ClampShove(Vector3 from, Vector3 desired) { return Clamp(from, desired, LedgeMargin, TerrainMap.LowLedge); }
+
+        /// <summary>Like ClampDash, but walking: right up to a ledge.</summary>
+        public Vector3 ClampWalk(Vector3 from, Vector3 desired) { return Clamp(from, desired, 0.02f); }
+
+        private Vector3 Clamp(Vector3 from, Vector3 desired, float margin, float ledge = TerrainMap.StepHeight)
         {
             Vector3 to = Flat.ClampDash(Base(from), Base(desired));
-            float edge = terrain.FirstEdge(from, to, terrain.HeightAt(from), true);
+            float edge = terrain.FirstEdge(from, to, terrain.HeightAt(from), true, ledge);
             if (edge >= 0f)
             {
                 Vector3 dir = to - from; dir.y = 0f; dir.Normalize();
-                to = from + dir * Mathf.Max(0f, edge - LedgeMargin);
+                to = from + dir * Mathf.Max(0f, edge - margin);
             }
             return terrain.Follow(from, to);
         }
-
-        /// <summary>Like ClampDash, but walking: only real walls stop it, not height.</summary>
-        public Vector3 ClampWalk(Vector3 from, Vector3 desired) { return terrain.Follow(from, Flat.ClampDash(Base(from), Base(desired))); }
 
         private static Vector3 Base(Vector3 p) { return new Vector3(p.x, 0f, p.z); }
     }

@@ -16,9 +16,10 @@ MonoBehaviour:
   DisplayName: Intrepid Advance
   BehaviorId: phantom_strike
   Roles: 0
-  Description: Dash to a target, damaging and stunning it.
+  Description: Dash to a target, damaging and stunning it. Lands a flying Exemplar.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 2
   Range: 9
@@ -28,8 +29,6 @@ MonoBehaviour:
   Windup: 0.5
   Recovery: 0.3
   Cooldown: 3
-  EnergyCost: 0
-  EnergyGain: 0
   RequiredStatus: 
   ConsumesRequiredStatus: 0
   RequiredStatusOnTarget: 0
@@ -78,7 +77,25 @@ MonoBehaviour:
   Heal: 0
   Displace: 0
   DisplaceDistance: 0
-  SelfStatuses: []
+  SelfStatuses:
+  - Id: shielded
+    Duration: 2.5
+    Modifiers: []
+    ActionModifiers: []
+    Flags: 0
+    ForbidsActions: []
+    AppliesTo: 0
+    HealPerSecond: 0
+    StrainPerSecond: 0
+    StrainOnWeakpointBreak: 0
+    BreakStun: 0
+    HealOnExpire: 0
+    HealMissingOnExpire: 0
+    Shield: 30
+    Uses: 0
+    DamageAsStrain: 0
+    ReflectShare: 0
+    ReflectDelay: 0
   SelfStatusesOnWindup: 0
   TargetStatusesOnHit: []
   SelfStatusesOnHit: []
@@ -120,6 +137,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  Icon: {fileID: 0}
   ExtraCinematic: 0
   Visuals:
     Kind: 3
@@ -129,5 +147,6 @@ MonoBehaviour:
     Orb: 0
   InterruptedByDamage: 0
   InterruptedByStun: 0
-  Params: []
-  DataVersion: 16
+  Params:
+  - Key: grounds_user
+    Value: 1

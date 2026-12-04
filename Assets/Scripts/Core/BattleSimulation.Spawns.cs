@@ -36,7 +36,7 @@ namespace TacticsGame.Core
         /// waits for orders): its UnitSpawned event is at the current time.</summary>
         public void SpawnUnitNow(UnitDefinition def, Team team, Vector3 at)
         {
-            Recording(s => s.SpawnUnitNow(def, team, at));
+            Recording(BattleCall.Spawn(def, team, at));
             try
             {
             SpawnUnit(def, team, at, null);
@@ -59,14 +59,11 @@ namespace TacticsGame.Core
             foreach (var s in spawns)
             {
                 string id = (!string.IsNullOrEmpty(s.Definition.Id) ? s.Definition.Id : !string.IsNullOrEmpty(s.Definition.DisplayName) ? s.Definition.DisplayName : "Summon") + "_summon_" + (++spawnCounter);
-                var u = Unit.FromDefinition(s.Definition, id, s.Team, Terrain.OnGround(WalkablePointNear(s.At, SummonerSpot(s))), null, null);
-                u.Position = Terrain.OnGround(FreeSpotNear(u, u.Position, u.Position, false));
-                if (!string.IsNullOrEmpty(s.AIStyle)) { u.AIControlled = true; u.AIProfile = s.AIStyle; u.AI = null; }
+                var u = Unit.FromDefinition(s.Definition, id, s.Team, Terrain.OnGround(WalkablePointNear(s.At, SummonerSpot(s))), null);
+                u.Position = Flights.Place(u, FreeSpotNear(u, u.Position, u.Position, false));
+                if (!string.IsNullOrEmpty(s.AIStyle)) { u.AIControlled = true; u.AIProfile = s.AIStyle; }
                 if (s.Setup != null) s.Setup(u);
-                State.Units.Add(u);
-                AttachBehaviors(u);
-                Emit(EventType.UnitSpawned, s.SummonerId, u.Id, new SpawnInfo { Unit = u.Snapshot(), Definition = s.Definition });
-                Arrive(u);
+                EnterField(u, s.SummonerId, s.Definition);
                 if (s.Arrived != null) arrivals.Add(new KeyValuePair<Unit, System.Action<Unit>>(u, s.Arrived));
             }
             spawns.Clear();
@@ -75,19 +72,61 @@ namespace TacticsGame.Core
 
         // ------------------------------------------------------------------ delayed blasts
 
-        // World: nobody's (Temperance's): it hits every unit in it for Damage and Stun; ActionId names it.
-        private class Blast { public string Id; public Unit Source; public ActionDefinition Definition; public Vector3 Center; public float Radius, At; public bool DodgesRolled; public bool World; public float Damage, Stun; public string ActionId; }
+        // World: nobody's (Temperance's, PlaceWorldBlast): it hits every unit in it for Damage and Stun; ActionId names it.
+        private class Blast { public string Id; public Unit Source; public ActionDefinition Definition; public Vector3 Center; public float Radius, At; public bool DodgesRolled; public bool World; public float Damage, Stun; public string ActionId; public string FollowId; public float FollowSpeed; }
 
         private readonly List<Blast> blasts = new List<Blast>();
         private int blastCounter;
 
+        /// <summary>A blast that is nobody's (a world blast: Temperance's), named 'actionId': 'delay' seconds from now it hits
+        /// every unit within 'radius' of 'center' for 'damage' (less Block) and 'stun'. It can be dodged like any blast.</summary>
+        internal void PlaceWorldBlast(string actionId, Vector3 center, float radius, float delay, float damage, float stun)
+        {
+            var b = new Blast { Id = "blast_" + (++blastCounter), World = true, ActionId = actionId, Center = center, Radius = radius, At = Now + delay, Damage = damage, Stun = stun };
+            blasts.Add(b);
+            Emit(EventType.BlastPending, null, null, new BlastInfo { Id = b.Id, ActionId = b.ActionId, Center = b.Center, Radius = b.Radius, At = b.At });
+        }
+
+        /// <summary>A world blast lands on 'u': its damage less Block (none through a Transcended Block), and its stun.</summary>
+        private void WorldBlastHits(Blast b, Unit u)
+        {
+            if (!u.HasFlag(StatusFlags.NegatesDamage)) DealTickDamage(null, u, b.Damage * (1f - u.EffectiveBlock()), null, b.ActionId);
+            if (u.IsAlive) StunUnit(u, b.Stun, null);
+        }
+
         /// <summary>An explosion of 'radius' at 'center' that goes off 'delay' seconds from now, hitting its owner's enemies there
         /// with 'def' (its damage and stun; no cover, no range check).</summary>
-        public void ScheduleBlast(Unit source, ActionDefinition def, Vector3 center, float radius, float delay)
+        /// <param name="follow">It follows this unit over the ground at 'followSpeed' until it goes off (Seek).</param>
+        public void ScheduleBlast(Unit source, ActionDefinition def, Vector3 center, float radius, float delay, Unit follow = null, float followSpeed = 0f)
         {
-            var b = new Blast { Id = "blast_" + (++blastCounter), Source = source, Definition = def, Center = Terrain.OnGround(center), Radius = radius, At = Now + Mathf.Max(0f, delay) };
+            var b = new Blast { Id = "blast_" + (++blastCounter), Source = source, Definition = def, Center = Terrain.OnGround(center), Radius = radius, At = Now + Mathf.Max(0f, delay), FollowId = follow != null ? follow.Id : null, FollowSpeed = followSpeed };
             blasts.Add(b);
             Emit(EventType.BlastPending, source != null ? source.Id : null, null, new BlastInfo { Id = b.Id, ActionId = def.Id, Center = b.Center, Radius = radius, At = b.At });
+        }
+
+        /// <summary>The explosions 'source' has waiting from 'def' are taken away (Seek's channel broke).</summary>
+        public void CancelBlasts(Unit source, ActionDefinition def)
+        {
+            for (int i = blasts.Count - 1; i >= 0; i--)
+            {
+                var b = blasts[i];
+                if (b.Source != source || b.Definition != def) continue;
+                blasts.RemoveAt(i);
+                Emit(EventType.BlastCancelled, source.Id, null, new BlastInfo { Id = b.Id, ActionId = def.Id, Center = b.Center, Radius = b.Radius, At = b.At });
+            }
+        }
+
+        /// <summary>How often (in ticks) the views are told where a blast that follows a unit has got to.</summary>
+        public const int BlastMoveTicks = 2;
+
+        private void FollowWithBlast(Blast b)
+        {
+            var t = GetUnit(b.FollowId);
+            if (t == null || !t.IsAlive) return;
+            Vector3 to = t.Position; to.y = b.Center.y;
+            b.Center = Terrain.OnGround(Vector3.MoveTowards(b.Center, to, b.FollowSpeed * TickLength));
+            if (IsStep(BlastMoveTicks))
+                Emit(EventType.BlastMoved, b.Source != null ? b.Source.Id : null, null, new BlastInfo { Id = b.Id, ActionId = b.ActionId ?? b.Definition.Id, Center = b.Center, Radius = b.Radius, At = b.At });
         }
 
         // A hit held back for a moment (Mental Weapon's bullet): it lands at At, out of FromId's mind if set (that is where it is drawn from).
@@ -143,7 +182,8 @@ namespace TacticsGame.Core
             for (int i = blasts.Count - 1; i >= 0; i--)
             {
                 var b = blasts[i];
-                if (!b.DodgesRolled && (b.Source != null || b.World) && b.At - Now <= DodgeLead + 1e-4f)
+                if (b.FollowId != null) FollowWithBlast(b);
+                if (!b.DodgesRolled && (b.Source != null || b.World) && b.At - Now <= Rules.DodgeLead + 1e-4f)
                 {
                     // About to go off: those in it roll their dodge (a dash out of it; away from the centre for a world blast).
                     b.DodgesRolled = true;
@@ -175,15 +215,15 @@ namespace TacticsGame.Core
         /// <summary>
         /// What 'summoner' etched onto 'via' (the ability that brought 'summoned' in: Termoul's Monolith, Recollections of
         /// Self) goes on every ability of the summoned unit (ActionBehavior.ActsThrough): Summation on the summon makes The
-        /// Monolith's crash hit 30% harder. Only Etchings on that ability (its UpgradeActionModifiers for it), not the
+        /// Monolith's crash hit 30% harder. Only Etchings on that ability (its GrowthActionModifiers for it), not the
         /// summoner's unit-wide ones or its statuses.
         /// </summary>
         public void InheritEtchings(Unit summoner, ActionDefinition via, Unit summoned)
         {
-            if (summoner == null || via == null || summoned == null || summoner.UpgradeActionModifiers == null) return;
-            foreach (var m in summoner.UpgradeActionModifiers)
+            if (summoner == null || via == null || summoned == null || summoner.GrowthActionModifiers == null) return;
+            foreach (var m in summoner.GrowthActionModifiers)
                 if (!string.IsNullOrEmpty(m.ActionId) && m.ActionId == via.Id)
-                    summoned.UpgradeActionModifiers.Add(new ActionModifier("", m.Stat, m.Op, m.Value));
+                    summoned.GrowthActionModifiers.Add(new ActionModifier("", m.Stat, m.Op, m.Value));
         }
 
         /// <param name="actionId">What the damage is called with no ability behind it (a world blast: Temperance's).</param>

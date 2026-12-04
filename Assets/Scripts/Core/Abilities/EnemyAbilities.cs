@@ -107,6 +107,7 @@ namespace TacticsGame.Core
     /// </summary>
     public class ChargedHealBehavior : ActionBehavior
     {
+        public override ActionSection Sections { get { return base.Sections | ActionSection.Charge | ActionSection.Support; } }
         public override AbilityRole DefaultRoles(ActionDefinition def) { return base.DefaultRoles(def) | AbilityRole.Heal; }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -126,6 +127,7 @@ namespace TacticsGame.Core
     /// </summary>
     public class ChargeBehavior : ActionBehavior
     {
+        public override ActionSection Sections { get { return base.Sections | ActionSection.Charge; } }
         public override bool MovesTargets(ActionDefinition def) { return true; }
 
         public override AbilityRole DefaultRoles(ActionDefinition def) { return base.DefaultRoles(def) | AbilityRole.Rush; }
@@ -155,7 +157,8 @@ namespace TacticsGame.Core
             public float Seconds;            // how long the rush takes
         }
 
-        /// <summary>What a charge toward 'aim' would do right now (the AI uses this to look for a wall to pin someone on).</summary>
+        /// <summary>What a charge toward 'aim' would do right now (the AI uses this to look for a wall to pin someone on). It
+        /// takes only those the charger can see: nobody on the other side of a wall.</summary>
         public static Plan PlanCharge(BattleSimulation sim, Unit actor, ActionDefinition def, Vector3 aim)
         {
             var plan = new Plan { Caught = new List<Unit>(), CaughtEnds = new List<Vector3>() };
@@ -171,7 +174,7 @@ namespace TacticsGame.Core
                 if (e.IsLifted) continue;
                 Vector3 v = e.Position - start; v.y = 0f;
                 float d = Vector3.Dot(v, dir), reach = actor.BodyRadius + e.BodyRadius;
-                if (d <= 0f || d > run + reach || (v - dir * d).magnitude > reach) continue;
+                if (d <= 0f || d > run + reach || (v - dir * d).magnitude > reach || !sim.HasSightOf(actor, def, e)) continue;
                 int at = along.FindIndex(x => x > d);
                 if (at < 0) at = along.Count;
                 along.Insert(at, d);
@@ -188,7 +191,7 @@ namespace TacticsGame.Core
                 float offset = along[i] - along[0] + actor.BodyRadius + t.BodyRadius + Gap;
                 offsets.Add(offset);
                 float want = Mathf.Max(0f, run + offset - along[i]);
-                float got = Along(sim.Paths.ClampDash(t.Position, t.Position + dir * want) - t.Position, dir);
+                float got = Along(sim.ClampShove(t.Position, t.Position + dir * want) - t.Position, dir);
                 if (got < want - Numbers.Param(def, "wall_tolerance")) stop = Mathf.Min(stop, along[i] + got - offset);
             }
             stop = Mathf.Max(0f, stop);
@@ -196,7 +199,7 @@ namespace TacticsGame.Core
             {
                 var t = plan.Caught[i];
                 float push = Mathf.Max(0f, stop + offsets[i] - along[i]);
-                plan.CaughtEnds.Add(sim.Paths.ClampDash(t.Position, t.Position + dir * push));
+                plan.CaughtEnds.Add(sim.ClampShove(t.Position, t.Position + dir * push));
             }
             plan.End = start + dir * stop;
             plan.Walled = plan.Caught.Count > 0 && stop < actor.ActionStat(def, ActionStat.Range) - Numbers.Param(def, "wall_tolerance");

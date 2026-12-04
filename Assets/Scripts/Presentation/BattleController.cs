@@ -10,8 +10,20 @@ namespace TacticsGame.Presentation
     ///   hold the world and ask the player for orders -> repeat until the battle ends.
     /// After the battle, PlayReplay() re-plays the whole timeline at real-time speed.
     /// </summary>
-    public class BattleController : MonoBehaviour
+    public class BattleController : MonoBehaviour, IBattleBound
     {
+        private BattleServices services;
+
+        /// <summary>Wired by the composition root (BattleScene). The input provider stays as set (an AI stand-in, say);
+        /// without one it is the order panel.</summary>
+        public void Bind(BattleServices s)
+        {
+            services = s;
+            Context = s.Context;
+            Director = s.Director;
+            if (Input == null) Input = s.Orders;
+        }
+
         public BattleContext Context;
         public PlaybackDirector Director;
         public PlayerInputProvider Input;
@@ -27,13 +39,13 @@ namespace TacticsGame.Presentation
         /// <summary>Freedom's Embrace (a living unit with the freedoms_embrace passive): how far the order clock has run, 0..1,
         /// while the world is held for orders (0 otherwise). The screen distortion follows it.</summary>
         public float EmbraceProgress { get; private set; }
-        /// <summary>Phase two (unbound_time): time creeps on while orders are given, at Sim.DecisionCreepRate.</summary>
+        /// <summary>Phase two (unbound_time): time creeps on while orders are given, at Rules.Deliverance.DecisionCreepRate.</summary>
         public bool TimeUnbound { get; private set; }
         public event System.Action<BattleOutcome> OnBattleFinished;
         /// <summary>A battle's simulation was just made, before it runs a single tick (a tutorial sets its rules here).</summary>
         public event System.Action<BattleSimulation> OnSimCreated;
 
-        [Tooltip("Start as soon as the scene plays. Off when a PreBattleSetup screen starts it instead.")]
+        [Tooltip("Start as soon as the scene plays. Off when the campaign screens start it instead.")]
         public bool StartOnPlay = true;
 
         [Tooltip("A dodge: battle seconds before the strike over which time slows gradually to a stop (0: it stops at once).")]
@@ -50,42 +62,53 @@ namespace TacticsGame.Presentation
         public void StartBattle()
         {
             var state = Context.BuildBattleState();
-
-            IStaticOcclusion staticOcclusion = null;
-            IPathService paths = null;
-            if (UseUnityServices)
-            {
-                staticOcclusion = new PhysicsStaticOcclusion(EnvironmentMask);
-                paths = new NavMeshPathService();
-            }
-
-            Sim = new BattleSimulation(state, Seed, staticOcclusion, paths);
+            IStaticOcclusion staticOcclusion; IPathService paths;
+            Services(out staticOcclusion, out paths);
             var tuning = Resources.Load<BattleTuning>(BattleTuning.ResourceName);   // battle rule numbers (Tools > Combat Test > Tuning & Text)
-            if (tuning != null) tuning.ApplyTo(Sim);
+            Sim = new BattleSimulation(state, Seed, staticOcclusion, paths, rules: tuning != null ? tuning.Rules : null);
             if (OnSimCreated != null) OnSimCreated(Sim);
-            var distortion = GetComponent<DeliveranceDistortion>();
-            if (distortion == null) distortion = gameObject.AddComponent<DeliveranceDistortion>();
-            distortion.Controller = this;
-            var summons = GetComponent<SummonViews>();
-            if (summons == null) summons = gameObject.AddComponent<SummonViews>();
-            summons.Bind(Director, Context);   // views for units that join mid-battle; before Load, so a reset clears them
-            var dodge = GetComponent<DodgeMoment>();
-            if (dodge == null) dodge = gameObject.AddComponent<DodgeMoment>();
-            dodge.Controller = this;
-            var replay = GetComponent<ReplayControls>();
-            if (replay == null) replay = gameObject.AddComponent<ReplayControls>();
-            replay.Director = Director;   // the replay's play / pause, scrub bar and speed
-            var temperance = GetComponent<TemperanceDisplay>();
-            if (temperance == null) temperance = gameObject.AddComponent<TemperanceDisplay>();
-            temperance.Director = Director;   // Temperance's approach bar, warning, rings and beams
-            UiDeclutter.Set(false);   // every battle starts in the normal view, never the tactical one (Alt) left on from before
-            Director.Load(Sim.Timeline, Context.Registry);
-            foreach (var view in Context.Registry.Values) view.Director = Director;
+            SetUpScene();
             StartCoroutine(BattleLoop());
         }
 
+        /// <summary>
+        /// Play a saved battle back (BattleRecord): its units are already placed (BattleLauncher.PlayRecord); the battle is made
+        /// again from the record, its calls made in order to the end, and the whole timeline is played as a replay. Nothing
+        /// is asked of the player, and the campaign isn't told (OnBattleFinished doesn't fire).
+        /// </summary>
+        public void PlayRecord(BattleRecord record, IContentResolver resolver)
+        {
+            StopAllCoroutines();
+            var state = Context.BuildRecordedState(record, resolver);
+            IStaticOcclusion staticOcclusion; IPathService paths;
+            Services(out staticOcclusion, out paths);
+            Sim = record.Replay(state, resolver, staticOcclusion, paths);
+            SetUpScene();
+            Director.PlayReplay(1f);
+        }
+
+        private void Services(out IStaticOcclusion staticOcclusion, out IPathService paths)
+        {
+            staticOcclusion = null;
+            paths = null;
+            if (!UseUnityServices) return;
+            staticOcclusion = new PhysicsStaticOcclusion(EnvironmentMask);
+            paths = new NavMeshPathService();
+        }
+
+        /// <summary>The battle's presentation pieces, bound to this battle, and the timeline loaded into the director.</summary>
+        private void SetUpScene()
+        {
+            // The displays (distortion, dodge, replay controls, Temperance...) are on the battle root, bound by BattleScene.
+            var s = services ?? new BattleServices();
+            if (s.Summons != null) s.Summons.Bind(Director, Context);   // views for units that join mid-battle; before Load, so a reset clears them
+            UiDeclutter.Set(false);   // every battle starts in the normal view, never the tactical one (Alt) left on from before
+            Director.Load(Sim.Timeline, Context.Registry);
+            foreach (var view in Context.Registry.Values) { view.Director = Director; view.Vfx = s.Vfx; }
+        }
+
         // Freedom's Embrace: real seconds its order clock has run. Plain moves that run for less than
-        // Sim.FreedomsEmbraceResetAfter before the next call for orders leave it running. Any other order starts it again the
+        // Rules.Deliverance.FreedomsEmbraceResetAfter before the next call for orders leave it running. Any other order starts it again the
         // moment it is given, however short (an ability, Block or a Dash whose targeting was just finished); so does a longer
         // move, or the clock running out. onlyMoves: every squad order given in the last hold was a Move.
         private float embraceClock;
@@ -107,7 +130,7 @@ namespace TacticsGame.Presentation
             {
                 float ordersAt = Sim.Now;
                 SimSegmentResult seg = Sim.RunUntilDecision();   // instant: no waiting on animation
-                if (!onlyMoves || seg.Time - ordersAt >= Sim.FreedomsEmbraceResetAfter) embraceClock = 0f;
+                if (!onlyMoves || seg.Time - ordersAt >= Sim.Rules.Deliverance.FreedomsEmbraceResetAfter) embraceClock = 0f;
                 onlyMoves = true;
 
                 // A stretch ending in a dodge eases to its stop, the screen darkening on the dodger (DodgeMoment).
@@ -136,9 +159,9 @@ namespace TacticsGame.Presentation
 
         /// <summary>
         /// The world held for orders until they are in. With Freedom's Embrace on the field the hold has a real-time clock
-        /// (Sim.FreedomsEmbraceSeconds), carried over from the last hold when the orders since were
-        /// only moves that ran under Sim.FreedomsEmbraceResetAfter: when it runs out, the orders are dropped and the boss takes the moment
-        /// (UnleashFreedomsEmbrace). With time unbound (phase two) it isn't held at all: it creeps on at Sim.DecisionCreepRate
+        /// (Rules.Deliverance.FreedomsEmbraceSeconds), carried over from the last hold when the orders since were
+        /// only moves that ran under Rules.Deliverance.FreedomsEmbraceResetAfter: when it runs out, the orders are dropped and the boss takes the moment
+        /// (UnleashFreedomsEmbrace). With time unbound (phase two) it isn't held at all: it creeps on at Rules.Deliverance.DecisionCreepRate
         /// (a flat share of normal speed), played as it goes, while every decision is an order (a dodge's direction still holds it).
         /// </summary>
         private IEnumerator HoldForOrders(SimSegmentResult seg, System.Func<bool> done)
@@ -148,19 +171,19 @@ namespace TacticsGame.Presentation
             {
                 yield return null;
                 if (Director.Paused) continue;   // a tutorial popup being read stops every clock
-                var embrace = Sim.FreedomsEmbraceHolder();
+                var embrace = DeliverancePassives.FreedomsEmbraceHolder(Sim);
                 if (embrace != null) embraceClock += Time.unscaledDeltaTime;
-                EmbraceProgress = embrace != null ? Mathf.Clamp01(embraceClock / Mathf.Max(0.1f, Sim.FreedomsEmbraceSeconds)) : 0f;
-                if (embrace != null && embraceClock >= Sim.FreedomsEmbraceSeconds && !done())
+                EmbraceProgress = embrace != null ? Mathf.Clamp01(embraceClock / Mathf.Max(0.1f, Sim.Rules.Deliverance.FreedomsEmbraceSeconds)) : 0f;
+                if (embrace != null && embraceClock >= Sim.Rules.Deliverance.FreedomsEmbraceSeconds && !done())
                 {
                     embraceClock = 0f;
-                    Sim.UnleashFreedomsEmbrace(embrace);
+                    DeliverancePassives.UnleashFreedomsEmbrace(Sim, embrace);
                     yield break;   // the loop drops the orders and plays on
                 }
-                TimeUnbound = Sim.DecisionCreepActive;
+                TimeUnbound = DeliverancePassives.DecisionCreepActive(Sim);
                 if (TimeUnbound && canCreep && !Director.InBranch)   // not under a prediction (it plays a branch on the views)
                 {
-                    float rate = Sim.DecisionCreepRate;
+                    float rate = Sim.Rules.Deliverance.DecisionCreepRate;
                     Sim.CreepWhileDeciding(Time.unscaledDeltaTime * rate);
                     Director.CreepTo(Sim.Now, rate);
                 }

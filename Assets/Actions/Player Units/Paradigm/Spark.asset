@@ -19,26 +19,25 @@ MonoBehaviour:
   Description: Fire a precise blast of damaging kinetic energy.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 2
   Range: 12
   IsRanged: 1
   CannotTargetSelf: 0
   DestinationRange: 0
-  Windup: 0.75
+  Windup: 0.9
   Recovery: 0.5
   Cooldown: 0
-  EnergyCost: 0
-  EnergyGain: 0
   RequiredStatus: 
   ConsumesRequiredStatus: 0
   RequiredStatusOnTarget: 0
   ConsumeOnResolve: 0
-  Impact: 0
+  Impact: 1
   WindupDisplay: 0
-  Damage: 15
+  Damage: 10
   BaseAccuracy: 1
-  StunDuration: 0.2
+  StunDuration: 0.5
   StrainOnTarget: 4
   StrainOnSelf: 0
   HealthCost: 0
@@ -68,6 +67,7 @@ MonoBehaviour:
   SummonAIStyle: 
   GuardBreakSeconds: 0
   StartsOnCooldown: 0
+  CooldownPerDamageTaken: 0
   ChannelSeconds: 0
   MissingHealthDamage: 0
   ChannelNeedsSight: 0
@@ -120,6 +120,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  Icon: {fileID: 2800000, guid: e7b03cf7cb6c8f649ab540f6eab0e751, type: 3}
   ExtraCinematic: 0
   Visuals:
     Kind: 2
@@ -130,4 +131,3 @@ MonoBehaviour:
   InterruptedByDamage: 0
   InterruptedByStun: 0
   Params: []
-  DataVersion: 16

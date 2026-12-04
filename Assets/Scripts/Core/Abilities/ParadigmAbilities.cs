@@ -9,6 +9,7 @@ namespace TacticsGame.Core
     /// <summary>Stutter: a near-instant jolt that breaks the target's windup or charge. No damage, no hit roll; costs the user strain.</summary>
     public class StutterBehavior : ActionBehavior
     {
+        public override ActionSection Sections { get { return base.Sections | ActionSection.GuardBreak; } }
         public override bool RollsToHit(ActionDefinition def) { return false; }   // no hit roll, no damage: it just interrupts
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -39,9 +40,7 @@ namespace TacticsGame.Core
         public override void Describe(AbilityTip tip)
         {
             base.Describe(tip);
-            float strain = tip.V(ActionStat.StrainOnTarget);
-            if (strain < 0f) tip.Stat("strain_relief", -strain);
-            else if (strain > 0f) tip.StatOf("strain_dealt", ActionStat.StrainOnTarget);
+            DescribeStrainOnTarget(tip);
             foreach (var s in tip.Def.TargetStatusesOnHit)   // a delayed heal (Unmake The Harm)
             {
                 if (s == null || (s.HealOnExpire <= 0f && s.HealMissingOnExpire <= 0f)) continue;
@@ -55,10 +54,7 @@ namespace TacticsGame.Core
         {
             var target = sim.GetUnit(a.TargetUnitId);
             if (target == null || !sim.InReach(a.Actor, a.Definition, target)) return;
-            // StrainOnTarget on the target as it lands: negative relieves (Minutes Turn To Centuries), positive adds.
-            float strain = a.Stat(ActionStat.StrainOnTarget);
-            if (strain > 0f && target.Team != a.Actor.Team) strain *= a.Actor.StrainDealtMult();   // as a hit's strain (Despair and Panic)
-            if (Mathf.Abs(strain) > 1e-4f) sim.AddStrain(target, strain);
+            StrainTarget(sim, a, target);   // Minutes Turn To Centuries
             foreach (var spec in a.Definition.TargetStatusesOnHit)
                 if (spec.AppliesToUnit(a.Actor, target))
                     effects.Add(new ApplyStatusEffect { Source = a.Actor, TargetId = target.Id, Status = spec.Create(sim.Now, a.Actor.Id, a.Definition.LinkedAction, a.Actor.DurationScale(a.Definition)) });
@@ -150,6 +146,7 @@ namespace TacticsGame.Core
     /// </summary>
     public class ChanneledStatusBehavior : ActionBehavior
     {
+        public override ActionSection Sections { get { return base.Sections | ActionSection.Channel; } }
         public override bool WeakpointsOnHit(ActionDefinition def) { return false; }
 
         public override bool RollsToHit(ActionDefinition def) { return false; }

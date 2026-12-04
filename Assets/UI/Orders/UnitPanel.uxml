@@ -1,0 +1,22 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:tg="TacticsGame.Presentation">
+    <ui:Style src="UnitPanel.uss" />
+    <ui:VisualElement name="unitPanelLayer" class="unit-panel-layer" picking-mode="Ignore">
+        <ui:VisualElement name="unitPanel" class="unit-panel hidden">
+            <ui:VisualElement name="statuses" class="unit-panel__statuses" />
+            <ui:Label name="healthLabel" class="unit-panel__label" />
+            <tg:HudBar name="health" class="unit-panel__bar unit-panel__health" />
+            <ui:Label name="strainLabel" class="unit-panel__label" />
+            <tg:HudBar name="strain" class="unit-panel__bar unit-panel__strain" />
+            <ui:VisualElement class="unit-panel__who">
+                <ui:VisualElement name="icon" class="unit-panel__icon">
+                    <ui:Label name="initials" class="unit-panel__initials" />
+                </ui:VisualElement>
+                <ui:Label name="name" class="unit-panel__name" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="etchings" class="unit-panel__etchings hidden">
+            <ui:Label name="etchingsTitle" class="unit-panel__etchings-title" />
+            <ui:VisualElement name="etchingRows" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

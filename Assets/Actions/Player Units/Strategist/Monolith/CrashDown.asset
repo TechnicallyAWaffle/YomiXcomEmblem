@@ -16,8 +16,8 @@ MonoBehaviour:
   DisplayName: Crash Down
   BehaviorId: crash_down
   Roles: 0
-  Description: The Monolith rises diagonally into the air above the target point,
-    then crashes straight down onto it, damaging and stunning nearby enemies and
+  Description: The Monolith leaps in an arc and crashes
+    down onto the target point, damaging and stunning nearby enemies and
     knocking them into the air. Damage while it is up knocks it out of the air.
   Details: 
   TipOverrides: []
@@ -123,6 +123,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  Icon: {fileID: 2800000, guid: 6a4a9b7b14f796e4b9bdae285dd84643, type: 3}
   ExtraCinematic: 0
   Visuals:
     Kind: 5

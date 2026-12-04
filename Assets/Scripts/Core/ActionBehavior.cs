@@ -42,10 +42,19 @@ namespace TacticsGame.Core
         public bool DodgesRolled;            // the units it is about to hit have rolled their dodges (BattleSimulation.RollIncomingDodges)
         public bool AimLocked;               // a hitscan shot stopped tracking its target then (ActionBehavior.IsHitscan) ...
         public Vector3 AimPoint;             // ... at this point: the target's chest as it stood
+        public UnitCommand Then;             // a vault at a target that can't be reached on foot: what it does once it gets there (VaultSystem.At)
+        public bool Channeled;               // its channel has run its course: it lands now (ActionDefinition.LandsAfterChannel)
+        public bool FromVault;               // started in the air on a vault: its reach is measured over the ground
+        public SwingAim Swing;               // a melee strike: the cone it committed to then (BattleSimulation.LockSwing); null: not yet
 
         /// <summary>One of this action's numbers for its actor, upgrades and statuses included (Unit.ActionStat), with what it carries.</summary>
         public float Stat(ActionStat stat) { return Actor.ActionStat(Definition, stat, Stats.Base(Definition, stat), Carried); }
     }
+
+    /// <summary>Where a melee strike is going, from DodgeLead before it lands: a FreeAimCone toward where its target stood.
+    /// OnTarget: the target was in it then (else the strike misses, and nobody has to dodge it).
+    /// Leaping: begun in the air on a vault, its reach is measured over the ground.</summary>
+    public class SwingAim { public Vector3 Direction; public bool OnTarget, Leaping; }
 
     /// <summary>
     /// What the ability popup says about an action's effect, as label / value cells. Its behavior fills it
@@ -134,6 +143,7 @@ namespace TacticsGame.Core
         public Vector3 PushTo;
         public bool HasLineOfFire;  // a hitscan shot fired at LineOfFire: it lands only if its target is on that line (ActionBehavior.IsHitscan)
         public Vector3 LineOfFire;
+        public SwingAim Swing;      // a melee strike: it lands only if its target is still in this cone (ActionBehavior.IsMeleeStrike)
         public bool IgnoreRange;    // area hits: the target only needs to be in the area, not in the action's range
         public bool IgnoreCover;    // area hits land regardless of the target's exposure
         public bool Unerring;       // no hit roll and no dodge: it always connects (a chain snapping taut)
@@ -163,15 +173,16 @@ namespace TacticsGame.Core
     /// <summary>
     /// Special rules for an action. Stateless/shared: per-use data lives in ActionInstance.
     /// Subclass for abilities with unique rules and register under the action's BehaviorId.
-    /// Generic data (energy, statuses, cooldowns, interrupt flags) is handled by the simulation itself.
+    /// Generic data (statuses, cooldowns, interrupt flags) is handled by the simulation itself.
     /// </summary>
     public abstract class ActionBehavior
     {
         /// <summary>Called once per battle for each behavior any unit can use: subscribe reactions/stances to sim.Triggers here.</summary>
         public virtual void Attach(BattleSimulation sim) { }
 
-        /// <summary>Energy this use would cost. Override for discounts (Rapid Slices follow-ups).</summary>
-        public virtual float EnergyCost(BattleSimulation sim, Unit actor, ActionDefinition def) { return actor.ActionStat(def, ActionStat.EnergyCost); }
+        /// <summary>The specialist sections of ActionDefinition this behavior reads (the ability Inspector shows them; the common
+        /// ones are always shown, and so is any section an asset has something set in). Subclasses add their own.</summary>
+        public virtual ActionSection Sections { get { return ActionSection.None; } }
 
         /// <summary>Strain the user takes for starting it (negative relieves strain). Behaviors may discount it (Rapid Slices).</summary>
         /// <param name="targetId">The unit it would be aimed at, when known (follow-up discounts depend on it).</param>
@@ -183,7 +194,7 @@ namespace TacticsGame.Core
         /// <summary>True if it may be used now although it is on cooldown (a chain's follow-ups). targetId null = on anyone.</summary>
         public virtual bool IgnoresCooldown(BattleSimulation sim, Unit actor, ActionDefinition def, string targetId) { return false; }
 
-        /// <summary>A grab's hold (BattleSimulation.TickGrapples): what it strikes the held unit with every GrappleHeadbuttSeconds
+        /// <summary>A grab's hold (GrappleSystem.Tick): what it strikes the held unit with every Grapples.HeadbuttSeconds
         /// (Subjugate's headbutt: its LinkedAction), or null for a hold that only holds.</summary>
         public virtual ActionDefinition GrappleHeadbutt(ActionDefinition def) { return def.LinkedAction; }
 
@@ -237,11 +248,7 @@ namespace TacticsGame.Core
 
         /// <summary>Using it leaves a queued ranged order waiting (UseActionWhenInRange) in place, instead of replacing it:
         /// a Dash to get into range for it.</summary>
-        public virtual bool KeepsQueuedOrder { get { return false; } }
-
-        /// <summary>True for abilities that close the distance themselves (Phantom Strike's dash): ordered at a target out of
-        /// reach, the unit walks only until the target is within the full Range, not BattleSimulation.ChaseStrikeFraction of it.</summary>
-        public virtual bool ClosesDistance { get { return false; } }
+        public virtual bool CountsAsMove { get { return false; } }
 
         /// <summary>Windup in seconds before action speed (Flowing Death gets faster with stacks). See BattleSimulation.WindupOf.</summary>
         public virtual float WindupSeconds(BattleSimulation sim, Unit actor, ActionDefinition def) { return actor.ActionStat(def, ActionStat.Windup); }
@@ -316,7 +323,16 @@ namespace TacticsGame.Core
         /// </summary>
         public virtual bool IsHitscan(ActionDefinition def)
         {
-            return def.IsRanged && def.Shape == AreaShape.None && def.Targeting == TargetType.Enemy && def.ChannelSeconds <= 0f && RollsToHit(def);
+            return def.IsRanged && def.Shape == AreaShape.None && def.Targeting == TargetType.Enemy && (def.ChannelSeconds <= 0f || def.LandsAfterChannel) && RollsToHit(def);
+        }
+
+        /// <summary>
+        /// A melee strike at one enemy, from where its user stands. It commits to a direction DodgeLead before it lands
+        /// (BattleSimulation.LockSwing): a target that has left the cone by the time it lands is missed.
+        /// </summary>
+        public virtual bool IsMeleeStrike(ActionDefinition def)
+        {
+            return !def.IsRanged && def.Shape == AreaShape.None && def.Targeting == TargetType.Enemy && (def.ChannelSeconds <= 0f || def.LandsAfterChannel) && !MovesUser && RollsToHit(def);
         }
 
         /// <summary>Hit chance the targeting preview should add for this use (Transcended Steady Strikes always hits).</summary>
@@ -441,6 +457,29 @@ namespace TacticsGame.Core
         /// (0..1, ActionInstance.Charge / BattleSimulation.ChargeLevel). 1: the same at any charge.</summary>
         public virtual float ChargeRangeScale(ActionDefinition def, float charge) { return 1f; }
 
+        /// <summary>A channel aimed at another unit links the two while it lasts (the view draws a tether between them). False for
+        /// one that only keeps attacking its target (a flurry of blows, a barrage of projectiles).</summary>
+        public virtual bool ChannelLinks { get { return true; } }
+
+        /// <summary>Does its channel, run to its end, finish with the ability's hit? A Heavy one is shown like a Heavy windup.</summary>
+        public virtual bool ChannelEndsInHit(ActionDefinition def) { return def.LandsAfterChannel; }
+
+        /// <summary>The ability's StrainOnTarget on 'target' as it lands, for abilities that don't hit: negative relieves strain,
+        /// positive adds it (as a hit's would).</summary>
+        protected static void StrainTarget(BattleSimulation sim, ActionInstance a, Unit target)
+        {
+            float strain = a.Stat(ActionStat.StrainOnTarget);
+            if (strain > 0f && target.Team != a.Actor.Team) strain *= a.Actor.StrainDealtMult();   // as a hit's strain (Despair and Panic)
+            if (Mathf.Abs(strain) > 1e-4f) sim.AddStrain(target, strain);
+        }
+
+        protected static void DescribeStrainOnTarget(AbilityTip tip)
+        {
+            float strain = tip.V(ActionStat.StrainOnTarget);
+            if (strain < 0f) tip.Stat("strain_relief", -strain);
+            else if (strain > 0f) tip.StatOf("strain_dealt", ActionStat.StrainOnTarget);
+        }
+
         /// <summary>Channeled actions (ActionDefinition.ChannelSeconds): called every tick of the channel. Return false to break it.</summary>
         public virtual bool OnChannelTick(BattleSimulation sim, ActionInstance a) { return true; }
 
@@ -474,7 +513,7 @@ namespace TacticsGame.Core
         }
     }
 
-    /// <summary>No direct effect: everything comes from the definition's SelfStatuses / EnergyGain (Brace, Battle Trance).</summary>
+    /// <summary>No direct effect: everything comes from the definition's SelfStatuses (Brace, Battle Trance).</summary>
     public class SelfBuffBehavior : ActionBehavior
     {
         public override AbilityRole DefaultRoles(ActionDefinition def)
@@ -493,6 +532,7 @@ namespace TacticsGame.Core
     /// </summary>
     public class AreaAttackBehavior : ActionBehavior
     {
+        public override ActionSection Sections { get { return base.Sections | ActionSection.Area; } }
         public override bool RollsToHit(ActionDefinition def) { return true; }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -515,6 +555,7 @@ namespace TacticsGame.Core
     /// </summary>
     public class AuraBehavior : ActionBehavior
     {
+        public override ActionSection Sections { get { return base.Sections | ActionSection.Area | ActionSection.Aura; } }
         public override bool UsesAreaRadius(ActionDefinition def) { return true; }   // the dome
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -525,15 +566,23 @@ namespace TacticsGame.Core
         }
     }
 
-    /// <summary>Heal an ally and relocate them (Reconstruct).</summary>
+    /// <summary>Heal an ally, relieve its strain (a negative StrainOnTarget) and relocate it (Reconstruct).</summary>
     public class HealDisplaceBehavior : ActionBehavior
     {
+        public override ActionSection Sections { get { return base.Sections | ActionSection.Support; } }
         public override AbilityRole DefaultRoles(ActionDefinition def) { return base.DefaultRoles(def) | AbilityRole.Heal; }
+
+        public override void Describe(AbilityTip tip)
+        {
+            base.Describe(tip);
+            DescribeStrainOnTarget(tip);
+        }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
         {
             var target = sim.GetUnit(a.TargetUnitId);
             if (target == null || !target.IsAlive) return;
+            StrainTarget(sim, a, target);
             if (a.Definition.Heal > 0f) effects.Add(new HealEffect { Source = a.Actor, TargetId = target.Id, Amount = a.Stat(ActionStat.Heal) });
             if (a.Definition.Displace != DisplaceMode.None) effects.Add(new DisplaceEffect { Source = a.Actor, TargetId = target.Id, Definition = a.Definition });
         }
@@ -559,6 +608,7 @@ namespace TacticsGame.Core
             // Universal
             { "block", new BlockBehavior() },
             { "dash", new DashBehavior() },
+            { "vault", new VaultBehavior() },
             // Duelist and Strategist additions
             { "vindication", new VindicationBehavior() },
             { "quell", new QuellBehavior() },
@@ -611,7 +661,6 @@ namespace TacticsGame.Core
             { "countersign", new CountersignBehavior() },
             { "reflect_shield", new ReflectShieldBehavior() },
             { "wall", new WallBehavior() },
-            { "composition", new CompositionBehavior() },
             // the Forsaken
             { "forsaken_form", new FormShiftBehavior() },
             { "shattered_mind", new ShatteredMindBehavior() },
@@ -635,6 +684,14 @@ namespace TacticsGame.Core
             { "volley_stream", new VolleyStreamBehavior() },
             { "reel", new ReelBehavior() },
             { "howl", new HowlBehavior() },
+            // Healer, Monarch, Commune, Sapentia, Abalith
+            { "soul_link_heal", new SoulLinkHealBehavior() },
+            { "take_flight", new TakeFlightBehavior() },
+            { "schism", new SchismBehavior() },
+            { "seek", new SeekBehavior() },
+            { "stratum", new StratumBehavior() },
+            { "line_dash", new LineDashBehavior() },
+            { "subduction", new SubductionBehavior() },
             // Deliverance
             { "perplexity_step", new PerplexityStepBehavior() },
             { "praas_hatred", new PraasHatredBehavior() },
@@ -642,7 +699,6 @@ namespace TacticsGame.Core
             { "close_the_loop", new CloseTheLoopBehavior() },
             { "stitch", new StitchBehavior() },
             { "split_the_minds", new SplitTheMindsBehavior() },
-            { "scry", new ScryBehavior() },
             { "imprint", new ImprintBehavior() },
             { "equipose", new EquiposeBehavior() },
             { "savior", new SaviorBehavior() },
@@ -654,7 +710,6 @@ namespace TacticsGame.Core
             { "threshold", new ThresholdBehavior() },
             { "stride", new StrideBehavior() },
             { "supersede", new SupersedeBehavior() },
-            { "pressure_points", new PressurePointsBehavior() },
             // Duelist
             { "gouge", new GougeBehavior() },
             { "recursive_severance", new RecursiveSeveranceBehavior() },
@@ -691,10 +746,20 @@ namespace TacticsGame.Core
 
         public static void Register(string id, ActionBehavior behavior) { map[id] = behavior; }
 
+        /// <summary>The behavior registered under 'id'. Null or empty: the basic attack. An unknown id is a content mistake
+        /// (a typo in an ability's BehaviorId): it is reported once (CoreLog) and plays as the basic attack.</summary>
         public static ActionBehavior Get(string id)
         {
             ActionBehavior b;
-            return (id != null && map.TryGetValue(id, out b)) ? b : map["basic_attack"];
+            if (id != null && map.TryGetValue(id, out b)) return b;
+            if (!string.IsNullOrEmpty(id)) CoreLog.ErrorOnce("behavior:" + id, "Unknown ability behavior id '" + id + "': it plays as basic_attack. Check the ability's BehaviorId (Tools > Combat Test > Validate Content).");
+            return map["basic_attack"];
         }
+
+        /// <summary>Is a behavior registered under 'id'?</summary>
+        public static bool Has(string id) { return id != null && map.ContainsKey(id); }
+
+        /// <summary>Every registered behavior id (for editors and the content validator).</summary>
+        public static IEnumerable<string> Ids { get { return map.Keys; } }
     }
 }

@@ -10,8 +10,14 @@ namespace TacticsGame.Presentation
     /// energy (short, bright, jittering sparks and streaks) plays around it. Both go when the status does, or the unit dies.
     /// CombatVfx adds it to itself.
     /// </summary>
-    public class AscensionLook : MonoBehaviour
+    public class AscensionLook : MonoBehaviour, IBattleBound
     {
+        /// <summary>Wired by the composition root (BattleScene).</summary>
+        public void Bind(BattleServices s)
+        {
+            Director = s.Director;
+        }
+
         public PlaybackDirector Director;
         [Tooltip("How much larger an ascended unit is.")]
         public float Grow = 1.3f;
@@ -27,7 +33,6 @@ namespace TacticsGame.Presentation
 
         private void Update()
         {
-            if (Director == null) Director = FindFirstObjectByType<PlaybackDirector>();
             var timeline = Director != null ? Director.Timeline : null;
             if (timeline == null) { Clear(); return; }
             float clock = Director.PlaybackClock;

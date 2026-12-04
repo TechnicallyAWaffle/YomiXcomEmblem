@@ -71,17 +71,18 @@ namespace TacticsGame.Core
         public const string Revenge = "revenge";        // Revenge Maxim: the next ability within its time winds up much faster (spent on use)
         public const string RevengePrimed = "revenge_primed";   // bookkeeping: a Transcended Block under way; Revenge comes when it ends
         public const string Flurry = "flurry";          // Sharpshooter's Flurry: much faster actions and more dodge, basic attack only (BasicAttackOnly)
-        public const string Ascended = "ascended";      // Monarch's Ascension happened (once a battle): up in the air, Unstoppable, for a while
+        public const string Ascended = "ascended";      // Monarch's Ascension happened (once a battle): its LowHealthAction landed
         public const string Decayed = "decayed";        // inside an Abstract Decay zone: slowed
         public const string Unmake = "unmake";          // Mark of the Unmaker's marks (Stacks); at the limit the next one Fates and Unravels
         public const string SaviorsGuard = "saviors_guard";   // Savior: the Tank's ally guarded (+Block) as it comes to them
+        public const string SoulLink = "soul_link";     // Deluge of Creation: heals over time while the Healers it is linked to live (Stacks: how many)
         public const string Ghost = "ghost";             // Alio's ghost: one cast, then gone
         public const string Perplexity = "perplexity";   // Deliverance's Disassociate: lets it step behind its holder at once (Slip)
         public const string Immobilized = "immobilized"; // can't move or dash (Rooted), Joyous Dance's
         public const string Festival = "festival_of_colors";   // Festival Of Colors: faster, and Joyous Dance open
         public const string Reduction = "reduction";     // the corrupted line: slowed, strain building up (StrainPerSecond)
         public const string Melded = "melded";           // Stitch: inside its target, untargetable and taking no damage
-        public const string Voided = "voided";           // folded out of the world (VoidState): does nothing, nothing reaches it
+        public const string Voided = "voided";           // folded out of the world (VoidState): nothing reaches it
         public const string Monostep = "monostep";           // Monostep's burst of move speed
         public const string ClearAndSteady = "clear_and_steady";   // slower, but each weakpoint broken sheds strain
         public const string ConjectureReady = "conjecture_ready";  // Opening Theorem landed: Conjecture, its follow-up, is open
@@ -90,6 +91,7 @@ namespace TacticsGame.Core
         public const string Counterpoise = "counterpoise"; // inside Counterpoise's zone: +100% Block
         public const string Linked = "linked";             // a linked ability is open (Unit.LinkedOpen; BattleSimulation.Recasts.cs)
         public const string Shielded = "shielded";         // a shield soaking up damage (StatusEffect.Shield)
+        public const string FlowState = "flow_state";      // Flow State: dodge for a while from a granted Transcend (TranscendGrant.DodgeOnCast)
         public const string Clarity = "clarity";           // Clarity From Aggravation: shedding strain after being hurt
         public const string Ruptured = "ruptured";         // Delayed Crush: a heavy blow lands when it runs out (StatusFlags.StrikesOnExpire)
         public const string Grasped = "grasped";           // held by Grasp and Impel's grip: it can't act until thrown or let go
@@ -118,6 +120,5 @@ namespace TacticsGame.Core
         public const string Countersign = "countersign";   // Countersign, on an enemy (SourceId: the Duelist): its next hit on the Duelist's ally goes to the Duelist
         public const string WrathfulReflection = "wrathful_reflection";   // a shield that sends half of what its holder takes back at the attacker
         public const string StrangeAxis = "strange_axis";  // inside Strange Axis: damage taken comes as strain instead (DamageAsStrain)
-        public const string Composition = "composition";   // Compositions of Destruction's projectile (a unit: CompositionState), hidden
     }
 }

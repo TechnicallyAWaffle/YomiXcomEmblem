@@ -92,7 +92,7 @@ namespace TacticsGame.Core
                         Id = StatusIds.Hastened, SourceId = actor.Id, ExpiresAt = sim.Now + Param(def, "haste_seconds") * actor.DurationScale(def),
                         Modifiers = new List<Modifier> { Modifier.Mult(StatId.ActionSpeed, Param(def, "haste")) },
                     }, actor);
-                    sim.AddWeakpoints(target, Mathf.RoundToInt(Param(def, "haste_weakpoints")), target.Position - actor.Position, def.WeakpointSeconds, actor);
+                    sim.Weakpoints.Add(target, Mathf.RoundToInt(Param(def, "haste_weakpoints")), target.Position - actor.Position, def.WeakpointSeconds, actor);
                     break;
                 default:
                 {
@@ -124,7 +124,7 @@ namespace TacticsGame.Core
     }
 
     /// <summary>
-    /// Spatial Chrysalis (chrysalis): VOIDs its target and channels (ChannelSeconds at most). When the channel ends, or is
+    /// Spatial Chrysalis (chrysalis): VOIDs and stuns its target and channels (ChannelSeconds at most). When the channel ends, or is
     /// broken, the target comes back and is stunned for StunDuration.
     /// </summary>
     public class ChrysalisBehavior : ActionBehavior
@@ -141,7 +141,7 @@ namespace TacticsGame.Core
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
         {
             var target = sim.GetUnit(a.TargetUnitId);
-            a.Steps = target != null && sim.InReach(a.Actor, a.Definition, target) && sim.BeginVoid(target, float.MaxValue, a.Actor) ? 1 : 0;
+            a.Steps = target != null && sim.InReach(a.Actor, a.Definition, target) && sim.Voids.Banish(target, float.MaxValue, a.Actor, a.Definition.ChannelSeconds) ? 1 : 0;
         }
 
         public override bool OnChannelTick(BattleSimulation sim, ActionInstance a)
@@ -153,7 +153,7 @@ namespace TacticsGame.Core
         public override void OnChannelEnd(BattleSimulation sim, ActionInstance a, bool broken)
         {
             var target = sim.GetUnit(a.TargetUnitId);
-            if (a.Steps > 0 && target != null && sim.IsVoided(target)) sim.EndVoid(target, a.Stat(ActionStat.StunDuration), a.Actor);
+            if (a.Steps > 0 && target != null && sim.IsVoided(target)) sim.Voids.End(target, a.Stat(ActionStat.StunDuration), a.Actor);
         }
     }
 
@@ -179,13 +179,13 @@ namespace TacticsGame.Core
         {
             sim.Triggers.Subscribe(TriggerType.DamageTaken, ctx =>
             {
-                if (ctx.Subject != null && ctx.Amount > 0f && ctx.Other != ctx.Subject && ctx.Subject.GetState<ThresholdState>() != null) sim.ReturnAcrossThreshold(ctx.Subject);
+                if (ctx.Subject != null && ctx.Amount > 0f && ctx.Other != ctx.Subject && ctx.Subject.GetState<ThresholdState>() != null) sim.Voids.ReturnAcrossThreshold(ctx.Subject);
             });
             sim.Triggers.Subscribe(TriggerType.ActionStarted, ctx =>
             {
                 if (ctx.Subject == null || ctx.Action == null || ctx.Subject.GetState<ThresholdState>() == null) return;
                 var b = ActionBehaviors.Get(ctx.Action.BehaviorId);
-                if (b != null && b.Dashes) sim.ReturnAcrossThreshold(ctx.Subject);
+                if (b != null && b.Dashes) sim.Voids.ReturnAcrossThreshold(ctx.Subject);
             });
         }
 
@@ -279,7 +279,7 @@ namespace TacticsGame.Core
             if (SecondProblem(sim, actor, def, first, second) != null || !sim.SwapUnits(first, second, actor)) return;
             foreach (var u in new[] { first, second })
             {
-                if (u.Team != actor.Team) { if (u != actor) sim.AddTargetWeakpoints(actor, u, def); }
+                if (u.Team != actor.Team) { if (u != actor) sim.Weakpoints.AddOnTarget(actor, u, def); }
                 foreach (var spec in def.TargetStatusesOnHit)
                     if (spec != null && spec.AppliesToUnit(actor, u)) sim.ApplyStatus(u, spec.Create(sim.Now, actor.Id, null, actor.DurationScale(def)), actor);
             }
@@ -361,41 +361,12 @@ namespace TacticsGame.Core
             if (each <= 0.01f) return;
             Vector3 a1 = first.Position, a2 = second.Position;
             Vector3 to1 = a1 + (a.Transcended ? -dir : dir) * each, to2 = a2 + (a.Transcended ? dir : -dir) * each;
-            sim.PushUnit(first, sim.Paths.ClampDash(a1, to1), BattleSimulation.DisplaceDuration, actor);
-            sim.PushUnit(second, sim.Paths.ClampDash(a2, to2), BattleSimulation.DisplaceDuration, actor);
+            sim.PushUnit(first, sim.ClampShove(a1, to1), BattleSimulation.DisplaceDuration, actor);
+            sim.PushUnit(second, sim.ClampShove(a2, to2), BattleSimulation.DisplaceDuration, actor);
             foreach (var u in new[] { first, second })
-                if (u.Team != actor.Team) sim.AddTargetWeakpoints(actor, u, def);
+                if (u.Team != actor.Team) sim.Weakpoints.AddOnTarget(actor, u, def);
             sim.EmitFx(actor, first, "displacement", def, second.Position, a.Transcended ? 1f : 0f, a1);
         }
     }
 
-    /// <summary>
-    /// Pressure Points (pressure_points): break up to BreaksWeakpoints of an enemy's weakpoints, from any side (the last one
-    /// breaking interrupts it). One with none is shoved DisplaceDistance away instead.
-    /// </summary>
-    public class PressurePointsBehavior : ActionBehavior
-    {
-        public override bool RollsToHit(ActionDefinition def) { return false; }
-        public override bool ApproachesTarget(ActionDefinition def) { return false; }
-        public override bool MovesTargets(ActionDefinition def) { return true; }
-
-        protected override void DescribeMovement(AbilityTip tip) { }
-
-        public override void Describe(AbilityTip tip)
-        {
-            base.Describe(tip);
-            if (tip.V(ActionStat.DisplaceDistance) > 0f) tip.StatOf("knockback", ActionStat.DisplaceDistance);
-        }
-
-        public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
-        {
-            var actor = a.Actor; var def = a.Definition;
-            var target = sim.GetUnit(a.TargetUnitId);
-            if (target == null || !target.IsAlive || !sim.InReach(actor, def, target)) return;
-            if (target.Weakpoints.Count > 0) { sim.BreakWeakpoints(target, Mathf.Max(1, def.BreaksWeakpoints), actor); return; }
-            Vector3 away = target.Position - actor.Position; away.y = 0f;
-            if (away.sqrMagnitude < 1e-6f) away = Vector3.forward;
-            sim.PushUnit(target, sim.Paths.ClampDash(target.Position, target.Position + away.normalized * a.Stat(ActionStat.DisplaceDistance)), BattleSimulation.DisplaceDuration, actor);
-        }
-    }
 }

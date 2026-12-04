@@ -30,6 +30,7 @@ namespace TacticsGame.Core
     /// </summary>
     public class TakeAimBehavior : SelfBuffBehavior
     {
+        public override ActionSection Sections { get { return base.Sections | ActionSection.LinkedAction; } }
         public override void Attach(BattleSimulation sim)
         {
             sim.Triggers.Subscribe(TriggerType.ActionStarted, ctx =>
@@ -42,7 +43,7 @@ namespace TacticsGame.Core
                     if (stance == null || stance.LinkedAction == null) continue;
                     if (!sim.InReach(aimer, stance.LinkedAction, actor)) continue;
                     sim.RemoveStatus(aimer, StatusIds.TakeAim);
-                    sim.QueueFreeAction(aimer, stance.LinkedAction, actor.Id, sim.ReactionWindup);
+                    sim.QueueFreeAction(aimer, stance.LinkedAction, actor.Id, sim.Rules.ReactionWindup);
                 }
             });
         }
@@ -51,6 +52,7 @@ namespace TacticsGame.Core
     /// <summary>Retaliate: the "retaliate" status adds dodge and dash distance; every dodge fires its LinkedAction back for free.</summary>
     public class RetaliateBehavior : SelfBuffBehavior
     {
+        public override ActionSection Sections { get { return base.Sections | ActionSection.LinkedAction; } }
         public override void Attach(BattleSimulation sim)
         {
             sim.Triggers.Subscribe(TriggerType.Dodged, ctx =>
@@ -66,6 +68,7 @@ namespace TacticsGame.Core
     /// <summary>Trap: toss a trap at the target point. It arms after TrapArmDelay and applies TargetStatusesOnHit (rooted + marked).</summary>
     public class TrapBehavior : ActionBehavior
     {
+        public override ActionSection Sections { get { return base.Sections | ActionSection.Area | ActionSection.Traps; } }
         public override bool UsesAreaRadius(ActionDefinition def) { return true; }   // what springs it
         public override void Describe(AbilityTip tip) { base.Describe(tip); tip.TargetStatusesTitle = "SPRUNG BY"; }
 
@@ -147,7 +150,7 @@ namespace TacticsGame.Core
             var actor = a.Actor;
             Vector3 away = actor.Position - target.Position; away.y = 0f;
             away = away.sqrMagnitude > 1e-6f ? away.normalized : Vector3.back;
-            Vector3 to = sim.Paths.ClampDash(actor.Position, actor.Position + away * Param(a.Definition, "recoil"));
+            Vector3 to = sim.ClampShove(actor.Position, actor.Position + away * Param(a.Definition, "recoil"));
             sim.PushUnit(actor, to, BattleSimulation.DisplaceDuration, actor);
         }
     }

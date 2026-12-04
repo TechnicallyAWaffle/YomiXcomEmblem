@@ -237,7 +237,6 @@ public class MapBuilderWindow : EditorWindow
         EditorUtility.SetDirty(map);
         EditorUtility.SetDirty(loader);
         AssetDatabase.SaveAssets();
-        AddToBattleChoices(map);
         CombatTestSceneBuilder.BakeNavMesh();
         EditorSceneManager.MarkSceneDirty(loader.gameObject.scene);
         Debug.Log("Map Builder: saved " + map.Pieces.Count + " pieces, " + map.PlayerSpawns.Count + " squad and " + map.EnemySpawns.Count + " enemy spawns to " + AssetDatabase.GetAssetPath(map));
@@ -274,15 +273,6 @@ public class MapBuilderWindow : EditorWindow
             Undo.RecordObject(p.View.transform, "Place units");
             p.View.transform.position = spawns[i];
         }
-    }
-
-    private static void AddToBattleChoices(MapTemplate map)
-    {
-        var setup = Object.FindFirstObjectByType<PreBattleSetup>();
-        if (setup == null || setup.MapChoices.Contains(map)) return;
-        Undo.RecordObject(setup, "Add map to battle choices");
-        setup.MapChoices.Add(map);
-        EditorUtility.SetDirty(setup);
     }
 
     private static string EnsureMapsFolder()

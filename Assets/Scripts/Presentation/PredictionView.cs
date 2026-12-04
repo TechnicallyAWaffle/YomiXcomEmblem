@@ -10,8 +10,14 @@ namespace TacticsGame.Presentation
     /// easing quickly (SettleSeconds) down to SlowSpeed for as long as it is held. Let go (End), the screen fades out and back
     /// in on the battle as it stands (PlaybackDirector.EndBranch).
     /// </summary>
-    public class PredictionView : MonoBehaviour
+    public class PredictionView : MonoBehaviour, IBattleBound
     {
+        /// <summary>Wired by the composition root (BattleScene).</summary>
+        public void Bind(BattleServices s)
+        {
+            Director = s.Director;
+        }
+
         public PlaybackDirector Director;
         [Tooltip("The clock's speed as the prediction starts...")]
         public float StartSpeed = 0.4f;
@@ -101,6 +107,7 @@ namespace TacticsGame.Presentation
 
         private void OnGUI()
         {
+            if (UiModal.Open) return;   // a UI Toolkit screen (Controls...) is up over the battle
             if (Event.current.type != UnityEngine.EventType.Repaint || (dim <= 0.001f && blackout <= 0.001f)) return;
             GUI.depth = 10;   // under the HUD and the orders panel
             var screen = new Rect(0f, 0f, Screen.width, Screen.height);

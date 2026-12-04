@@ -16,8 +16,7 @@ MonoBehaviour:
   DisplayName: Split Apart The Sky
   BehaviorId: sky_smite
   Roles: 0
-  Description: Blink up into the air to a random spot away from the target and call
-    down a smite on the area around it.
+  Description: Blink to a random spot away from the target and take flight, calling down a smite on the area around it.
   Details: 
   TipOverrides: []
   WindupName: 
@@ -136,5 +135,7 @@ MonoBehaviour:
   - Key: height
     Value: 2
   - Key: min_distance
+    Value: 4
+  - Key: flight_height
     Value: 4
   DataVersion: 16

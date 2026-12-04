@@ -14,9 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.ActionDefinition
   Id: deluge_of_creation
   DisplayName: Deluge of Creation
-  BehaviorId: charged_heal
+  BehaviorId: soul_link_heal
   Roles: 0
-  Description: Heal an ally
+  Description: Channel on an ally, healing it. A channel that runs its course leaves
+    the ally with SOUL LINK, healing it for as long as the Healer lives.
   Details: 
   TipOverrides: []
   HeadlineStats: []
@@ -24,13 +25,11 @@ MonoBehaviour:
   Targeting: 3
   Range: 15
   IsRanged: 0
-  CannotTargetSelf: 0
+  CannotTargetSelf: 1
   DestinationRange: 0
-  Windup: 2.5
+  Windup: 0.5
   Recovery: 0.5
   Cooldown: 1
-  EnergyCost: 0
-  EnergyGain: 0
   RequiredStatus: 
   ConsumesRequiredStatus: 0
   RequiredStatusOnTarget: 0
@@ -69,14 +68,15 @@ MonoBehaviour:
   SummonAIStyle: 
   GuardBreakSeconds: 0
   StartsOnCooldown: 0
-  ChannelSeconds: 0
+  CooldownPerDamageTaken: 0
+  ChannelSeconds: 3
   MissingHealthDamage: 0
   ChannelNeedsSight: 0
   ChannelIgnoresDamage: 0
   AirRiseSeconds: 0.75
   AirHoldSeconds: 0.75
   AirSlamSeconds: 0.5
-  Heal: 30
+  Heal: 10
   Displace: 0
   DisplaceDistance: 0
   SelfStatuses: []
@@ -94,7 +94,7 @@ MonoBehaviour:
   ChargeHealthPerSecond: 0
   ChargeDamageMultiplier: 1
   ChargeStunMultiplier: 1
-  ChargeHealMultiplier: 5
+  ChargeHealMultiplier: 1
   WeakpointsOnTarget: 0
   WeakpointsOnSelfDuringWindup: 0
   WeakpointsOnSelf: 0
@@ -121,6 +121,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  Icon: {fileID: 0}
   ExtraCinematic: 0
   Visuals:
     Kind: 7
@@ -130,5 +131,6 @@ MonoBehaviour:
     Orb: 0
   InterruptedByDamage: 0
   InterruptedByStun: 0
-  Params: []
-  DataVersion: 16
+  Params:
+  - Key: link_heal
+    Value: 5

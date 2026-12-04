@@ -28,7 +28,7 @@ MonoBehaviour:
   IsRanged: 1
   CannotTargetSelf: 0
   DestinationRange: 0
-  Windup: 2.1
+  Windup: 0
   Recovery: 0.6
   Cooldown: 8
   EnergyCost: 0
@@ -71,7 +71,8 @@ MonoBehaviour:
   SummonAIStyle: 
   GuardBreakSeconds: 0
   StartsOnCooldown: 0
-  ChannelSeconds: 0
+  ChannelSeconds: 2.1
+  LandsAfterChannel: 1
   MissingHealthDamage: 0
   ChannelNeedsSight: 0
   ChannelIgnoresDamage: 0

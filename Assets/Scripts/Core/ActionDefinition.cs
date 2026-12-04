@@ -43,8 +43,8 @@ namespace TacticsGame.Core
     {
         public string Id = "basic_attack";
         public string DisplayName = "Attack";
-        [Tooltip("See ActionBehaviors: basic_attack, self_buff, area_attack, heal_displace, snipe, take_aim, retaliate, trap, rapid_slices, steady_strikes, final_cut, block, dash, bash, phantom_strike, mesmerize, stutter, lance, subjugate, fatebreak, status_spell, teleport, levitate, blink, flowing_death, repel, charged_heal, charge, chain_attack, leap, arrival, aura, aerial_slam, feint, contempt, countersign, reflect_shield, wall, composition.")]
-        public string BehaviorId = "basic_attack";
+        [Tooltip("The rules it plays by beyond its numbers (ActionBehaviors). It decides which specialist sections below apply.")]
+        [BehaviorId] public string BehaviorId = "basic_attack";
         [Tooltip("What the AI uses it for. Nothing ticked: worked out from its behavior and numbers (see AbilityRole).")]
         public AbilityRole Roles = AbilityRole.None;
         [Tooltip("Player-facing text shown when hovering the ability in the orders panel.")]
@@ -110,8 +110,6 @@ namespace TacticsGame.Core
         public float Cooldown = 0f;
 
         [Header("Resources")]
-        public float EnergyCost = 0f;         // spent when the windup starts (behaviors may discount it)
-        public float EnergyGain = 0f;         // gained when the action resolves
         [Tooltip("Only usable while the actor has this status (e.g. Final Cut needs 'trance'). Several, separated by '|': any one will do (Fatebreak: 'trance|wrath').")]
         public string RequiredStatus = "";
         public bool ConsumesRequiredStatus = false;
@@ -141,6 +139,13 @@ namespace TacticsGame.Core
         {
             get { return WindupDisplay == WindupDisplay.Heavy || (WindupDisplay == WindupDisplay.Auto && Impact == ImpactType.Heavy && IsAttack); }
         }
+
+        /// <summary>Does its channel show as Heavy (like a Heavy windup)? One that ends in the ability's hit, where that hit is Heavy.</summary>
+        public bool ShowsHeavyChannel
+        {
+            get { return ChannelSeconds > 0f && ShowsHeavyWindup && ActionBehaviors.Get(BehaviorId).ChannelEndsInHit(this); }
+        }
+
         public float Damage = 10f;
         public float BaseAccuracy = 1f;
         public float StunDuration = 0.5f;
@@ -197,7 +202,7 @@ namespace TacticsGame.Core
         public List<StatusSpec> RandomStatusesOnHit = new List<StatusSpec>();
         [Min(0)] public int SummonCount = 0;
         [Tooltip("Summons on the player's side are played by this AI style (UnitAIs: seek_strike chases the nearest enemy with its basic attack) instead of being ordered by the player. Empty: the player orders them.")]
-        public string SummonAIStyle = "";
+        [AIStyle] public string SummonAIStyle = "";
 
         [Header("Guard break")]
         [Tooltip("Above 0: when it lands, the target's Block comes down and can't be used for this many seconds (Stutter).")]
@@ -206,10 +211,14 @@ namespace TacticsGame.Core
         [Header("Cooldown")]
         [Tooltip("The battle starts with it on cooldown (Tear Apart Reality).")]
         public bool StartsOnCooldown = false;
+        [Tooltip("Each point of damage its unit takes (after block) takes this many seconds off its cooldown (Mental Overload: 0.05).")]
+        [Min(0f)] public float CooldownPerDamageTaken = 0f;
 
         [Header("Channel")]
         [Tooltip("Above 0: once it lands, the user channels it for up to this many seconds, then recovers (Recovery). A channel can't be cancelled, the user can't do anything else meanwhile (the AI never cancels one either), and any damage or stun breaks it.")]
         public float ChannelSeconds = 0f;
+        [Tooltip("The channel comes first and the ability lands when it runs its course: a broken channel lands nothing (Cataclysm, Worldpiercer). Off: it lands, then the user channels.")]
+        public bool LandsAfterChannel = false;
         [Tooltip("Extra damage: this share of the target's missing health (Witness To The End: 0.2), added to Damage before multipliers and block.")]
         public float MissingHealthDamage = 0f;
         [Tooltip("The channel also breaks when its target unit leaves the user's sight or Range.")]
@@ -337,7 +346,6 @@ namespace TacticsGame.Core
         [Tooltip("Numbers its behavior has of its own (Rapid Slices' follow-up discount, Bash's wall bonus...), by key; any left out keep the behavior's default. The Tuning & Text window lists them.")]
         public List<BehaviorParam> Params = new List<BehaviorParam>();
 
-        [HideInInspector] public int DataVersion;   // which SquadAssets data revision this asset was last written with
 
         /// <summary>RequiredStatus split on '|' (empty if none): the actor needs any one of them.</summary>
         public string[] RequiredStatuses()

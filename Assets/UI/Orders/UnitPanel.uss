@@ -1,0 +1,118 @@
+/* The unit giving orders (UnitPanel), in the bottom left corner, beside the order panel (UnitPanel.Room: its width and gaps): its statuses, health and strain, its icon;
+   hovering the icon lists its Etchings. Sizes are in GUI units. */
+
+.unit-panel-layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.unit-panel {
+    position: absolute;
+    left: 4px;
+    bottom: 4px;
+    width: 210px;
+    padding: 8px;
+    background-color: rgba(22, 23, 28, 0.9);
+    border-width: 1px;
+    border-color: rgb(70, 74, 86);
+    border-radius: 4px;
+}
+
+.unit-panel > * {
+    flex-shrink: 0;
+}
+
+.unit-panel .unity-label {
+    padding: 0;
+    margin: 0;
+    font-size: 12px;
+    white-space: normal;
+}
+
+.unit-panel .unit-panel__label {
+    height: 15px;
+}
+
+.unit-panel__bar {
+    height: 5px;
+    margin-bottom: 7px;
+}
+
+.unit-panel__health .hud-bar__fill {
+    background-color: rgb(77, 230, 77);
+}
+
+.unit-panel__strain .hud-bar__fill {
+    background-color: rgb(255, 179, 51);
+}
+
+.unit-panel__who {
+    flex-direction: row;
+    align-items: center;
+}
+
+.unit-panel__icon {
+    width: 64px;
+    height: 64px;
+    flex-shrink: 0;
+    justify-content: center;
+    background-color: rgb(56, 92, 153);
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.unit-panel__icon--art {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.unit-panel .unit-panel__initials {
+    font-size: 26px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: rgb(255, 255, 255);
+}
+
+.unit-panel__icon--art .unit-panel__initials {
+    display: none;
+}
+
+.unit-panel .unit-panel__name {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin-left: 8px;
+}
+
+/* The Etchings popup, beside the icon. */
+.unit-panel__etchings {
+    position: absolute;
+    width: 320px;
+    padding: 8px;
+    background-color: rgba(0, 0, 0, 0.88);
+}
+
+.unit-panel__etchings .unity-label {
+    padding: 0;
+    margin: 0;
+    white-space: normal;
+}
+
+.unit-panel__etchings .unit-panel__etchings-title {
+    font-size: 14px;
+    -unity-font-style: bold;
+    color: rgb(153, 204, 255);
+    margin-bottom: 4px;
+}
+
+.unit-panel__etchings .unit-panel__etching-name {
+    font-size: 13px;
+    -unity-font-style: bold;
+    color: rgb(128, 230, 217);
+}
+
+.unit-panel__etchings .unit-panel__etching-text {
+    font-size: 12px;
+    color: rgb(217, 217, 217);
+    margin-bottom: 4px;
+}

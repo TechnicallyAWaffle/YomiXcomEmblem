@@ -24,6 +24,8 @@ namespace TacticsGame.Presentation
         [Tooltip("The visual body the placeholder poses move. Found by name (\"Model\") if left empty.")]
         public Transform Model;
         [HideInInspector] public PlaybackDirector Director;
+        /// <summary>The battle's effects (their windups drive a Makina's look), set with Director.</summary>
+        [System.NonSerialized] public CombatVfx Vfx;
 
         // Scripted motion along a path, a pure function of playback time.
         private List<Vector3> motionPath;
@@ -32,13 +34,17 @@ namespace TacticsGame.Presentation
         private float motionStart;
         private float motionLength;
         // Timed two-point motions (dash/shove, jump, fall) run over motionSeconds instead of at a speed.
-        private enum TimedKind { None, Glide, Jump, Fall, Lift, Slam }
+        private enum TimedKind { None, Glide, Jump, Fall, Lift, Slam, Vault }
         private TimedKind timedKind;
         private float motionArc;   // a glide that bounds through the air: its peak height
         // Aerial slam (Heretic's Ascent) in progress: the shared flight, and whether this unit carries or is carried.
         private AerialSlamInfo slamPath;
         private bool slamCarrier;
         private float motionSeconds;
+        private VaultArc vaultArc;
+        // A flying unit's height (EventType.Altitude): it goes from 'altitudeFrom' to 'altitudeTo' from altitudeStart on, whatever it does over the ground.
+        private bool flies;
+        private float altitudeFrom, altitudeTo, altitudeStart, altitudeSeconds;
         private Quaternion initialRotation;
 
         // Placeholder poses: start times on the playback clock (-1 = not playing).
@@ -78,8 +84,11 @@ namespace TacticsGame.Presentation
         public void ResetTo(Unit unit)
         {
             motionPath = null;
+            settling = false;
             timedKind = TimedKind.None;
             carrier = null;
+            flies = unit.IsFlyer;
+            altitudeFrom = altitudeTo = unit.Position.y;
             transform.position = unit.Position;
             transform.rotation = initialRotation;
             windupStart = windupEnd = lungeStart = flinchStart = wobbleStart = stunnedUntil = -1f;
@@ -103,7 +112,7 @@ namespace TacticsGame.Presentation
             motionStart = startSimTime;
             motionLength = 0f;
             timedKind = TimedKind.None;
-            for (int i = 1; i < path.Count; i++) motionLength += FlatDistance(path[i - 1], path[i]);
+            for (int i = 1; i < path.Count; i++) motionLength += LegLength(path[i - 1], path[i]);
         }
 
         /// <summary>A dash, shove or pull from 'from' to 'to' over 'seconds', feet on the terrain (a dash off a ledge steps down).</summary>
@@ -126,6 +135,28 @@ namespace TacticsGame.Presentation
         /// <summary>Raised straight up from 'from' to 'to' over 'seconds' (Amblivate), then held there until the next motion (its fall).</summary>
         public void BeginLift(Vector3 from, Vector3 to, float seconds, float startSimTime) { BeginTimed(TimedKind.Lift, from, to, seconds, startSimTime); }
 
+        /// <summary>Leaping along a curve (a vault, Crash Down). keepFacing: it doesn't turn to where it goes.</summary>
+        public void BeginVault(VaultArc arc, float startSimTime, bool keepFacing = false)
+        {
+            glideKeepsFacing = keepFacing;
+            BeginTimed(TimedKind.Vault, arc.From, arc.To, arc.Seconds, startSimTime);
+            vaultArc = arc;
+        }
+
+        /// <summary>It doesn't fly any more: its moves take it up and down again.</summary>
+        public void EndFlight() { flies = false; }
+
+        /// <summary>It flies, and goes up or down to 'height' over 'seconds'.</summary>
+        public void BeginAltitude(float height, float seconds, float startSimTime)
+        {
+            flies = true;
+            altitudeFrom = transform.position.y;
+            altitudeTo = height;
+            altitudeStart = startSimTime;
+            altitudeSeconds = Mathf.Max(0.01f, seconds);
+            if (timedKind == TimedKind.Fall || timedKind == TimedKind.Lift) { timedKind = TimedKind.None; motionPath = null; }   // up from where that left it
+        }
+
         /// <summary>Held up in front of 'by' (Subjugate), 'offset' metres along its facing, until EndCarry.</summary>
         public void BeginCarry(UnitView by, float offset)
         {
@@ -138,6 +169,7 @@ namespace TacticsGame.Presentation
         public void EndCarry(Vector3 position)
         {
             carrier = null;
+            settling = false;
             transform.position = position;
         }
 
@@ -197,8 +229,12 @@ namespace TacticsGame.Presentation
         public void EndMotion(Vector3 finalPosition)
         {
             Unslam();
-            transform.position = finalPosition;
+            float y = transform.position.y, rise = Mathf.Abs(finalPosition.y - y);
+            bool midStep = motionPath != null && timedKind == TimedKind.None && !flies && rise > 0.01f && rise <= TerrainMap.StepHeight && FlatDistance(transform.position, finalPosition) < StepAhead;
+            transform.position = midStep ? TerrainMap.Level(finalPosition, y) : finalPosition;
+            altitudeFrom = altitudeTo = finalPosition.y;
             motionPath = null;
+            settling = midStep;
         }
 
         private TerrainMap Terrain
@@ -206,11 +242,19 @@ namespace TacticsGame.Presentation
             get { return Director != null && Director.Timeline != null && Director.Timeline.InitialState != null ? Director.Timeline.InitialState.Terrain : null; }
         }
 
+        /// <summary>How far a leg of its way counts as: over the ground, but a flying unit's speed is along its way, up and down too (FlightSystem.Step).</summary>
+        private float LegLength(Vector3 a, Vector3 b) { return flies ? Vector3.Distance(a, b) : FlatDistance(a, b); }
         private static float FlatDistance(Vector3 a, Vector3 b) { a.y = 0f; b.y = 0f; return Vector3.Distance(a, b); }
 
         private void Update()
         {
             if (carrier == null) UpdateMotion();
+            if (flies && !dead && carrier == null && Director != null && timedKind != TimedKind.Fall && timedKind != TimedKind.Lift && timedKind != TimedKind.Slam
+                && !(motionPath != null && motionFlies && timedKind == TimedKind.None))   // its way has its own heights
+            {
+                float k = Mathf.Clamp01((Director.PlaybackClock - altitudeStart) / Mathf.Max(0.01f, altitudeSeconds));
+                transform.position = TerrainMap.Level(transform.position, Mathf.Lerp(altitudeFrom, altitudeTo, k));
+            }
             UpdatePose();
             UpdateAnimator();
             UpdateCrumble();
@@ -292,8 +336,26 @@ namespace TacticsGame.Presentation
             transform.rotation = Quaternion.LookRotation(-f);   // facing its captor
         }
 
+        private const float StepSpeed = 10f, StepAhead = 0.4f;
+        private float stepClock, stepSeconds;
+        private bool settling;   // stopped halfway up or down a step: on to altitudeTo, whether or not the battle is held for orders
+
+        /// <summary>Its height on the way to 'ground': up or down a step (TerrainMap.StepHeight) quickly, not at once.</summary>
+        private float Stepped(float ground)
+        {
+            float y = transform.position.y;
+            return stepSeconds < 0f || Mathf.Abs(ground - y) > TerrainMap.StepHeight + 0.05f ? ground : Mathf.MoveTowards(y, ground, StepSpeed * stepSeconds);
+        }
+
         private void UpdateMotion()
         {
+            if (Director != null) { stepSeconds = Director.PlaybackClock - stepClock; stepClock = Director.PlaybackClock; }
+            if (motionPath != null || carrier != null) settling = false;
+            if (settling)
+            {
+                transform.position = TerrainMap.Level(transform.position, Mathf.MoveTowards(transform.position.y, altitudeTo, StepSpeed * Time.unscaledDeltaTime));
+                settling = transform.position.y != altitudeTo;
+            }
             if (motionPath == null || Director == null) return;
             var terrain = Terrain;
             if (timedKind == TimedKind.Slam) { UpdateSlam(); return; }
@@ -301,12 +363,19 @@ namespace TacticsGame.Presentation
             {
                 Vector3 from = motionPath[0], to = motionPath[1];
                 float k = Mathf.Clamp01((Director.PlaybackClock - motionStart) / motionSeconds);
+                if (timedKind == TimedKind.Vault)
+                {
+                    transform.position = vaultArc.At(k);
+                    Vector3 way = to - from; way.y = 0f;
+                    if (way.sqrMagnitude > 1e-4f && !glideKeepsFacing) transform.rotation = Quaternion.LookRotation(way);
+                    return;
+                }
                 Vector3 p = Vector3.Lerp(from, to, k);
                 float ground = terrain != null ? terrain.HeightAt(TerrainMap.Level(p, transform.position.y)) : p.y;   // the floor it is on
                 if (timedKind == TimedKind.Lift) { float e = k * k * (3f - 2f * k); p = Vector3.Lerp(from, to, e); transform.position = p; return; }
                 if (timedKind == TimedKind.Jump) p.y = TerrainMap.JumpY(from, to, k);
                 else if (timedKind == TimedKind.Fall) p.y = Mathf.Max(ground, from.y + (to.y - from.y) * k * k);
-                else if (terrain != null) p.y = ground;
+                else if (terrain != null) p.y = Stepped(ground);
                 if (timedKind == TimedKind.Glide && motionArc > 0f) p.y += motionArc * 4f * k * (1f - k);
                 transform.position = p;
                 // Shoves and falls keep the unit facing whoever hit it; dashes and jumps face where they go.
@@ -318,15 +387,21 @@ namespace TacticsGame.Presentation
             float traveled = Mathf.Clamp((Director.PlaybackClock - motionStart) * motionSpeed, 0f, motionLength);
             for (int i = 1; i < motionPath.Count; i++)
             {
-                float seg = FlatDistance(motionPath[i - 1], motionPath[i]);
+                float seg = LegLength(motionPath[i - 1], motionPath[i]);
                 if (traveled <= seg || i == motionPath.Count - 1)
                 {
                     float t = seg > 1e-5f ? Mathf.Clamp01(traveled / seg) : 1f;
                     Vector3 dir = motionPath[i] - motionPath[i - 1];
                     Vector3 p = Vector3.Lerp(motionPath[i - 1], motionPath[i], t);
-                    if (terrain != null && !motionFlies) p.y = terrain.HeightAt(TerrainMap.Level(p, transform.position.y));   // the sim jumps the edges (a Jump event takes over there)
+                    dir.y = 0f;
+                    if (terrain != null && !motionFlies)   // the sim jumps the high edges (a Jump event takes over there)
+                    {
+                        float ground = terrain.HeightAt(TerrainMap.Level(p, transform.position.y));
+                        Vector3 ahead = p + Vector3.ClampMagnitude(dir * (1f - t), StepAhead);   // its feet go up as its body gets to a ledge
+                        p.y = Stepped(Mathf.Max(ground, terrain.HeightAt(TerrainMap.Level(ahead, transform.position.y))));
+                    }
                     transform.position = p;
-                    if (dir.sqrMagnitude > 1e-6f) transform.rotation = Quaternion.LookRotation(new Vector3(dir.x, 0f, dir.z));
+                    if (dir.sqrMagnitude > 1e-6f) transform.rotation = Quaternion.LookRotation(dir);
                     return;
                 }
                 traveled -= seg;
@@ -506,12 +581,13 @@ namespace TacticsGame.Presentation
         public void PlayDeath(bool crumble = false)
         {
             crumbles = crumble && Director != null;
-            if (crumbles) diedAt = Director.PlaybackClock;
+            if (Director != null) diedAt = Director.PlaybackClock;
+            if (carrier == null) UpdateMotion();   // it falls where its move had taken it by now (no frame has shown that in a catch-up)
             motionPath = null;
             carrier = null;
             ApplyPose(0f, 0f, 0f, 0f);
             dead = true;
-            if (MakinaLooks.Shatter(this)) return;   // a Makina leaves no body: it bursts apart
+            if (MakinaLooks.Shatter(this, Director == null || !Director.CatchingUp)) return;   // a Makina leaves no body: it bursts apart
             if (Animator == null)
             {
                 // Placeholder until there is a death clip: tip the unit over so it reads as down.
@@ -574,14 +650,27 @@ namespace TacticsGame.Presentation
         /// <summary>
         /// After a rebuild from the start (PlaybackDirector.ScrubTo): the moment-long reactions its replayed events set off (a
         /// lunge, a flinch, a wobble, the model's hit / dodge / attack triggers) are dropped, so they don't all play now. A
-        /// windup, a stun or a death it is still in stays.
+        /// windup, a stun or a death it is still in stays: the model is put straight into it, as far along as it is (time may
+        /// be frozen, so nothing would play it there).
         /// </summary>
         public void SettleAfterCatchUp()
         {
             lungeStart = flinchStart = wobbleStart = -1f;
+            UpdateCrumble();
             if (Animator == null || Animator.runtimeAnimatorController == null) return;
             foreach (var p in Animator.parameters)
                 if (p.type == AnimatorControllerParameterType.Trigger) Animator.ResetTrigger(p.name);
+            if (Director == null) return;
+            if (dead) PoseAt("Death", (Director.PlaybackClock - diedAt) / Mathf.Max(0.01f, ClipSeconds("Death")));
+            else if (Director.PlaybackClock < stunnedUntil) { if (HasParam("Stunned")) Animator.SetBool("Stunned", true); PoseAt("Stun", 0f); }
+        }
+
+        /// <summary>Show the model in 'state' at once, 'progress' (0 to 1) of the way through it.</summary>
+        private void PoseAt(string state, float progress)
+        {
+            if (!HasState(state)) return;
+            Animator.Play(state, 0, Mathf.Clamp01(progress));
+            Animator.Update(0f);
         }
     }
 }

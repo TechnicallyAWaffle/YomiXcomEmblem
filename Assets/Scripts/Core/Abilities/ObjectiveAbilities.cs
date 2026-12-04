@@ -5,7 +5,7 @@ namespace TacticsGame.Core
     /// <summary>
     /// CONVERGE REALITIES (converge_realities): the Omen's one ability. A long windup (UNSTOPPABLE throughout, from the
     /// definition's SelfStatusesDuringWindup; an Unravel still breaks it), then Temperance arrives 'hasten_seconds' sooner
-    /// (BattleSimulation.HastenTemperance). It can't be started once Temperance is here, or in a battle it never comes to.
+    /// (TemperanceSystem.Hasten). It can't be started once Temperance is here, or in a battle it never comes to.
     /// </summary>
     public class ConvergeRealitiesBehavior : ActionBehavior
     {
@@ -16,7 +16,7 @@ namespace TacticsGame.Core
 
         public override bool CanStart(BattleSimulation sim, Unit actor, UnitCommand cmd, out string reason)
         {
-            reason = !sim.TemperanceComing ? "Temperance isn't coming" : sim.TemperanceArrived ? "Temperance is already here" : null;
+            reason = !sim.Temperance.Coming ? "Temperance isn't coming" : sim.Temperance.Arrived ? "Temperance is already here" : null;
             return reason == null;
         }
 
@@ -27,7 +27,7 @@ namespace TacticsGame.Core
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
         {
-            sim.HastenTemperance(a.Actor, Param(a.Definition, "hasten_seconds"));
+            sim.Temperance.Hasten(a.Actor, Param(a.Definition, "hasten_seconds"));
         }
     }
 

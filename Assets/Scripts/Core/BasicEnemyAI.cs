@@ -23,7 +23,7 @@ namespace TacticsGame.Core
     {
         /// <summary>Where it wants to land as a reinforcement (IDropPreference): by default the most hurt enemy if it fights up
         /// close, else nowhere in particular (a clear spot). Styles override it to pick their kind of target.</summary>
-        public virtual Unit DropNear(BattleSimulation sim, Unit unit) { return sim.DefaultDropTarget(unit); }
+        public virtual Unit DropNear(BattleSimulation sim, Unit unit) { return sim.Reinforcements.DefaultDropTarget(unit); }
 
         public const float ReleaseAtCharge = 0.6f;
 
@@ -206,8 +206,8 @@ namespace TacticsGame.Core
             ActionInstance first = null;
             foreach (var u in sim.State.Units)
             {
-                if (!u.IsAlive || u.Team == unit.Team || u.Phase != UnitPhase.Windup || u.ActiveAction == null) continue;
-                var a = u.ActiveAction;
+                if (!u.IsAlive || u.Team == unit.Team || u.LandingAction == null) continue;
+                var a = u.LandingAction;
                 if (a.TargetUnitId != unit.Id || a.Definition.Targeting != TargetType.Enemy || a.Definition.Damage <= 0f) continue;
                 if (first == null || a.ResolveAt < first.ResolveAt) first = a;
             }
@@ -393,9 +393,7 @@ namespace TacticsGame.Core
         {
             scratch.Clear();
             if (!sim.PlanPath(unit, unit.Position, p, scratch)) return -1f;
-            float len = 0f;
-            for (int i = 1; i < scratch.Count; i++) len += Flat(scratch[i - 1], scratch[i]);
-            return len;
+            return unit.IsFlyer ? FlightSystem.Length(scratch) : PathLength(scratch);
         }
 
         /// <summary>
@@ -429,7 +427,7 @@ namespace TacticsGame.Core
             Vector3 exit = exits[0];
             foreach (var p in exits) if (Flat(unit.Position, p) < Flat(unit.Position, exit)) exit = p;
             int needed = Mathf.CeilToInt(Flat(unit.Position, exit) / longest);
-            float each = sim.WindupOf(unit, dash) + (transcended ? sim.TranscendDashSeconds : BattleSimulation.DashDuration);
+            float each = sim.WindupOf(unit, dash) + (transcended ? sim.Rules.TranscendDashSeconds : BattleSimulation.DashDuration);
             if (needed * each > time || unit.Strain + needed * cost > unit.MaxStrain) return null;
             Vector3 d = exit - unit.Position; d.y = 0f;
             return UnitCommand.UseActionAt(unit.Id, dash, sim.DashDestination(unit, unit.Position + d.normalized * 100f, transcended)).Transcended(transcended);
@@ -495,9 +493,9 @@ namespace TacticsGame.Core
         protected UnitCommand ApproachStep(BattleSimulation sim, Unit unit, Unit target, float standOff)
         {
             Vector3 want = sim.ApproachSpot(unit, target, standOff);
-            Vector3 d = want - unit.Position; d.y = 0f;
-            if (d.magnitude > ApproachStepLength) want = sim.WalkablePointNear(unit.Position + d.normalized * ApproachStepLength, unit.Position);
-            return UnitCommand.MoveTo(unit.Id, want);
+            Vector3 step = sim.StepToward(unit, want, ApproachStepLength);
+            if (Flat(step, unit.Position) > 0.3f) return UnitCommand.MoveTo(unit.Id, step);
+            return unit.VaultAction() != null ? UnitCommand.MoveTo(unit.Id, want) : UnitCommand.Idle(unit.Id, 0.4f);   // no nearer on foot: up there, if it can vault
         }
 
         /// <summary>
@@ -511,14 +509,43 @@ namespace TacticsGame.Core
         {
             if (unit.IsRooted) return null;
             float here = SecondsUntilStruck(sim, unit, unit.Position);
-            float need = shot != null ? sim.WindupOf(unit, shot) + ShotMargin : SafeSeconds;
+            float need = shot != null ? sim.LandsIn(unit, shot) + ShotMargin : SafeSeconds;
             if (here > need) return null;
             bool pursued = Pursued(sim, unit);
             Vector3 spot;
-            if (!BestSpot(sim, unit, p => EscapeScore(sim, unit, p, pursued), out spot)) return null;
-            float there = SecondsUntilStruck(sim, unit, spot) - WalkCost(sim, unit, spot, pursued);
-            return there - here >= EscapeGain ? UnitCommand.MoveTo(unit.Id, spot) : null;
+            if (BestSpot(sim, unit, p => EscapeScore(sim, unit, p, pursued), out spot) &&
+                SecondsUntilStruck(sim, unit, spot) - WalkCost(sim, unit, spot, pursued) - here >= EscapeGain) return UnitCommand.MoveTo(unit.Id, spot);
+            return pursued ? VaultAway(sim, unit, here) : null;
         }
+
+        /// <summary>
+        /// No getting away from a brawler on foot: a vault, if there is the strain for one and the time to take off ('here':
+        /// seconds until it is struck), to wherever leaves the most time, up on a ledge best of all. Null: it isn't worth it.
+        /// </summary>
+        private UnitCommand VaultAway(BattleSimulation sim, Unit unit, float here)
+        {
+            var vault = unit.VaultAction();
+            if (vault == null || unit.IsLifted || !sim.Vaults.CanSpare(unit, vault) || here < sim.WindupOf(unit, vault) * 0.5f) return null;
+            UnitCommand best = null;
+            float most = here + VaultGain, reach = unit.RangeOf(vault) * 0.9f;
+            string why;
+            for (int i = 0; i < 12; i++)
+            {
+                float a = i * Mathf.PI / 6f;
+                Vector3 p = unit.Position + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * reach;
+                var arc = sim.Vaults.Plan(unit, unit.Position, sim.Terrain.NearestFloor(p + Vector3.up * 2f));
+                if (Flat(arc.To, unit.Position) < reach * 0.5f) continue;
+                float left = SecondsUntilStruck(sim, unit, arc.To) - sim.WindupOf(unit, vault);   // it can shoot from the moment it is up
+                if (arc.To.y > unit.Position.y + TerrainMap.StepHeight) left += LedgeSeconds;
+                if (left <= most) continue;
+                var cmd = UnitCommand.UseActionAt(unit.Id, vault, arc.To);
+                if (!ActionBehaviors.Get(vault.BehaviorId).CanStart(sim, unit, cmd, out why)) continue;
+                most = left; best = cmd;
+            }
+            return best;
+        }
+        private const float VaultGain = 0.4f;     // seconds a vault has to win it
+        private const float LedgeSeconds = 1f;   // ...and what being up on a ledge is worth: it has to be vaulted or walked around to
 
         /// <summary>A spot to step away to: the seconds it leaves before a brawler could strike once the walk there is paid for
         /// (WalkCost; capped: past 4s all are safe), and a little for still having someone in range and sight from it.</summary>
@@ -597,7 +624,7 @@ namespace TacticsGame.Core
             foreach (var def in unit.Actions)
             {
                 if (def.Targeting != TargetType.Enemy || !def.IsRanged) continue;
-                float w = sim.WindupOf(unit, def);
+                float w = sim.LandsIn(unit, def);
                 if (w >= windup) continue;
                 foreach (var e in sim.EnemiesOf(unit))
                 {
@@ -680,10 +707,9 @@ namespace TacticsGame.Core
 
             string why;
             if (sim.CanUse(unit, def, target, out why)) return UnitCommand.UseAction(unit.Id, def, target.Id);
-            if (why != "out of range" && why != "no line of sight") return UnitCommand.Idle(unit.Id, 0.3f);
+            if (!BattleSimulation.ChaseMends(why)) return UnitCommand.Idle(unit.Id, 0.3f);
             if (unit.IsRooted) return UnitCommand.Idle(unit.Id, 0.3f);
-            // Only a melee ability can chase (a ranged one out of reach or sight would just be refused, or queued and
-            // re-ordered every tick): close in with the unit's first affordable melee one instead.
+            // This one fights up close: out of a ranged ability's reach it closes in with its first affordable melee one instead.
             if (def.IsRanged)
             {
                 def = unit.Actions.Find(a => a.Targeting == TargetType.Enemy && !a.IsRanged && a.Damage > 0f && !a.IsCharge && (allow == null || allow(a)) && sim.CanAfford(unit, a, out why, target.Id));
@@ -736,7 +762,7 @@ namespace TacticsGame.Core
         {
             if (target.Phase != UnitPhase.Stunned) return false;
             float travel = Mathf.Max(0f, Flat(unit.Position, target.Position) - unit.ActionStat(def, ActionStat.Range)) / unit.EffectiveMoveSpeed();
-            float lands = sim.Now + travel + sim.WindupOf(unit, def);
+            float lands = sim.Now + travel + sim.LandsIn(unit, def);
             return target.PhaseEndsAt >= lands + 0.05f;
         }
 

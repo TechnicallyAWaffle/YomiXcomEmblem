@@ -1,0 +1,84 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 517e8aab4ab60c342a77467cd77e163b, type: 3}
+  m_Name: Abalith
+  m_EditorClassIdentifier: Core::TacticsGame.Core.UnitDefinition
+  Id: 
+  DisplayName: Abalith
+  MaxHealth: 165
+  BaseDodge: 0.1
+  BaseBlock: 0
+  MaxStrain: 100
+  StrainRecoveryPerSecond: 6
+  StrainRecoveryDelay: 1
+  ActionSpeed: 1
+  MoveSpeed: 7
+  DashDistance: 3
+  EyeHeight: 1
+  BodyHeight: 1.4
+  BodyRadius: 0.7
+  ReactionSpeed: 0.3
+  BasicAttack: {fileID: 11400000, guid: 88bc0e9af78c49bebfae298165ed9c62, type: 2}
+  Makina: 0
+  CannotBlock: 0
+  CannotFocus: 0
+  CannotMove: 0
+  CannotDash: 0
+  CannotDodge: 0
+  MapObjective: 0
+  StrainPerSecond: 0
+  MakinaWalks: 0
+  AtMaxStrain: 0
+  ProximityAction: {fileID: 0}
+  ProximityRadius: 5
+  LastStandAction: {fileID: 0}
+  LowHealthAction: {fileID: 0}
+  PointCost: 9
+  StormRadius: 0
+  ReviveAs: {fileID: 0}
+  ReviveShare: 0.5
+  CannotBeRevived: 0
+  WanderRadius: 30
+  StartingStatuses: []
+  NeutralObjective: 0
+  Bodiless: 0
+  CarrierMinCost: 0
+  CarrierCostShare: 0.5
+  StrainName: 
+  ExcludedEtchings: []
+  DivergeAction: {fileID: 0}
+  RegressAction: {fileID: 0}
+  InsanityAction: {fileID: 0}
+  Description: 
+  Universal: {fileID: 11400000, guid: 8d752144b2c92e640a8570bb313d0a88, type: 2}
+  Dash: {fileID: 11400000, guid: af957ff18056eb34eb52cf0373026d02, type: 2}
+  Vault: {fileID: 11400000, guid: 7c1e5b0a94d84f2e9b63a1f0d25c8e47, type: 2}
+  Flies: 0
+  FlightHeight: 4
+  MaxFlightHeight: 10
+  MinGroundClearance: 2
+  Actions:
+  - {fileID: 11400000, guid: 203265ea943742ba9a949da039a18d4e, type: 2}
+  - {fileID: 11400000, guid: ba13ab6fe4484ec0805fb25da06fc43a, type: 2}
+  - {fileID: 11400000, guid: 4d920659b1bf46cdaf66d4efb35d3608, type: 2}
+  - {fileID: 11400000, guid: 745820ae97d846ebad80e96fa79b335a, type: 2}
+  Passives:
+  - territorial
+  AIProfile: guardian
+  Boss: 0
+  ViewPrefab: {fileID: 2525647911054256709, guid: b57f9a915ba94bb468bedf8d04e76ee2, type: 3}
+  Model: {fileID: 919132149155446097, guid: 0069578094f318f44aae84881a1fd71c, type: 3}
+  ModelAnimations: {fileID: 9100000, guid: 34165be498f9daa4490a5be87e425a6a, type: 2}
+  ModelEtchings: {fileID: 0}
+  DivergedModel: {fileID: 0}
+  DivergedAnimations: {fileID: 0}
+  Icon: {fileID: 0}

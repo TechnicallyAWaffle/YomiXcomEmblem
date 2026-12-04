@@ -4,7 +4,7 @@ using UnityEngine;
 namespace TacticsGame.Core
 {
     /// <summary>
-    /// A behavior that fires projectiles (BattleSimulation.Projectiles.cs). Every ability using one sets their speed, size and
+    /// A behavior that fires projectiles (ProjectileSystem). Every ability using one sets their speed, size and
     /// lifetime in its own fields (ActionDefinition.ProjectileSpeed, ProjectileAcceleration, ProjectileMaxSpeed,
     /// ProjectileRadius, ProjectileLifetime) and how they steer (ProjectileHoming, ProjectileHomingDelay, ProjectileTurnRate,
     /// ProjectileTurnGrowth); its Params say how it leaves: launch_spread (0: straight at its target;
@@ -14,6 +14,7 @@ namespace TacticsGame.Core
     /// </summary>
     public abstract class ProjectileBehavior : ActionBehavior
     {
+        public override ActionSection Sections { get { return base.Sections | ActionSection.Projectiles; } }
         public override bool IsHitscan(ActionDefinition def) { return false; }   // it flies: its projectiles meet bodies on their own
 
         public override IEnumerable<BehaviorParam> Parameters
@@ -66,7 +67,7 @@ namespace TacticsGame.Core
             Vector3 aim = target != null ? target.Position + Vector3.up * (target.BodyHeight * 0.55f) - Chest(actor) : Forward(actor, sim);
             Vector3 dir = LaunchDirection(sim, aim, Param(def, "launch_spread"), Param(def, "launch_min_pitch"));
             Vector3 from = Chest(actor) + new Vector3(dir.x, 0f, dir.z) * actor.BodyRadius;
-            sim.LaunchProjectile(actor, def, from, dir, SpecFor(def), target != null ? target.Id : null, tag);
+            sim.Projectiles.Launch(actor, def, from, dir, SpecFor(def), target != null ? target.Id : null, tag);
         }
 
         private static Vector3 Chest(Unit u) { return u.Position + Vector3.up * (u.BodyHeight * 0.7f); }
@@ -138,7 +139,7 @@ namespace TacticsGame.Core
             var target = a.Definition.Targeting == TargetType.Enemy ? sim.GetUnit(a.TargetUnitId) : null;
             int count = Mathf.Max(1, Mathf.RoundToInt(Param(a.Definition, "count")));
             string tag = a.Tag;
-            sim.StartEmitter(a.Actor, a.Definition, Param(a.Definition, "every"), count, 0f,
+            sim.Projectiles.StartEmitter(a.Actor, a.Definition, Param(a.Definition, "every"), count, 0f,
                 (s, owner, def) => Fire(s, owner, def, target != null && target.IsAlive ? target : null, tag));
         }
     }
@@ -172,7 +173,7 @@ namespace TacticsGame.Core
             var src = a.Definition.LinkedAction ?? a.Definition;
             var shooter = ActionBehaviors.Get(src.BehaviorId) as ProjectileBehavior ?? this;
             string tag = a.Tag;
-            sim.StartEmitter(a.Actor, src, Param(a.Definition, "every"), 0, Param(a.Definition, "seconds") * a.Actor.DurationScale(a.Definition),
+            sim.Projectiles.StartEmitter(a.Actor, src, Param(a.Definition, "every"), 0, Param(a.Definition, "seconds") * a.Actor.DurationScale(a.Definition),
                 (s, owner, def) => shooter.Fire(s, owner, def, null, tag));
         }
     }
@@ -181,10 +182,12 @@ namespace TacticsGame.Core
     /// Reel (reel: Captivate): as it lands, the target is interrupted and stunned, and the user channels (ChannelSeconds),
     /// dragging it in at 'pull_speed' (6 m/s). One that reaches the user takes the ability's hit (Damage, its Stun), which
     /// can't miss; the channel then ends. A broken channel lets go of it (it is free at once). The windup needs sight.
+    /// A user that flies draws it up through the air, and it drops unhurt afterwards. With 'breaks_guard' (1) its guard is broken for
+    /// the windup.
     /// </summary>
     public class ReelBehavior : ActionBehavior
     {
-        public override IEnumerable<BehaviorParam> Parameters { get { yield return new BehaviorParam("pull_speed", 6f); } }
+        public override IEnumerable<BehaviorParam> Parameters { get { yield return new BehaviorParam("pull_speed", 6f); yield return new BehaviorParam("breaks_guard", 0f); } }
 
         public override bool RollsToHit(ActionDefinition def) { return false; }
         public override bool WeakpointsOnHit(ActionDefinition def) { return true; }
@@ -195,6 +198,11 @@ namespace TacticsGame.Core
         {
             tip.Stat("pull_speed", Param(tip.Def, "pull_speed"));
             DescribeHit(tip, "damage", "stun", false);
+        }
+
+        public override void OnWindupStart(BattleSimulation sim, ActionInstance a)
+        {
+            if (Param(a.Definition, "breaks_guard") > 0f) sim.BreakGuard(sim.GetUnit(a.TargetUnitId), a.ResolveAt - sim.Now);
         }
 
         public override bool OnWindupTick(BattleSimulation sim, ActionInstance a)
@@ -225,7 +233,11 @@ namespace TacticsGame.Core
             if (dist > 0.05f)
             {
                 Vector3 dir = actor.Position - target.Position; dir.y = 0f;
-                sim.PushUnit(target, target.Position + dir.normalized * dist, seconds, actor);
+                Vector3 to = target.Position + dir.normalized * dist;
+                float up = actor.Position.y - target.Position.y;
+                if (!actor.IsFlyer || target.IsFlyer || up <= TerrainMap.LowLedge ||
+                    !sim.LiftUnitTo(target, TerrainMap.Level(to, target.Position.y + up * dist / Mathf.Max(0.05f, gap)), actor, seconds, 0f))
+                    sim.PushUnit(target, to, seconds, actor);
             }
             a.Steps = 1;
             a.NextStepAt = sim.Now + seconds;
@@ -255,6 +267,7 @@ namespace TacticsGame.Core
             {
                 var target = sim.GetUnit(a.TargetUnitId);
                 sim.StopGlide(target);   // let go: it stops where it is
+                if (target != null && target.Lift != null) target.Lift.DropAt = sim.Now;
                 sim.ReleaseStun(target, a.NextStepAt + BattleSimulation.TickLength);
             }
             a.Steps = 0;

@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace TacticsGame.Core
 {
-    /// <summary>BattleSimulation: Statuses, energy and displacement: the helpers behaviors call.</summary>
+    /// <summary>BattleSimulation: Statuses and displacement: the helpers behaviors call.</summary>
     public partial class BattleSimulation
     {
         // ------------------------------------------------------------------ helpers for behaviors
@@ -67,7 +67,6 @@ namespace TacticsGame.Core
         {
             queues.Remove(u.Id);
             ClearChase(u);
-            ClearQueued(u, null);
             if (u.Phase == UnitPhase.Moving) { EndMove(u); }
             else if (u.Phase == UnitPhase.Recovery && u.Waiting) EndRecoveryNow(u);   // standing waiting: it acts at once
         }
@@ -133,15 +132,6 @@ namespace TacticsGame.Core
             return true;
         }
 
-        public void AddEnergy(Unit u, float delta)
-        {
-            if (u.MaxEnergy <= 0f) return;
-            float before = u.Energy;
-            u.Energy = Mathf.Clamp(u.Energy + delta, 0f, u.MaxEnergy);
-            if (Mathf.Abs(u.Energy - before) < 1e-4f) return;
-            Emit(EventType.EnergyChanged, u.Id, null, new EnergyInfo { Amount = u.Energy - before, Total = u.Energy });
-        }
-
         /// <summary>Shove a unit per def.Displace: away from its nearest enemy, knocked back from 'source', or pulled toward 'source' (stopping at arm's length).</summary>
         /// <summary>
         /// Take every debuff off 'u' (Mindmeld): each status an enemy of it put on it (its SourceId one of the other team).
@@ -191,7 +181,7 @@ namespace TacticsGame.Core
                 to = from + away.normalized * distance;
             }
             else return;
-            Relocate(target, Paths.ClampDash(from, to), DisplaceDuration, true, source);
+            Relocate(target, ClampShove(from, to), DisplaceDuration, true, source);
         }
     }
 }

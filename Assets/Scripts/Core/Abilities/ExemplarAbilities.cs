@@ -63,7 +63,8 @@ namespace TacticsGame.Core
     /// Split Apart The Sky (sky_smite): as the windup starts the user blinks to a random spot up to 'blink_range' metres away
     /// (and at least 'min_distance' from its target) and rises 'height' metres into the air; the smite's circle (AreaRadius)
     /// is set on the target where it stands then. When it lands every enemy in the circle is hit, and the user comes back
-    /// down over the recovery. Struck while up there it falls (a hover), and the smite with it.
+    /// down over the recovery. Struck while up there it falls (a hover), and the smite with it. With 'flight_height' it becomes a flying
+    /// unit that high instead, until something grounds it (Intrepid Advance).
     /// </summary>
     public class SkySmiteBehavior : FlyingBehavior
     {
@@ -76,6 +77,7 @@ namespace TacticsGame.Core
                 yield return new BehaviorParam("blink_range", 8f);
                 yield return new BehaviorParam("height", 2f);
                 yield return new BehaviorParam("min_distance", 4f);
+                yield return new BehaviorParam("flight_height", 0f);
             }
         }
 
@@ -98,7 +100,9 @@ namespace TacticsGame.Core
             if (actor.IsRooted || actor.IsLifted) return;
             var spot = BlinkSpot(sim, actor, a.TargetPos, Param(a.Definition, "blink_range"), Param(a.Definition, "min_distance"));
             sim.TeleportUnit(actor, spot, actor);
-            TakeOff(sim, a, actor.Position + Vector3.up * Param(a.Definition, "height"));
+            float flies = Param(a.Definition, "flight_height");
+            if (flies > 0f) sim.Flights.TakeOff(actor, flies);
+            else TakeOff(sim, a, actor.Position + Vector3.up * Param(a.Definition, "height"));
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)

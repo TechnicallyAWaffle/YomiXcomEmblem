@@ -1,0 +1,14 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="NewCampaignScreen.uss" />
+    <ui:VisualElement name="backdrop" class="screen-backdrop">
+        <ui:VisualElement name="panel" class="screen-panel new-campaign-panel">
+            <ui:Label name="title" text="Campaign" class="screen-title" />
+            <ui:Label name="intro" text="" class="screen-subtitle" />
+            <ui:Label name="question" text="How does the squad start?" class="screen-heading" />
+            <ui:Button name="defaultButton" text="Default loadouts" class="big-button" />
+            <ui:Button name="randomButton" text="Random loadouts" class="big-button" />
+            <ui:Button name="tutorialButton" text="Play the tutorial" class="big-button" />
+            <ui:Button name="controlsButton" text="Controls" class="big-button" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

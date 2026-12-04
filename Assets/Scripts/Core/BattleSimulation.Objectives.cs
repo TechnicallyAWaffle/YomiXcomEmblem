@@ -33,7 +33,6 @@ namespace TacticsGame.Core
             u.Team = to;
             u.AIControlled = to == Team.Player;
             ClearChase(u);
-            ClearQueued(u, null);
             queues.Remove(u.Id);
             Emit(EventType.TeamChanged, u.Id, null, u.Team);
         }
@@ -213,7 +212,7 @@ namespace TacticsGame.Core
         /// </summary>
         public void StartFifthNotion(UnitDefinition carrier, ActionDefinition ascensionDef, float strikeAfter, float hastenSeconds)
         {
-            Recording(s => s.StartFifthNotion(carrier, ascensionDef, strikeAfter, hastenSeconds));
+            Recording(BattleCall.FifthNotion(carrier, ascensionDef, strikeAfter, hastenSeconds));
             try
             {
             if (carrier == null || ascensionDef == null) return;
@@ -252,7 +251,7 @@ namespace TacticsGame.Core
         private void AscensionPasses(Unit dead, Unit killer)
         {
             if (dead == null || !ascended.Remove(dead.Id)) return;
-            HastenTemperance(null, fifthHasten);
+            Temperance.Hasten(null, fifthHasten);
             if (killer != null && killer.IsAlive && killer != dead) BeginBrokenAscension(killer);
         }
     }

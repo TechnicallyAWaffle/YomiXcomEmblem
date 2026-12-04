@@ -14,6 +14,7 @@ namespace TacticsGame.Core
     /// </summary>
     public class SummonMakinaBehavior : ActionBehavior
     {
+        public override ActionSection Sections { get { return base.Sections | ActionSection.Summon; } }
         public override IEnumerable<BehaviorParam> Parameters { get { yield return new BehaviorParam("spawn_ahead", 0f); } }
 
         public override bool RollsToHit(ActionDefinition def) { return false; }
@@ -51,7 +52,7 @@ namespace TacticsGame.Core
     }
 
     /// <summary>
-    /// Crash Down (crash_down): rise diagonally over the windup to 'height' (5m) above the target point, then come straight down hard onto it in 'fall_seconds'
+    /// Crash Down (crash_down): leap in an arc, most of the way over the windup, up to 'height' (5m) above the target point, then come down hard onto it in 'fall_seconds'
     /// (0.2s), hitting every enemy within AreaRadius of it and knocking each one it stuns DisplaceDistance (1.5m) into the air
     /// for the stun, to drop and take fall damage (BattleSimulation.LiftUnit, as Behemoth's Arrival). Damage while it is up
     /// knocks it out of the air (a hover's rule), and the crash with it. With no windup (its entrance) it drops onto the point
@@ -75,8 +76,10 @@ namespace TacticsGame.Core
 
         public override void OnWindupStart(BattleSimulation sim, ActionInstance a)
         {
-            // A diagonal rise to 'height' above the target point; the crash then comes straight down onto it.
-            if (a.ResolveAt - sim.Now > BattleSimulation.TickLength * 0.5f) TakeOff(sim, a, sim.Terrain.OnGround(a.TargetPos) + Vector3.up * Param(a.Definition, "height"));
+            // Up to the arc's highest point, most of the way there; the crash goes on from it, over and down.
+            if (a.ResolveAt - sim.Now <= BattleSimulation.TickLength * 0.5f) return;
+            Vector3 from = a.Actor.Position, at = sim.Terrain.OnGround(a.TargetPos);
+            TakeOff(sim, a, TerrainMap.Level(Vector3.Lerp(from, at, 0.75f), Mathf.Max(from.y + 1f, at.y + Param(a.Definition, "height"))), true);
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -123,7 +126,7 @@ namespace TacticsGame.Core
             Vector3 end = sim.PhaseLanding(actor.Position, actor.Position + dir * range);   // through walls and cover (who it drags stops at them)
             foreach (var u in sim.UnitsInArea(actor, def, actor.Position + dir * range))
             {
-                Vector3 dragTo = sim.Paths.ClampDash(u.Position, end + dir * (actor.BodyRadius + u.BodyRadius + 0.2f));
+                Vector3 dragTo = sim.ClampShove(u.Position, end + dir * (actor.BodyRadius + u.BodyRadius + 0.2f));
                 effects.Add(new AttackEffect
                 {
                     Source = actor, TargetId = u.Id, Definition = def, DamageMultiplier = a.DamageMultiplier, Tag = a.Tag,
@@ -206,7 +209,7 @@ namespace TacticsGame.Core
     /// <summary>
     /// Imperfect Apotheosis (apotheosis): The Infinite's always-on passive (InnatePassive, acting through OnInnateTick). An
     /// enemy whose body comes within Range (0.5m) of its body is violently pulled into it over 'pull_seconds' (0.15s),
-    /// VOIDED for 'void_seconds' (1s), then tossed out DisplaceDistance (4m) in a random direction, taking the ability's
+    /// VOIDED and stunned for 'void_seconds' (1s), then tossed out DisplaceDistance (4m) in a random direction, taking the ability's
     /// hit as it goes (its Damage, heavy, and its stun; it always connects). Unstoppable, airborne or already caught
     /// enemies are left alone.
     /// </summary>
@@ -239,7 +242,7 @@ namespace TacticsGame.Core
             float gone = Mathf.Max(BattleSimulation.TickLength, Param(def, "void_seconds") * owner.DurationScale(def));
             sim.ApplyStatus(e, new StatusEffect { Id = StatusIds.Apotheosis, SourceId = owner.Id, ExpiresAt = sim.Now + pull + gone + 0.3f }, owner);
             sim.PushUnit(e, owner.Position, pull, owner);   // violently pulled into it
-            sim.VoidAfter(e, pull, gone, owner);
+            sim.Voids.After(e, pull, gone, owner);
             sim.EmitFx(owner, e, "apotheosis", def, owner.Position);
             sim.After(e, pull + gone, () => Toss(sim, owner, def, e));
         }
@@ -247,11 +250,11 @@ namespace TacticsGame.Core
         /// <summary>Out of the void and thrown clear, in a random direction, taking the hit.</summary>
         private static void Toss(BattleSimulation sim, Unit owner, ActionDefinition def, Unit e)
         {
-            sim.EndVoid(e);
+            sim.Voids.End(e);
             if (!e.IsAlive) return;
             float ang = sim.RandomValue() * Mathf.PI * 2f;
             Vector3 dir = new Vector3(Mathf.Cos(ang), 0f, Mathf.Sin(ang));
-            Vector3 to = sim.Paths.ClampDash(e.Position, e.Position + dir * owner.ActionStat(def, ActionStat.DisplaceDistance));
+            Vector3 to = sim.ClampShove(e.Position, e.Position + dir * owner.ActionStat(def, ActionStat.DisplaceDistance));
             sim.ScheduleStrike(new AttackEffect
             {
                 Source = owner, TargetId = e.Id, Definition = def, IgnoreRange = true, IgnoreCover = true, Unerring = true, HasPush = true, PushTo = to,

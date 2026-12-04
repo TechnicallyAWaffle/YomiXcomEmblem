@@ -63,64 +63,6 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 7bf3efc89ad91994faba669b6d88b63e, type: 2}
     - {fileID: 11400000, guid: 2ea3506eb2ae0b64da4ca4ad15f67790, type: 2}
     RandomCount: 0
-  OfferedClassStarts:
-  - Sharpshooter
-  - Melee
-  - Tank
-  - Paradigm
-  - Strategist
-  - Duelist
-  - Forsaken
-  OfferedEtchings:
-  - minds_reach
-  - senses_of_closure
-  - senses_of_space
-  - living_carapace
-  - mantra_of_focus
-  - persistent_algorithms
-  - etching_of_efficiency
-  - etching_of_summation
-  - etching_of_complexity
-  - etching_of_recurrence
-  - burst_of_cognition
-  - processing_proxies
-  - revenge_maxim
-  - suffer_beyond_your_limits
-  - perception_for_violence
-  - cannibalize_cognition
-  - despair_and_panic
-  - imperceptible_steps
-  - body_on_strings
-  - uncloud_the_mind
-  - repetition_is_strength
-  - imprinted_memory
-  - witless
-  - dance_between_their_rage
-  - fractures_of_stress
-  - echo
-  - flow_state
-  - untethered_to_sanity
-  - quickness_and_lethargy
-  - stepweaver
-  - avidous_march
-  - desecrate_your_being
-  - instinct_overtakes_methods
-  - lucid_dreams
-  - eye_for_weakness
-  - gaps_in_their_mind
-  - brute_force
-  - unwind_their_self
-  - sight_beyond_sight
-  - incessant
-  - related_concepts
-  - dissipation
-  - acceleration_bypass
-  - steady_center
-  - clarity_from_aggravation
-  - hone_the_body
-  - hone_the_mind
-  - guarded_approach
-  OfferedRecorded: 1
   StartingGrasp: 0
   OverburdenStrainShare: 0.2
   DestroyHoldSeconds: 1.5
@@ -176,7 +118,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: fec55e3e67b958e4881ca09d19399aad, type: 2}
   - {fileID: 11400000, guid: 5e782b6fdc1b1be47a435b8b100c1754, type: 2}
   - {fileID: 11400000, guid: 9aab4dbd044b0514ba220c09a40ab46b, type: 2}
-  LegacyEtchings: []
   EtchingsOffered: 3
   EtchingGrasp: 10
   EtchingGraspStep: 10
@@ -192,7 +133,7 @@ MonoBehaviour:
   - Stat: 2
     Name: Strain Recovery
     BaseFloor: 10
-    Effectiveness: 1
+    Effectiveness: 1.3
   - Stat: 7
     Name: Movement Speed
     BaseFloor: 0

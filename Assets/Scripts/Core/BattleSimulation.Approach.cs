@@ -6,12 +6,6 @@ namespace TacticsGame.Core
     /// <summary>BattleSimulation: closing in behind a melee windup, and follow-up windows.</summary>
     public partial class BattleSimulation
     {
-        /// <summary>A melee windup carries its user toward the target until their bodies are this far apart.</summary>
-        public float MeleeApproachGap = 0.5f;
-        /// <summary>Only abilities with at most this much range step in (a "melee" ability that reaches further stays put).</summary>
-        public float MeleeApproachMaxRange = 4f;
-        /// <summary>The target has to move this far from where it was aimed at before the step is aimed again.</summary>
-        public float MeleeApproachRetarget = 0.25f;
 
         /// <summary>
         /// A melee ability winding up at an enemy (ActionBehavior.ApproachesTarget): its user walks toward the target at its
@@ -22,7 +16,8 @@ namespace TacticsGame.Core
         private void StepIntoMelee(ActionInstance a)
         {
             var u = a.Actor; var def = a.Definition;
-            if (a.IsFree || u.ActiveAction != a || !a.Behavior.ApproachesTarget(def) || u.ActionStat(def, ActionStat.Range) > MeleeApproachMaxRange) return;
+            if (a.IsFree || u.ActiveAction != a || !a.Behavior.ApproachesTarget(def) || u.ActionStat(def, ActionStat.Range) > Rules.MeleeApproachMaxRange) return;
+            if (a.Swing != null) return;   // it has committed: no following a dodge
             var t = GetUnit(a.TargetUnitId);
             if (t == null || t == u || !t.IsAlive || t.Team == u.Team) return;
             if (u.IsRooted || u.IsLifted || u.IsJumping || u.FallLandAt >= 0f || u.AnyState(s => s.BlocksDodgeDash)) return;
@@ -30,12 +25,12 @@ namespace TacticsGame.Core
             float left = a.ResolveAt - Now;
             if (left < TickLength * 0.5f) return;
             Vector3 d = t.Position - u.Position; d.y = 0f;
-            float dist = d.magnitude, stop = u.BodyRadius + t.BodyRadius + MeleeApproachGap;
+            float dist = d.magnitude, stop = u.BodyRadius + t.BodyRadius + Rules.MeleeApproachGap;
             if (dist <= stop + 0.05f) return;
             if (u.GlideEnd >= 0f && a.ApproachAim.HasValue)
             {
                 Vector3 moved = t.Position - a.ApproachAim.Value; moved.y = 0f;
-                if (moved.magnitude < MeleeApproachRetarget) return;   // still heading the right way
+                if (moved.magnitude < Rules.MeleeApproachRetarget) return;   // still heading the right way
             }
             float speed = Mathf.Max(0.1f, u.EffectiveMoveSpeed());
             float travel = Mathf.Min(dist - stop, speed * left);

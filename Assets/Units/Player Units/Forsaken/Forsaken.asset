@@ -19,7 +19,7 @@ MonoBehaviour:
   BaseBlock: 0
   MaxStrain: 125
   StrainRecoveryPerSecond: 0
-  StrainRecoveryDelay: 0
+  StrainRecoveryDelay: 1
   MaxEnergy: 0
   StartingEnergy: 0
   ActionSpeed: 1
@@ -51,6 +51,7 @@ MonoBehaviour:
     enemies until its Strain runs dry.
   Universal: {fileID: 11400000, guid: 8d752144b2c92e640a8570bb313d0a88, type: 2}
   Dash: {fileID: 11400000, guid: af957ff18056eb34eb52cf0373026d02, type: 2}
+  Vault: {fileID: 11400000, guid: 7c1e5b0a94d84f2e9b63a1f0d25c8e47, type: 2}
   Actions:
   - {fileID: 11400000, guid: 9b289d88f06c9544a8ca2718a0ee18a2, type: 2}
   - {fileID: 11400000, guid: 236e76375925345499d427ca4f50f220, type: 2}

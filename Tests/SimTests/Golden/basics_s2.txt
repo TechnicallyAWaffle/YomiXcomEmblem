@@ -1,0 +1,1383 @@
+0 MoveStarted E_k - MoveInfo{Path=[(-5,0,10);(1,0,-7)] Speed=7.5 Fly=0}
+0 QueuedActionChanged E_k P_tk QueuedActionInfo{ActionId="flowing_death"}
+0 ActionStarted E_h - ActionStartedInfo{ActionId="idle" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+0 MoveStarted E_w1 - MoveInfo{Path=[(5,0,10);(5.5756,0,11.1935);(6.7869,0,12.4216);(8.8911,0,13.9452)] Speed=5 Fly=0}
+0 MoveStarted E_w2 - MoveInfo{Path=[(7,0,11);(1.7038,0,7.5882)] Speed=5 Fly=0}
+0 StatusApplied P_st P_st "focusing"
+0 StatusTimer P_st P_st StatusTimerInfo{Id="focusing" ExpiresAt=1.5 Duration=1.5}
+0 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+0 MoveStarted P_f - MoveInfo{Path=[(4,0,-9);(-5,0,10)] Speed=5 Fly=0}
+0 QueuedActionChanged P_f E_k QueuedActionInfo{ActionId="paranoia"}
+0 MoveStarted P_tk - MoveInfo{Path=[(1,0,-7);(7,0,11)] Speed=5.5 Fly=0}
+0 QueuedActionChanged P_tk E_w2 QueuedActionInfo{ActionId="delayed_crush"}
+0 MoveStarted P_mf - MoveInfo{Path=[(-4,0,-9);(2,0,13)] Speed=5.5 Fly=0}
+0 QueuedActionChanged P_mf E_h QueuedActionInfo{ActionId="evasive_strike"}
+0.3 MoveStarted P_mf - MoveInfo{Path=[(-3.5659,0,-7.4081);(2,0,13)] Speed=5.5 Fly=0}
+0.3 MoveStarted P_f - MoveInfo{Path=[(3.3579,0,-7.6444);(-4.2512,0,7.8783)] Speed=5 Fly=0}
+0.3 MoveStarted P_tk - MoveInfo{Path=[(1.5218,0,-5.4347);(5.739,0,10.1877)] Speed=5.5 Fly=0}
+0.3 MoveStarted E_k - MoveInfo{Path=[(-4.2512,0,7.8783);(1.5218,0,-5.4347)] Speed=7.5 Fly=0}
+0.4 UnitReady P_st - null
+0.4 UnitReady E_h - null
+0.4 ActionStarted E_h - ActionStartedInfo{ActionId="idle" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+0.4 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+0.6 MoveStarted P_mf - MoveInfo{Path=[(-3.1317,0,-5.8163);(2,0,13)] Speed=5.5 Fly=0}
+0.6 MoveStarted P_f - MoveInfo{Path=[(2.6976,0,-6.2975);(-3.356,0,5.814)] Speed=5 Fly=0}
+0.6 MoveStarted P_tk - MoveInfo{Path=[(1.9518,0,-3.8417);(4.478,0,9.3754)] Speed=5.5 Fly=0}
+0.6 MoveStarted E_k - MoveInfo{Path=[(-3.356,0,5.814);(1.9518,0,-3.8417)] Speed=7.5 Fly=0}
+0.8 UnitReady P_st - null
+0.8 UnitReady E_h - null
+0.8 ActionStarted E_h - ActionStartedInfo{ActionId="idle" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+0.8 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+0.825 QueuedActionChanged P_f - QueuedActionInfo{ActionId=null}
+0.825 MoveEnded P_f - MoveEndedInfo{Position=(2.1947,0,-5.2912)}
+0.825 ActionStarted P_f E_k ActionStartedInfo{ActionId="paranoia" Windup=0.5 Recovery=0 TargetPos=(0,0,0) Free=0 Transcended=0 Range=11 Radius=0}
+0.9 MoveStarted P_mf - MoveInfo{Path=[(-2.6976,0,-4.2244);(2,0,13)] Speed=5.5 Fly=0}
+0.9 MoveStarted P_tk - MoveInfo{Path=[(2.2616,0,-2.221);(3.217,0,8.563)] Speed=5.5 Fly=0}
+0.9 MoveStarted E_k - MoveInfo{Path=[(-2.2721,0,3.8423);(2.2616,0,-2.221)] Speed=7.5 Fly=0}
+1.15 MoveEnded E_w1 - MoveEndedInfo{Position=(8.8911,0,13.9452)}
+1.15 UnitReady E_w1 - null
+1.15 MoveStarted E_w1 - MoveInfo{Path=[(8.8911,0,13.9452);(4.0572,0,10.8312)] Speed=5 Fly=0}
+1.2 MoveStarted P_mf - MoveInfo{Path=[(-2.2634,0,-2.6326);(2,0,13)] Speed=5.5 Fly=0}
+1.2 MoveStarted P_tk - MoveInfo{Path=[(2.4072,0,-0.5775);(1.956,0,7.7507)] Speed=5.5 Fly=0}
+1.2 MoveStarted E_k - MoveInfo{Path=[(-0.9248,0,2.0403);(2.4072,0,-0.5775)] Speed=7.5 Fly=0}
+1.2 UnitReady P_st - null
+1.2 UnitReady E_h - null
+1.2 StrainChanged E_h - StrainInfo{Amount=10 Total=10}
+1.2 ActionStarted E_h - ActionStartedInfo{ActionId="repel" Windup=0.5 Recovery=0.3 TargetPos=(2.4072,0,-0.5775) Free=0 Transcended=0 Range=15 Radius=0}
+1.2 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+1.275 MoveEnded E_w2 - MoveEndedInfo{Position=(1.7038,0,7.5882)}
+1.275 Dash E_w2 - DashInfo{From=(1.7038,0,7.5882) To=(2.8296,0,6.9382) Duration=0.2 Forced=1 Settle=1 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+1.275 UnitReady E_w2 - null
+1.275 MoveStarted E_w2 - MoveInfo{Path=[(1.7038,0,7.5882);(1.3042,0,12.1371)] Speed=5 Fly=0}
+1.325 StatusApplied P_f E_k "crippled"
+1.325 StatusTimer P_f E_k StatusTimerInfo{Id="crippled" ExpiresAt=2.85 Duration=1.525}
+1.325 MoveStarted E_k - MoveInfo{Path=[(-0.1876,0,1.4611);(2.4072,0,-0.5775)] Speed=3.75 Fly=0}
+1.325 SpeedChanged E_k - SpeedInfo{ActionSpeed=1 MoveSpeed=3.75 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
+1.325 StatusApplied P_f E_k "paranoia"
+1.325 StatusTimer P_f E_k StatusTimerInfo{Id="paranoia" ExpiresAt=2.85 Duration=1.525}
+1.325 ActionResolved P_f E_k ActionResolvedInfo{ActionId="paranoia" Recovery=0 Free=0}
+1.325 ChannelStarted P_f E_k ChannelInfo{ActionId="paranoia" Seconds=1.5 Recovery=0 Broken=0 Reason=null LandsAfter=0}
+1.325 StatusApplied P_f P_f "paranoia_relief"
+1.325 StatusTimer P_f P_f StatusTimerInfo{Id="paranoia_relief" ExpiresAt=2.825 Duration=1.5}
+1.5 StatusExpired P_st - "focusing"
+1.5 StatusApplied P_st P_st "clear_mind"
+1.5 MoveStarted P_mf - MoveInfo{Path=[(-1.8293,0,-1.0407);(2,0,13)] Speed=5.5 Fly=0}
+1.5 MoveStarted P_tk - MoveInfo{Path=[(2.3179,0,1.0701);(1.6053,0,8.7089)] Speed=5.5 Fly=0}
+1.5 MoveStarted E_k - MoveInfo{Path=[(0.3285,0,1.0557);(2.3179,0,1.0701)] Speed=3.75 Fly=0}
+1.5 StrainChanged E_k - StrainInfo{Amount=5 Total=5}
+1.55 QueuedActionChanged E_k - QueuedActionInfo{ActionId=null}
+1.55 MoveEnded E_k - MoveEndedInfo{Position=(0.516,0,1.0571)}
+1.55 StrainChanged E_k - StrainInfo{Amount=5 Total=10}
+1.55 Dash E_k - DashInfo{From=(0.516,0,1.0571) To=(0.9103,0,1.1207) Duration=0.1065 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+1.55 ActionStarted E_k P_tk ActionStartedInfo{ActionId="flowing_death" Windup=0.5 Recovery=0.1 TargetPos=(0,0,0) Free=0 Transcended=0 Range=1.8 Radius=0}
+1.6 Dash E_k - DashInfo{From=(0.7011,0,1.0869) To=(0.9409,0,1.1683) Duration=0.0675 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+1.6 UnitReady P_st - null
+1.6 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+1.65 Dash E_k - DashInfo{From=(0.8786,0,1.1471) To=(1.0127,0,1.2204) Duration=0.0407 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+1.7 Dash E_k - DashInfo{From=(1.0127,0,1.2204) To=(1.1148,0,1.3006) Duration=0.0346 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+1.7 ActionResolved E_h - ActionResolvedInfo{ActionId="repel" Recovery=0.3 Free=0}
+1.7 StrainChanged P_tk - StrainInfo{Amount=5 Total=5}
+1.7 Damage E_h P_tk DamageInfo{ActionId="repel" Amount=11 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=169 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+1.7 QueuedActionChanged P_tk - QueuedActionInfo{ActionId=null}
+1.7 MoveEnded P_tk - MoveEndedInfo{Position=(2.2157,0,2.1654)}
+1.7 UnitReady P_tk - null
+1.7 Dash P_tk - DashInfo{From=(2.2157,0,2.1654) To=(3.072,0,-6.1627) Duration=0.3 Forced=1 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+1.7 Stun E_h P_tk StunInfo{Duration=0.2}
+1.75 StrainChanged E_k - StrainInfo{Amount=5 Total=15}
+1.775 Dash E_k - DashInfo{From=(1.1148,0,1.3006) To=(1.4024,0,1.0343) Duration=0.1045 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+1.8 MoveStarted P_mf - MoveInfo{Path=[(-1.3951,0,0.5512);(2,0,13)] Speed=5.5 Fly=0}
+1.8 Dash E_k - DashInfo{From=(1.1836,0,1.2369) To=(1.6883,0,0.5292) Duration=0.2318 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+1.825 Dash E_k - DashInfo{From=(1.238,0,1.1606) To=(1.6397,0,0.4186) Duration=0.225 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+1.85 Dash E_k - DashInfo{From=(1.2826,0,1.0781) To=(1.5861,0,0.3922) Duration=0.2 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+1.875 Dash E_k - DashInfo{From=(1.3206,0,0.9924) To=(1.5529,0,0.3786) Duration=0.175 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+1.9 Dash E_k - DashInfo{From=(1.3538,0,0.9047) To=(1.5319,0,0.3712) Duration=0.15 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+1.9 UnitReady P_tk - null
+1.925 Dash E_k - DashInfo{From=(1.3834,0,0.8158) To=(1.5186,0,0.3669) Duration=0.125 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+1.95 Dash E_k - DashInfo{From=(1.4105,0,0.726) To=(1.5103,0,0.3645) Duration=0.1 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+2 UnitReady P_st - null
+2 UnitReady E_h - null
+2 StrainChanged E_k - StrainInfo{Amount=5 Total=20}
+2 StrainChanged E_h - StrainInfo{Amount=10 Total=20}
+2 ActionStarted E_h - ActionStartedInfo{ActionId="repel" Windup=0.5 Recovery=0.3 TargetPos=(-1.1057,0,1.6124) Free=0 Transcended=0 Range=15 Radius=0}
+2 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+2 MoveStarted P_tk - MoveInfo{Path=[(3.072,0,-6.1627);(3.5143,0,-5.8612);(3.1114,0,-4.1839);(1.4604,0,0.5453)] Speed=5.5 Fly=0}
+2 QueuedActionChanged P_tk E_k QueuedActionInfo{ActionId="delayed_crush"}
+2.05 StatusApplied E_k E_k "flow"
+2.05 StatusTimer E_k E_k StatusTimerInfo{Id="flow" ExpiresAt=3.15 Duration=1.1}
+2.05 StatusStacks E_k E_k StatusStacksInfo{Id="flow" Stacks=1}
+2.05 ActionResolved E_k P_tk ActionResolvedInfo{ActionId="flowing_death" Recovery=0.1 Free=0}
+2.05 Miss E_k P_tk MissInfo{Reason="out_of_range" ActionId=null HitCover=0 CoverPoint=(0,0,0)}
+2.1 MoveStarted P_mf - MoveInfo{Path=[(-0.961,0,2.143);(2,0,13)] Speed=5.5 Fly=0}
+2.15 UnitReady E_k - null
+2.15 MoveStarted E_k - MoveInfo{Path=[(1.5103,0,0.3645);(-0.8886,0,2.4083)] Speed=3.75 Fly=0}
+2.15 QueuedActionChanged E_k P_mf QueuedActionInfo{ActionId="flowing_death"}
+2.2 MoveEnded E_w2 - MoveEndedInfo{Position=(1.3042,0,12.1371)}
+2.2 UnitReady E_w2 - null
+2.2 MoveStarted E_w2 - MoveInfo{Path=[(1.3042,0,12.1371);(0.7548,0,12.4393);(1.1131,0,14.0384);(2.0262,0,15.3591)] Speed=5 Fly=0}
+2.25 StrainChanged E_k - StrainInfo{Amount=5 Total=25}
+2.3 MoveStarted P_tk - MoveInfo{Path=[(3.2539,0,-4.7774);(1.0821,0,0.7293)] Speed=5.5 Fly=0}
+2.325 MoveEnded E_w1 - MoveEndedInfo{Position=(4.0572,0,10.8312)}
+2.325 UnitReady E_w1 - null
+2.325 MoveStarted E_w1 - MoveInfo{Path=[(4.0572,0,10.8312);(3.2815,0,15.2395)] Speed=5 Fly=0}
+2.4 MoveStarted P_mf - MoveInfo{Path=[(-0.5269,0,3.7349);(2,0,13)] Speed=5.5 Fly=0}
+2.4 Dodge E_h P_mf MissInfo{Reason="dodge" ActionId=null HitCover=0 CoverPoint=(0,0,0)}
+2.4 UnitReady P_st - null
+2.4 QueuedActionChanged P_mf - QueuedActionInfo{ActionId=null}
+2.4 MoveEnded P_mf - MoveEndedInfo{Position=(-0.5269,0,3.7349)}
+2.4 UnitReady P_mf - null
+2.4 Dash P_mf - DashInfo{From=(-0.5269,0,3.7349) To=(1.948,0,6.2097) Duration=0.1 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+2.4 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+2.45 MoveStarted E_k - MoveInfo{Path=[(0.6539,0,1.0941);(0.7106,0,4.9723)] Speed=3.75 Fly=0}
+2.5 ActionResolved E_h - ActionResolvedInfo{ActionId="repel" Recovery=0.3 Free=0}
+2.5 StrainChanged P_mf - StrainInfo{Amount=5 Total=5}
+2.5 Damage E_h P_mf DamageInfo{ActionId="repel" Amount=11 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=89 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+2.5 Dash P_mf - DashInfo{From=(1.948,0,6.2097) To=(-0.1569,0,-1.5084) Duration=0.3 Forced=1 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+2.5 Stun E_h P_mf StunInfo{Duration=0.2}
+2.5 StrainChanged E_k - StrainInfo{Amount=5 Total=30}
+2.5 MoveEnded E_w1 - MoveEndedInfo{Position=(3.9056,0,11.693)}
+2.5 UnitReady E_w1 - null
+2.5 MoveStarted E_w1 - MoveInfo{Path=[(3.9056,0,11.693);(1.948,0,6.2097)] Speed=5 Fly=0}
+2.5 QueuedActionChanged E_w1 P_mf QueuedActionInfo{ActionId="ravenous_jaws"}
+2.6 MoveStarted P_tk - MoveInfo{Path=[(2.6486,0,-3.2424);(0.6621,0,1.6566)] Speed=5.5 Fly=0}
+2.625 QueuedActionChanged E_k - QueuedActionInfo{ActionId=null}
+2.625 MoveEnded E_k - MoveEndedInfo{Position=(0.6635,0,1.7503)}
+2.625 Dash E_k - DashInfo{From=(0.6635,0,1.7503) To=(1.8635,0,1.7503) Duration=0.2 Forced=1 Settle=1 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+2.625 StrainChanged E_k - StrainInfo{Amount=5 Total=35}
+2.625 ActionStarted E_k P_mf ActionStartedInfo{ActionId="flowing_death" Windup=0.4 Recovery=0.1 TargetPos=(0,0,0) Free=0 Transcended=0 Range=1.8 Radius=0}
+2.7 UnitReady P_mf - null
+2.725 Dash E_k - DashInfo{From=(1.2635,0,1.7503) To=(1.7648,0,2.4954) Duration=0.0805 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+2.75 Dash E_k - DashInfo{From=(1.4192,0,1.9816) To=(1.2264,0,0.5656) Duration=0.275 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+2.75 StrainChanged E_k - StrainInfo{Amount=5 Total=40}
+2.775 Dash E_k - DashInfo{From=(1.4016,0,1.8529) To=(1.3035,0,0.5143) Duration=0.25 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+2.8 MoveStarted E_w1 - MoveInfo{Path=[(3.4012,0,10.2803);(0.5827,0,2.8192);(0.1092,0,1.2503);(-0.1569,0,-1.5084)] Speed=5 Fly=0}
+2.8 Dash E_k - DashInfo{From=(1.3918,0,1.719) To=(1.625,0,1.004) Duration=0.225 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+2.8 UnitReady P_st - null
+2.8 UnitReady E_h - null
+2.8 StrainChanged E_h - StrainInfo{Amount=10 Total=30}
+2.8 ActionStarted E_h - ActionStartedInfo{ActionId="repel" Windup=0.5 Recovery=0.3 TargetPos=(-0.1569,0,-1.5084) Free=0 Transcended=0 Range=15 Radius=0}
+2.8 MoveStarted P_mf - MoveInfo{Path=[(-0.1569,0,-1.5084);(2,0,13)] Speed=5.5 Fly=0}
+2.8 QueuedActionChanged P_mf E_h QueuedActionInfo{ActionId="phantom_strike"}
+2.8 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+2.825 StatusExpired E_k - "crippled"
+2.825 SpeedChanged E_k - SpeedInfo{ActionSpeed=1 MoveSpeed=7.5 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
+2.825 StatusExpired E_k - "paranoia"
+2.825 StatusExpired P_f - "paranoia_relief"
+2.825 ChannelEnded P_f - ChannelInfo{ActionId="paranoia" Seconds=0 Recovery=0 Broken=0 Reason=null LandsAfter=0}
+2.825 UnitReady P_f - null
+2.825 MoveStarted P_f - MoveInfo{Path=[(2.1947,0,-5.2912);(3.3571,0,10.1634)] Speed=5 Fly=0}
+2.825 QueuedActionChanged P_f E_w1 QueuedActionInfo{ActionId="agitation"}
+2.85 Dash E_k - DashInfo{From=(1.4436,0,1.5601) To=(0.8042,0,0.414) Duration=0.175 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+2.9 MoveStarted P_tk - MoveInfo{Path=[(2.0286,0,-1.7134);(1.2609,0,1.2327)] Speed=5.5 Fly=0}
+2.9 Dash E_k - DashInfo{From=(1.2609,0,1.2327) To=(0.1737,0,0.4457) Duration=0.125 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+2.975 MoveEnded E_w2 - MoveEndedInfo{Position=(2.0262,0,15.3591)}
+2.975 UnitReady E_w2 - null
+2.975 MoveStarted E_w2 - MoveInfo{Path=[(2.0262,0,15.3591);(-3.2094,0,11.855)] Speed=5 Fly=0}
+3.025 StatusTimer E_k E_k StatusTimerInfo{Id="flow" ExpiresAt=4.125 Duration=1.1}
+3.025 StatusStacks E_k E_k StatusStacksInfo{Id="flow" Stacks=2}
+3.025 ActionResolved E_k P_mf ActionResolvedInfo{ActionId="flowing_death" Recovery=0.1 Free=0}
+3.025 Miss E_k P_mf MissInfo{Reason="off_line" ActionId="flowing_death" HitCover=0 CoverPoint=(0,0,0)}
+3.1 MoveStarted P_mf - MoveInfo{Path=[(0.0857,0,0.1237);(2,0,13)] Speed=5.5 Fly=0}
+3.1 QueuedActionChanged P_tk - QueuedActionInfo{ActionId=null}
+3.1 MoveEnded P_tk - MoveEndedInfo{Position=(1.7512,0,-0.6489)}
+3.1 StrainChanged P_tk - StrainInfo{Amount=10 Total=15}
+3.1 Dash P_tk - DashInfo{From=(1.7512,0,-0.6489) To=(1.324,0,-0.3525) Duration=0.0945 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+3.1 ActionStarted P_tk E_k ActionStartedInfo{ActionId="delayed_crush" Windup=0.5 Recovery=0.2 TargetPos=(0,0,0) Free=0 Transcended=0 Range=2 Radius=0}
+3.1 MoveStarted E_w1 - MoveInfo{Path=[(2.8712,0,8.8771);(0.0857,0,0.1237)] Speed=5 Fly=0}
+3.125 MoveStarted P_f - MoveInfo{Path=[(2.3072,0,-3.7954);(2.7511,0,-1.4804);(2.8233,0,0.2431);(2.8333,0,8.758)] Speed=5 Fly=0}
+3.125 UnitReady E_k - null
+3.125 StrainChanged E_k - StrainInfo{Amount=5 Total=45}
+3.125 ActionStarted E_k P_mf ActionStartedInfo{ActionId="flowing_death" Windup=0.3 Recovery=0.1 TargetPos=(0,0,0) Free=0 Transcended=0 Range=1.8 Radius=0}
+3.2 Dodge E_h P_mf MissInfo{Reason="dodge" ActionId=null HitCover=0 CoverPoint=(0,0,0)}
+3.2 StrainChanged P_mf - StrainInfo{Amount=-5 Total=0}
+3.2 UnitReady P_st - null
+3.2 QueuedActionChanged P_mf - QueuedActionInfo{ActionId=null}
+3.2 MoveEnded P_mf - MoveEndedInfo{Position=(0.1666,0,0.6677)}
+3.2 UnitReady P_mf - null
+3.2 Dash P_mf - DashInfo{From=(0.1666,0,0.6677) To=(0.1666,0,-2.8323) Duration=0.1 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+3.2 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+3.25 Dash E_k - DashInfo{From=(0.1737,0,0.4457) To=(0.1783,0,1.4177) Duration=0.0304 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+3.275 Dash P_tk - DashInfo{From=(1.324,0,-0.3525) To=(1.4019,0,-0.461) Duration=0.103 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+3.275 Dash E_k - DashInfo{From=(0.1775,0,1.2452) To=(0.1777,0,1.3202) Duration=0.15 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+3.3 Dash E_k - DashInfo{From=(0.1775,0,1.2577) To=(0.1782,0,1.5202) Duration=0.125 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+3.3 ActionResolved E_h - ActionResolvedInfo{ActionId="repel" Recovery=0.3 Free=0}
+3.3 StrainChanged P_tk - StrainInfo{Amount=5 Total=20}
+3.3 Damage E_h P_tk DamageInfo{ActionId="repel" Amount=11 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=158 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+3.3 Dash P_tk - DashInfo{From=(1.3429,0,-0.3788) To=(0.1665,0,-8.2918) Duration=0.3 Forced=1 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+3.3 StatusApplied P_mf P_mf "focusing"
+3.3 StatusTimer P_mf P_mf StatusTimerInfo{Id="focusing" ExpiresAt=4.8 Duration=1.5}
+3.3 ActionStarted P_mf - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+3.4 MoveStarted E_w1 - MoveInfo{Path=[(2.4163,0,7.4477);(1.4205,0,2.0345);(1.0702,0,0.4337);(0.1666,0,-2.8323)] Speed=5 Fly=0}
+3.425 MoveStarted P_f - MoveInfo{Path=[(2.5897,0,-2.3223);(2.3937,0,7.3248)] Speed=5 Fly=0}
+3.425 StatusTimer E_k E_k StatusTimerInfo{Id="flow" ExpiresAt=4.525 Duration=1.1}
+3.425 StatusStacks E_k E_k StatusStacksInfo{Id="flow" Stacks=3}
+3.425 ActionResolved E_k P_mf ActionResolvedInfo{ActionId="flowing_death" Recovery=0.1 Free=0}
+3.425 Miss E_k P_mf MissInfo{Reason="out_of_range" ActionId=null HitCover=0 CoverPoint=(0,0,0)}
+3.5 QueuedActionChanged P_f - QueuedActionInfo{ActionId=null}
+3.5 MoveEnded P_f - MoveEndedInfo{Position=(2.5821,0,-1.9474)}
+3.5 ActionStarted P_f E_w1 ActionStartedInfo{ActionId="agitation" Windup=0.7 Recovery=0.5 TargetPos=(0,0,0) Free=0 Transcended=0 Range=9 Radius=0}
+3.525 UnitReady E_k - null
+3.525 MoveStarted E_k - MoveInfo{Path=[(0.1782,0,1.5202);(2.5821,0,-1.9474)] Speed=7.5 Fly=0}
+3.525 QueuedActionChanged E_k P_f QueuedActionInfo{ActionId="flowing_death"}
+3.6 ActionResolved P_tk E_k ActionResolvedInfo{ActionId="delayed_crush" Recovery=0.2 Free=0}
+3.6 Miss P_tk E_k MissInfo{Reason="out_of_range" ActionId=null HitCover=0 CoverPoint=(0,0,0)}
+3.6 UnitReady P_st - null
+3.6 UnitReady E_h - null
+3.6 StrainChanged E_h - StrainInfo{Amount=10 Total=40}
+3.6 ActionStarted E_h - ActionStartedInfo{ActionId="repel" Windup=0.5 Recovery=0.3 TargetPos=(2.5821,0,-1.9474) Free=0 Transcended=0 Range=15 Radius=0}
+3.6 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+3.7 MoveStarted E_w1 - MoveInfo{Path=[(2.1449,0,5.9725);(0.1666,0,-2.8323)] Speed=5 Fly=0}
+3.7 UnitReady P_mf - null
+3.7 ActionStarted P_mf - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+3.8 UnitReady P_tk - null
+3.8 StatusApplied P_tk P_tk "focusing"
+3.8 StatusTimer P_tk P_tk StatusTimerInfo{Id="focusing" ExpiresAt=5.3 Duration=1.5}
+3.8 ActionStarted P_tk - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+3.825 MoveStarted E_k - MoveInfo{Path=[(1.4601,0,-0.329);(2.5821,0,-1.9474)] Speed=7.5 Fly=0}
+3.85 QueuedActionChanged E_k - QueuedActionInfo{ActionId=null}
+3.85 MoveEnded E_k - MoveEndedInfo{Position=(1.5669,0,-0.4831)}
+3.85 StrainChanged E_k - StrainInfo{Amount=5 Total=50}
+3.85 Dash E_k - DashInfo{From=(1.5669,0,-0.4831) To=(1.8414,0,-0.879) Duration=0.0642 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+3.85 ActionStarted E_k P_f ActionStartedInfo{ActionId="flowing_death" Windup=0.2 Recovery=0.1 TargetPos=(0,0,0) Free=0 Transcended=0 Range=1.8 Radius=0}
+4 MoveStarted E_w1 - MoveInfo{Path=[(1.8161,0,4.509);(0.1666,0,-2.8323)] Speed=5 Fly=0}
+4 UnitReady P_st - null
+4 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+4.05 StatusTimer E_k E_k StatusTimerInfo{Id="flow" ExpiresAt=5.15 Duration=1.1}
+4.05 StatusStacks E_k E_k StatusStacksInfo{Id="flow" Stacks=4}
+4.05 ActionResolved E_k P_f ActionResolvedInfo{ActionId="flowing_death" Recovery=0.1 Free=0}
+4.05 StrainChanged P_f - StrainInfo{Amount=4 Total=4}
+4.05 Damage E_k P_f DamageInfo{ActionId="flowing_death" Amount=8 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=112 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+4.1 ActionResolved E_h - ActionResolvedInfo{ActionId="repel" Recovery=0.3 Free=0}
+4.1 StrainChanged P_f - StrainInfo{Amount=5 Total=9}
+4.1 Damage E_h P_f DamageInfo{ActionId="repel" Amount=11 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=101 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+4.1 Dash P_f - DashInfo{From=(2.5821,0,-1.9474) To=(2.8933,0,-9.9413) Duration=0.3 Forced=1 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+4.1 UnitReady P_mf - null
+4.1 ActionStarted P_mf - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+4.15 UnitReady E_k - null
+4.15 MoveStarted E_k - MoveInfo{Path=[(1.8414,0,-0.879);(2.6339,0,-3.2797)] Speed=7.5 Fly=0}
+4.15 QueuedActionChanged E_k P_f QueuedActionInfo{ActionId="flowing_death"}
+4.2 ActionResolved P_f E_w1 ActionResolvedInfo{ActionId="agitation" Recovery=0.5 Free=0}
+4.2 ChannelStarted P_f E_w1 ChannelInfo{ActionId="agitation" Seconds=2.5 Recovery=0 Broken=0 Reason=null LandsAfter=0}
+4.2 UnitReady P_tk - null
+4.2 MoveStarted P_tk - MoveInfo{Path=[(0.1665,0,-8.2918);(1.2047,0,-3.8266);(1.4118,0,-2.1141);(1.5969,0,3.5333)] Speed=5.5 Fly=0}
+4.2 QueuedActionChanged P_tk E_w1 QueuedActionInfo{ActionId="heretics_ascent"}
+4.225 StatusExpired P_tk - "focusing"
+4.225 ProjectileLaunched P_f E_w1 ProjectilePath{Id=1 OwnerId="P_f" ActionId="agitation" HitId="E_k" Times=[4.225;4.25;4.3;4.35;4.375] Points=[(2.6596,1.26,-4.8816);(2.6109,1.2307,-4.5109);(2.5134,1.1722,-3.7696);(2.416,1.1136,-3.0282);(2.3916,1.099,-2.8429)] EndsAt=4.375 Accel=0 MaxSpeed=15 Radius=0.3 Lifetime=0.7333 Homing=None HomingDelay=0.25 TurnRate=200 TurnGrowth=500 TargetId="E_w1"}
+4.25 MoveEnded E_w2 - MoveEndedInfo{Position=(-3.2094,0,11.855)}
+4.25 UnitReady E_w2 - null
+4.25 MoveStarted E_w2 - MoveInfo{Path=[(-3.2094,0,11.855);(-7.6739,0,7.41)] Speed=5 Fly=0}
+4.3 MoveStarted E_w1 - MoveInfo{Path=[(1.4873,0,3.0455);(0.1666,0,-2.8323)] Speed=5 Fly=0}
+4.375 StrainChanged E_k - StrainInfo{Amount=3 Total=53}
+4.375 Damage P_f E_k DamageInfo{ActionId="agitation" Amount=6 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=104 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+4.375 QueuedActionChanged E_k - QueuedActionInfo{ActionId=null}
+4.375 MoveEnded E_k - MoveEndedInfo{Position=(2.3704,0,-2.4814)}
+4.375 Stun P_f E_k StunInfo{Duration=0.5}
+4.375 ProjectileEnded P_f E_k ProjectilePath{Id=1 OwnerId="P_f" ActionId="agitation" HitId="E_k" Times=[4.225;4.25;4.3;4.35;4.375] Points=[(2.6596,1.26,-4.8816);(2.6109,1.2307,-4.5109);(2.5134,1.1722,-3.7696);(2.416,1.1136,-3.0282);(2.3916,1.099,-2.8429)] EndsAt=4.375 Accel=0 MaxSpeed=15 Radius=0.3 Lifetime=0.7333 Homing=None HomingDelay=0.25 TurnRate=200 TurnGrowth=500 TargetId="E_w1"}
+4.4 ProjectileLaunched P_f E_w1 ProjectilePath{Id=2 OwnerId="P_f" ActionId="agitation" HitId="E_k" Times=[4.4;4.45;4.5;4.55;4.6;4.65;4.7;4.75;4.8;4.85] Points=[(2.8452,1.26,-9.5442);(2.755,1.2198,-8.8007);(2.6649,1.1795,-8.0573);(2.5747,1.1393,-7.3138);(2.4846,1.099,-6.5703);(2.3944,1.0588,-5.8268);(2.3042,1.0186,-5.0834);(2.2141,0.9783,-4.3399);(2.1239,0.9381,-3.5964);(2.0563,0.9079,-3.0388)] EndsAt=4.85 Accel=0 MaxSpeed=15 Radius=0.3 Lifetime=0.7333 Homing=None HomingDelay=0.25 TurnRate=200 TurnGrowth=500 TargetId="E_w1"}
+4.4 UnitReady P_st - null
+4.4 UnitReady E_h - null
+4.4 ActionStarted E_h - ActionStartedInfo{ActionId="idle" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+4.4 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+4.5 UnitReady P_mf - null
+4.5 MoveStarted P_mf - MoveInfo{Path=[(0.1666,0,-2.8323);(-4.0952,0,10.9731)] Speed=5.5 Fly=0}
+4.5 QueuedActionChanged P_mf E_w2 QueuedActionInfo{ActionId="you"}
+4.525 StatusExpired P_mf - "focusing"
+4.525 MoveStarted P_tk - MoveInfo{Path=[(0.5713,0,-6.5508);(1.2406,0,1.9478)] Speed=5.5 Fly=0}
+4.6 ProjectileLaunched P_f E_w1 ProjectilePath{Id=3 OwnerId="P_f" ActionId="agitation" HitId="E_k" Times=[4.6;4.65;4.7;4.75;4.8;4.85;4.9;4.95;5;5.05] Points=[(2.8338,1.26,-9.5458);(2.7223,1.2164,-8.8054);(2.6108,1.1728,-8.065);(2.4994,1.1293,-7.3246);(2.3879,1.0857,-6.5842);(2.2764,1.0421,-5.8438);(2.165,0.9985,-5.1034);(2.0535,0.9549,-4.363);(1.942,0.9114,-3.6226);(1.8305,0.8678,-2.8823)] EndsAt=5.05 Accel=0 MaxSpeed=15 Radius=0.3 Lifetime=0.7333 Homing=None HomingDelay=0.25 TurnRate=200 TurnGrowth=500 TargetId="E_w1"}
+4.625 MoveStarted E_w1 - MoveInfo{Path=[(1.131,0,1.46);(-0.0362,0,-2.1754)] Speed=5 Fly=0}
+4.8 MoveStarted P_mf - MoveInfo{Path=[(-0.3201,0,-1.2557);(-5.1582,0,9.9147)] Speed=5.5 Fly=0}
+4.8 ProjectileLaunched P_f E_w1 ProjectilePath{Id=4 OwnerId="P_f" ActionId="agitation" HitId="E_w1" Times=[4.8;4.85;4.9;4.95;5;5.05;5.1;5.15;5.2;5.25;5.3;5.35;5.375] Points=[(2.8179,1.26,-9.5485);(2.6767,1.2127,-8.8134);(2.5355,1.1654,-8.0783);(2.3943,1.118,-7.3433);(2.2532,1.0707,-6.6082);(2.112,1.0234,-5.8731);(1.9708,0.9761,-5.1381);(1.8296,0.9288,-4.403);(1.6884,0.8815,-3.6679);(1.5472,0.8341,-2.9328);(1.4061,0.7868,-2.1978);(1.2649,0.7395,-1.4627);(1.1943,0.7159,-1.0952)] EndsAt=5.375 Accel=0 MaxSpeed=15 Radius=0.3 Lifetime=0.7333 Homing=None HomingDelay=0.25 TurnRate=200 TurnGrowth=500 TargetId="E_w1"}
+4.8 UnitReady P_st - null
+4.8 UnitReady E_h - null
+4.8 StrainChanged E_h - StrainInfo{Amount=10 Total=50}
+4.8 ActionStarted E_h - ActionStartedInfo{ActionId="repel" Windup=0.5 Recovery=0.3 TargetPos=(-0.3201,0,-1.2557) Free=0 Transcended=0 Range=15 Radius=0}
+4.8 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+4.825 MoveStarted P_tk - MoveInfo{Path=[(0.7008,0,-4.9059);(0.8253,0,0.5079)] Speed=5.5 Fly=0}
+4.85 StrainChanged E_k - StrainInfo{Amount=3 Total=56}
+4.85 Damage P_f E_k DamageInfo{ActionId="agitation" Amount=6 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=98 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+4.85 Stun P_f E_k StunInfo{Duration=0.5}
+4.85 ProjectileEnded P_f E_k ProjectilePath{Id=2 OwnerId="P_f" ActionId="agitation" HitId="E_k" Times=[4.4;4.45;4.5;4.55;4.6;4.65;4.7;4.75;4.8;4.85] Points=[(2.8452,1.26,-9.5442);(2.755,1.2198,-8.8007);(2.6649,1.1795,-8.0573);(2.5747,1.1393,-7.3138);(2.4846,1.099,-6.5703);(2.3944,1.0588,-5.8268);(2.3042,1.0186,-5.0834);(2.2141,0.9783,-4.3399);(2.1239,0.9381,-3.5964);(2.0563,0.9079,-3.0388)] EndsAt=4.85 Accel=0 MaxSpeed=15 Radius=0.3 Lifetime=0.7333 Homing=None HomingDelay=0.25 TurnRate=200 TurnGrowth=500 TargetId="E_w1"}
+4.875 QueuedActionChanged E_w1 - QueuedActionInfo{ActionId=null}
+4.875 MoveEnded E_w1 - MoveEndedInfo{Position=(0.7489,0,0.2698)}
+4.875 Dash E_w1 - DashInfo{From=(0.7489,0,0.2698) To=(2.0489,0,0.2698) Duration=0.2 Forced=1 Settle=1 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+4.875 Dash E_w1 - DashInfo{From=(0.7489,0,0.2698) To=(0.0284,0,-0.4004) Duration=0.0668 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+4.875 ActionStarted E_w1 P_mf ActionStartedInfo{ActionId="ravenous_jaws" Windup=0.4 Recovery=0.6 TargetPos=(0,0,0) Free=0 Transcended=0 Range=1.8 Radius=0}
+5 ProjectileLaunched P_f E_w1 ProjectilePath{Id=5 OwnerId="P_f" ActionId="agitation" HitId="E_w1" Times=[5;5.05;5.1;5.15;5.2;5.25;5.3;5.35;5.4;5.45;5.5;5.55;5.575] Points=[(2.7783,1.26,-9.5582);(2.5631,1.2087,-8.8416);(2.3479,1.1575,-8.1249);(2.1327,1.1062,-7.4083);(1.9176,1.055,-6.6916);(1.7024,1.0037,-5.975);(1.4872,0.9525,-5.2584);(1.272,0.9012,-4.5417);(1.0568,0.8499,-3.8251);(0.8416,0.7987,-3.1085);(0.6264,0.7474,-2.3918);(0.4112,0.6962,-1.6752);(0.3574,0.6834,-1.496)] EndsAt=5.575 Accel=0 MaxSpeed=15 Radius=0.3 Lifetime=0.7333 Homing=None HomingDelay=0.25 TurnRate=200 TurnGrowth=500 TargetId="E_w1"}
+5 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=18.5}
+5.05 StrainChanged E_k - StrainInfo{Amount=3 Total=59}
+5.05 Damage P_f E_k DamageInfo{ActionId="agitation" Amount=6 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=92 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+5.05 Stun P_f E_k StunInfo{Duration=0.5}
+5.05 ProjectileEnded P_f E_k ProjectilePath{Id=3 OwnerId="P_f" ActionId="agitation" HitId="E_k" Times=[4.6;4.65;4.7;4.75;4.8;4.85;4.9;4.95;5;5.05] Points=[(2.8338,1.26,-9.5458);(2.7223,1.2164,-8.8054);(2.6108,1.1728,-8.065);(2.4994,1.1293,-7.3246);(2.3879,1.0857,-6.5842);(2.2764,1.0421,-5.8438);(2.165,0.9985,-5.1034);(2.0535,0.9549,-4.363);(1.942,0.9114,-3.6226);(1.8305,0.8678,-2.8823)] EndsAt=5.05 Accel=0 MaxSpeed=15 Radius=0.3 Lifetime=0.7333 Homing=None HomingDelay=0.25 TurnRate=200 TurnGrowth=500 TargetId="E_w1"}
+5.125 MoveStarted P_mf - MoveInfo{Path=[(-1.0305,0,0.3846);(-6.3097,0,8.7682)] Speed=5.5 Fly=0}
+5.15 MoveStarted P_tk - MoveInfo{Path=[(0.7419,0,-3.1188);(0.0284,0,-0.4004)] Speed=5.5 Fly=0}
+5.15 Dash E_w1 - DashInfo{From=(0.0284,0,-0.4004) To=(0.9695,0,-1.1495) Duration=0.0194 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+5.15 StatusExpired E_k - "flow"
+5.175 QueuedActionChanged P_tk - QueuedActionInfo{ActionId=null}
+5.175 MoveEnded P_tk - MoveEndedInfo{Position=(0.707,0,-2.9858)}
+5.175 Dash P_tk - DashInfo{From=(0.707,0,-2.9858) To=(0.7643,0,-2.5849) Duration=0.0736 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+5.175 ActionStarted P_tk E_w1 ActionStartedInfo{ActionId="heretics_ascent" Windup=0.9 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=2.2 Radius=0}
+5.175 Dash E_w1 - DashInfo{From=(0.9695,0,-1.1495) To=(0.5835,0,-0.8318) Duration=0.1 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+5.2 ProjectileLaunched P_f E_w1 ProjectilePath{Id=6 OwnerId="P_f" ActionId="agitation" HitId="E_w1" Times=[5.2;5.25;5.3;5.35;5.4;5.45;5.5;5.55;5.6;5.65;5.7;5.75;5.775] Points=[(2.8045,1.26,-9.5513);(2.6384,1.2037,-8.8221);(2.4724,1.1474,-8.0929);(2.3063,1.0911,-7.3636);(2.1402,1.0347,-6.6344);(1.9742,0.9784,-5.9052);(1.8081,0.9221,-5.176);(1.642,0.8658,-4.4468);(1.4759,0.8095,-3.7176);(1.3099,0.7532,-2.9884);(1.1438,0.6968,-2.2592);(0.9777,0.6405,-1.53);(0.9362,0.6264,-1.3477)] EndsAt=5.775 Accel=0 MaxSpeed=15 Radius=0.3 Lifetime=0.7333 Homing=None HomingDelay=0.25 TurnRate=200 TurnGrowth=500 TargetId="E_w1"}
+5.2 UnitReady P_st - null
+5.2 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+5.25 Dash P_tk - DashInfo{From=(0.7643,0,-2.5849) To=(0.753,0,-2.3594) Duration=0.0411 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+5.25 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=17}
+5.275 ActionResolved E_w1 P_mf ActionResolvedInfo{ActionId="ravenous_jaws" Recovery=0.6 Free=0}
+5.275 Miss E_w1 P_mf MissInfo{Reason="out_of_range" ActionId=null HitCover=0 CoverPoint=(0,0,0)}
+5.3 Dash P_tk - DashInfo{From=(0.753,0,-2.3594) To=(0.7434,0,-2.2729) Duration=0.0158 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+5.3 ActionResolved E_h - ActionResolvedInfo{ActionId="repel" Recovery=0.3 Free=0}
+5.3 StrainChanged P_mf - StrainInfo{Amount=5 Total=5}
+5.3 Damage E_h P_mf DamageInfo{ActionId="repel" Amount=11 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=78 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+5.3 QueuedActionChanged P_mf - QueuedActionInfo{ActionId=null}
+5.3 MoveEnded P_mf - MoveEndedInfo{Position=(-1.5434,0,1.199)}
+5.3 UnitReady P_mf - null
+5.3 Dash P_mf - DashInfo{From=(-1.5434,0,1.199) To=(-2.8285,0,-6.6971) Duration=0.3 Forced=1 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+5.3 Stun E_h P_mf StunInfo{Duration=0.2}
+5.3 StrainChanged P_tk - StrainInfo{Amount=5 Total=22}
+5.3 Damage E_h P_tk DamageInfo{ActionId="repel" Amount=11 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=147 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+5.3 Dash P_tk - DashInfo{From=(0.753,0,-2.3594) To=(-0.4197,0,-9.5646) Duration=0.3 Forced=1 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+5.375 StrainChanged E_w1 - StrainInfo{Amount=3 Total=3}
+5.375 Damage P_f E_w1 DamageInfo{ActionId="agitation" Amount=6 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=34 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+5.375 Stun P_f E_w1 StunInfo{Duration=0.5}
+5.375 ProjectileEnded P_f E_w1 ProjectilePath{Id=4 OwnerId="P_f" ActionId="agitation" HitId="E_w1" Times=[4.8;4.85;4.9;4.95;5;5.05;5.1;5.15;5.2;5.25;5.3;5.35;5.375] Points=[(2.8179,1.26,-9.5485);(2.6767,1.2127,-8.8134);(2.5355,1.1654,-8.0783);(2.3943,1.118,-7.3433);(2.2532,1.0707,-6.6082);(2.112,1.0234,-5.8731);(1.9708,0.9761,-5.1381);(1.8296,0.9288,-4.403);(1.6884,0.8815,-3.6679);(1.5472,0.8341,-2.9328);(1.4061,0.7868,-2.1978);(1.2649,0.7395,-1.4627);(1.1943,0.7159,-1.0952)] EndsAt=5.375 Accel=0 MaxSpeed=15 Radius=0.3 Lifetime=0.7333 Homing=None HomingDelay=0.25 TurnRate=200 TurnGrowth=500 TargetId="E_w1"}
+5.4 ProjectileLaunched P_f E_w1 ProjectilePath{Id=7 OwnerId="P_f" ActionId="agitation" HitId="E_w1" Times=[5.4;5.45;5.5;5.55;5.6;5.65;5.7;5.75;5.8;5.85;5.9;5.95;5.975] Points=[(2.795,1.26,-9.5536);(2.6112,1.2055,-8.8285);(2.4273,1.1511,-8.1034);(2.2435,1.0966,-7.3783);(2.0596,1.0422,-6.6533);(1.8757,0.9877,-5.9282);(1.6919,0.9333,-5.2031);(1.508,0.8788,-4.478);(1.3242,0.8244,-3.753);(1.1403,0.7699,-3.0279);(0.9565,0.7155,-2.3028);(0.7726,0.661,-1.5777);(0.7266,0.6474,-1.3965)] EndsAt=5.975 Accel=0 MaxSpeed=15 Radius=0.3 Lifetime=0.7333 Homing=None HomingDelay=0.25 TurnRate=200 TurnGrowth=500 TargetId="E_w1"}
+5.5 UnitReady P_mf - null
+5.525 MoveEnded E_w2 - MoveEndedInfo{Position=(-7.6739,0,7.41)}
+5.525 UnitReady E_w2 - null
+5.525 MoveStarted E_w2 - MoveInfo{Path=[(-7.6739,0,7.41);(-11.8815,0,2.7211)] Speed=5 Fly=0}
+5.55 UnitReady E_k - null
+5.55 MoveStarted E_k - MoveInfo{Path=[(2.3704,0,-2.4814);(-2.6143,0,-5.3811)] Speed=7.5 Fly=0}
+5.55 QueuedActionChanged E_k P_mf QueuedActionInfo{ActionId="flowing_death"}
+5.575 StrainChanged E_w1 - StrainInfo{Amount=3 Total=6}
+5.575 Damage P_f E_w1 DamageInfo{ActionId="agitation" Amount=6 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=28 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+5.575 Stun P_f E_w1 StunInfo{Duration=0.5}
+5.575 ProjectileEnded P_f E_w1 ProjectilePath{Id=5 OwnerId="P_f" ActionId="agitation" HitId="E_w1" Times=[5;5.05;5.1;5.15;5.2;5.25;5.3;5.35;5.4;5.45;5.5;5.55;5.575] Points=[(2.7783,1.26,-9.5582);(2.5631,1.2087,-8.8416);(2.3479,1.1575,-8.1249);(2.1327,1.1062,-7.4083);(1.9176,1.055,-6.6916);(1.7024,1.0037,-5.975);(1.4872,0.9525,-5.2584);(1.272,0.9012,-4.5417);(1.0568,0.8499,-3.8251);(0.8416,0.7987,-3.1085);(0.6264,0.7474,-2.3918);(0.4112,0.6962,-1.6752);(0.3574,0.6834,-1.496)] EndsAt=5.575 Accel=0 MaxSpeed=15 Radius=0.3 Lifetime=0.7333 Homing=None HomingDelay=0.25 TurnRate=200 TurnGrowth=500 TargetId="E_w1"}
+5.6 ProjectileLaunched P_f E_w1 ProjectilePath{Id=8 OwnerId="P_f" ActionId="agitation" HitId="E_k" Times=[5.6;5.65;5.7;5.75;5.8;5.85;5.9;5.95;6;6.05;6.1] Points=[(2.795,1.26,-9.5536);(2.6112,1.2055,-8.8285);(2.4273,1.1511,-8.1034);(2.2435,1.0966,-7.3783);(2.0596,1.0422,-6.6533);(1.8757,0.9877,-5.9282);(1.6919,0.9333,-5.2031);(1.508,0.8788,-4.478);(1.3242,0.8244,-3.753);(1.1403,0.7699,-3.0279);(1.0024,0.7291,-2.4841)] EndsAt=6.1 Accel=0 MaxSpeed=15 Radius=0.3 Lifetime=0.7333 Homing=None HomingDelay=0.25 TurnRate=200 TurnGrowth=500 TargetId="E_w1"}
+5.6 UnitReady P_st - null
+5.6 UnitReady E_h - null
+5.6 ChargeStarted E_h - ChargeInfo{ActionId="deluge_of_creation" MaxSeconds=3}
+5.6 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+5.625 Dodge P_f E_k MissInfo{Reason="dodge" ActionId=null HitCover=0 CoverPoint=(0,0,0)}
+5.625 QueuedActionChanged E_k - QueuedActionInfo{ActionId=null}
+5.625 MoveEnded E_k - MoveEndedInfo{Position=(1.8842,0,-2.7642)}
+5.625 UnitReady E_k - null
+5.625 Dash E_k - DashInfo{From=(1.8842,0,-2.7642) To=(1.8842,0,0.2358) Duration=0.1 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+5.625 Dash P_tk - DashInfo{From=(-0.4197,0,-9.5646) To=(-0.1372,0,-7.1057) Duration=0.45 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+5.625 MoveStarted P_mf - MoveInfo{Path=[(-2.8285,0,-6.6971);(-8.0078,0,7.0378)] Speed=5.5 Fly=0}
+5.625 QueuedActionChanged P_mf E_w2 QueuedActionInfo{ActionId="praas_truth"}
+5.725 MoveStarted E_k - MoveInfo{Path=[(1.8842,0,0.2358);(1.949,0,-0.8443);(0.9537,0,-2.1462);(-3.0226,0,-6.1824)] Speed=7.5 Fly=0}
+5.725 QueuedActionChanged E_k P_mf QueuedActionInfo{ActionId="flowing_death"}
+5.75 StrainChanged E_h - StrainInfo{Amount=5 Total=55}
+5.75 StrainChanged P_f - StrainInfo{Amount=-1.5 Total=7.5}
+5.775 StrainChanged E_w1 - StrainInfo{Amount=3 Total=9}
+5.775 Damage P_f E_w1 DamageInfo{ActionId="agitation" Amount=6 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=22 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+5.775 Stun P_f E_w1 StunInfo{Duration=0.5}
+5.775 ProjectileEnded P_f E_w1 ProjectilePath{Id=6 OwnerId="P_f" ActionId="agitation" HitId="E_w1" Times=[5.2;5.25;5.3;5.35;5.4;5.45;5.5;5.55;5.6;5.65;5.7;5.75;5.775] Points=[(2.8045,1.26,-9.5513);(2.6384,1.2037,-8.8221);(2.4724,1.1474,-8.0929);(2.3063,1.0911,-7.3636);(2.1402,1.0347,-6.6344);(1.9742,0.9784,-5.9052);(1.8081,0.9221,-5.176);(1.642,0.8658,-4.4468);(1.4759,0.8095,-3.7176);(1.3099,0.7532,-2.9884);(1.1438,0.6968,-2.2592);(0.9777,0.6405,-1.53);(0.9362,0.6264,-1.3477)] EndsAt=5.775 Accel=0 MaxSpeed=15 Radius=0.3 Lifetime=0.7333 Homing=None HomingDelay=0.25 TurnRate=200 TurnGrowth=500 TargetId="E_w1"}
+5.8 ProjectileLaunched P_f E_w1 ProjectilePath{Id=9 OwnerId="P_f" ActionId="agitation" HitId="E_k" Times=[5.8;5.85;5.9;5.95;6;6.05;6.1;6.15;6.2;6.25;6.275] Points=[(2.795,1.26,-9.5536);(2.6112,1.2055,-8.8285);(2.4273,1.1511,-8.1034);(2.2435,1.0966,-7.3783);(2.0596,1.0422,-6.6533);(1.8757,0.9877,-5.9282);(1.6919,0.9333,-5.2031);(1.508,0.8788,-4.478);(1.3242,0.8244,-3.753);(1.1403,0.7699,-3.0279);(1.0484,0.7427,-2.6654)] EndsAt=6.275 Accel=0 MaxSpeed=15 Radius=0.3 Lifetime=0.7333 Homing=None HomingDelay=0.25 TurnRate=200 TurnGrowth=500 TargetId="E_w1"}
+5.925 MoveStarted P_mf - MoveInfo{Path=[(-3.4107,0,-5.1532);(-9.0096,0,5.9214)] Speed=5.5 Fly=0}
+5.975 StrainChanged E_w1 - StrainInfo{Amount=3 Total=12}
+5.975 Damage P_f E_w1 DamageInfo{ActionId="agitation" Amount=6 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=16 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+5.975 Stun P_f E_w1 StunInfo{Duration=0.5}
+5.975 ProjectileEnded P_f E_w1 ProjectilePath{Id=7 OwnerId="P_f" ActionId="agitation" HitId="E_w1" Times=[5.4;5.45;5.5;5.55;5.6;5.65;5.7;5.75;5.8;5.85;5.9;5.95;5.975] Points=[(2.795,1.26,-9.5536);(2.6112,1.2055,-8.8285);(2.4273,1.1511,-8.1034);(2.2435,1.0966,-7.3783);(2.0596,1.0422,-6.6533);(1.8757,0.9877,-5.9282);(1.6919,0.9333,-5.2031);(1.508,0.8788,-4.478);(1.3242,0.8244,-3.753);(1.1403,0.7699,-3.0279);(0.9565,0.7155,-2.3028);(0.7726,0.661,-1.5777);(0.7266,0.6474,-1.3965)] EndsAt=5.975 Accel=0 MaxSpeed=15 Radius=0.3 Lifetime=0.7333 Homing=None HomingDelay=0.25 TurnRate=200 TurnGrowth=500 TargetId="E_w1"}
+6 StrainChanged E_h - StrainInfo{Amount=5 Total=60}
+6 ProjectileLaunched P_f E_w1 ProjectilePath{Id=10 OwnerId="P_f" ActionId="agitation" HitId="E_k" Times=[6;6.05;6.1;6.15;6.2;6.25;6.3;6.35;6.4;6.45;6.475] Points=[(2.795,1.26,-9.5536);(2.6112,1.2055,-8.8285);(2.4273,1.1511,-8.1034);(2.2435,1.0966,-7.3783);(2.0596,1.0422,-6.6533);(1.8757,0.9877,-5.9282);(1.6919,0.9333,-5.2031);(1.508,0.8788,-4.478);(1.3242,0.8244,-3.753);(1.1403,0.7699,-3.0279);(1.0484,0.7427,-2.6654)] EndsAt=6.475 Accel=0 MaxSpeed=15 Radius=0.3 Lifetime=0.7333 Homing=None HomingDelay=0.25 TurnRate=200 TurnGrowth=500 TargetId="E_w1"}
+6 UnitReady P_st - null
+6 StrainChanged P_f - StrainInfo{Amount=-1.5 Total=6}
+6 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+6.025 MoveStarted E_k - MoveInfo{Path=[(1.2397,0,-1.7722);(-3.6588,0,-4.6624)] Speed=7.5 Fly=0}
+6.075 ActionResolved P_tk E_w1 ActionResolvedInfo{ActionId="heretics_ascent" Recovery=0.4 Free=0}
+6.075 Miss P_tk E_w1 MissInfo{Reason="out_of_range" ActionId=null HitCover=0 CoverPoint=(0,0,0)}
+6.1 StrainChanged E_k - StrainInfo{Amount=3 Total=62}
+6.1 Damage P_f E_k DamageInfo{ActionId="agitation" Amount=6 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=86 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+6.1 QueuedActionChanged E_k - QueuedActionInfo{ActionId=null}
+6.1 MoveEnded E_k - MoveEndedInfo{Position=(0.7552,0,-2.058)}
+6.1 Stun P_f E_k StunInfo{Duration=0.5}
+6.1 ProjectileEnded P_f E_k ProjectilePath{Id=8 OwnerId="P_f" ActionId="agitation" HitId="E_k" Times=[5.6;5.65;5.7;5.75;5.8;5.85;5.9;5.95;6;6.05;6.1] Points=[(2.795,1.26,-9.5536);(2.6112,1.2055,-8.8285);(2.4273,1.1511,-8.1034);(2.2435,1.0966,-7.3783);(2.0596,1.0422,-6.6533);(1.8757,0.9877,-5.9282);(1.6919,0.9333,-5.2031);(1.508,0.8788,-4.478);(1.3242,0.8244,-3.753);(1.1403,0.7699,-3.0279);(1.0024,0.7291,-2.4841)] EndsAt=6.1 Accel=0 MaxSpeed=15 Radius=0.3 Lifetime=0.7333 Homing=None HomingDelay=0.25 TurnRate=200 TurnGrowth=500 TargetId="E_w1"}
+6.2 ProjectileLaunched P_f E_w1 ProjectilePath{Id=11 OwnerId="P_f" ActionId="agitation" HitId="E_k" Times=[6.2;6.25;6.3;6.35;6.4;6.45;6.5;6.55;6.6;6.65;6.675] Points=[(2.795,1.26,-9.5536);(2.6112,1.2055,-8.8285);(2.4273,1.1511,-8.1034);(2.2435,1.0966,-7.3783);(2.0596,1.0422,-6.6533);(1.8757,0.9877,-5.9282);(1.6919,0.9333,-5.2031);(1.508,0.8788,-4.478);(1.3242,0.8244,-3.753);(1.1403,0.7699,-3.0279);(1.0484,0.7427,-2.6654)] EndsAt=6.675 Accel=0 MaxSpeed=15 Radius=0.3 Lifetime=0.7333 Homing=None HomingDelay=0.25 TurnRate=200 TurnGrowth=500 TargetId="E_w1"}
+6.25 MoveStarted P_mf - MoveInfo{Path=[(-4.2172,0,-3.558);(-10.0949,0,4.712)] Speed=5.5 Fly=0}
+6.25 StrainChanged E_h - StrainInfo{Amount=5 Total=65}
+6.25 StrainChanged P_f - StrainInfo{Amount=-1.5 Total=4.5}
+6.275 StrainChanged E_k - StrainInfo{Amount=3 Total=65}
+6.275 Damage P_f E_k DamageInfo{ActionId="agitation" Amount=6 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=80 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+6.275 Stun P_f E_k StunInfo{Duration=0.5}
+6.275 ProjectileEnded P_f E_k ProjectilePath{Id=9 OwnerId="P_f" ActionId="agitation" HitId="E_k" Times=[5.8;5.85;5.9;5.95;6;6.05;6.1;6.15;6.2;6.25;6.275] Points=[(2.795,1.26,-9.5536);(2.6112,1.2055,-8.8285);(2.4273,1.1511,-8.1034);(2.2435,1.0966,-7.3783);(2.0596,1.0422,-6.6533);(1.8757,0.9877,-5.9282);(1.6919,0.9333,-5.2031);(1.508,0.8788,-4.478);(1.3242,0.8244,-3.753);(1.1403,0.7699,-3.0279);(1.0484,0.7427,-2.6654)] EndsAt=6.275 Accel=0 MaxSpeed=15 Radius=0.3 Lifetime=0.7333 Homing=None HomingDelay=0.25 TurnRate=200 TurnGrowth=500 TargetId="E_w1"}
+6.4 ProjectileLaunched P_f E_w1 ProjectilePath{Id=12 OwnerId="P_f" ActionId="agitation" HitId="E_k" Times=[6.4;6.45;6.5;6.55;6.6;6.65;6.7;6.75;6.8;6.85;6.875] Points=[(2.795,1.26,-9.5536);(2.6112,1.2055,-8.8285);(2.4273,1.1511,-8.1034);(2.2435,1.0966,-7.3783);(2.0596,1.0422,-6.6533);(1.8757,0.9877,-5.9282);(1.6919,0.9333,-5.2031);(1.508,0.8788,-4.478);(1.3242,0.8244,-3.753);(1.1403,0.7699,-3.0279);(1.0484,0.7427,-2.6654)] EndsAt=6.875 Accel=0 MaxSpeed=15 Radius=0.3 Lifetime=0.7333 Homing=None HomingDelay=0.25 TurnRate=200 TurnGrowth=500 TargetId="E_w1"}
+6.4 UnitReady P_st - null
+6.4 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+6.475 StrainChanged E_k - StrainInfo{Amount=3 Total=68}
+6.475 Damage P_f E_k DamageInfo{ActionId="agitation" Amount=6 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=74 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+6.475 Stun P_f E_k StunInfo{Duration=0.5}
+6.475 ProjectileEnded P_f E_k ProjectilePath{Id=10 OwnerId="P_f" ActionId="agitation" HitId="E_k" Times=[6;6.05;6.1;6.15;6.2;6.25;6.3;6.35;6.4;6.45;6.475] Points=[(2.795,1.26,-9.5536);(2.6112,1.2055,-8.8285);(2.4273,1.1511,-8.1034);(2.2435,1.0966,-7.3783);(2.0596,1.0422,-6.6533);(1.8757,0.9877,-5.9282);(1.6919,0.9333,-5.2031);(1.508,0.8788,-4.478);(1.3242,0.8244,-3.753);(1.1403,0.7699,-3.0279);(1.0484,0.7427,-2.6654)] EndsAt=6.475 Accel=0 MaxSpeed=15 Radius=0.3 Lifetime=0.7333 Homing=None HomingDelay=0.25 TurnRate=200 TurnGrowth=500 TargetId="E_w1"}
+6.475 UnitReady P_tk - null
+6.475 UnitReady E_w1 - null
+6.475 MoveStarted E_w1 - MoveInfo{Path=[(0.5835,0,-0.8318);(-4.9341,0,-2.5493)] Speed=5 Fly=0}
+6.475 QueuedActionChanged E_w1 P_mf QueuedActionInfo{ActionId="ravenous_jaws"}
+6.475 MoveStarted P_tk - MoveInfo{Path=[(-0.1372,0,-7.1057);(-0.4795,0,-2.7942);(-0.2972,0,-1.0788);(2,0,13)] Speed=5.5 Fly=0}
+6.475 QueuedActionChanged P_tk E_h QueuedActionInfo{ActionId="banishment"}
+6.5 StrainChanged E_h - StrainInfo{Amount=5 Total=70}
+6.5 StrainChanged P_f - StrainInfo{Amount=-1.5 Total=3}
+6.55 MoveStarted P_mf - MoveInfo{Path=[(-5.1731,0,-2.2131);(-11.0967,0,3.5956)] Speed=5.5 Fly=0}
+6.6 ProjectileLaunched P_f E_w1 ProjectilePath{Id=13 OwnerId="P_f" ActionId="agitation" HitId="E_k" Times=[6.6;6.65;6.7;6.75;6.8;6.85;6.9;6.95;7;7.05;7.1] Points=[(2.7695,1.26,-9.561);(2.5378,1.2055,-8.8497);(2.3061,1.1509,-8.1385);(2.0745,1.0964,-7.4272);(1.8428,1.0419,-6.716);(1.6111,0.9874,-6.0048);(1.3795,0.9328,-5.2935);(1.1478,0.8783,-4.5823);(0.9162,0.8238,-3.8711);(0.6845,0.7692,-3.1598);(0.5107,0.7283,-2.6264)] EndsAt=7.1 Accel=0 MaxSpeed=15 Radius=0.3 Lifetime=0.7333 Homing=None HomingDelay=0.25 TurnRate=200 TurnGrowth=500 TargetId="E_w1"}
+6.675 StrainChanged E_k - StrainInfo{Amount=3 Total=71}
+6.675 Damage P_f E_k DamageInfo{ActionId="agitation" Amount=6 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=68 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+6.675 Stun P_f E_k StunInfo{Duration=0.5}
+6.675 ProjectileEnded P_f E_k ProjectilePath{Id=11 OwnerId="P_f" ActionId="agitation" HitId="E_k" Times=[6.2;6.25;6.3;6.35;6.4;6.45;6.5;6.55;6.6;6.65;6.675] Points=[(2.795,1.26,-9.5536);(2.6112,1.2055,-8.8285);(2.4273,1.1511,-8.1034);(2.2435,1.0966,-7.3783);(2.0596,1.0422,-6.6533);(1.8757,0.9877,-5.9282);(1.6919,0.9333,-5.2031);(1.508,0.8788,-4.478);(1.3242,0.8244,-3.753);(1.1403,0.7699,-3.0279);(1.0484,0.7427,-2.6654)] EndsAt=6.675 Accel=0 MaxSpeed=15 Radius=0.3 Lifetime=0.7333 Homing=None HomingDelay=0.25 TurnRate=200 TurnGrowth=500 TargetId="E_w1"}
+6.7 ChannelEnded P_f - ChannelInfo{ActionId="agitation" Seconds=0 Recovery=0.5 Broken=0 Reason=null LandsAfter=0}
+6.75 StrainChanged E_h - StrainInfo{Amount=5 Total=75}
+6.75 StrainChanged P_f - StrainInfo{Amount=-1.5 Total=1.5}
+6.775 MoveStarted P_tk - MoveInfo{Path=[(-0.2678,0,-5.4609);(-0.4914,0,-2.7739);(-0.2811,0,-1.0618);(2,0,13)] Speed=5.5 Fly=0}
+6.775 MoveStarted E_w1 - MoveInfo{Path=[(-0.8488,0,-1.2776);(-6.0566,0,-1.3466)] Speed=5 Fly=0}
+6.8 MoveEnded E_w2 - MoveEndedInfo{Position=(-11.8815,0,2.7211)}
+6.8 UnitReady E_w2 - null
+6.8 UnitReady P_st - null
+6.8 MoveStarted E_w2 - MoveInfo{Path=[(-11.8815,0,2.7211);(-16.8374,0,6.1579)] Speed=5 Fly=0}
+6.8 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+6.875 StrainChanged E_k - StrainInfo{Amount=3 Total=74}
+6.875 Damage P_f E_k DamageInfo{ActionId="agitation" Amount=6 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=62 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+6.875 Stun P_f E_k StunInfo{Duration=0.5}
+6.875 ProjectileEnded P_f E_k ProjectilePath{Id=12 OwnerId="P_f" ActionId="agitation" HitId="E_k" Times=[6.4;6.45;6.5;6.55;6.6;6.65;6.7;6.75;6.8;6.85;6.875] Points=[(2.795,1.26,-9.5536);(2.6112,1.2055,-8.8285);(2.4273,1.1511,-8.1034);(2.2435,1.0966,-7.3783);(2.0596,1.0422,-6.6533);(1.8757,0.9877,-5.9282);(1.6919,0.9333,-5.2031);(1.508,0.8788,-4.478);(1.3242,0.8244,-3.753);(1.1403,0.7699,-3.0279);(1.0484,0.7427,-2.6654)] EndsAt=6.875 Accel=0 MaxSpeed=15 Radius=0.3 Lifetime=0.7333 Homing=None HomingDelay=0.25 TurnRate=200 TurnGrowth=500 TargetId="E_w1"}
+6.875 MoveStarted P_mf - MoveInfo{Path=[(-6.4493,0,-0.9616);(-12.1897,0,2.9348)] Speed=5.5 Fly=0}
+7 StrainChanged E_h - StrainInfo{Amount=5 Total=80}
+7 StrainChanged P_mf - StrainInfo{Amount=-1.5 Total=3.5}
+7 StrainChanged P_f - StrainInfo{Amount=-1.5 Total=0}
+7 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=20.5}
+7.075 MoveStarted P_tk - MoveInfo{Path=[(-0.4046,0,-3.8166);(-0.5053,0,-2.7491);(-0.2611,0,-1.0414);(2,0,13)] Speed=5.5 Fly=0}
+7.075 MoveStarted E_w1 - MoveInfo{Path=[(-2.3486,0,-1.2975);(-7.3595,0,-0.3438)] Speed=5 Fly=0}
+7.1 StrainChanged E_k - StrainInfo{Amount=3 Total=77}
+7.1 Damage P_f E_k DamageInfo{ActionId="agitation" Amount=6 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=56 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+7.1 Stun P_f E_k StunInfo{Duration=0.5}
+7.1 ProjectileEnded P_f E_k ProjectilePath{Id=13 OwnerId="P_f" ActionId="agitation" HitId="E_k" Times=[6.6;6.65;6.7;6.75;6.8;6.85;6.9;6.95;7;7.05;7.1] Points=[(2.7695,1.26,-9.561);(2.5378,1.2055,-8.8497);(2.3061,1.1509,-8.1385);(2.0745,1.0964,-7.4272);(1.8428,1.0419,-6.716);(1.6111,0.9874,-6.0048);(1.3795,0.9328,-5.2935);(1.1478,0.8783,-4.5823);(0.9162,0.8238,-3.8711);(0.6845,0.7692,-3.1598);(0.5107,0.7283,-2.6264)] EndsAt=7.1 Accel=0 MaxSpeed=15 Radius=0.3 Lifetime=0.7333 Homing=None HomingDelay=0.25 TurnRate=200 TurnGrowth=500 TargetId="E_w1"}
+7.175 MoveStarted P_mf - MoveInfo{Path=[(-7.8146,0,-0.0349);(-13.4223,0,3.7896)] Speed=5.5 Fly=0}
+7.2 UnitReady P_st - null
+7.2 UnitReady P_f - null
+7.2 StrainChanged P_f - StrainInfo{Amount=15 Total=15}
+7.2 ActionStarted P_f P_f ActionStartedInfo{ActionId="miserable_cacophony" Windup=0.1 Recovery=0.1 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=6}
+7.2 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+7.25 StrainChanged E_h - StrainInfo{Amount=5 Total=85}
+7.25 StrainChanged P_mf - StrainInfo{Amount=-1.5 Total=2}
+7.25 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=19}
+7.3 Heal P_f P_f 19
+7.3 StrainChanged P_st - StrainInfo{Amount=15 Total=15}
+7.3 ActionResolved P_f P_f ActionResolvedInfo{ActionId="miserable_cacophony" Recovery=0.1 Free=0}
+7.4 MoveStarted P_tk - MoveInfo{Path=[(-0.4041,0,-2.041);(2,0,13)] Speed=5.5 Fly=0}
+7.4 MoveStarted E_w1 - MoveInfo{Path=[(-3.945,0,-0.9936);(-8.8369,0,0.6624)] Speed=5 Fly=0}
+7.4 UnitReady P_f - null
+7.4 MoveStarted P_f - MoveInfo{Path=[(2.8933,0,-9.9413);(2,0,13)] Speed=5 Fly=0}
+7.4 QueuedActionChanged P_f E_h QueuedActionInfo{ActionId="overcompute"}
+7.5 MoveStarted P_mf - MoveInfo{Path=[(-9.2913,0,0.9723);(-14.7576,0,4.7156)] Speed=5.5 Fly=0}
+7.5 StrainChanged E_h - StrainInfo{Amount=5 Total=90}
+7.5 StrainChanged P_mf - StrainInfo{Amount=-1.5 Total=0.5}
+7.5 StrainChanged P_st - StrainInfo{Amount=-8.75 Total=6.25}
+7.5 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=17.5}
+7.5 StrainChanged E_w1 - StrainInfo{Amount=-1.5 Total=10.5}
+7.6 UnitReady P_st - null
+7.6 UnitReady E_k - null
+7.6 StrainChanged E_k - StrainInfo{Amount=5 Total=82}
+7.6 Dash E_k - DashInfo{From=(0.7552,0,-2.058) To=(0.7023,0,-1.9988) Duration=0.0106 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+7.6 ActionStarted E_k P_tk ActionStartedInfo{ActionId="flowing_death" Windup=0.5 Recovery=0.1 TargetPos=(0,0,0) Free=0 Transcended=0 Range=1.8 Radius=0}
+7.6 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+7.625 Dash E_k - DashInfo{From=(0.7023,0,-1.9988) To=(0.6469,0,-1.9271) Duration=0.0121 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+7.65 Dash E_k - DashInfo{From=(0.6469,0,-1.9271) To=(0.5926,0,-1.8461) Duration=0.013 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+7.675 Dash E_k - DashInfo{From=(0.5926,0,-1.8461) To=(0.5404,0,-1.7566) Duration=0.0138 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+7.7 MoveStarted P_f - MoveInfo{Path=[(2.835,0,-8.4424);(2,0,13)] Speed=5 Fly=0}
+7.7 MoveStarted P_tk - MoveInfo{Path=[(-0.1436,0,-0.4117);(2,0,13)] Speed=5.5 Fly=0}
+7.7 MoveStarted E_w1 - MoveInfo{Path=[(-5.3658,0,-0.5127);(-10.1989,0,1.5938)] Speed=5 Fly=0}
+7.7 Dash E_k - DashInfo{From=(0.5404,0,-1.7566) To=(0.491,0,-1.6596) Duration=0.0145 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+7.75 StrainChanged E_h - StrainInfo{Amount=5 Total=95}
+7.75 Dash E_k - DashInfo{From=(0.491,0,-1.6596) To=(0.4075,0,-1.4448) Duration=0.0307 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+7.75 StrainChanged P_mf - StrainInfo{Amount=-0.5 Total=0}
+7.75 StrainChanged P_st - StrainInfo{Amount=-6.25 Total=0}
+7.75 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=16}
+7.75 StrainChanged E_w1 - StrainInfo{Amount=-1.5 Total=9}
+7.8 MoveStarted P_mf - MoveInfo{Path=[(-10.6527,0,1.9045);(-15.9902,0,5.5704)] Speed=5.5 Fly=0}
+7.8 Dash E_k - DashInfo{From=(0.4075,0,-1.4448) To=(0.3387,0,-1.2115) Duration=0.0324 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+7.85 Dash E_k - DashInfo{From=(0.3387,0,-1.2115) To=(0.2849,0,-0.9649) Duration=0.0337 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+7.9 Dash E_k - DashInfo{From=(0.2849,0,-0.9649) To=(0.2451,0,-0.7089) Duration=0.0345 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+7.95 Dash E_k - DashInfo{From=(0.2451,0,-0.7089) To=(0.2179,0,-0.4465) Duration=0.0352 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+8 MoveStarted P_f - MoveInfo{Path=[(2.7766,0,-6.9436);(2,0,13)] Speed=5 Fly=0}
+8 MoveStarted P_tk - MoveInfo{Path=[(0.1168,0,1.2176);(2,0,13)] Speed=5.5 Fly=0}
+8 MoveStarted E_w1 - MoveInfo{Path=[(-6.7409,0,0.0866);(-11.5594,0,2.5273)] Speed=5 Fly=0}
+8 StrainChanged E_h - StrainInfo{Amount=5 Total=100}
+8 Dash E_k - DashInfo{From=(0.2179,0,-0.4465) To=(0.2017,0,-0.1798) Duration=0.0356 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+8 UnitReady P_st - null
+8 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=14.5}
+8 StrainChanged E_w1 - StrainInfo{Amount=-1.5 Total=7.5}
+8 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+8.025 MoveEnded E_w2 - MoveEndedInfo{Position=(-16.8374,0,6.1579)}
+8.025 Dash E_w2 - DashInfo{From=(-16.8374,0,6.1579) To=(-16.5124,0,6.7209) Duration=0.2 Forced=1 Settle=1 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+8.025 UnitReady E_w2 - null
+8.025 MoveStarted E_w2 - MoveInfo{Path=[(-16.8374,0,6.1579);(-22.3833,0,9.973)] Speed=5 Fly=0}
+8.1 MoveStarted P_mf - MoveInfo{Path=[(-12.0128,0,2.8387);(-17.1463,0,6.3705)] Speed=5.5 Fly=0}
+8.1 StatusApplied E_k E_k "flow"
+8.1 StatusTimer E_k E_k StatusTimerInfo{Id="flow" ExpiresAt=9.2 Duration=1.1}
+8.1 StatusStacks E_k E_k StatusStacksInfo{Id="flow" Stacks=1}
+8.1 ActionResolved E_k P_tk ActionResolvedInfo{ActionId="flowing_death" Recovery=0.1 Free=0}
+8.1 StrainChanged P_tk - StrainInfo{Amount=4 Total=18.5}
+8.1 Damage E_k P_tk DamageInfo{ActionId="flowing_death" Amount=8 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=139 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+8.1 QueuedActionChanged P_tk - QueuedActionInfo{ActionId=null}
+8.1 MoveEnded P_tk - MoveEndedInfo{Position=(0.2036,0,1.7607)}
+8.1 Stun E_k P_tk StunInfo{Duration=0.2}
+8.2 UnitReady E_k - null
+8.2 MoveStarted E_k - MoveInfo{Path=[(0.2017,0,-0.1798);(-2.2984,0,-3.9214)] Speed=7.5 Fly=0}
+8.25 StrainChanged E_w1 - StrainInfo{Amount=-1.5 Total=6}
+8.3 MoveStarted P_f - MoveInfo{Path=[(2.7182,0,-5.4447);(2,0,13)] Speed=5 Fly=0}
+8.3 MoveStarted E_w1 - MoveInfo{Path=[(-8.079,0,0.7644);(-12.919,0,3.4622)] Speed=5 Fly=0}
+8.3 UnitReady P_tk - null
+8.3 StatusApplied P_tk P_tk "focusing"
+8.3 StatusTimer P_tk P_tk StatusTimerInfo{Id="focusing" ExpiresAt=9.8 Duration=1.5}
+8.3 ActionStarted P_tk - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+8.4 MoveStarted P_mf - MoveInfo{Path=[(-13.3722,0,3.7739);(-18.3822,0,7.2206)] Speed=5.5 Fly=0}
+8.4 UnitReady P_st - null
+8.4 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+8.5 StrainChanged E_w1 - StrainInfo{Amount=-1.5 Total=4.5}
+8.6 MoveStarted P_f - MoveInfo{Path=[(2.6599,0,-3.9458);(2,0,13)] Speed=5 Fly=0}
+8.6 MoveStarted E_w1 - MoveInfo{Path=[(-9.3892,0,1.4947);(-14.2784,0,4.3974)] Speed=5 Fly=0}
+8.6 ActionStarted E_h E_h ActionStartedInfo{ActionId="deluge_of_creation" Windup=0 Recovery=0.5 TargetPos=(0,0,0) Free=0 Transcended=0 Range=15 Radius=0}
+8.625 ActionResolved E_h E_h ActionResolvedInfo{ActionId="deluge_of_creation" Recovery=0.5 Free=0}
+8.625 Heal E_h E_h 30
+8.7 UnitReady P_tk - null
+8.7 ActionStarted P_tk - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+8.725 MoveStarted P_mf - MoveInfo{Path=[(-14.8448,0,4.787);(-19.721,0,8.1416)] Speed=5.5 Fly=0}
+8.75 StrainChanged P_f - StrainInfo{Amount=-1.5 Total=13.5}
+8.75 StrainChanged E_w1 - StrainInfo{Amount=-1.5 Total=3}
+8.8 UnitReady P_st - null
+8.8 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+8.825 MoveEnded E_k - MoveEndedInfo{Position=(-2.2984,0,-3.9214)}
+8.825 UnitReady E_k - null
+8.825 MoveStarted E_k - MoveInfo{Path=[(-2.2984,0,-3.9214);(2.6161,0,-2.8217)] Speed=7.5 Fly=0}
+8.825 QueuedActionChanged E_k P_f QueuedActionInfo{ActionId="flowing_death"}
+8.9 MoveStarted P_f - MoveInfo{Path=[(2.6015,0,-2.447);(2,0,13)] Speed=5 Fly=0}
+8.9 MoveStarted E_w1 - MoveInfo{Path=[(-10.679,0,2.2605);(-15.6378,0,5.3326)] Speed=5 Fly=0}
+9 StrainChanged P_f - StrainInfo{Amount=-1.5 Total=12}
+9 StrainChanged E_w1 - StrainInfo{Amount=-1.5 Total=1.5}
+9.025 MoveStarted P_mf - MoveInfo{Path=[(-16.2042,0,5.7222);(-20.9568,0,8.9917)] Speed=5.5 Fly=0}
+9.1 UnitReady P_tk - null
+9.1 MoveStarted P_tk - MoveInfo{Path=[(0.2036,0,1.7607);(2,0,13)] Speed=5.5 Fly=0}
+9.1 QueuedActionChanged P_tk E_h QueuedActionInfo{ActionId="subjugate"}
+9.125 StatusExpired P_tk - "focusing"
+9.125 MoveStarted E_k - MoveInfo{Path=[(-0.1027,0,-3.4301);(2.5577,0,-1.3228)] Speed=7.5 Fly=0}
+9.125 UnitReady E_h - null
+9.125 MoveStarted E_h - MoveInfo{Path=[(2,0,13);(-2.4135,0,12.1221)] Speed=6 Fly=0}
+9.2 UnitReady P_st - null
+9.2 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+9.225 MoveStarted P_f - MoveInfo{Path=[(2.5383,0,-0.8232);(1.4115,0,12.883)] Speed=5 Fly=0}
+9.225 MoveStarted E_w1 - MoveInfo{Path=[(-12.0604,0,3.1163);(-17.1105,0,6.3457)] Speed=5 Fly=0}
+9.225 StatusExpired E_k - "flow"
+9.25 StrainChanged P_f - StrainInfo{Amount=-1.5 Total=10.5}
+9.25 StrainChanged E_k - StrainInfo{Amount=-1.5 Total=80.5}
+9.25 StrainChanged E_w1 - StrainInfo{Amount=-1.5 Total=0}
+9.35 MoveStarted P_mf - MoveInfo{Path=[(-17.6769,0,6.7353);(-22.2956,0,9.9127)] Speed=5.5 Fly=0}
+9.375 MoveEnded E_w2 - MoveEndedInfo{Position=(-22.3833,0,9.973)}
+9.375 Dash E_w2 - DashInfo{From=(-22.3833,0,9.973) To=(-21.0833,0,9.973) Duration=0.2 Forced=1 Settle=1 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+9.375 UnitReady E_w2 - null
+9.375 ActionStarted E_w2 P_mf ActionStartedInfo{ActionId="howling_lament" Windup=0.75 Recovery=0 TargetPos=(0,0,0) Free=0 Transcended=0 Range=30 Radius=30}
+9.4 MoveStarted P_tk - MoveInfo{Path=[(0.464,0,3.39);(0.3817,0,12.6781)] Speed=5.5 Fly=0}
+9.425 MoveStarted E_k - MoveInfo{Path=[(1.6611,0,-2.0331);(2.4563,0,0.1734)] Speed=7.5 Fly=0}
+9.5 StrainChanged P_f - StrainInfo{Amount=-1.5 Total=9}
+9.5 StrainChanged E_k - StrainInfo{Amount=-1.5 Total=79}
+9.525 MoveStarted P_f - MoveInfo{Path=[(2.4154,0,0.6718);(-0.3539,0,12.5318)] Speed=5 Fly=0}
+9.525 MoveStarted E_w1 - MoveInfo{Path=[(-13.3241,0,3.9244);(-18.4699,0,7.2809)] Speed=5 Fly=0}
+9.575 QueuedActionChanged P_f - QueuedActionInfo{ActionId=null}
+9.575 MoveEnded P_f - MoveEndedInfo{Position=(2.3585,0,0.9152)}
+9.575 Dash P_f - DashInfo{From=(2.3585,0,0.9152) To=(2.6585,0,1.4348) Duration=0.2 Forced=1 Settle=1 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+9.575 ActionStarted P_f E_h ActionStartedInfo{ActionId="overcompute" Windup=0.3 Recovery=0.6 TargetPos=(0,0,0) Free=0 Transcended=0 Range=12 Radius=0}
+9.575 MoveEnded E_h - MoveEndedInfo{Position=(-0.6481,0,12.4733)}
+9.575 Dash E_h - DashInfo{From=(-0.6481,0,12.4733) To=(-0.9481,0,12.9929) Duration=0.2 Forced=1 Settle=1 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+9.575 UnitReady E_h - null
+9.575 MoveStarted E_h - MoveInfo{Path=[(-0.6481,0,12.4733);(-0.6481,0,14.7233)] Speed=6 Fly=0}
+9.6 UnitReady P_st - null
+9.6 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+9.625 QueuedActionChanged E_k - QueuedActionInfo{ActionId=null}
+9.625 MoveEnded E_k - MoveEndedInfo{Position=(2.1697,0,-0.6219)}
+9.625 StrainChanged E_k - StrainInfo{Amount=5 Total=84}
+9.625 Dash E_k - DashInfo{From=(2.1697,0,-0.6219) To=(2.2303,0,-0.2389) Duration=0.0517 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+9.625 ActionStarted E_k P_f ActionStartedInfo{ActionId="flowing_death" Windup=0.5 Recovery=0.1 TargetPos=(0,0,0) Free=0 Transcended=0 Range=1.8 Radius=0}
+9.65 MoveStarted P_mf - MoveInfo{Path=[(-19.0363,0,7.6705);(-21.0833,0,9.973)] Speed=5.5 Fly=0}
+9.7 Dash E_k - DashInfo{From=(2.2303,0,-0.2389) To=(2.2746,0,-0.0314) Duration=0.0283 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+9.725 MoveStarted P_tk - MoveInfo{Path=[(0.4482,0,5.1775);(-0.6481,0,13.3733)] Speed=5.5 Fly=0}
+9.75 Dash E_k - DashInfo{From=(2.2746,0,-0.0314) To=(2.309,0,0.1079) Duration=0.0191 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+9.75 StrainChanged P_f - StrainInfo{Amount=-1.5 Total=7.5}
+9.75 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=17}
+9.775 Dash E_k - DashInfo{From=(2.309,0,0.1079) To=(2.3274,0,0.1777) Duration=0.0096 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+9.85 QueuedActionChanged P_mf - QueuedActionInfo{ActionId=null}
+9.85 MoveEnded P_mf - MoveEndedInfo{Position=(-19.7672,0,8.4926)}
+9.85 StrainChanged P_mf - StrainInfo{Amount=30 Total=30}
+9.85 Dash P_mf - DashInfo{From=(-19.7672,0,8.4926) To=(-20.1863,0,8.9641) Duration=0.1147 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+9.85 ActionStarted P_mf E_w2 ActionStartedInfo{ActionId="praas_truth" Windup=0.7 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=2 Radius=0}
+9.85 MoveStarted E_w1 - MoveInfo{Path=[(-14.6852,0,4.8122);(-19.7672,0,8.4926)] Speed=5 Fly=0}
+9.875 ActionResolved P_f E_h ActionResolvedInfo{ActionId="overcompute" Recovery=0.6 Free=0}
+9.9 ProjectileLaunched P_f E_h ProjectilePath{Id=14 OwnerId="P_f" ActionId="overcompute" HitId="E_h" Times=[9.9;9.9;9.95;10;10.05;10.1;10.15;10.2;10.25;10.3;10.35;10.4;10.45;10.5;10.55;10.6;10.65;10.7;10.75;10.775] Points=[(2.4436,1.26,1.7686);(2.3442,1.2827,1.923);(2.1293,1.3316,2.2567);(1.8928,1.3855,2.6239);(1.6349,1.4443,3.0244);(1.3555,1.508,3.4583);(1.0739,1.5671,3.9381);(0.8632,1.5872,4.4988);(0.7478,1.5598,5.1271);(0.65,1.52,5.7989);(0.5466,1.4777,6.5101);(0.4374,1.4331,7.2609);(0.3224,1.3862,8.0512);(0.2017,1.3369,8.8811);(0.0752,1.2853,9.7504);(-0.057,1.2313,10.6593);(-0.1949,1.175,11.6076);(-0.3386,1.1164,12.5955);(-0.4881,1.0553,13.6229);(-0.5649,1.024,14.1514)] EndsAt=10.775 Accel=16 MaxSpeed=26 Radius=0.3 Lifetime=4 Homing=Target HomingDelay=0.25 TurnRate=200 TurnGrowth=500 TargetId="E_h"}
+9.9 ProjectileLaunched P_f E_h ProjectilePath{Id=15 OwnerId="P_f" ActionId="overcompute" HitId="E_k" Times=[9.9;9.9;9.95;10] Points=[(2.5807,1.26,1.2482);(2.5446,1.4196,1.1618);(2.4668,1.7647,0.9752);(2.3811,2.1443,0.7698)] EndsAt=10 Accel=16 MaxSpeed=26 Radius=0.3 Lifetime=4 Homing=Target HomingDelay=0.25 TurnRate=200 TurnGrowth=500 TargetId="E_h"}
+9.9 ProjectileLaunched P_f E_h ProjectilePath{Id=16 OwnerId="P_f" ActionId="overcompute" HitId="E_k" Times=[9.9;9.9;9.95] Points=[(2.5574,1.26,1.1986);(2.5107,1.4018,1.0893);(2.4096,1.7083,0.853)] EndsAt=9.95 Accel=16 MaxSpeed=26 Radius=0.3 Lifetime=4 Homing=Target HomingDelay=0.25 TurnRate=200 TurnGrowth=500 TargetId="E_h"}
+9.9 ProjectileLaunched P_f E_h ProjectilePath{Id=17 OwnerId="P_f" ActionId="overcompute" HitId="E_h" Times=[9.9;9.9;9.95;10;10.05;10.1;10.15;10.2;10.25;10.3;10.35;10.4;10.45;10.5;10.55;10.6;10.65;10.7;10.75;10.8;10.85;10.9;10.95;11] Points=[(3.0399,1.26,1.5341);(3.2162,1.2918,1.58);(3.5976,1.3607,1.6792);(4.017,1.4364,1.7884);(4.4746,1.519,1.9075);(4.9703,1.6085,2.0365);(5.497,1.7043,2.1992);(6.0192,1.8025,2.4762);(6.5038,1.8978,2.8818);(6.9079,1.9829,3.4205);(7.1823,2.0489,4.0812);(7.2756,2.0861,4.8326);(7.1432,2.0852,5.6192);(6.7582,2.0392,6.3612);(6.1773,1.9569,7.017);(5.57,1.8709,7.7027);(4.9362,1.7811,8.4182);(4.2761,1.6876,9.1635);(3.5896,1.5904,9.9387);(2.8767,1.4894,10.7436);(2.1373,1.3846,11.5784);(1.3716,1.2761,12.4429);(0.5794,1.1639,13.3373);(-0.2391,1.0479,14.2615)] EndsAt=11 Accel=16 MaxSpeed=26 Radius=0.3 Lifetime=4 Homing=Target HomingDelay=0.25 TurnRate=200 TurnGrowth=500 TargetId="E_h"}
+9.9 ProjectileLaunched P_f E_h ProjectilePath{Id=18 OwnerId="P_f" ActionId="overcompute" HitId="E_h" Times=[9.9;9.9;9.95;10;10.05;10.1;10.15;10.2;10.25;10.3;10.35;10.4;10.45;10.5;10.55;10.6;10.65;10.7;10.75;10.775] Points=[(2.6272,1.26,1.8104);(2.6127,1.322,1.9841);(2.5814,1.456,2.3597);(2.5469,1.6035,2.7728);(2.5093,1.7643,3.2235);(2.4685,1.9386,3.7117);(2.4136,2.1047,4.2431);(2.3065,2.1838,4.8274);(2.1396,2.1471,5.4432);(1.9453,2.0665,6.0898);(1.7397,1.9811,6.7745);(1.5225,1.891,7.4973);(1.294,1.7961,8.258);(1.0541,1.6965,9.0568);(0.8027,1.5922,9.8937);(0.5399,1.4831,10.7686);(0.2656,1.3693,11.6815);(-0.0201,1.2507,12.6325);(-0.3171,1.1274,13.6215);(-0.47,1.0639,14.1302)] EndsAt=10.775 Accel=16 MaxSpeed=26 Radius=0.3 Lifetime=4 Homing=Target HomingDelay=0.25 TurnRate=200 TurnGrowth=500 TargetId="E_h"}
+9.95 StrainChanged E_k - StrainInfo{Amount=2 Total=86}
+9.95 Damage P_f E_k DamageInfo{ActionId="overcompute" Amount=5 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=51 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+9.95 ProjectileEnded P_f E_k ProjectilePath{Id=16 OwnerId="P_f" ActionId="overcompute" HitId="E_k" Times=[9.9;9.9;9.95] Points=[(2.5574,1.26,1.1986);(2.5107,1.4018,1.0893);(2.4096,1.7083,0.853)] EndsAt=9.95 Accel=16 MaxSpeed=26 Radius=0.3 Lifetime=4 Homing=Target HomingDelay=0.25 TurnRate=200 TurnGrowth=500 TargetId="E_h"}
+9.975 MoveEnded E_h - MoveEndedInfo{Position=(-0.6481,0,14.7233)}
+9.975 UnitReady E_h - null
+9.975 ChargeStarted E_h - ChargeInfo{ActionId="deluge_of_creation" MaxSeconds=3}
+10 StrainChanged E_k - StrainInfo{Amount=2 Total=88}
+10 Damage P_f E_k DamageInfo{ActionId="overcompute" Amount=5 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=46 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+10 ProjectileEnded P_f E_k ProjectilePath{Id=15 OwnerId="P_f" ActionId="overcompute" HitId="E_k" Times=[9.9;9.9;9.95;10] Points=[(2.5807,1.26,1.2482);(2.5446,1.4196,1.1618);(2.4668,1.7647,0.9752);(2.3811,2.1443,0.7698)] EndsAt=10 Accel=16 MaxSpeed=26 Radius=0.3 Lifetime=4 Homing=Target HomingDelay=0.25 TurnRate=200 TurnGrowth=500 TargetId="E_h"}
+10 UnitReady P_st - null
+10 StrainChanged P_f - StrainInfo{Amount=-1.5 Total=6}
+10 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=15.5}
+10 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+10.025 MoveStarted P_tk - MoveInfo{Path=[(0.2294,0,6.8129);(-0.6481,0,14.7233)] Speed=5.5 Fly=0}
+10.125 StatusApplied E_k E_k "flow"
+10.125 StatusTimer E_k E_k StatusTimerInfo{Id="flow" ExpiresAt=11.225 Duration=1.1}
+10.125 StatusStacks E_k E_k StatusStacksInfo{Id="flow" Stacks=1}
+10.125 ActionResolved E_k P_f ActionResolvedInfo{ActionId="flowing_death" Recovery=0.1 Free=0}
+10.125 AbilityFx E_w2 P_mf FxInfo{Kind="howl" ActionId="howling_lament" Center=(-21.0833,0,9.973) From=(-21.0833,0,9.973) Radius=30}
+10.125 ActionResolved E_w2 P_mf ActionResolvedInfo{ActionId="howling_lament" Recovery=0 Free=0}
+10.125 StrainChanged P_f - StrainInfo{Amount=4 Total=10}
+10.125 Damage E_k P_f DamageInfo{ActionId="flowing_death" Amount=8 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=112 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+10.125 Stun E_k P_f StunInfo{Duration=0.35}
+10.125 StatusApplied E_w2 P_mf "howl_slowed"
+10.125 StatusTimer E_w2 P_mf StatusTimerInfo{Id="howl_slowed" ExpiresAt=12.125 Duration=2}
+10.125 SpeedChanged P_mf - SpeedInfo{ActionSpeed=1 MoveSpeed=2.75 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
+10.125 StatusApplied E_w2 P_st "howl_slowed"
+10.125 StatusTimer E_w2 P_st StatusTimerInfo{Id="howl_slowed" ExpiresAt=12.125 Duration=2}
+10.125 SpeedChanged P_st - SpeedInfo{ActionSpeed=1 MoveSpeed=2 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
+10.125 StatusApplied E_w2 P_f "howl_slowed"
+10.125 StatusTimer E_w2 P_f StatusTimerInfo{Id="howl_slowed" ExpiresAt=12.125 Duration=2}
+10.125 SpeedChanged P_f - SpeedInfo{ActionSpeed=1 MoveSpeed=2.5 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
+10.125 StatusApplied E_w2 P_tk "howl_slowed"
+10.125 StatusTimer E_w2 P_tk StatusTimerInfo{Id="howl_slowed" ExpiresAt=12.125 Duration=2}
+10.125 MoveStarted P_tk - MoveInfo{Path=[(0.1688,0,7.3596);(-0.6481,0,14.7233)] Speed=2.75 Fly=0}
+10.125 SpeedChanged P_tk - SpeedInfo{ActionSpeed=1 MoveSpeed=2.75 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
+10.125 StatusApplied E_w2 P_mf "fated"
+10.125 StatusTimer E_w2 P_mf StatusTimerInfo{Id="fated" ExpiresAt=12.125 Duration=2}
+10.125 SpeedChanged P_mf - SpeedInfo{ActionSpeed=0.5 MoveSpeed=1.375 WindupEndsAt=10.975 ReadyAt=11.775 ChargeFullAt=-1}
+10.125 UnitReady E_w2 - null
+10.125 StatusApplied E_w2 E_w1 "frenzy"
+10.125 StatusTimer E_w2 E_w1 StatusTimerInfo{Id="frenzy" ExpiresAt=13.125 Duration=3}
+10.125 MoveStarted E_w1 - MoveInfo{Path=[(-15.7988,0,5.6187);(-19.7672,0,8.4926)] Speed=9 Fly=0}
+10.125 SpeedChanged E_w1 - SpeedInfo{ActionSpeed=1 MoveSpeed=9 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
+10.125 StatusApplied E_w2 E_w2 "frenzy"
+10.125 StatusTimer E_w2 E_w2 StatusTimerInfo{Id="frenzy" ExpiresAt=13.125 Duration=3}
+10.125 SpeedChanged E_w2 - SpeedInfo{ActionSpeed=1 MoveSpeed=9 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
+10.125 ActionStarted E_w2 P_mf ActionStartedInfo{ActionId="ravenous_jaws" Windup=0.4 Recovery=0.6 TargetPos=(0,0,0) Free=0 Transcended=0 Range=1.8 Radius=0}
+10.15 MoveStarted E_w1 - MoveInfo{Path=[(-15.981,0,5.7507);(-20.1863,0,8.9641)] Speed=9 Fly=0}
+10.225 UnitReady E_k - null
+10.225 StrainChanged E_k - StrainInfo{Amount=5 Total=93}
+10.225 ActionStarted E_k P_f ActionStartedInfo{ActionId="flowing_death" Windup=0.4 Recovery=0.1 TargetPos=(0,0,0) Free=0 Transcended=0 Range=1.8 Radius=0}
+10.25 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=14}
+10.35 MoveStarted P_tk - MoveInfo{Path=[(0.1005,0,7.9745);(-0.6481,0,14.7233)] Speed=2.75 Fly=0}
+10.4 UnitReady P_st - null
+10.4 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+10.425 Dodge E_w2 P_mf MissInfo{Reason="dodge" ActionId=null HitCover=0 CoverPoint=(0,0,0)}
+10.425 StrainChanged P_mf - StrainInfo{Amount=-15 Total=15}
+10.425 Dash P_mf - DashInfo{From=(-20.1863,0,8.9641) To=(-22.6611,0,11.4389) Duration=0.1 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+10.475 MoveStarted E_w1 - MoveInfo{Path=[(-18.3052,0,7.5266);(-21.4237,0,10.2015)] Speed=9 Fly=0}
+10.475 UnitReady P_f - null
+10.475 StatusApplied P_f P_f "focusing"
+10.475 StatusTimer P_f P_f StatusTimerInfo{Id="focusing" ExpiresAt=11.975 Duration=1.5}
+10.475 ActionStarted P_f - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+10.5 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=12.5}
+10.525 Dash P_mf - DashInfo{From=(-22.6611,0,11.4389) To=(-22.2078,0,11.0178) Duration=0.45 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+10.525 ActionResolved E_w2 P_mf ActionResolvedInfo{ActionId="ravenous_jaws" Recovery=0.6 Free=0}
+10.525 Miss E_w2 P_mf MissInfo{Reason="out_of_range" ActionId=null HitCover=0 CoverPoint=(0,0,0)}
+10.625 StatusTimer E_k E_k StatusTimerInfo{Id="flow" ExpiresAt=11.725 Duration=1.1}
+10.625 StatusStacks E_k E_k StatusStacksInfo{Id="flow" Stacks=2}
+10.625 ActionResolved E_k P_f ActionResolvedInfo{ActionId="flowing_death" Recovery=0.1 Free=0}
+10.625 StrainChanged P_f - StrainInfo{Amount=4 Total=14}
+10.625 Damage E_k P_f DamageInfo{ActionId="flowing_death" Amount=8 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=104 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+10.625 StatusApplied P_f P_f "focusing"
+10.625 StatusTimer P_f P_f StatusTimerInfo{Id="focusing" ExpiresAt=12.125 Duration=1.5}
+10.625 Stun E_k P_f StunInfo{Duration=0.25}
+10.65 StatusExpired P_f - "focusing"
+10.65 MoveStarted P_tk - MoveInfo{Path=[(0.0096,0,8.7945);(-0.6481,0,14.7233)] Speed=2.75 Fly=0}
+10.725 UnitReady E_k - null
+10.725 StrainChanged E_k - StrainInfo{Amount=5 Total=98}
+10.725 ActionStarted E_k P_f ActionStartedInfo{ActionId="flowing_death" Windup=0.3 Recovery=0.1 TargetPos=(0,0,0) Free=0 Transcended=0 Range=1.8 Radius=0}
+10.75 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=11}
+10.775 Damage P_f E_h DamageInfo{ActionId="overcompute" Amount=5 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=75 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+10.775 ActionInterrupted E_h - InterruptInfo{Reason="charge broken"}
+10.775 Stun P_f E_h StunInfo{Duration=0.2}
+10.775 ProjectileEnded P_f E_h ProjectilePath{Id=18 OwnerId="P_f" ActionId="overcompute" HitId="E_h" Times=[9.9;9.9;9.95;10;10.05;10.1;10.15;10.2;10.25;10.3;10.35;10.4;10.45;10.5;10.55;10.6;10.65;10.7;10.75;10.775] Points=[(2.6272,1.26,1.8104);(2.6127,1.322,1.9841);(2.5814,1.456,2.3597);(2.5469,1.6035,2.7728);(2.5093,1.7643,3.2235);(2.4685,1.9386,3.7117);(2.4136,2.1047,4.2431);(2.3065,2.1838,4.8274);(2.1396,2.1471,5.4432);(1.9453,2.0665,6.0898);(1.7397,1.9811,6.7745);(1.5225,1.891,7.4973);(1.294,1.7961,8.258);(1.0541,1.6965,9.0568);(0.8027,1.5922,9.8937);(0.5399,1.4831,10.7686);(0.2656,1.3693,11.6815);(-0.0201,1.2507,12.6325);(-0.3171,1.1274,13.6215);(-0.47,1.0639,14.1302)] EndsAt=10.775 Accel=16 MaxSpeed=26 Radius=0.3 Lifetime=4 Homing=Target HomingDelay=0.25 TurnRate=200 TurnGrowth=500 TargetId="E_h"}
+10.775 Damage P_f E_h DamageInfo{ActionId="overcompute" Amount=5 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=70 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+10.775 Stun P_f E_h StunInfo{Duration=0.2}
+10.775 ProjectileEnded P_f E_h ProjectilePath{Id=14 OwnerId="P_f" ActionId="overcompute" HitId="E_h" Times=[9.9;9.9;9.95;10;10.05;10.1;10.15;10.2;10.25;10.3;10.35;10.4;10.45;10.5;10.55;10.6;10.65;10.7;10.75;10.775] Points=[(2.4436,1.26,1.7686);(2.3442,1.2827,1.923);(2.1293,1.3316,2.2567);(1.8928,1.3855,2.6239);(1.6349,1.4443,3.0244);(1.3555,1.508,3.4583);(1.0739,1.5671,3.9381);(0.8632,1.5872,4.4988);(0.7478,1.5598,5.1271);(0.65,1.52,5.7989);(0.5466,1.4777,6.5101);(0.4374,1.4331,7.2609);(0.3224,1.3862,8.0512);(0.2017,1.3369,8.8811);(0.0752,1.2853,9.7504);(-0.057,1.2313,10.6593);(-0.1949,1.175,11.6076);(-0.3386,1.1164,12.5955);(-0.4881,1.0553,13.6229);(-0.5649,1.024,14.1514)] EndsAt=10.775 Accel=16 MaxSpeed=26 Radius=0.3 Lifetime=4 Homing=Target HomingDelay=0.25 TurnRate=200 TurnGrowth=500 TargetId="E_h"}
+10.775 MoveStarted E_w1 - MoveInfo{Path=[(-20.3546,0,9.2845);(-20.6636,0,8.5981);(-19.6459,0,9.9909);(-19.6679,0,10.2242);(-20.9281,0,11.4021);(-22.4093,0,11.205)] Speed=9 Fly=0}
+10.8 UnitReady P_st - null
+10.8 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+10.875 UnitReady P_f - null
+10.875 StatusApplied P_f P_f "focusing"
+10.875 StatusTimer P_f P_f StatusTimerInfo{Id="focusing" ExpiresAt=12.375 Duration=1.5}
+10.875 ActionStarted P_f - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+10.975 MoveStarted P_tk - MoveInfo{Path=[(-0.089,0,9.6828);(-0.6481,0,14.7233)] Speed=2.75 Fly=0}
+10.975 ActionResolved P_mf E_w2 ActionResolvedInfo{ActionId="praas_truth" Recovery=0.8 Free=0}
+10.975 StrainChanged E_w2 - StrainInfo{Amount=20 Total=20}
+10.975 Damage P_mf E_w2 DamageInfo{ActionId="praas_truth" Amount=32 BlockedAmount=0 ShieldedAmount=0 Impact=Heavy RemainingHealth=8 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+10.975 Stun P_mf E_w2 StunInfo{Duration=0.9}
+10.975 UnitReady E_h - null
+10.975 ChargeStarted E_h - ChargeInfo{ActionId="deluge_of_creation" MaxSeconds=3}
+11 Damage P_f E_h DamageInfo{ActionId="overcompute" Amount=5 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=65 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+11 ActionInterrupted E_h - InterruptInfo{Reason="charge broken"}
+11 Stun P_f E_h StunInfo{Duration=0.2}
+11 ProjectileEnded P_f E_h ProjectilePath{Id=17 OwnerId="P_f" ActionId="overcompute" HitId="E_h" Times=[9.9;9.9;9.95;10;10.05;10.1;10.15;10.2;10.25;10.3;10.35;10.4;10.45;10.5;10.55;10.6;10.65;10.7;10.75;10.8;10.85;10.9;10.95;11] Points=[(3.0399,1.26,1.5341);(3.2162,1.2918,1.58);(3.5976,1.3607,1.6792);(4.017,1.4364,1.7884);(4.4746,1.519,1.9075);(4.9703,1.6085,2.0365);(5.497,1.7043,2.1992);(6.0192,1.8025,2.4762);(6.5038,1.8978,2.8818);(6.9079,1.9829,3.4205);(7.1823,2.0489,4.0812);(7.2756,2.0861,4.8326);(7.1432,2.0852,5.6192);(6.7582,2.0392,6.3612);(6.1773,1.9569,7.017);(5.57,1.8709,7.7027);(4.9362,1.7811,8.4182);(4.2761,1.6876,9.1635);(3.5896,1.5904,9.9387);(2.8767,1.4894,10.7436);(2.1373,1.3846,11.5784);(1.3716,1.2761,12.4429);(0.5794,1.1639,13.3373);(-0.2391,1.0479,14.2615)] EndsAt=11 Accel=16 MaxSpeed=26 Radius=0.3 Lifetime=4 Homing=Target HomingDelay=0.25 TurnRate=200 TurnGrowth=500 TargetId="E_h"}
+11 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=9.5}
+11.025 StatusTimer E_k E_k StatusTimerInfo{Id="flow" ExpiresAt=12.125 Duration=1.1}
+11.025 StatusStacks E_k E_k StatusStacksInfo{Id="flow" Stacks=3}
+11.025 ActionResolved E_k P_f ActionResolvedInfo{ActionId="flowing_death" Recovery=0.1 Free=0}
+11.025 StrainChanged P_f - StrainInfo{Amount=4 Total=18}
+11.025 Damage E_k P_f DamageInfo{ActionId="flowing_death" Amount=8 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=96 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+11.025 StatusApplied P_f P_f "focusing"
+11.025 StatusTimer P_f P_f StatusTimerInfo{Id="focusing" ExpiresAt=12.525 Duration=1.5}
+11.025 Stun E_k P_f StunInfo{Duration=0.25}
+11.05 StatusExpired P_f - "focusing"
+11.1 MoveStarted E_w1 - MoveInfo{Path=[(-19.8235,0,10.3697);(-20.5526,0,8.6371);(-22.2172,0,9.0895);(-22.2078,0,11.0178)] Speed=9 Fly=0}
+11.125 UnitReady E_k - null
+11.125 ActionStarted E_k P_f ActionStartedInfo{ActionId="skirmisher_strike" Windup=0.3 Recovery=0.3 TargetPos=(0,0,0) Free=0 Transcended=0 Range=1.8 Radius=0}
+11.2 UnitReady P_st - null
+11.2 UnitReady E_h - null
+11.2 MoveStarted E_h - MoveInfo{Path=[(-0.6481,0,14.7233);(-1.526,0,19.1368)] Speed=6 Fly=0}
+11.2 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+11.25 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=8}
+11.275 MoveStarted P_tk - MoveInfo{Path=[(-0.1799,0,10.5028);(-0.7359,0,15.1646)] Speed=2.75 Fly=0}
+11.275 UnitReady P_f - null
+11.275 StatusApplied P_f P_f "focusing"
+11.275 StatusTimer P_f P_f StatusTimerInfo{Id="focusing" ExpiresAt=12.775 Duration=1.5}
+11.275 ActionStarted P_f - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+11.4 MoveStarted E_w1 - MoveInfo{Path=[(-21.3441,0,8.8522);(-21.3951,0,8.5698);(-19.8234,0,9.2807);(-19.6956,0,9.5979);(-20.3346,0,11.2002);(-22.2078,0,11.0178)] Speed=9 Fly=0}
+11.425 ActionResolved E_k P_f ActionResolvedInfo{ActionId="skirmisher_strike" Recovery=0.3 Free=0}
+11.425 StrainChanged P_f - StrainInfo{Amount=7 Total=25}
+11.425 Damage E_k P_f DamageInfo{ActionId="skirmisher_strike" Amount=15 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=81 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+11.425 StatusApplied P_f P_f "focusing"
+11.425 StatusTimer P_f P_f StatusTimerInfo{Id="focusing" ExpiresAt=12.925 Duration=1.5}
+11.425 Stun E_k P_f StunInfo{Duration=0.3}
+11.45 StatusExpired P_f - "focusing"
+11.5 StrainChanged P_mf - StrainInfo{Amount=-1.5 Total=13.5}
+11.5 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=6.5}
+11.6 MoveStarted P_tk - MoveInfo{Path=[(-0.2858,0,11.3902);(-1.1163,0,17.0771)] Speed=2.75 Fly=0}
+11.6 UnitReady P_st - null
+11.6 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+11.725 MoveStarted E_w1 - MoveInfo{Path=[(-19.9071,0,10.1283);(-19.6667,0,10.2178);(-20.4517,0,8.6817);(-20.6935,0,8.5894);(-22.3024,0,9.2114);(-22.2078,0,11.0178)] Speed=9 Fly=0}
+11.725 UnitReady P_f - null
+11.725 UnitReady E_k - null
+11.725 ActionStarted E_k P_f ActionStartedInfo{ActionId="skirmisher_strike" Windup=0.3 Recovery=0.3 TargetPos=(0,0,0) Free=0 Transcended=0 Range=1.8 Radius=0}
+11.725 StatusApplied P_f P_f "focusing"
+11.725 StatusTimer P_f P_f StatusTimerInfo{Id="focusing" ExpiresAt=13.225 Duration=1.5}
+11.725 ActionStarted P_f - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+11.75 StrainChanged P_mf - StrainInfo{Amount=-1.5 Total=12}
+11.75 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=5}
+11.775 UnitReady P_mf - null
+11.775 MoveStarted P_mf - MoveInfo{Path=[(-22.2078,0,11.0178);(-21.3912,0,11.3035);(-19.8923,0,10.6412);(2.3274,0,0.1777)] Speed=1.375 Fly=0}
+11.775 QueuedActionChanged P_mf E_k QueuedActionInfo{ActionId="phantom_strike"}
+11.875 UnitReady E_w2 - null
+11.875 Dash E_w2 - DashInfo{From=(-21.0833,0,9.973) To=(-21.1681,0,10.066) Duration=0.014 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+11.875 ActionStarted E_w2 P_mf ActionStartedInfo{ActionId="ravenous_jaws" Windup=0.4 Recovery=0.6 TargetPos=(0,0,0) Free=0 Transcended=0 Range=1.8 Radius=0}
+11.9 MoveStarted P_tk - MoveInfo{Path=[(-0.405,0,12.2066);(-1.4675,0,18.8426)] Speed=2.75 Fly=0}
+11.975 MoveEnded E_h - MoveEndedInfo{Position=(-1.526,0,19.1368)}
+11.975 Dash E_h - DashInfo{From=(-1.526,0,19.1368) To=(-0.326,0,19.1368) Duration=0.2 Forced=1 Settle=1 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+11.975 UnitReady E_h - null
+11.975 StatusApplied E_h E_h "focusing"
+11.975 StatusTimer E_h E_h StatusTimerInfo{Id="focusing" ExpiresAt=13.475 Duration=1.5}
+11.975 ActionStarted E_h - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.5 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+12 UnitReady P_st - null
+12 StrainChanged P_mf - StrainInfo{Amount=-1.5 Total=10.5}
+12 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=3.5}
+12 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+12.025 MoveStarted E_w1 - MoveInfo{Path=[(-21.1223,0,8.7552);(-22.0002,0,8.8938);(-22.5264,0,10.5366);(-21.8834,0,11.1313)] Speed=9 Fly=0}
+12.025 ActionResolved E_k P_f ActionResolvedInfo{ActionId="skirmisher_strike" Recovery=0.3 Free=0}
+12.025 StrainChanged P_f - StrainInfo{Amount=7 Total=32}
+12.025 Damage E_k P_f DamageInfo{ActionId="skirmisher_strike" Amount=15 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=66 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+12.025 StatusApplied P_f P_f "focusing"
+12.025 StatusTimer P_f P_f StatusTimerInfo{Id="focusing" ExpiresAt=13.525 Duration=1.5}
+12.025 Stun E_k P_f StunInfo{Duration=0.3}
+12.05 StatusExpired P_f - "focusing"
+12.1 MoveStarted P_mf - MoveInfo{Path=[(-21.786,0,11.1654);(-21.4607,0,11.3999);(-19.9695,0,10.7204);(2.3274,0,0.1777)] Speed=1.375 Fly=0}
+12.125 StatusExpired P_mf - "fated"
+12.125 MoveStarted P_mf - MoveInfo{Path=[(-21.7582,0,11.1855);(-21.4607,0,11.3999);(-19.9695,0,10.7204);(2.3274,0,0.1777)] Speed=2.75 Fly=0}
+12.125 SpeedChanged P_mf - SpeedInfo{ActionSpeed=1 MoveSpeed=2.75 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
+12.125 StatusExpired P_mf - "howl_slowed"
+12.125 MoveStarted P_mf - MoveInfo{Path=[(-21.7582,0,11.1855);(-21.4607,0,11.3999);(-19.9695,0,10.7204);(2.3274,0,0.1777)] Speed=5.5 Fly=0}
+12.125 SpeedChanged P_mf - SpeedInfo{ActionSpeed=1 MoveSpeed=5.5 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
+12.125 StatusExpired P_st - "howl_slowed"
+12.125 SpeedChanged P_st - SpeedInfo{ActionSpeed=1 MoveSpeed=4 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
+12.125 StatusExpired P_f - "howl_slowed"
+12.125 SpeedChanged P_f - SpeedInfo{ActionSpeed=1 MoveSpeed=5 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
+12.125 StatusExpired P_tk - "howl_slowed"
+12.125 MoveStarted P_tk - MoveInfo{Path=[(-0.5028,0,12.8175);(-1.4675,0,18.8426)] Speed=5.5 Fly=0}
+12.125 SpeedChanged P_tk - SpeedInfo{ActionSpeed=1 MoveSpeed=5.5 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
+12.15 StatusExpired E_k - "flow"
+12.225 MoveStarted P_tk - MoveInfo{Path=[(-0.5898,0,13.3606);(-0.326,0,19.1368)] Speed=5.5 Fly=0}
+12.25 QueuedActionChanged E_w1 - QueuedActionInfo{ActionId=null}
+12.25 MoveEnded E_w1 - MoveEndedInfo{Position=(-22.3468,0,9.9759)}
+12.25 Dash E_w1 - DashInfo{From=(-22.3468,0,9.9759) To=(-22.5168,0,9.7895) Duration=0.0442 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+12.25 ActionStarted E_w1 P_mf ActionStartedInfo{ActionId="ravenous_jaws" Windup=0.4 Recovery=0.6 TargetPos=(0,0,0) Free=0 Transcended=0 Range=1.8 Radius=0}
+12.25 StrainChanged P_mf - StrainInfo{Amount=-1.5 Total=9}
+12.25 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=2}
+12.25 StrainChanged E_k - StrainInfo{Amount=-1.5 Total=96.5}
+12.275 ActionResolved E_w2 P_mf ActionResolvedInfo{ActionId="ravenous_jaws" Recovery=0.6 Free=0}
+12.275 StrainChanged P_mf - StrainInfo{Amount=6 Total=15}
+12.275 Damage E_w2 P_mf DamageInfo{ActionId="ravenous_jaws" Amount=11 BlockedAmount=0 ShieldedAmount=0 Impact=Heavy RemainingHealth=67 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+12.275 QueuedActionChanged P_mf - QueuedActionInfo{ActionId=null}
+12.275 MoveEnded P_mf - MoveEndedInfo{Position=(-21.0436,0,11.2098)}
+12.275 Stun E_w2 P_mf StunInfo{Duration=0.3}
+12.3 Dash E_w1 - DashInfo{From=(-22.5168,0,9.7895) To=(-22.4834,0,9.8217) Duration=0.0774 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+12.325 UnitReady P_f - null
+12.325 UnitReady E_k - null
+12.325 ActionStarted E_k P_f ActionStartedInfo{ActionId="skirmisher_strike" Windup=0.3 Recovery=0.3 TargetPos=(0,0,0) Free=0 Transcended=0 Range=1.8 Radius=0}
+12.325 StatusApplied P_f P_f "focusing"
+12.325 StatusTimer P_f P_f StatusTimerInfo{Id="focusing" ExpiresAt=13.825 Duration=1.5}
+12.325 ActionStarted P_f - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+12.4 Dash E_w1 - DashInfo{From=(-22.4834,0,9.8217) To=(-22.4834,0,9.8217) Duration=0.0722 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+12.4 UnitReady P_st - null
+12.4 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+12.475 Dash E_w1 - DashInfo{From=(-22.4834,0,9.8217) To=(-22.4834,0,9.8217) Duration=0.0722 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+12.475 UnitReady E_h - null
+12.475 MoveStarted E_h - MoveInfo{Path=[(-0.326,0,19.1368);(0.5519,0,23.5503)] Speed=6 Fly=0}
+12.5 StatusExpired E_h - "focusing"
+12.5 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=0.5}
+12.5 StrainChanged E_k - StrainInfo{Amount=-1.5 Total=95}
+12.5 StrainChanged E_h - StrainInfo{Amount=-1.5 Total=98.5}
+12.5 StrainChanged E_w2 - StrainInfo{Amount=-1.5 Total=18.5}
+12.525 MoveStarted P_tk - MoveInfo{Path=[(-0.5145,0,15.0089);(-0.2675,0,19.431)] Speed=5.5 Fly=0}
+12.55 Dash E_w1 - DashInfo{From=(-22.4834,0,9.8217) To=(-22.4834,0,9.8217) Duration=0.0722 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+12.575 UnitReady P_mf - null
+12.575 MoveStarted P_mf - MoveInfo{Path=[(-21.0436,0,11.2098);(2.3274,0,0.1777)] Speed=5.5 Fly=0}
+12.575 QueuedActionChanged P_mf E_k QueuedActionInfo{ActionId="slash"}
+12.625 ActionResolved E_k P_f ActionResolvedInfo{ActionId="skirmisher_strike" Recovery=0.3 Free=0}
+12.625 StrainChanged P_f - StrainInfo{Amount=7 Total=39}
+12.625 Damage E_k P_f DamageInfo{ActionId="skirmisher_strike" Amount=15 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=51 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+12.625 StatusApplied P_f P_f "focusing"
+12.625 StatusTimer P_f P_f StatusTimerInfo{Id="focusing" ExpiresAt=14.125 Duration=1.5}
+12.625 Stun E_k P_f StunInfo{Duration=0.3}
+12.65 StatusExpired P_f - "focusing"
+12.65 ActionResolved E_w1 P_mf ActionResolvedInfo{ActionId="ravenous_jaws" Recovery=0.6 Free=0}
+12.65 Miss E_w1 P_mf MissInfo{Reason="out_of_range" ActionId=null HitCover=0 CoverPoint=(0,0,0)}
+12.75 StrainChanged P_tk - StrainInfo{Amount=-0.5 Total=0}
+12.75 StrainChanged E_k - StrainInfo{Amount=-1.5 Total=93.5}
+12.75 StrainChanged E_h - StrainInfo{Amount=-1.5 Total=97}
+12.75 StrainChanged E_w2 - StrainInfo{Amount=-1.5 Total=17}
+12.8 UnitReady P_st - null
+12.8 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+12.85 MoveStarted P_tk - MoveInfo{Path=[(-0.4148,0,16.7936);(0.1129,0,21.3436)] Speed=5.5 Fly=0}
+12.875 MoveStarted P_mf - MoveInfo{Path=[(-19.5515,0,10.5055);(2.3274,0,0.1777)] Speed=5.5 Fly=0}
+12.875 UnitReady E_w2 - null
+12.875 Dash E_w2 - DashInfo{From=(-21.1681,0,10.066) To=(-20.8542,0,10.1513) Duration=0.0361 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+12.875 ActionStarted E_w2 P_mf ActionStartedInfo{ActionId="ravenous_jaws" Windup=0.4 Recovery=0.6 TargetPos=(0,0,0) Free=0 Transcended=0 Range=1.8 Radius=0}
+12.925 Dash E_w2 - DashInfo{From=(-20.8542,0,10.1513) To=(-20.6374,0,10.1844) Duration=0.0244 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+12.925 UnitReady P_f - null
+12.925 UnitReady E_k - null
+12.925 StrainChanged E_k - StrainInfo{Amount=5 Total=98.5}
+12.925 ActionStarted E_k P_f ActionStartedInfo{ActionId="flowing_death" Windup=0.5 Recovery=0.1 TargetPos=(0,0,0) Free=0 Transcended=0 Range=1.8 Radius=0}
+12.925 StatusApplied P_f P_f "focusing"
+12.925 StatusTimer P_f P_f StatusTimerInfo{Id="focusing" ExpiresAt=14.425 Duration=1.5}
+12.925 ActionStarted P_f - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+12.95 Dash E_w2 - DashInfo{From=(-20.6374,0,10.1844) To=(-20.5219,0,10.1959) Duration=0.0129 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+12.975 Dash E_w2 - DashInfo{From=(-20.5219,0,10.1959) To=(-20.4024,0,10.202) Duration=0.0133 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+13 Dash E_w2 - DashInfo{From=(-20.4024,0,10.202) To=(-20.2798,0,10.2028) Duration=0.0136 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+13 StrainChanged E_h - StrainInfo{Amount=-1.5 Total=95.5}
+13 StrainChanged E_w2 - StrainInfo{Amount=-1.5 Total=15.5}
+13.025 Dash E_w2 - DashInfo{From=(-20.2798,0,10.2028) To=(-20.1547,0,10.1986) Duration=0.0139 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+13.05 Dash E_w2 - DashInfo{From=(-20.1547,0,10.1986) To=(-20.0278,0,10.1897) Duration=0.0141 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+13.075 Dash E_w2 - DashInfo{From=(-20.0278,0,10.1897) To=(-19.8995,0,10.1763) Duration=0.0143 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+13.1 Dash E_w2 - DashInfo{From=(-19.8995,0,10.1763) To=(-19.7702,0,10.1587) Duration=0.0145 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+13.125 Dash E_w2 - DashInfo{From=(-19.7702,0,10.1587) To=(-19.6403,0,10.1374) Duration=0.0146 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+13.125 StatusExpired E_w1 - "frenzy"
+13.125 SpeedChanged E_w1 - SpeedInfo{ActionSpeed=1 MoveSpeed=5 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
+13.125 StatusExpired E_w2 - "frenzy"
+13.125 SpeedChanged E_w2 - SpeedInfo{ActionSpeed=1 MoveSpeed=5 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
+13.15 MoveStarted P_tk - MoveInfo{Path=[(-0.2247,0,18.4326);(0.4641,0,23.109)] Speed=5.5 Fly=0}
+13.15 Dash E_w2 - DashInfo{From=(-19.6403,0,10.1374) To=(-19.5099,0,10.1125) Duration=0.0265 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+13.175 MoveStarted P_mf - MoveInfo{Path=[(-18.0594,0,9.8012);(2.3274,0,0.1777)] Speed=5.5 Fly=0}
+13.2 UnitReady P_st - null
+13.2 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+13.25 MoveEnded E_h - MoveEndedInfo{Position=(0.5519,0,23.5503)}
+13.25 Dash E_h - DashInfo{From=(0.5519,0,23.5503) To=(1.7519,0,23.5503) Duration=0.2 Forced=1 Settle=1 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+13.25 UnitReady E_h - null
+13.25 UnitReady E_w1 - null
+13.25 StrainChanged E_h - StrainInfo{Amount=-1.5 Total=94}
+13.25 StrainChanged E_w2 - StrainInfo{Amount=-1.5 Total=14}
+13.25 ChargeStarted E_h - ChargeInfo{ActionId="deluge_of_creation" MaxSeconds=3}
+13.25 MoveStarted E_w1 - MoveInfo{Path=[(-22.4834,0,9.8217);(-20.4188,0,8.9988);(-18.6952,0,8.9282);(-17.6864,0,9.6251)] Speed=5 Fly=0}
+13.25 QueuedActionChanged E_w1 P_mf QueuedActionInfo{ActionId="ravenous_jaws"}
+13.275 ActionResolved E_w2 P_mf ActionResolvedInfo{ActionId="ravenous_jaws" Recovery=0.6 Free=0}
+13.275 StrainChanged P_mf - StrainInfo{Amount=6 Total=21}
+13.275 Damage E_w2 P_mf DamageInfo{ActionId="ravenous_jaws" Amount=11 BlockedAmount=0 ShieldedAmount=0 Impact=Heavy RemainingHealth=56 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+13.275 QueuedActionChanged P_mf - QueuedActionInfo{ActionId=null}
+13.275 MoveEnded P_mf - MoveEndedInfo{Position=(-17.5621,0,9.5664)}
+13.275 Dash P_mf - DashInfo{From=(-17.5621,0,9.5664) To=(-16.3621,0,9.5664) Duration=0.2 Forced=1 Settle=1 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+13.275 Stun E_w2 P_mf StunInfo{Duration=0.3}
+13.325 UnitReady P_f - null
+13.325 MoveStarted P_f - MoveInfo{Path=[(2.6585,0,1.4348);(-16.9165,0,8.3196);(-18.3622,0,8.8855);(-19.5099,0,10.1125)] Speed=5 Fly=0}
+13.325 QueuedActionChanged P_f E_w2 QueuedActionInfo{ActionId="measurement"}
+13.35 StatusExpired P_f - "focusing"
+13.425 StatusApplied E_k E_k "flow"
+13.425 StatusTimer E_k E_k StatusTimerInfo{Id="flow" ExpiresAt=14.525 Duration=1.1}
+13.425 StatusStacks E_k E_k StatusStacksInfo{Id="flow" Stacks=1}
+13.425 ActionResolved E_k P_f ActionResolvedInfo{ActionId="flowing_death" Recovery=0.1 Free=0}
+13.425 StrainChanged P_f - StrainInfo{Amount=4 Total=43}
+13.425 Damage E_k P_f DamageInfo{ActionId="flowing_death" Amount=8 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=43 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+13.425 QueuedActionChanged P_f - QueuedActionInfo{ActionId=null}
+13.425 MoveEnded P_f - MoveEndedInfo{Position=(2.1869,0,1.6007)}
+13.425 Stun E_k P_f StunInfo{Duration=0.2}
+13.475 MoveStarted P_tk - MoveInfo{Path=[(0.0358,0,20.2011);(1.7519,0,23.5503)] Speed=5.5 Fly=0}
+13.5 StrainChanged E_h - StrainInfo{Amount=5 Total=99}
+13.5 StrainChanged E_w2 - StrainInfo{Amount=-1.5 Total=12.5}
+13.525 UnitReady E_k - null
+13.525 Dash E_k - DashInfo{From=(2.3274,0,0.1777) To=(2.3147,0,0.307) Duration=0.0173 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+13.525 ActionStarted E_k P_f ActionStartedInfo{ActionId="skirmisher_strike" Windup=0.3 Recovery=0.3 TargetPos=(0,0,0) Free=0 Transcended=0 Range=1.8 Radius=0}
+13.525 ActionStarted E_h E_h ActionStartedInfo{ActionId="deluge_of_creation" Windup=0 Recovery=0.5 TargetPos=(0,0,0) Free=0 Transcended=0 Range=15 Radius=0}
+13.55 MoveStarted E_w1 - MoveInfo{Path=[(-21.09,0,9.2663);(-20.2978,0,8.9102);(-18.5763,0,9.0195);(-16.3621,0,9.5664)] Speed=5 Fly=0}
+13.55 ActionResolved E_h E_h ActionResolvedInfo{ActionId="deluge_of_creation" Recovery=0.5 Free=0}
+13.55 Heal E_h E_h 11.8333
+13.575 UnitReady P_mf - null
+13.575 StatusApplied P_mf P_mf "focusing"
+13.575 StatusTimer P_mf P_mf StatusTimerInfo{Id="focusing" ExpiresAt=15.075 Duration=1.5}
+13.575 ActionStarted P_mf - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+13.6 UnitReady P_st - null
+13.6 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+13.625 UnitReady P_f - null
+13.625 StrainChanged P_f - StrainInfo{Amount=15 Total=58}
+13.625 ActionStarted P_f P_f ActionStartedInfo{ActionId="miserable_cacophony" Windup=0.1 Recovery=0.1 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=6}
+13.725 Heal P_f P_f 30
+13.725 ActionResolved P_f P_f ActionResolvedInfo{ActionId="miserable_cacophony" Recovery=0.1 Free=0}
+13.75 StrainChanged E_w2 - StrainInfo{Amount=-1.5 Total=11}
+13.775 MoveStarted P_tk - MoveInfo{Path=[(0.7882,0,21.6695);(1.7519,0,23.5503)] Speed=5.5 Fly=0}
+13.825 ActionResolved E_k P_f ActionResolvedInfo{ActionId="skirmisher_strike" Recovery=0.3 Free=0}
+13.825 StrainChanged P_f - StrainInfo{Amount=7 Total=65}
+13.825 Damage E_k P_f DamageInfo{ActionId="skirmisher_strike" Amount=15 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=58 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+13.825 Stun E_k P_f StunInfo{Duration=0.3}
+13.85 QueuedActionChanged P_tk - QueuedActionInfo{ActionId=null}
+13.85 MoveEnded P_tk - MoveEndedInfo{Position=(0.9763,0,22.0366)}
+13.85 StatusApplied P_tk P_tk "grappling"
+13.85 Dash P_tk - DashInfo{From=(0.9763,0,22.0366) To=(1.1135,0,22.3044) Duration=0.0547 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+13.85 Weakpoints P_tk - WeakpointsInfo{Directions=[(-0.456,0,-0.89);(0.89,0,-0.456)] ExpiresAt=[340282300000000000000000000000000000000;340282300000000000000000000000000000000] Broken=0}
+13.85 ActionStarted P_tk E_h ActionStartedInfo{ActionId="subjugate" Windup=0.9 Recovery=0.5 TargetPos=(0,0,0) Free=0 Transcended=0 Range=1.8 Radius=0}
+13.85 StatusApplied P_tk P_tk "unstoppable"
+13.85 MoveStarted E_w1 - MoveInfo{Path=[(-19.6677,0,8.9502);(-16.3621,0,9.5664)] Speed=5 Fly=0}
+13.875 UnitReady E_w2 - null
+13.875 StatusApplied E_w2 E_w1 "frenzy"
+13.875 StatusTimer E_w2 E_w1 StatusTimerInfo{Id="frenzy" ExpiresAt=16.875 Duration=3}
+13.875 MoveStarted E_w1 - MoveInfo{Path=[(-19.5448,0,8.9731);(-16.3621,0,9.5664)] Speed=9 Fly=0}
+13.875 SpeedChanged E_w1 - SpeedInfo{ActionSpeed=1 MoveSpeed=9 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
+13.875 StatusApplied E_w2 E_w2 "frenzy"
+13.875 StatusTimer E_w2 E_w2 StatusTimerInfo{Id="frenzy" ExpiresAt=16.875 Duration=3}
+13.875 SpeedChanged E_w2 - SpeedInfo{ActionSpeed=1 MoveSpeed=9 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
+13.875 MoveStarted E_w2 - MoveInfo{Path=[(-19.5099,0,10.1125);(-17.5238,0,8.8486);(-15.9983,0,8.2501);(2.1869,0,1.6007)] Speed=9 Fly=0}
+13.875 QueuedActionChanged E_w2 P_f QueuedActionInfo{ActionId="ravenous_jaws"}
+13.975 UnitReady P_mf - null
+13.975 MoveStarted P_mf - MoveInfo{Path=[(-16.3621,0,9.5664);(-18.7506,0,9.6293)] Speed=5.5 Fly=0}
+13.975 QueuedActionChanged P_mf E_w2 QueuedActionInfo{ActionId="steady_strikes"}
+14 StatusExpired P_mf - "focusing"
+14 UnitReady P_st - null
+14 StrainChanged E_w2 - StrainInfo{Amount=-1.5 Total=9.5}
+14 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+14.025 QueuedActionChanged P_mf - QueuedActionInfo{ActionId=null}
+14.025 MoveEnded P_mf - MoveEndedInfo{Position=(-16.637,0,9.5736)}
+14.025 Dash P_mf - DashInfo{From=(-16.637,0,9.5736) To=(-16.037,0,10.6129) Duration=0.2 Forced=1 Settle=1 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+14.025 Dash P_mf - DashInfo{From=(-16.637,0,9.5736) To=(-17.3824,0,10.0163) Duration=0.0716 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+14.025 ActionStarted P_mf E_w2 ActionStartedInfo{ActionId="steady_strikes" Windup=0.6 Recovery=0.5 TargetPos=(0,0,0) Free=0 Transcended=0 Range=1.8 Radius=0}
+14.025 QueuedActionChanged E_w1 - QueuedActionInfo{ActionId=null}
+14.025 MoveEnded E_w1 - MoveEndedInfo{Position=(-18.2176,0,9.2205)}
+14.025 Dash E_w1 - DashInfo{From=(-18.2176,0,9.2205) To=(-18.5889,0,9.1376) Duration=0.03 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+14.025 ActionStarted E_w1 P_mf ActionStartedInfo{ActionId="ravenous_jaws" Windup=0.4 Recovery=0.6 TargetPos=(0,0,0) Free=0 Transcended=0 Range=1.8 Radius=0}
+14.05 Dash E_w1 - DashInfo{From=(-18.5274,0,9.1513) To=(-18.1698,0,9.2778) Duration=0.0421 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+14.05 UnitReady E_h - null
+14.05 MoveStarted E_h - MoveInfo{Path=[(1.7519,0,23.5503);(4.2519,0,27.2919)] Speed=6 Fly=0}
+14.075 Dash P_tk - DashInfo{From=(1.1135,0,22.3044) To=(1.1829,0,22.4363) Duration=0.0271 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+14.125 Dash P_tk - DashInfo{From=(1.1829,0,22.4363) To=(1.3269,0,22.6979) Duration=0.0543 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+14.125 UnitReady P_f - null
+14.125 UnitReady E_k - null
+14.125 ActionStarted E_k P_f ActionStartedInfo{ActionId="skirmisher_strike" Windup=0.3 Recovery=0.3 TargetPos=(0,0,0) Free=0 Transcended=0 Range=1.8 Radius=0}
+14.125 MoveStarted P_f - MoveInfo{Path=[(2.1869,0,1.6007);(-17.6117,0,8.9045)] Speed=5 Fly=0}
+14.125 QueuedActionChanged P_f E_w2 QueuedActionInfo{ActionId="measurement"}
+14.15 Dash E_k - DashInfo{From=(2.3147,0,0.307) To=(2.304,0,0.3653) Duration=0.0079 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+14.175 MoveStarted E_w2 - MoveInfo{Path=[(-17.2019,0,8.7223);(1.9523,0,1.6872)] Speed=9 Fly=0}
+14.175 Dash P_tk - DashInfo{From=(1.3155,0,22.6772) To=(1.4753,0,22.9576) Duration=0.0587 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+14.175 Dash E_k - DashInfo{From=(2.304,0,0.3653) To=(2.2865,0,0.4309) Duration=0.0091 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+14.2 Dash P_mf - DashInfo{From=(-17.3824,0,10.0163) To=(-17.5261,0,10.5198) Duration=0.0139 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+14.2 Dash E_k - DashInfo{From=(2.2865,0,0.4309) To=(2.2616,0,0.5025) Duration=0.0101 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+14.225 Dash P_mf - DashInfo{From=(-17.5261,0,10.5198) To=(-17.4759,0,10.3885) Duration=0.1346 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+14.225 Dash P_tk - DashInfo{From=(1.4517,0,22.9161) To=(1.6272,0,23.2156) Duration=0.0631 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+14.225 Dash E_k - DashInfo{From=(2.2616,0,0.5025) To=(2.2291,0,0.5786) Duration=0.011 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+14.25 Dash E_k - DashInfo{From=(2.2291,0,0.5786) To=(2.1889,0,0.6578) Duration=0.0119 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+14.25 StrainChanged E_w2 - StrainInfo{Amount=-1.5 Total=8}
+14.275 Dash P_mf - DashInfo{From=(-17.5075,0,10.471) To=(-17.3082,0,10.1143) Duration=0.1834 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+14.275 Dash P_tk - DashInfo{From=(1.5908,0,23.1534) To=(1.7819,0,23.4721) Duration=0.0676 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+14.275 Dash E_k - DashInfo{From=(2.1889,0,0.6578) To=(2.4449,0,0.2216) Duration=0.0126 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+14.3 Dash E_k - DashInfo{From=(2.4449,0,0.2216) To=(2.3918,0,0.3043) Duration=0.0931 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+14.325 Dash P_mf - DashInfo{From=(-17.4532,0,10.3738) To=(-17.0712,0,9.8414) Duration=0.2282 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+14.325 Dash P_tk - DashInfo{From=(1.7322,0,23.3892) To=(1.9388,0,23.7275) Duration=0.0721 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+14.325 Dodge E_w1 P_mf MissInfo{Reason="dodge" ActionId=null HitCover=0 CoverPoint=(0,0,0)}
+14.325 StrainChanged P_mf - StrainInfo{Amount=-15 Total=6}
+14.325 Dash P_mf - DashInfo{From=(-17.4532,0,10.3738) To=(-14.9783,0,12.8486) Duration=0.1 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+14.375 Dash P_tk - DashInfo{From=(1.8755,0,23.6239) To=(2.0975,0,23.9819) Duration=0.0766 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+14.4 UnitReady P_st - null
+14.4 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+14.425 MoveStarted P_f - MoveInfo{Path=[(0.7796,0,2.1199);(-15.0898,0,7.9466)] Speed=5 Fly=0}
+14.425 Dash P_mf - DashInfo{From=(-14.9783,0,12.8486) To=(-15.0033,0,11.7489) Duration=0.2 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+14.425 Dash P_tk - DashInfo{From=(2.0205,0,23.8576) To=(2.2576,0,24.2354) Duration=0.0811 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+14.425 ActionResolved E_k P_f ActionResolvedInfo{ActionId="skirmisher_strike" Recovery=0.3 Free=0}
+14.425 ActionResolved E_w1 P_mf ActionResolvedInfo{ActionId="ravenous_jaws" Recovery=0.6 Free=0}
+14.425 Miss E_k P_f MissInfo{Reason="out_of_range" ActionId=null HitCover=0 CoverPoint=(0,0,0)}
+14.425 Miss E_w1 P_mf MissInfo{Reason="out_of_range" ActionId=null HitCover=0 CoverPoint=(0,0,0)}
+14.475 MoveStarted E_w2 - MoveInfo{Path=[(-14.6674,0,7.7914);(0.5449,0,2.206)] Speed=9 Fly=0}
+14.475 Dash P_mf - DashInfo{From=(-14.9846,0,12.5737) To=(-14.93,0,11.7505) Duration=0.15 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+14.475 Dash P_tk - DashInfo{From=(2.1667,0,24.0905) To=(2.4188,0,24.4882) Duration=0.0856 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+14.5 QueuedActionChanged P_f - QueuedActionInfo{ActionId=null}
+14.5 MoveEnded P_f - MoveEndedInfo{Position=(0.4275,0,2.2491)}
+14.5 Dash P_f - DashInfo{From=(0.4275,0,2.2491) To=(1.6275,0,2.2491) Duration=0.2 Forced=1 Settle=1 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+14.5 ActionStarted P_f E_w2 ActionStartedInfo{ActionId="measurement" Windup=0.5 Recovery=0.2 TargetPos=(0,0,0) Free=0 Transcended=0 Range=16 Radius=0}
+14.5 StrainChanged E_k - StrainInfo{Amount=-1.5 Total=97}
+14.5 StrainChanged E_w2 - StrainInfo{Amount=-1.5 Total=6.5}
+14.525 Dash P_mf - DashInfo{From=(-14.9664,0,12.2993) To=(-14.8823,0,11.7558) Duration=0.1 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+14.525 Dash P_tk - DashInfo{From=(2.3139,0,24.3228) To=(2.581,0,24.7405) Duration=0.0902 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+14.525 StatusExpired E_k - "flow"
+14.575 Dash P_tk - DashInfo{From=(2.4621,0,24.5545) To=(2.744,0,24.9923) Duration=0.0947 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+14.625 Dash P_tk - DashInfo{From=(2.611,0,24.7857) To=(2.9076,0,25.2438) Duration=0.0992 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+14.625 ActionResolved P_mf E_w2 ActionResolvedInfo{ActionId="steady_strikes" Recovery=0.5 Free=0}
+14.625 Miss P_mf E_w2 MissInfo{Reason="out_of_range" ActionId=null HitCover=0 CoverPoint=(0,0,0)}
+14.725 UnitReady E_k - null
+14.725 MoveStarted E_k - MoveInfo{Path=[(2.3918,0,0.3043);(1.6275,0,2.2491)] Speed=7.5 Fly=0}
+14.725 QueuedActionChanged E_k P_f QueuedActionInfo{ActionId="skirmisher_strike"}
+14.75 StatusExpired P_tk - "unstoppable"
+14.75 ActionResolved P_tk E_h ActionResolvedInfo{ActionId="subjugate" Recovery=0.5 Free=0}
+14.75 Miss P_tk E_h MissInfo{Reason="out_of_range" ActionId=null HitCover=0 CoverPoint=(0,0,0)}
+14.75 StrainChanged E_k - StrainInfo{Amount=-1.5 Total=95.5}
+14.75 StrainChanged E_w2 - StrainInfo{Amount=-1.5 Total=5}
+14.75 Weakpoints P_tk - WeakpointsInfo{Directions=[] ExpiresAt=[] Broken=0}
+14.775 StatusExpired P_tk - "grappling"
+14.775 QueuedActionChanged E_k - QueuedActionInfo{ActionId=null}
+14.775 MoveEnded E_k - MoveEndedInfo{Position=(2.2547,0,0.6533)}
+14.775 Dash E_k - DashInfo{From=(2.2547,0,0.6533) To=(2.103,0,1.0392) Duration=0.0553 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+14.775 ActionStarted E_k P_f ActionStartedInfo{ActionId="skirmisher_strike" Windup=0.3 Recovery=0.3 TargetPos=(0,0,0) Free=0 Transcended=0 Range=1.8 Radius=0}
+14.775 MoveStarted E_w2 - MoveInfo{Path=[(-12.1329,0,6.8608);(1.6275,0,2.2491)] Speed=9 Fly=0}
+14.8 UnitReady P_st - null
+14.8 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+14.825 MoveEnded E_h - MoveEndedInfo{Position=(4.2519,0,27.2919)}
+14.825 UnitReady E_h - null
+14.825 MoveStarted E_h - MoveInfo{Path=[(4.2519,0,27.2919);(6.752,0,31.0336)] Speed=6 Fly=0}
+14.9 AimLocked P_f E_w2 (-11.0662,0.55,6.5033)
+15 ActionResolved P_f E_w2 ActionResolvedInfo{ActionId="measurement" Recovery=0.2 Free=0}
+15 StatusApplied P_f E_w2 "marked"
+15 StatusTimer P_f E_w2 StatusTimerInfo{Id="marked" ExpiresAt=17 Duration=2}
+15 StatusApplied P_f E_w2 "measured"
+15 StatusTimer P_f E_w2 StatusTimerInfo{Id="measured" ExpiresAt=17 Duration=2}
+15 MoveStarted E_w2 - MoveInfo{Path=[(-10.2128,0,6.2173);(1.6275,0,2.2491)] Speed=2.25 Fly=0}
+15 SpeedChanged E_w2 - SpeedInfo{ActionSpeed=1 MoveSpeed=2.25 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
+15 StrainChanged P_mf - StrainInfo{Amount=-1.5 Total=4.5}
+15 StrainChanged E_k - StrainInfo{Amount=-1.5 Total=94}
+15 StrainChanged E_h - StrainInfo{Amount=-1.5 Total=97.5}
+15 StrainChanged E_w2 - StrainInfo{Amount=-1.5 Total=3.5}
+15.025 UnitReady E_w1 - null
+15.025 MoveStarted E_w1 - MoveInfo{Path=[(-18.1698,0,9.2778);(1.6275,0,2.2491)] Speed=9 Fly=0}
+15.025 QueuedActionChanged E_w1 P_f QueuedActionInfo{ActionId="ravenous_jaws"}
+15.075 ActionResolved E_k P_f ActionResolvedInfo{ActionId="skirmisher_strike" Recovery=0.3 Free=0}
+15.075 StrainChanged P_f - StrainInfo{Amount=7 Total=72}
+15.075 Damage E_k P_f DamageInfo{ActionId="skirmisher_strike" Amount=15 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=43 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+15.075 Stun E_k P_f StunInfo{Duration=0.3}
+15.1 MoveStarted E_w2 - MoveInfo{Path=[(-9.9995,0,6.1458);(1.6275,0,2.2491)] Speed=2.25 Fly=0}
+15.125 UnitReady P_mf - null
+15.125 StrainChanged P_mf - StrainInfo{Amount=15 Total=19.5}
+15.125 ActionStarted P_mf E_w1 ActionStartedInfo{ActionId="the_endless_hunt" Windup=1.25 Recovery=0.1 TargetPos=(0,0,0) Free=0 Transcended=0 Range=50 Radius=0}
+15.125 StatusApplied P_mf E_w1 "fated"
+15.125 MoveStarted E_w1 - MoveInfo{Path=[(-17.3217,0,8.9767);(1.6275,0,2.2491)] Speed=3.15 Fly=0}
+15.125 SpeedChanged E_w1 - SpeedInfo{ActionSpeed=0.35 MoveSpeed=3.15 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
+15.2 UnitReady P_st - null
+15.2 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+15.25 UnitReady P_tk - null
+15.25 StrainChanged E_k - StrainInfo{Amount=-1.5 Total=92.5}
+15.25 StrainChanged E_h - StrainInfo{Amount=-1.5 Total=96}
+15.25 StrainChanged E_w2 - StrainInfo{Amount=-1.5 Total=2}
+15.25 StatusApplied P_tk P_tk "focusing"
+15.25 StatusTimer P_tk P_tk StatusTimerInfo{Id="focusing" ExpiresAt=16.75 Duration=1.5}
+15.25 ActionStarted P_tk - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+15.35 MoveStarted E_w1 - MoveInfo{Path=[(-16.6538,0,8.7396);(1.6275,0,2.2491)] Speed=3.15 Fly=0}
+15.375 UnitReady P_f - null
+15.375 UnitReady E_k - null
+15.375 StrainChanged E_k - StrainInfo{Amount=5 Total=97.5}
+15.375 ActionStarted E_k P_f ActionStartedInfo{ActionId="flowing_death" Windup=0.5 Recovery=0.1 TargetPos=(0,0,0) Free=0 Transcended=0 Range=1.8 Radius=0}
+15.375 MoveStarted P_f - MoveInfo{Path=[(1.6275,0,2.2491);(-16.5796,0,8.7132)] Speed=5 Fly=0}
+15.375 QueuedActionChanged P_f E_w1 QueuedActionInfo{ActionId="paranoia"}
+15.4 MoveStarted E_w2 - MoveInfo{Path=[(-9.3595,0,5.9313);(1.5098,0,2.2909)] Speed=2.25 Fly=0}
+15.4 Dash E_k - DashInfo{From=(2.103,0,1.0392) To=(2.0665,0,1.1162) Duration=0.0114 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+15.425 Dash E_k - DashInfo{From=(2.0665,0,1.1162) To=(2.0224,0,1.1958) Duration=0.0121 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+15.45 Dash E_k - DashInfo{From=(2.0224,0,1.1958) To=(2.2924,0,0.7705) Duration=0.0128 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+15.475 Dash E_k - DashInfo{From=(2.2924,0,0.7705) To=(2.2356,0,0.8527) Duration=0.0933 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+15.5 StrainChanged E_h - StrainInfo{Amount=-1.5 Total=94.5}
+15.5 StrainChanged E_w2 - StrainInfo{Amount=-1.5 Total=0.5}
+15.525 Dash E_k - DashInfo{From=(2.262,0,0.8145) To=(2.1038,0,1.0133) Duration=0.1139 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+15.6 MoveEnded E_h - MoveEndedInfo{Position=(6.752,0,31.0336)}
+15.6 UnitReady E_h - null
+15.6 Dash E_k - DashInfo{From=(2.1578,0,0.9454) To=(1.29,0,1.1063) Duration=0.1351 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+15.6 UnitReady P_st - null
+15.6 StatusApplied E_h E_h "focusing"
+15.6 StatusTimer E_h E_h StatusTimerInfo{Id="focusing" ExpiresAt=17.1 Duration=1.5}
+15.6 ActionStarted E_h - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.5 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+15.6 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+15.65 MoveStarted E_w1 - MoveInfo{Path=[(-15.7632,0,8.4234);(0.3318,0,2.7092)] Speed=3.15 Fly=0}
+15.65 UnitReady P_tk - null
+15.65 StrainChanged P_tk - StrainInfo{Amount=20 Total=20}
+15.65 ActionStarted P_tk E_h ActionStartedInfo{ActionId="death_sentence" Windup=0.5 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=20 Radius=0}
+15.65 UnitReady E_h - null
+15.65 ActionStarted E_h - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.5 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+15.675 StatusExpired P_tk - "focusing"
+15.675 MoveStarted P_f - MoveInfo{Path=[(0.214,0,2.751);(-15.689,0,8.3971)] Speed=5 Fly=0}
+15.675 Dash E_k - DashInfo{From=(1.6761,0,1.0347) To=(0.8561,0,1.1961) Duration=0.1273 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+15.725 MoveStarted E_w2 - MoveInfo{Path=[(-8.6661,0,5.6991);(-0.0216,0,2.8346)] Speed=2.25 Fly=0}
+15.75 Dash E_k - DashInfo{From=(1.1929,0,1.1298) To=(1.0129,0,1.3658) Duration=0.1196 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+15.75 StrainChanged E_h - StrainInfo{Amount=-1.5 Total=93}
+15.75 StrainChanged E_w2 - StrainInfo{Amount=-0.5 Total=0}
+15.875 StatusApplied E_k E_k "flow"
+15.875 StatusTimer E_k E_k StatusTimerInfo{Id="flow" ExpiresAt=16.975 Duration=1.1}
+15.875 StatusStacks E_k E_k StatusStacksInfo{Id="flow" Stacks=1}
+15.875 ActionResolved E_k P_f ActionResolvedInfo{ActionId="flowing_death" Recovery=0.1 Free=0}
+15.875 Miss E_k P_f MissInfo{Reason="out_of_range" ActionId=null HitCover=0 CoverPoint=(0,0,0)}
+15.975 MoveStarted P_f - MoveInfo{Path=[(-1.1996,0,3.2528);(-14.7985,0,8.0809)] Speed=5 Fly=0}
+15.975 MoveStarted E_w1 - MoveInfo{Path=[(-14.7985,0,8.0809);(-1.1996,0,3.2528)] Speed=3.15 Fly=0}
+15.975 UnitReady E_k - null
+15.975 MoveStarted E_k - MoveInfo{Path=[(1.0129,0,1.3658);(-1.1996,0,3.2528)] Speed=7.5 Fly=0}
+15.975 QueuedActionChanged E_k P_f QueuedActionInfo{ActionId="skirmisher_strike"}
+16 UnitReady P_st - null
+16 StrainChanged E_h - StrainInfo{Amount=-1.5 Total=91.5}
+16 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+16.025 MoveStarted E_w2 - MoveInfo{Path=[(-8.0253,0,5.4868);(-1.4352,0,3.3365)] Speed=2.25 Fly=0}
+16.15 Stun P_tk E_h StunInfo{Duration=1.4625}
+16.15 Dash E_h - DashInfo{From=(6.752,0,31.0336) To=(3.5714,0,26.2435) Duration=1.4375 Forced=1 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+16.15 Weakpoints E_h - WeakpointsInfo{Directions=[(0.5532,0,0.8331);(-0.5532,0,-0.8331);(-0.8331,0,0.5532);(0.8331,0,-0.5532)] ExpiresAt=[17.65;17.65;17.65;17.65] Broken=0}
+16.15 ActionResolved P_tk E_h ActionResolvedInfo{ActionId="death_sentence" Recovery=0.4 Free=0}
+16.15 ChannelStarted P_tk E_h ChannelInfo{ActionId="death_sentence" Seconds=3 Recovery=0 Broken=0 Reason=null LandsAfter=0}
+16.175 StatusExpired E_h - "focusing"
+16.25 StrainChanged E_h - StrainInfo{Amount=-1.5 Total=90}
+16.275 MoveStarted P_f - MoveInfo{Path=[(-2.6131,0,3.7547);(-13.9079,0,7.7647)] Speed=5 Fly=0}
+16.275 MoveStarted E_k - MoveInfo{Path=[(-0.699,0,2.8259);(-2.6131,0,3.7547)] Speed=7.5 Fly=0}
+16.275 MoveStarted E_w1 - MoveInfo{Path=[(-13.9079,0,7.7647);(-2.6131,0,3.7547)] Speed=3.15 Fly=0}
+16.325 MoveStarted E_w2 - MoveInfo{Path=[(-7.3836,0,5.2774);(-2.8487,0,3.8383)] Speed=2.25 Fly=0}
+16.375 Dash P_mf - DashInfo{From=(-14.8823,0,11.7558) To=(-13.3519,0,8.7577) Duration=0 Forced=0 Settle=0 Fall=0 Teleport=1 Blink=1 Step=0 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+16.375 Weakpoints E_w1 - WeakpointsInfo{Directions=[(-0.2297,0,-0.9733);(0.9733,0,-0.2297);(-0.9733,0,0.2297);(0.2297,0,0.9733)] ExpiresAt=[17.875;17.875;17.875;17.875] Broken=0}
+16.375 StatusExpired E_w1 - "fated"
+16.375 MoveStarted E_w1 - MoveInfo{Path=[(-13.6111,0,7.6593);(-2.6131,0,3.7547)] Speed=9 Fly=0}
+16.375 SpeedChanged E_w1 - SpeedInfo{ActionSpeed=1 MoveSpeed=9 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
+16.375 ActionResolved P_mf E_w1 ActionResolvedInfo{ActionId="the_endless_hunt" Recovery=0.1 Free=0}
+16.4 QueuedActionChanged P_f - QueuedActionInfo{ActionId=null}
+16.4 MoveEnded P_f - MoveEndedInfo{Position=(-3.2021,0,3.9638)}
+16.4 Dash P_f - DashInfo{From=(-3.2021,0,3.9638) To=(-2.6021,0,5.003) Duration=0.2 Forced=1 Settle=1 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+16.4 ActionStarted P_f E_w1 ActionStartedInfo{ActionId="paranoia" Windup=0.5 Recovery=0 TargetPos=(0,0,0) Free=0 Transcended=0 Range=11 Radius=0}
+16.4 UnitReady P_st - null
+16.4 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+16.425 QueuedActionChanged E_k - QueuedActionInfo{ActionId=null}
+16.425 MoveEnded E_k - MoveEndedInfo{Position=(-1.7111,0,3.317)}
+16.425 Dash E_k - DashInfo{From=(-1.7111,0,3.317) To=(-1.1111,0,3.317) Duration=0.2 Forced=1 Settle=1 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+16.425 Dash E_k - DashInfo{From=(-1.7111,0,3.317) To=(-1.4613,0,3.18) Duration=0.042 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+16.425 ActionStarted E_k P_f ActionStartedInfo{ActionId="skirmisher_strike" Windup=0.3 Recovery=0.3 TargetPos=(0,0,0) Free=0 Transcended=0 Range=1.8 Radius=0}
+16.475 Dash E_k - DashInfo{From=(-1.4613,0,3.18) To=(-1.4747,0,3.1904) Duration=0.0823 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+16.475 UnitReady P_mf - null
+16.475 StrainChanged P_mf - StrainInfo{Amount=30 Total=49.5}
+16.475 Dash P_mf - DashInfo{From=(-13.3519,0,8.7577) To=(-13.2866,0,8.6025) Duration=0.0306 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+16.475 ActionStarted P_mf E_w1 ActionStartedInfo{ActionId="praas_truth" Windup=0.7 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=2 Radius=0}
+16.5 StrainChanged E_h - StrainInfo{Amount=-1.5 Total=88.5}
+16.525 Dash P_mf - DashInfo{From=(-13.2866,0,8.6025) To=(-13.0976,0,8.3243) Duration=0.0612 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+16.525 Dash E_k - DashInfo{From=(-1.4694,0,3.1863) To=(-1.5175,0,3.2368) Duration=0.0893 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+16.575 MoveStarted E_w1 - MoveInfo{Path=[(-11.9148,0,7.0571);(-2.6771,0,4.8731)] Speed=9 Fly=0}
+16.575 Dash P_mf - DashInfo{From=(-13.1321,0,8.3751) To=(-12.8308,0,8.0488) Duration=0.0807 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+16.575 Dash E_k - DashInfo{From=(-1.4963,0,3.2146) To=(-1.5752,0,3.3253) Duration=0.0981 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+16.625 MoveStarted E_w2 - MoveInfo{Path=[(-6.7403,0,5.0732);(-2.6021,0,5.003)] Speed=2.25 Fly=0}
+16.625 Dash P_mf - DashInfo{From=(-12.9455,0,8.173) To=(-12.5155,0,7.816) Duration=0.1016 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+16.675 Dash P_mf - DashInfo{From=(-12.7339,0,7.9974) To=(-12.1569,0,7.6068) Duration=0.1267 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+16.725 Dash P_mf - DashInfo{From=(-12.5062,0,7.8432) To=(-11.771,0,7.42) Duration=0.1542 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+16.725 ActionResolved E_k P_f ActionResolvedInfo{ActionId="skirmisher_strike" Recovery=0.3 Free=0}
+16.725 StrainChanged P_f - StrainInfo{Amount=7 Total=79}
+16.725 Damage E_k P_f DamageInfo{ActionId="skirmisher_strike" Amount=15 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=28 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+16.75 StrainChanged E_h - StrainInfo{Amount=-1.5 Total=87}
+16.775 Dash P_mf - DashInfo{From=(-12.2679,0,7.706) To=(-11.3681,0,7.2516) Duration=0.1833 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+16.8 UnitReady P_st - null
+16.8 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+16.825 Dash P_mf - DashInfo{From=(-12.0224,0,7.582) To=(-10.9545,0,7.0974) Duration=0.2132 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+16.875 MoveStarted E_w1 - MoveInfo{Path=[(-9.2872,0,6.4359);(-2.6021,0,5.003)] Speed=9 Fly=0}
+16.875 Dash P_mf - DashInfo{From=(-11.772,0,7.4684) To=(-10.5339,0,6.9539) Duration=0.2438 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+16.875 StatusExpired E_w1 - "frenzy"
+16.875 MoveStarted E_w1 - MoveInfo{Path=[(-9.2872,0,6.4359);(-2.6021,0,5.003)] Speed=5 Fly=0}
+16.875 SpeedChanged E_w1 - SpeedInfo{ActionSpeed=1 MoveSpeed=5 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
+16.875 StatusExpired E_w2 - "frenzy"
+16.875 MoveStarted E_w2 - MoveInfo{Path=[(-6.1778,0,5.0637);(-2.6021,0,5.003)] Speed=1.25 Fly=0}
+16.875 SpeedChanged E_w2 - SpeedInfo{ActionSpeed=1 MoveSpeed=1.25 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
+16.9 StatusApplied P_f E_w1 "crippled"
+16.9 StatusTimer P_f E_w1 StatusTimerInfo{Id="crippled" ExpiresAt=18.425 Duration=1.525}
+16.9 MoveStarted E_w1 - MoveInfo{Path=[(-9.165,0,6.4097);(-2.6021,0,5.003)] Speed=2.5 Fly=0}
+16.9 SpeedChanged E_w1 - SpeedInfo{ActionSpeed=1 MoveSpeed=2.5 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
+16.9 StatusApplied P_f E_w1 "paranoia"
+16.9 StatusTimer P_f E_w1 StatusTimerInfo{Id="paranoia" ExpiresAt=18.425 Duration=1.525}
+16.9 ActionResolved P_f E_w1 ActionResolvedInfo{ActionId="paranoia" Recovery=0 Free=0}
+16.9 ChannelStarted P_f E_w1 ChannelInfo{ActionId="paranoia" Seconds=1.5 Recovery=0 Broken=0 Reason=null LandsAfter=0}
+16.9 StatusApplied P_f P_f "paranoia_relief"
+16.9 StatusTimer P_f P_f StatusTimerInfo{Id="paranoia_relief" ExpiresAt=18.4 Duration=1.5}
+16.925 MoveStarted E_w2 - MoveInfo{Path=[(-6.1153,0,5.0626);(-2.6021,0,5.003)] Speed=1.25 Fly=0}
+16.95 Dash P_mf - DashInfo{From=(-11.391,0,7.3101) To=(-10.2986,0,6.879) Duration=0.2135 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+16.975 StatusExpired E_k - "flow"
+17 StatusExpired E_w2 - "measured"
+17 MoveStarted E_w2 - MoveInfo{Path=[(-6.0216,0,5.0611);(-2.6021,0,5.003)] Speed=5 Fly=0}
+17 SpeedChanged E_w2 - SpeedInfo{ActionSpeed=1 MoveSpeed=5 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
+17 StatusExpired E_w2 - "marked"
+17 StrainChanged E_k - StrainInfo{Amount=-1.5 Total=96}
+17 StrainChanged E_h - StrainInfo{Amount=-1.5 Total=85.5}
+17 StrainChanged P_f - StrainInfo{Amount=-5 Total=74}
+17 StrainChanged E_w1 - StrainInfo{Amount=5 Total=5}
+17.025 UnitReady E_k - null
+17.025 MoveStarted E_k - MoveInfo{Path=[(-1.5752,0,3.3253);(-2.6021,0,5.003)] Speed=7.5 Fly=0}
+17.025 QueuedActionChanged E_k P_f QueuedActionInfo{ActionId="skirmisher_strike"}
+17.05 QueuedActionChanged E_k - QueuedActionInfo{ActionId=null}
+17.05 MoveEnded E_k - MoveEndedInfo{Position=(-1.6731,0,3.4852)}
+17.05 Dash E_k - DashInfo{From=(-1.6731,0,3.4852) To=(-1.9234,0,3.8943) Duration=0.0639 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+17.05 ActionStarted E_k P_f ActionStartedInfo{ActionId="skirmisher_strike" Windup=0.3 Recovery=0.3 TargetPos=(0,0,0) Free=0 Transcended=0 Range=1.8 Radius=0}
+17.05 Dash P_mf - DashInfo{From=(-10.8794,0,7.1082) To=(-10.2354,0,6.8677) Duration=0.125 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+17.175 MoveStarted E_w1 - MoveInfo{Path=[(-8.4928,0,6.2656);(-2.6021,0,5.003)] Speed=2.5 Fly=0}
+17.175 ActionResolved P_mf E_w1 ActionResolvedInfo{ActionId="praas_truth" Recovery=0.4 Free=0}
+17.175 Weakpoints E_w1 - WeakpointsInfo{Directions=[(-0.2297,0,-0.9733);(0.9733,0,-0.2297);(0.2297,0,0.9733)] ExpiresAt=[17.875;17.875;17.875] Broken=1}
+17.175 StrainChanged E_w1 - StrainInfo{Amount=26 Total=31}
+17.175 Damage P_mf E_w1 DamageInfo{ActionId="praas_truth" Amount=41.6 BlockedAmount=0 ShieldedAmount=0 Impact=Heavy RemainingHealth=-25.6 CausedUnravel=0 Critical=0 WeakpointsBroken=1 AsStrain=0}
+17.175 Death P_mf E_w1 DeathInfo{Team=Enemy}
+17.175 Weakpoints E_w1 - WeakpointsInfo{Directions=[] ExpiresAt=[] Broken=0}
+17.2 StatusExpired E_w1 - "crippled"
+17.2 SpeedChanged E_w1 - SpeedInfo{ActionSpeed=1 MoveSpeed=5 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
+17.2 StatusExpired E_w1 - "paranoia"
+17.2 StatusExpired P_f - "paranoia_relief"
+17.2 ChannelEnded P_f - ChannelInfo{ActionId="paranoia" Seconds=0 Recovery=0 Broken=1 Reason="target lost" LandsAfter=0}
+17.2 UnitReady P_f - null
+17.2 UnitReady P_st - null
+17.2 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+17.2 StatusApplied P_f P_f "focusing"
+17.2 StatusTimer P_f P_f StatusTimerInfo{Id="focusing" ExpiresAt=18.7 Duration=1.5}
+17.2 ActionStarted P_f - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+17.225 MoveStarted E_w2 - MoveInfo{Path=[(-4.8968,0,5.042);(-2.6021,0,5.003)] Speed=5 Fly=0}
+17.25 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=18.5}
+17.25 StrainChanged E_k - StrainInfo{Amount=-1.5 Total=94.5}
+17.25 StrainChanged E_h - StrainInfo{Amount=-1.5 Total=84}
+17.325 QueuedActionChanged E_w2 - QueuedActionInfo{ActionId=null}
+17.325 MoveEnded E_w2 - MoveEndedInfo{Position=(-4.3968,0,5.0335)}
+17.325 Dash E_w2 - DashInfo{From=(-4.3968,0,5.0335) To=(-3.9519,0,5.0259) Duration=0.089 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+17.325 ActionStarted E_w2 P_f ActionStartedInfo{ActionId="ravenous_jaws" Windup=0.4 Recovery=0.6 TargetPos=(0,0,0) Free=0 Transcended=0 Range=1.8 Radius=0}
+17.35 ActionResolved E_k P_f ActionResolvedInfo{ActionId="skirmisher_strike" Recovery=0.3 Free=0}
+17.35 StrainChanged P_f - StrainInfo{Amount=7 Total=81}
+17.35 Damage E_k P_f DamageInfo{ActionId="skirmisher_strike" Amount=15 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=13 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+17.35 StatusApplied P_f P_f "focusing"
+17.35 StatusTimer P_f P_f StatusTimerInfo{Id="focusing" ExpiresAt=18.85 Duration=1.5}
+17.35 Stun E_k P_f StunInfo{Duration=0.3}
+17.375 StatusExpired P_f - "focusing"
+17.5 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=17}
+17.5 StrainChanged E_k - StrainInfo{Amount=-1.5 Total=93}
+17.5 StrainChanged E_h - StrainInfo{Amount=-1.5 Total=82.5}
+17.575 UnitReady P_mf - null
+17.575 MoveStarted P_mf - MoveInfo{Path=[(-10.2354,0,6.8677);(1.4705,0,25.2086);(2.4714,0,26.6134);(3.599,0,26.285)] Speed=5.5 Fly=0}
+17.575 QueuedActionChanged P_mf E_h QueuedActionInfo{ActionId="slash"}
+17.6 ChannelEnded P_tk - ChannelInfo{ActionId="death_sentence" Seconds=0 Recovery=0.4 Broken=0 Reason=null LandsAfter=0}
+17.6 UnitReady P_st - null
+17.6 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+17.625 UnitReady E_h - null
+17.625 StrainChanged E_h - StrainInfo{Amount=10 Total=92.5}
+17.625 ActionStarted E_h - ActionStartedInfo{ActionId="repel" Windup=0.5 Recovery=0.3 TargetPos=(2.9076,0,25.2438) Free=0 Transcended=0 Range=15 Radius=0}
+17.65 UnitReady P_f - null
+17.65 UnitReady E_k - null
+17.65 Weakpoints E_h - WeakpointsInfo{Directions=[] ExpiresAt=[] Broken=0}
+17.65 StrainChanged E_k - StrainInfo{Amount=5 Total=98}
+17.65 ActionStarted E_k P_f ActionStartedInfo{ActionId="flowing_death" Windup=0.5 Recovery=0.1 TargetPos=(0,0,0) Free=0 Transcended=0 Range=1.8 Radius=0}
+17.65 StatusApplied P_f P_f "focusing"
+17.65 StatusTimer P_f P_f StatusTimerInfo{Id="focusing" ExpiresAt=19.15 Duration=1.5}
+17.65 ActionStarted P_f - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+17.725 ActionResolved E_w2 P_f ActionResolvedInfo{ActionId="ravenous_jaws" Recovery=0.6 Free=0}
+17.725 StrainChanged P_f - StrainInfo{Amount=6 Total=87}
+17.725 Damage E_w2 P_f DamageInfo{ActionId="ravenous_jaws" Amount=11 BlockedAmount=0 ShieldedAmount=0 Impact=Heavy RemainingHealth=2 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+17.725 StatusApplied P_f P_f "focusing"
+17.725 StatusTimer P_f P_f StatusTimerInfo{Id="focusing" ExpiresAt=19.225 Duration=1.5}
+17.725 Stun E_w2 P_f StunInfo{Duration=0.325}
+17.75 StatusExpired P_f - "focusing"
+17.75 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=15.5}
+17.875 MoveStarted P_mf - MoveInfo{Path=[(-9.3477,0,8.2586);(1.4704,0,25.2142);(2.4768,0,26.6152);(3.5714,0,26.2435)] Speed=5.5 Fly=0}
+18 UnitReady P_st - null
+18 UnitReady P_tk - null
+18 StrainChanged P_mf - StrainInfo{Amount=-1.5 Total=48}
+18 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=14}
+18 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+18 ActionStarted P_tk E_h ActionStartedInfo{ActionId="shield_slam" Windup=0.7 Recovery=0.6 TargetPos=(0,0,0) Free=0 Transcended=0 Range=1.9 Radius=0}
+18.05 UnitReady P_f - null
+18.05 StatusApplied P_f P_f "focusing"
+18.05 StatusTimer P_f P_f StatusTimerInfo{Id="focusing" ExpiresAt=19.55 Duration=1.5}
+18.05 ActionStarted P_f - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+18.125 ActionResolved E_h - ActionResolvedInfo{ActionId="repel" Recovery=0.3 Free=0}
+18.125 StrainChanged P_tk - StrainInfo{Amount=5 Total=19}
+18.125 Damage E_h P_tk DamageInfo{ActionId="repel" Amount=11 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=128 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+18.125 Dash P_tk - DashInfo{From=(2.9076,0,25.2438) To=(-1.5177,0,18.5792) Duration=0.3 Forced=1 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+18.15 StatusApplied E_k E_k "flow"
+18.15 StatusTimer E_k E_k StatusTimerInfo{Id="flow" ExpiresAt=19.25 Duration=1.1}
+18.15 StatusStacks E_k E_k StatusStacksInfo{Id="flow" Stacks=1}
+18.15 ActionResolved E_k P_f ActionResolvedInfo{ActionId="flowing_death" Recovery=0.1 Free=0}
+18.15 StrainChanged P_f - StrainInfo{Amount=4 Total=91}
+18.15 Damage E_k P_f DamageInfo{ActionId="flowing_death" Amount=8 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=-6 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
+18.15 Death E_k P_f DeathInfo{Team=Player}
+18.175 StatusExpired P_f - "focusing"
+18.175 MoveStarted P_mf - MoveInfo{Path=[(-8.4602,0,9.6496);(0.7327,0,24.1098);(1.7453,0,25.5063);(3.5714,0,26.2435)] Speed=5.5 Fly=0}
+18.25 UnitReady E_k - null
+18.25 StrainChanged P_mf - StrainInfo{Amount=-1.5 Total=46.5}
+18.25 StatusApplied E_k E_k "focusing"
+18.25 StatusTimer E_k E_k StatusTimerInfo{Id="focusing" ExpiresAt=19.75 Duration=1.5}
+18.25 ActionStarted E_k - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.5 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+18.325 UnitReady E_w2 - null
+18.325 MoveStarted E_w2 - MoveInfo{Path=[(-3.9519,0,5.0259);(-3.289,0,3.8819);(-2.2939,0,2.5798);(-0.1237,0,0.0168)] Speed=5 Fly=0}
+18.4 UnitReady P_st - null
+18.4 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+18.425 Dash P_tk - DashInfo{From=(-1.5177,0,18.5792) To=(-0.681,0,19.8392) Duration=0.275 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=1 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
+18.425 UnitReady E_h - null
+18.425 StatusApplied E_h E_h "focusing"
+18.425 StatusTimer E_h E_h StatusTimerInfo{Id="focusing" ExpiresAt=19.925 Duration=1.5}
+18.425 ActionStarted E_h - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.5 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+18.475 MoveStarted P_mf - MoveInfo{Path=[(-7.575,0,11.042);(-2.803,0,18.7927);(-1.783,0,20.1838);(3.5714,0,26.2435)] Speed=5.5 Fly=0}
+18.5 StrainChanged P_mf - StrainInfo{Amount=-1.5 Total=45}
+18.7 ActionResolved P_tk E_h ActionResolvedInfo{ActionId="shield_slam" Recovery=0.6 Free=0}
+18.7 Miss P_tk E_h MissInfo{Reason="out_of_range" ActionId=null HitCover=0 CoverPoint=(0,0,0)}
+18.75 UnitReady E_k - null
+18.75 StrainChanged P_mf - StrainInfo{Amount=-1.5 Total=43.5}
+18.75 ActionStarted E_k - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.5 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+18.775 MoveStarted P_mf - MoveInfo{Path=[(-6.7099,0,12.4471);(-2.1185,0,19.8348);(-1.0878,0,21.218);(3.5714,0,26.2435)] Speed=5.5 Fly=0}
+18.8 UnitReady P_st - null
+18.8 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+18.925 UnitReady E_h - null
+18.925 ActionStarted E_h - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.5 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+19 StrainChanged P_mf - StrainInfo{Amount=-1.5 Total=42}
+19.075 MoveStarted P_mf - MoveInfo{Path=[(-5.8389,0,13.8485);(-2.1185,0,19.8476);(-1.0754,0,21.2215);(3.5714,0,26.2435)] Speed=5.5 Fly=0}
+19.2 UnitReady P_st - null
+19.2 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+19.25 StatusExpired E_k - "flow"
+19.25 UnitReady E_k - null
+19.25 StrainChanged P_mf - StrainInfo{Amount=-1.5 Total=40.5}
+19.25 StrainChanged E_k - StrainInfo{Amount=-1.5 Total=96.5}
+19.25 StrainChanged E_h - StrainInfo{Amount=-1.5 Total=91}
+19.25 ActionStarted E_k - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.5 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+19.3 UnitReady P_tk - null
+19.3 MoveStarted P_tk - MoveInfo{Path=[(-0.681,0,19.8392);(-1.9234,0,3.8943)] Speed=5.5 Fly=0}
+19.3 QueuedActionChanged P_tk E_k QueuedActionInfo{ActionId="banishment"}
+19.375 MoveStarted P_mf - MoveInfo{Path=[(-4.9693,0,15.2507);(3.5714,0,26.2435)] Speed=5.5 Fly=0}
+19.425 UnitReady E_h - null
+19.425 ActionStarted E_h - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.5 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+19.5 StrainChanged P_mf - StrainInfo{Amount=-1.5 Total=39}
+19.5 StrainChanged E_k - StrainInfo{Amount=-1.5 Total=95}
+19.5 StrainChanged E_h - StrainInfo{Amount=-1.5 Total=89.5}
+19.6 MoveEnded E_w2 - MoveEndedInfo{Position=(-0.1237,0,0.0168)}
+19.6 UnitReady E_w2 - null
+19.6 MoveStarted P_tk - MoveInfo{Path=[(-0.8092,0,18.1942);(-1.9234,0,3.8943)] Speed=5.5 Fly=0}
+19.6 UnitReady P_st - null
+19.6 ActionStarted E_w2 P_mf ActionStartedInfo{ActionId="howling_lament" Windup=0.75 Recovery=0 TargetPos=(0,0,0) Free=0 Transcended=0 Range=30 Radius=30}
+19.6 ActionStarted P_st - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+19.675 MoveStarted P_mf - MoveInfo{Path=[(-3.957,0,16.5537);(3.5714,0,26.2435)] Speed=5.5 Fly=0}
+19.75 StatusExpired E_k - "focusing"
+19.75 StatusApplied E_k E_k "clear_mind"
+19.75 UnitReady E_k - null
+19.75 StrainChanged P_mf - StrainInfo{Amount=-1.5 Total=37.5}
+19.75 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=17.5}
+19.75 StrainChanged E_k - StrainInfo{Amount=-10.25 Total=84.75}
+19.75 StrainChanged E_h - StrainInfo{Amount=-1.5 Total=88}
+19.75 ActionStarted E_k - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.5 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+19.9 MoveStarted P_tk - MoveInfo{Path=[(-0.9374,0,16.5492);(-1.9234,0,3.8943)] Speed=5.5 Fly=0}
+19.925 StatusExpired E_h - "focusing"
+19.925 StatusApplied E_h E_h "clear_mind"
+19.925 UnitReady E_h - null
+19.925 ActionStarted E_h - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.5 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0}
+19.975 MoveStarted P_mf - MoveInfo{Path=[(-2.9447,0,17.8566);(3.5714,0,26.2435)] Speed=5.5 Fly=0}
+20 UnitReady P_st - null
+20 StrainChanged P_mf - StrainInfo{Amount=-1.5 Total=36}
+20 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=16}
+20 StrainChanged E_k - StrainInfo{Amount=-10.25 Total=74.5}
+20 StrainChanged E_h - StrainInfo{Amount=-10.25 Total=77.75}

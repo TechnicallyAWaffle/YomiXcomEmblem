@@ -9,8 +9,14 @@ namespace TacticsGame.Presentation
     /// it stays, kept light (UnboundStrength), as steady as the creep. An overlay, not a screen warp: it
     /// never hides what the player needs to see.
     /// </summary>
-    public class DeliveranceDistortion : MonoBehaviour
+    public class DeliveranceDistortion : MonoBehaviour, IBattleBound
     {
+        /// <summary>Wired by the composition root (BattleScene).</summary>
+        public void Bind(BattleServices s)
+        {
+            Controller = s.Controller;
+        }
+
         public BattleController Controller;
         [Tooltip("Strength when Freedom's Embrace's clock runs out (0..1).")]
         [Range(0f, 1f)] public float EmbraceStrength = 0.8f;
@@ -40,6 +46,7 @@ namespace TacticsGame.Presentation
 
         private void OnGUI()
         {
+            if (UiModal.Open) return;   // a UI Toolkit screen (Controls...) is up over the battle
             if (shown <= 0.002f || Event.current.type != EventType.Repaint) return;
             if (vignette == null) vignette = MakeVignette(128);
             float t = Time.unscaledTime, w = Screen.width, h = Screen.height;

@@ -24,6 +24,14 @@ namespace TacticsGame.Core
             return !ActionBehaviors.Get(def.BehaviorId).PicksSecondUnit(def);
         }
 
+        /// <summary>Is 'p' inside the FreeAimCone from 'from' along 'dir' (a flat unit vector; zero: every way)? Height doesn't count.
+        /// A freely aimed ability looks for its target in it, and a melee strike lands in it (LockSwing).</summary>
+        public static bool InFreeAimCone(Vector3 from, Vector3 dir, Vector3 p)
+        {
+            Vector3 flat = p - from; flat.y = 0f;
+            return flat.sqrMagnitude < 1e-6f || dir.sqrMagnitude < 1e-6f || Vector3.Dot(flat.normalized, dir) >= Mathf.Cos(FreeAimCone * 0.5f * Mathf.Deg2Rad);
+        }
+
         /// <summary>
         /// The unit a freely aimed 'def' by 'actor' toward 'aim' would land on now: the closest one it can be used on, within
         /// its range, inside the FreeAimCone toward 'aim' (and in sight, for a ranged one that needs it). Null: nobody.
@@ -33,7 +41,7 @@ namespace TacticsGame.Core
             Vector3 dir = aim - actor.Position; dir.y = 0f;
             if (dir.sqrMagnitude < 1e-6f) return null;
             dir.Normalize();
-            float range = actor.RangeOf(def), cos = Mathf.Cos(FreeAimCone * 0.5f * Mathf.Deg2Rad);
+            float range = actor.RangeOf(def);
             Unit best = null; float bestDist = float.MaxValue;
             foreach (var u in State.Units)
             {
@@ -46,8 +54,7 @@ namespace TacticsGame.Core
                 Vector3 to = u.Position - actor.Position;
                 float dist = to.magnitude;
                 if (dist > range) continue;
-                Vector3 flat = to; flat.y = 0f;
-                if (flat.sqrMagnitude > 1e-6f && Vector3.Dot(flat.normalized, dir) < cos) continue;
+                if (!InFreeAimCone(actor.Position, dir, u.Position)) continue;
                 if (def.IsRanged && !HasSightOf(actor, def, u)) continue;
                 if (dist < bestDist) { bestDist = dist; best = u; }
             }

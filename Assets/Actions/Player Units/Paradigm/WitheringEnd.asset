@@ -29,7 +29,7 @@ MonoBehaviour:
   IsRanged: 1
   CannotTargetSelf: 0
   DestinationRange: 0
-  Windup: 0.2
+  Windup: 0
   Recovery: 0.7
   Cooldown: 10
   EnergyCost: 0
@@ -168,6 +168,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  Icon: {fileID: 2800000, guid: f1ac7f89e6eb95d43b14ecc32e7adb7c, type: 3}
   ExtraCinematic: 0
   Visuals:
     Kind: 4

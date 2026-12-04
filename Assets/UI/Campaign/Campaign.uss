@@ -1,0 +1,504 @@
+/* The campaign screens (CampaignScreens): class select, preparation, results, upgrades and finished, built in code into
+   the one panel, plus the save notice and the hover popups. Sizes are in GUI units: the PanelSettings match UiScale. */
+
+.campaign {
+    --campaign-chosen: rgb(118, 98, 44);
+    --campaign-chosen-hover: rgb(140, 116, 52);
+    --campaign-grasp: rgb(160, 90, 230);
+    --campaign-over: rgb(122, 48, 42);
+    --campaign-over-hover: rgb(146, 58, 50);
+    --campaign-card-one: rgb(40, 84, 82);
+    --campaign-card-one-hover: rgb(50, 104, 101);
+    --campaign-card-unit: rgb(84, 76, 60);
+    --campaign-card-unit-hover: rgb(104, 94, 74);
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+}
+
+/* ------------------------------------------------------------------ the panel, per screen */
+
+.campaign-panel {
+    max-width: 97%;
+    max-height: 95%;
+    padding: 10px 14px;
+}
+
+.campaign-panel--classes {
+    width: 940px;
+    height: 620px;
+}
+
+/* On the left, so the mission's map stays in view. */
+.campaign-panel--preparation {
+    width: 460px;
+    height: 620px;
+    align-self: flex-start;
+    margin-left: 20px;
+}
+
+.campaign-panel--upgrades {
+    width: 1000px;
+    height: 640px;
+}
+
+.campaign-panel--finished {
+    width: 520px;
+    min-height: 160px;
+}
+
+/* One row at the top, under the battle's banner, so the replay plays in the clear. */
+.campaign-panel--results {
+    position: absolute;
+    top: 78px;
+    left: 50%;
+    width: 640px;
+    margin-left: -320px;
+    flex-direction: row;
+    align-items: center;
+}
+
+/* ------------------------------------------------------------------ text */
+
+.campaign .unity-label {
+    margin: 0;
+    padding: 1px 0;
+    white-space: normal;
+}
+
+.campaign .campaign__title {
+    font-size: 22px;
+    -unity-font-style: bold;
+}
+
+.campaign .campaign__head {
+    font-size: 18px;
+    -unity-font-style: bold;
+    margin-top: 2px;
+}
+
+.campaign .campaign__small {
+    font-size: 12px;
+    color: rgb(204, 204, 204);
+}
+
+.campaign .campaign__text {
+    font-size: 13px;
+}
+
+/* ------------------------------------------------------------------ layout */
+
+.campaign__row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.campaign__top {
+    align-items: flex-start;
+}
+
+.campaign-panel .campaign__fill {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+}
+
+.campaign__grow {
+    flex-grow: 1;
+}
+
+.campaign__space {
+    height: 8px;
+}
+
+.campaign__space--small {
+    height: 4px;
+}
+
+.campaign__footer {
+    margin-top: 6px;
+}
+
+/* ------------------------------------------------------------------ buttons */
+
+.campaign .unity-button {
+    font-size: 13px;
+    padding: 2px 8px;
+    white-space: normal;
+}
+
+.campaign .campaign__button--small {
+    height: 28px;
+    margin: 2px 0;
+}
+
+.campaign .campaign__button--tall {
+    height: 36px;
+    margin: 2px 0;
+}
+
+.campaign .campaign__button--big {
+    height: 40px;
+    font-size: 15px;
+    margin: 2px 0;
+}
+
+.campaign .campaign__button--chosen {
+    background-color: var(--campaign-chosen);
+    border-color: var(--color-accent);
+}
+
+.campaign .campaign__button--chosen:hover {
+    background-color: var(--campaign-chosen-hover);
+}
+
+.campaign .campaign__button--over {
+    background-color: var(--campaign-over);
+}
+
+.campaign .campaign__button--over:hover {
+    background-color: var(--campaign-over-hover);
+}
+
+/* ------------------------------------------------------------------ class select */
+
+.campaign-classes__list {
+    width: 230px;
+    align-self: stretch;
+    margin-right: 14px;
+}
+
+.campaign .campaign-classes__class {
+    height: 40px;
+    margin: 2px 0;
+    -unity-text-align: middle-left;
+}
+
+.campaign-classes__detail {
+    flex-grow: 1;
+    flex-shrink: 1;
+    align-self: stretch;
+}
+
+.campaign .campaign-classes__add {
+    height: 34px;
+    margin: 6px 0 0 0;
+}
+
+.campaign .campaign-classes__back {
+    width: 120px;
+    height: 36px;
+    margin: 2px 6px 2px 0;
+}
+
+/* ------------------------------------------------------------------ preparation and results */
+
+.campaign .campaign-results__box {
+    width: 410px;
+    height: 42px;
+    margin-right: 10px;
+    font-size: 18px;
+    -unity-text-align: middle-center;
+    background-color: rgba(22, 23, 28, 0.9);
+    border-width: 1px;
+    border-color: var(--color-panel-border);
+    border-radius: 4px;
+}
+
+.campaign .campaign-results__next {
+    width: 220px;
+    height: 36px;
+    margin: 0;
+}
+
+/* ------------------------------------------------------------------ upgrades */
+
+.campaign-upgrades__members {
+    flex-wrap: wrap;
+    margin-bottom: 4px;
+}
+
+.campaign .campaign-upgrades__member {
+    height: 40px;
+    min-width: 110px;
+    margin: 0 4px 0 0;
+    white-space: nowrap;
+}
+
+.campaign .campaign-upgrades__name {
+    width: 260px;
+}
+
+.campaign-upgrades__grasp {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-height: 30px;
+    justify-content: center;
+}
+
+.campaign .campaign-upgrades__grasp-text {
+    font-size: 15px;
+    margin-right: 10px;
+}
+
+/* How much of a member's Grasp is used: beside the number, and along the bottom of its tab. */
+.campaign-grasp-bar {
+    flex-grow: 1;
+    height: 12px;
+}
+
+.campaign-grasp-bar .hud-bar__fill {
+    background-color: var(--campaign-grasp);
+}
+
+.campaign-upgrades__member .campaign-grasp-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 4px;
+}
+
+.campaign .campaign-upgrades__tab {
+    width: 150px;
+    height: 38px;
+    margin: 0 4px 0 0;
+}
+
+.campaign-upgrades__columns {
+    flex-direction: row;
+}
+
+.campaign-upgrades__main {
+    width: 610px;
+    margin-right: 12px;
+}
+
+.campaign-upgrades__held {
+    flex-grow: 1;
+    flex-basis: 0;
+}
+
+.campaign .campaign-form__stat {
+    height: 30px;
+    margin: 2px 0;
+    padding: 4px 10px;
+    -unity-text-align: middle-left;
+}
+
+.campaign-form__ritual-row {
+    margin: 2px 0 2px 18px;
+}
+
+.campaign .campaign-form__ritual {
+    width: 96px;
+    height: 36px;
+    margin: 0 8px 0 0;
+    font-size: 12px;
+}
+
+.campaign .campaign-form__effect {
+    flex-shrink: 1;
+}
+
+.campaign-cognition__cards {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.campaign .campaign-card {
+    width: 192px;
+    height: 160px;
+    margin: 0 6px 6px 0;
+    padding: 8px;
+    font-size: 12px;
+    -unity-text-align: upper-left;
+}
+
+.campaign .campaign-card--one {
+    background-color: var(--campaign-card-one);
+}
+
+.campaign .campaign-card--one:hover {
+    background-color: var(--campaign-card-one-hover);
+}
+
+.campaign .campaign-card--unit {
+    background-color: var(--campaign-card-unit);
+}
+
+.campaign .campaign-card--unit:hover {
+    background-color: var(--campaign-card-unit-hover);
+}
+
+.campaign-knowledge__offer {
+    width: 188px;
+    margin: 0 8px 10px 0;
+}
+
+.campaign-knowledge__offer .campaign-ability {
+    width: 100%;
+    margin: 0 0 3px 0;
+}
+
+.campaign .campaign-knowledge__learn {
+    font-size: 12px;
+    width: 100%;
+    height: 26px;
+    margin: 0;
+}
+
+/* An ability to etch onto: its tile, and beside it what the Etching changes about it. */
+.campaign-picker__ability {
+    flex-direction: row;
+    align-items: center;
+    width: 308px;
+    margin: 0 8px 4px 0;
+}
+
+.campaign-picker__ability .campaign-ability {
+    flex-shrink: 0;
+}
+
+.campaign .campaign-picker__changes {
+    flex-grow: 1;
+    flex-basis: 0;
+    white-space: normal;
+}
+
+/* Hold to destroy: the row fills red as the hold goes on. */
+.campaign-hold {
+    margin: 1px 0;
+    padding: 4px 6px;
+    background-color: var(--color-row);
+    border-width: 1px;
+    border-color: var(--color-panel-border);
+    border-radius: 3px;
+}
+
+.campaign-hold:hover {
+    background-color: var(--color-row-alt);
+}
+
+.campaign-hold__fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 0;
+    background-color: rgba(255, 64, 51, 0.55);
+}
+
+.campaign .campaign-hold__text {
+    font-size: 13px;
+    color: rgb(235, 235, 235);
+}
+
+/* Abilities as a grid of tiles: the picture over the name, a note in the corner. */
+.campaign-abilities {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.campaign-ability {
+    width: 106px;
+    height: 92px;
+    margin: 0 4px 4px 0;
+    padding: 5px 3px 3px 3px;
+    align-items: center;
+    overflow: hidden;
+    background-color: var(--color-row);
+    border-width: 1px;
+    border-color: var(--color-panel-border);
+    border-radius: 3px;
+}
+
+.campaign-ability:hover {
+    background-color: var(--color-row-alt);
+}
+
+.campaign .campaign-ability__icon {
+    width: 46px;
+    height: 46px;
+    flex-shrink: 0;
+    font-size: 20px;
+    color: rgb(170, 170, 170);
+    -unity-text-align: middle-center;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.campaign .campaign-ability__name {
+    flex-grow: 1;
+    width: 100%;
+    font-size: 11px;
+    white-space: normal;
+    color: rgb(235, 235, 235);
+    -unity-text-align: middle-center;
+}
+
+.campaign .campaign-ability__note {
+    position: absolute;
+    right: 5px;
+    top: 2px;
+    font-size: 11px;
+    color: rgb(187, 187, 187);
+}
+
+/* ------------------------------------------------------------------ save notice, hover popups */
+
+.campaign__notice {
+    position: absolute;
+    left: 20px;
+    top: 20px;
+    width: 620px;
+    padding: 8px 10px;
+    background-color: var(--color-panel);
+    border-width: 1px;
+    border-color: var(--color-accent);
+    border-radius: 4px;
+}
+
+.campaign .campaign__notice-ok {
+    width: 80px;
+    margin: 6px 0 0 0;
+}
+
+.campaign .campaign__hover-text {
+    position: absolute;
+    width: 360px;
+    padding: 8px 10px;
+    font-size: 12px;
+    color: rgb(235, 235, 235);
+    background-color: rgba(18, 19, 23, 0.95);
+    border-width: 1px;
+    border-color: var(--color-panel-border);
+    border-radius: 3px;
+}
+
+.campaign__hover-abilities {
+    position: absolute;
+    flex-direction: row;
+    align-items: flex-start;
+}
+
+.campaign__hover-abilities--column {
+    flex-direction: column;
+}
+
+/* The popups sit side by side (or one over the other) in the row instead of where each would be placed alone. */
+.campaign__hover-abilities .ability-tip {
+    position: relative;
+}
+
+.campaign__hover-second {
+    margin-left: 6px;
+}
+
+.campaign__hover-abilities--column .campaign__hover-second {
+    margin-left: 0;
+    margin-top: 6px;
+}

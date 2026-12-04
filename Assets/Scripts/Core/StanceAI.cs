@@ -83,6 +83,9 @@ namespace TacticsGame.Core
     ///          smite ready and the target close, it walks back out to SafeRange first.
     ///   Any stance: Light the Pyre the moment Spark opens it (then Far: retreat, then the smite), and Split Apart The Sky on a
     ///          target still stunned when there is no retreat to make first; the smite hands back to Close.
+    /// All of that only while it is up close. With CrowdCost points' worth of its side (UnitDefinition.PointCost) within CrowdRadius of its target,
+    /// and nobody within PressedRange of it, it keeps its distance and only uses Split Apart The Sky, which leaves it flying. Otherwise
+    /// Intrepid Advance, which grounds it, comes before everything but Light the Pyre. Flying with that on cooldown, it stays at range.
     /// Its abilities are found by role, so another unit with the same kinds of abilities can use this style: the Opener
     /// without a RequiredStatus (Intrepid Advance), the one with one (Light the Pyre), the basic attack (Spark), Escape
     /// (Piercing Retreat) and AreaBlast (Split Apart The Sky).
@@ -91,6 +94,14 @@ namespace TacticsGame.Core
     {
         /// <summary>Metres from its target it counts as safe for the smite (and backs off to).</summary>
         public float SafeRange = 6f;
+
+        /// <summary>Its side's points around its target that make it keep its distance, and how far around the target they count.</summary>
+        public int CrowdCost = 7;
+        public float CrowdRadius = 10f;
+        /// <summary>An enemy this close to it means it fights up close.</summary>
+        public float PressedRange = 10f;
+        /// <summary>How far from its target it stays when it keeps its distance, at most this share of Split Apart The Sky's range.</summary>
+        public float FarRange = 12f, FarShare = 0.9f;
 
         private static ActionDefinition Advance(Unit u) { return Find(u, AbilityRole.Opener, a => string.IsNullOrEmpty(a.RequiredStatus)); }
         private static ActionDefinition Pyre(Unit u) { return Find(u, AbilityRole.Opener, a => !string.IsNullOrEmpty(a.RequiredStatus)); }
@@ -105,10 +116,39 @@ namespace TacticsGame.Core
             var pyre = Pyre(unit);
             if (Usable(sim, unit, pyre, target)) { SwitchTo(unit, Stance.Far); return UnitCommand.UseAction(unit.Id, pyre, target.Id); }
             var smite = Smite(unit);
+            var advance = Advance(unit);
+            bool pressed = Flat(unit.Position, target.Position) <= PressedRange;
+            if (!pressed && Crowd(sim, unit, target) >= CrowdCost) return FromAfar(sim, unit, target, smite);
+            if (Ready(sim, unit, advance))
+            {
+                if (Reach(sim, unit, advance, target)) return UnitCommand.UseAction(unit.Id, advance, target.Id);
+                if (!unit.IsRooted) return UnitCommand.UseActionWhenInRange(unit.Id, advance, target.Id);
+            }
+            if (unit.IsFlyer) return FromAfar(sim, unit, target, smite);   // nothing up close reaches from up there
             // A stunned target (Light the Pyre) gets the smite, unless the Far stance can first retreat to a safe range.
             bool retreatFirst = StanceOf(unit) == Stance.Far && Usable(sim, unit, Retreat(unit), target) && Flat(unit.Position, target.Position) < SafeRange;
             if (target.Phase == UnitPhase.Stunned && !retreatFirst && Usable(sim, unit, smite, target)) { SwitchTo(unit, Stance.Close); return UnitCommand.UseAction(unit.Id, smite, target.Id); }
             return null;
+        }
+
+        /// <summary>The points its own side has around 'target', itself aside.</summary>
+        private int Crowd(BattleSimulation sim, Unit unit, Unit target)
+        {
+            int points = 0;
+            foreach (var u in sim.State.Units)
+                if (u != unit && u.IsAlive && u.Team == unit.Team && u.Definition != null && Flat(u.Position, target.Position) <= CrowdRadius) points += u.Definition.PointCost;
+            return points;
+        }
+
+        /// <summary>Keeping its distance: the smite when it can, else to where it could use it.</summary>
+        private UnitCommand FromAfar(BattleSimulation sim, Unit unit, Unit target, ActionDefinition smite)
+        {
+            if (Usable(sim, unit, smite, target)) return UnitCommand.UseAction(unit.Id, smite, target.Id);
+            float far = smite != null ? Mathf.Min(FarRange, unit.ActionStat(smite, ActionStat.Range) * FarShare) : FarRange;
+            float d = Flat(unit.Position, target.Position);
+            bool sees = sim.Visibility.HasLineOfSight(unit, target);
+            if (!unit.IsRooted && (d > far + 0.5f || !sees)) return ApproachStep(sim, unit, target, sees ? far : far * 0.6f);
+            return BackOff(sim, unit, target, far - 1f) ?? UnitCommand.Idle(unit.Id, 0.25f);
         }
 
         protected override UnitCommand Close(BattleSimulation sim, Unit unit, Unit target)

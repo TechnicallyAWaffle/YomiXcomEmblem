@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Headless simulation tests: compiles Assets/Scripts/Core (plus the few files listed below) against UnityEngine.CoreModule
+    and runs them as a console app. See Tests/README.md.
+    UnityManagedDir: the Unity Editor's Managed/UnityEngine folder. Override on the command line or with the
+    UNITY_MANAGED_DIR environment variable if your Editor lives elsewhere.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <LangVersion>9.0</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <PlatformTarget>x64</PlatformTarget>
+    <NoWarn>CS0618;CS0649</NoWarn>
+    <AssemblyName>SimTests</AssemblyName>
+    <RootNamespace>SimTests</RootNamespace>
+    <RepoRoot>$(MSBuildThisFileDirectory)../../</RepoRoot>
+    <UnityManagedDir Condition="'$(UnityManagedDir)' == '' and '$(UNITY_MANAGED_DIR)' != ''">$(UNITY_MANAGED_DIR)</UnityManagedDir>
+    <UnityManagedDir Condition="'$(UnityManagedDir)' == ''">E:/Program Files/Unity/Hub/Editor/6000.3.20f1/Editor/Data/Managed/UnityEngine</UnityManagedDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(RepoRoot)Assets/Scripts/Core/**/*.cs" />
+    <!-- Presentation files with no GUI, for the battle-log tests. -->
+    <Compile Include="$(RepoRoot)Assets/Scripts/Presentation/BattleLogText.cs" />
+    <Compile Include="$(RepoRoot)Assets/Scripts/Presentation/StatusDisplay.cs" />
+    <Compile Include="$(RepoRoot)Assets/Scripts/Presentation/PassiveDisplay.cs" />
+    <Compile Include="*.cs" />
+    <!-- The tests' own kits (TestKits, TestEtchings): frozen fixtures, not the shipped assets. -->
+    <Compile Include="Fixtures/*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="UnityEngine.CoreModule"><HintPath>$(UnityManagedDir)/UnityEngine.CoreModule.dll</HintPath></Reference>
+    <Reference Include="UnityEngine.AnimationModule"><HintPath>$(UnityManagedDir)/UnityEngine.AnimationModule.dll</HintPath></Reference>
+  </ItemGroup>
+</Project>

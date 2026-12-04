@@ -22,9 +22,6 @@ namespace TacticsGame.Core
         public const float DashDuration = 0.2f;
         /// <summary>Seconds a dodge's dash takes (out of an attack's way; see DodgeTo).</summary>
         public const float DodgeDuration = 0.1f;
-        /// <summary>Seconds before an attack would land that the units it is going to hit roll their dodge (a dodge is a dash
-        /// out of the way: it doesn't stop the hit, so a dash that doesn't get out of reach in time is hit anyway).</summary>
-        public float DodgeLead = 0.1f;
         public const float DisplaceDuration = 0.3f;
         public const float StandingGap = 0.2f;     // kept between bodies where units stop (see FreeSpotNear)
         public const float SettleDuration = 0.2f;  // shuffle out of an overlap (see SettleOutOfBodies)
@@ -36,13 +33,15 @@ namespace TacticsGame.Core
         public const float RateStepSeconds = 0.25f;
         public const int RateTicks = 10;   // RateStepSeconds / TickLength
         public const float ChaseRepathSeconds = 0.3f;   // a melee chase re-plans its path toward the target this often
-        /// <summary>Longest a melee chase runs, or a queued ranged ability waits, for its out-of-range target before giving up.</summary>
-        public float MaxRangeWait = 10f;
         public const float RangeTolerance = 1.15f;
 
         public readonly BattleState State;
         public readonly BattleTimeline Timeline;
+        /// <summary>The rule numbers this battle plays by (BattleRules): its own copy, fixed for the whole battle.</summary>
+        public readonly BattleRules Rules;
         public readonly TriggerBus Triggers = new TriggerBus();
+        /// <summary>The hook points rule modules add to (RuleModules): the core runs them and never names their content.</summary>
+        public readonly BattleHooks Hooks = new BattleHooks();
         public IVisibilityService Visibility;
         public IPathService Paths;
         public IUnitAI EnemyAI;
@@ -55,63 +54,113 @@ namespace TacticsGame.Core
         public event System.Action<UnitCommand> CommandSubmitted;
         public event System.Action<Unit> MoveCancelled;
         public event System.Action<Unit> WaitStopped;   // a held Focus stopped early from the stop menu (StopWait)
+        // ------------------------------------------------------------------ battle settings (BattleFlag)
+        // Per-battle switches the encounter, the tutorial, a prediction or the dev menu set, before or during the battle.
+        // Every change goes through SetFlag, which journals it, so a fork or a saved battle makes the same change at the same
+        // point. The properties below read and set them by their old names.
+
+        private readonly float[] flags = new float[System.Enum.GetValues(typeof(BattleFlag)).Length];
+
+        public float Flag(BattleFlag flag) { return flags[(int)flag]; }
+
+        /// <summary>Change a battle setting (journaled; nothing happens if it already has that value).</summary>
+        public void SetFlag(BattleFlag flag, float value)
+        {
+            if (flags[(int)flag] == value) return;
+            Recording(BattleCall.Flag(flag, value));
+            try { flags[(int)flag] = value; }
+            finally { EndRecording(); }
+        }
+
+        private bool On(BattleFlag flag) { return flags[(int)flag] != 0f; }
+        private void Set(BattleFlag flag, bool on) { SetFlag(flag, on ? 1f : 0f); }
+
         /// <summary>
         /// A scripted battle (the tutorial): defeating every enemy does not end it, so more can arrive (SpawnUnit); it ends
         /// when the squad falls or FinishBattle is called.
         /// </summary>
-        public bool HoldVictory;
+        public bool HoldVictory { get { return On(BattleFlag.HoldVictory); } set { Set(BattleFlag.HoldVictory, value); } }
         /// <summary>Not won while scheduled reinforcements (ScheduleDrop, not the endless waves) are still to come (EncounterSpec.AwaitReinforcements).</summary>
-        public bool AwaitReinforcements;
+        public bool AwaitReinforcements { get { return On(BattleFlag.AwaitReinforcements); } set { Set(BattleFlag.AwaitReinforcements, value); } }
+        /// <summary>Damage to the player's units is dropped (hits still land: stuns, statuses and knockback still apply). Dev menu.</summary>
+        public bool DevInvulnerablePlayers { get { return On(BattleFlag.DevInvulnerablePlayers); } set { Set(BattleFlag.DevInvulnerablePlayers, value); } }
+        /// <summary>Any damage the player's units deal kills outright. Dev menu.</summary>
+        public bool DevOneHitKills { get { return On(BattleFlag.DevOneHitKills); } set { Set(BattleFlag.DevOneHitKills, value); } }
+        /// <summary>Scripted battles (the tutorial): the player's units dodge every attack that rolls to hit.</summary>
+        public bool PlayersAlwaysDodge { get { return On(BattleFlag.PlayersAlwaysDodge); } set { Set(BattleFlag.PlayersAlwaysDodge, value); } }
+        /// <summary>Scripted battles: damage can't take a player unit below this share of its max health (0 = off).</summary>
+        public float PlayerHealthFloor { get { return Flag(BattleFlag.PlayerHealthFloor); } set { SetFlag(BattleFlag.PlayerHealthFloor, value); } }
+        /// <summary>No unit rolls to dodge (a prediction: it shows what lands if nothing is dodged).</summary>
+        public bool NoDodges { get { return On(BattleFlag.NoDodges); } set { Set(BattleFlag.NoDodges, value); } }
+        /// <summary>Scripted battles (the tutorial): the enemy side's units stand still (they idle when they would decide), until
+        /// it is set off again.</summary>
+        public bool HoldEnemies { get { return On(BattleFlag.HoldEnemies); } set { Set(BattleFlag.HoldEnemies, value); } }
+
+        /// <summary>What a held enemy does when it would decide (HoldEnemies).</summary>
+        private readonly IUnitAI heldAI = new IdleAI();
 
         public BattleOutcome Outcome { get; private set; }
         public float Now { get { return tick * TickLength; } }
 
         private long tick;
         private readonly System.Random rng;
+        /// <summary>The battle's one random stream (subsystems draw from it in tick order, like the rest of the sim).</summary>
+        internal System.Random Rng { get { return rng; } }
+
+        /// <summary>Temperance, the ship over the map (TemperanceSystem).</summary>
+        public readonly TemperanceSystem Temperance;
+        /// <summary>Reinforcements dropping in, and endless waves (ReinforcementSystem).</summary>
+        public readonly ReinforcementSystem Reinforcements;
+        /// <summary>Projectiles in flight and emitters firing them (ProjectileSystem).</summary>
+        public readonly ProjectileSystem Projectiles;
+        /// <summary>Chains between units (TetherSystem).</summary>
+        public readonly TetherSystem Tethers;
+        /// <summary>Grabs and holds: Subjugate, Grasp and Impel (GrappleSystem).</summary>
+        public readonly GrappleSystem Grapples;
+        /// <summary>VOIDED units and Cross Beyond Thresholds (VoidSystem).</summary>
+        public readonly VoidSystem Voids;
+        /// <summary>Weakpoints opened on units and broken by hits (WeakpointSystem).</summary>
+        public readonly WeakpointSystem Weakpoints;
+        /// <summary>Leaps onto ledges and across gaps (VaultSystem).</summary>
+        public readonly VaultSystem Vaults;
+        /// <summary>Units that fly (FlightSystem).</summary>
+        public readonly FlightSystem Flights;
+        /// <summary>Walls raised on the field for a while (Obstruction: WallSystem).</summary>
+        public readonly WallSystem Walls;
+        /// <summary>Stitch's meld: units inside lifted ones (MeldSystem).</summary>
+        public readonly MeldSystem Melds;
         private readonly Dictionary<string, Queue<UnitCommand>> queues = new Dictionary<string, Queue<UnitCommand>>();
         private bool playerTurnOpen;   // true while the sim is paused on a player unit's turn (move-cancel window)
         private int deployCounter;
+        private readonly Dictionary<string, int> serials = new Dictionary<string, int>();
+
+        /// <summary>The next of a numbered kind of thing in this battle (1, 2, ...): for ids rules make up ("ghost").</summary>
+        internal int NextSerial(string kind)
+        {
+            int n; serials.TryGetValue(kind, out n);
+            serials[kind] = ++n;
+            return n;
+        }
         private int trapCounter;
 
-        // Elevation (see TerrainMap). A fall: shoved off a ledge, or hit out of a jump. The unit is stunned until it lands
-        // plus FallLandingSeconds, and takes FallDamageBase + FallDamagePerMeter * the height it fell.
-        public float FallGravity = 12f;            // m/s^2: how long a fall takes (gentler than real gravity, so it reads)
-        public float FallLandingSeconds = 0.25f;
-        public float FallDamageBase = 3f;
-        public float FallDamagePerMeter = 3f;      // was 6: an 8m drop (Skyward Demise) did 51
-        /// <summary>Ranged attacks from at least HighGroundMinHeight above their target get this much extra hit chance.</summary>
-        public float HighGroundAccuracyBonus = 0.15f;
-        public float HighGroundMinHeight = 0.75f;
-        /// <summary>Wake waiting (or walking) enemy-team units when an attack starts winding up on them (AlertTarget).</summary>
-        public bool AlertAiTargets = true;
-
-        // Focus (the Wait order): FocusDelay seconds of unbroken focusing, and strain drains at FocusStrainPerSecond on top
-        // of normal recovery (no recovery delay) until the unit does anything else. Taking damage restarts the count.
-        public float FocusDelay = 1.5f;
-        /// <summary>A charging unit may walk (a Move order keeps the charge going until the walk ends), at this share of its
-        /// move speed (0.2: 80% slower).</summary>
-        public float ChargeMoveSpeedMultiplier = 0.2f;
-        /// <summary>The shortest a unit can take to reach Clear Mind, however much its Etchings cut FocusDelay (two Mantras of
-        /// Focus would otherwise make it instant).</summary>
-        public float MinFocusDelay = 0.1f;
-        public float FocusStrainPerSecond = 35f;
 
 
-        // Transcend (UnitCommand.Transcend). The strain price is per ability (ActionDefinition.TranscendStrain).
-        /// <summary>A Heavy hit that lands on a (plain) Block puts Block on cooldown this long.</summary>
-        public float HeavyBlockCooldown = 1f;
-        /// <summary>A hit on a raised Block knocks its holder back this many metres per point of the hit's damage, before block
-        /// (GuardKnockback): a 15-damage blow, 1.5m.</summary>
-        public float BlockKnockbackPerDamage = 0.1f;
-        /// <summary>Windup of a stance's reaction shot (Take Aim's snipe at the first enemy to act).</summary>
-        public float ReactionWindup = 0.1f;
-        /// <summary>Strain shed on every dodge by a unit with the strain_relief_on_dodge passive (the Fighter).</summary>
-        public float DodgeStrainRelief = 15f;
-        /// <summary>Transcended Dash: this many times the dash distance, covered in TranscendDashSeconds.</summary>
-        public float TranscendDashDistanceMult = 1.8f;
-        public float TranscendDashSeconds = 0.1f;
+
 
         public TerrainMap Terrain { get { return State.Terrain; } }
+        private readonly IStaticOcclusion staticOcclusion;
+
+        /// <summary>Does the segment a-b run into cover or terrain: the level's static geometry, or a cover piece or wall
+        /// (State.Occluders)? Bodies don't count. 'leaving': a cover piece 'a' is inside of doesn't count either (a shot fired
+        /// from within it).</summary>
+        public bool CoverBlocks(Vector3 a, Vector3 b, bool leaving = false)
+        {
+            if (staticOcclusion != null && staticOcclusion.IsBlocked(a, b)) return true;
+            foreach (var o in State.Occluders)
+                if (OcclusionMath.SegmentHitsCylinder(a, b, o.Position, o.Radius, o.Height) &&
+                    !(leaving && OcclusionMath.SegmentHitsCylinder(a, a, o.Position, o.Radius, o.Height))) return true;
+            return false;
+        }
         private TerrainPaths terrainPaths;
 
         private readonly List<DecisionRequest> pendingDashes = new List<DecisionRequest>();
@@ -126,13 +175,25 @@ namespace TacticsGame.Core
         };
 
         public BattleSimulation(BattleState start, int seed, IStaticOcclusion staticOcclusion = null,
-                                IPathService paths = null, IUnitAI enemyAI = null)
+                                IPathService paths = null, IUnitAI enemyAI = null, BattleRules rules = null)
         {
+            Rules = rules != null ? rules.Clone() : new BattleRules();
+            Temperance = new TemperanceSystem(this);
+            Reinforcements = new ReinforcementSystem(this);
+            Projectiles = new ProjectileSystem(this);
+            Tethers = new TetherSystem(this);
+            Grapples = new GrappleSystem(this);
+            Voids = new VoidSystem(this);
+            Weakpoints = new WeakpointSystem(this);
+            Vaults = new VaultSystem(this);
+            Flights = new FlightSystem(this);
+            Walls = new WallSystem(this);
+            Melds = new MeldSystem(this);
             Timeline = new BattleTimeline { InitialState = start.Clone() };
             State = start.Clone();
             if (State.Terrain == null) State.Terrain = Timeline.InitialState.Terrain = new TerrainMap();
-            foreach (var u in State.Units) u.Position = Terrain.OnGround(u.Position);   // everyone starts standing on the ground
-            foreach (var u in Timeline.InitialState.Units) u.Position = Terrain.OnGround(u.Position);
+            foreach (var u in State.Units) u.Position = Flights.Place(u, u.Position);   // everyone starts standing on the ground (or flying over it)
+            foreach (var u in Timeline.InitialState.Units) u.Position = Flights.Place(u, u.Position);
             rng = new System.Random(seed);
             this.seed = seed;
             pathService = paths;   // kept for Fork
@@ -144,9 +205,7 @@ namespace TacticsGame.Core
 
             // Reactions, stances and passives subscribe to Triggers once per battle.
             foreach (var u in State.Units) AttachBehaviors(u);
-            Passives.Attach(this);
-            EtchingTraits.Attach(this);
-            DeliveranceParts.Attach(this);
+            foreach (var module in RuleModules.All) module.Attach(this);   // passives, Etchings, bosses' and classes' rules
             // Hit while focusing: the count toward FocusDelay starts over.
             Triggers.Subscribe(TriggerType.DamageTaken, ctx => { if (ctx.Subject.FocusSince >= 0f) BreakFocus(ctx.Subject, true); });
             AddBuiltInHitRules();
@@ -157,18 +216,18 @@ namespace TacticsGame.Core
 
         /// <summary>The behaviors a unit's abilities use subscribe their reactions once per battle (a summon's too, on arrival),
         /// and it takes the statuses it comes onto the field with (UnitDefinition.StartingStatuses).</summary>
-        private void AttachBehaviors(Unit u)
+        internal void AttachBehaviors(Unit u)
         {
             if (u.Definition != null && u.Definition.StartingStatuses != null)
                 foreach (var spec in u.Definition.StartingStatuses) if (spec != null) ApplyStatus(u, spec.Create(Now, u.Id, null), u);
-            if (u.Passives.Contains(DeliveranceParts.LastAttachments) && !u.SpentOnce.Contains(DeliveranceParts.LastAttachments)) CheapenGuard(u);   // Wex: from the moment it is on the field
+            Hooks.UnitArriving.Run(this, u);   // rules that change a unit as it takes the field (Wex's guard)
             foreach (var def in u.Actions)
             {
                 AttachBehavior(def);
                 if (def != null) AttachBehavior(def.LinkedAction);   // Take Aim's Snipe, Retaliate's shot
                 if (def != null) AttachBehavior(def.DivergedVersion);   // the Forsaken's other form of it
             }
-            if (u.Definition != null) { AttachBehavior(u.Definition.DivergeAction); AttachBehavior(u.Definition.RegressAction); AttachBehavior(u.Definition.InsanityAction); AttachBehavior(u.Definition.ProximityAction); AttachBehavior(u.Definition.LastStandAction); }
+            if (u.Definition != null) { AttachBehavior(u.Definition.DivergeAction); AttachBehavior(u.Definition.RegressAction); AttachBehavior(u.Definition.InsanityAction); AttachBehavior(u.Definition.ProximityAction); AttachBehavior(u.Definition.LastStandAction); AttachBehavior(u.Definition.LowHealthAction); }
         }
 
         private void AttachBehavior(ActionDefinition def)
@@ -176,6 +235,16 @@ namespace TacticsGame.Core
             if (def == null) return;
             var b = ActionBehaviors.Get(def.BehaviorId);
             if (attached.Add(b)) b.Attach(this);
+        }
+
+        /// <summary>A new unit takes the field mid-battle (a summon, a reinforcement): it joins the battle, its behaviors attach,
+        /// UnitSpawned (credited to 'byId', if anyone's), and it arrives (Arrive).</summary>
+        internal void EnterField(Unit u, string byId, UnitDefinition def)
+        {
+            State.Units.Add(u);
+            AttachBehaviors(u);
+            Emit(EventType.UnitSpawned, byId, u.Id, new SpawnInfo { Unit = u.Snapshot(), Definition = def });
+            Arrive(u);
         }
 
         /// <summary>A unit takes the field (the start, or a summon arriving): abilities that start on cooldown go on it, and its
@@ -191,11 +260,20 @@ namespace TacticsGame.Core
 
         public Unit GetUnit(string id) { return id == null ? null : State.GetUnit(id); }
 
+        /// <summary>Is 'u' out of the world (VOIDED: VoidSystem)? Nothing reaches it and it does nothing.</summary>
+        public bool IsVoided(Unit u) { return u != null && u.GetState<VoidState>() != null; }
+
+        /// <summary>May nothing stun, void or break open 'u' right now (the Inviolable hook: Split The Minds)?</summary>
+        public bool IsInviolable(Unit u) { return u != null && Hooks.Inviolable.Count > 0 && Hooks.Inviolable.Run(this, new UnitCheck { Unit = u }).Result; }
+
+        /// <summary>A dodge decision 'u' was to be asked for is dropped (it can't dash now).</summary>
+        internal void DropDodgeDecision(Unit u) { pendingDashes.RemoveAll(d => d.UnitId == u.Id); }
+
         /// <summary>Appends an order to the unit's queue. Works for busy units too: queued orders start, in order,
         /// the moment the unit is ready. A queued order that turns out invalid clears the rest of that queue.</summary>
         public void SubmitCommand(UnitCommand cmd)
         {
-            var copy = cmd != null ? cmd.Clone() : null; Recording(s => s.SubmitCommand(copy.Clone()));
+            Recording(BattleCall.Submit(cmd));
             try
             {
             Queue<UnitCommand> q;
@@ -225,11 +303,11 @@ namespace TacticsGame.Core
 
         /// <summary>
         /// Can this player unit's walk be cancelled right now? Allowed only while the sim is paused on a friendly unit's turn.
-        /// It costs nothing ('strainCost' is always 0, kept for callers that show a cost).
+        /// It costs nothing.
         /// </summary>
-        public bool CanCancelMove(string unitId, out float strainCost, out string reason)
+        public bool CanCancelMove(string unitId, out string reason)
         {
-            strainCost = 0f; reason = null;
+            reason = null;
             var u = GetUnit(unitId);
             if (u == null || !u.IsAlive || u.Team != Team.Player || u.AIControlled) { reason = "invalid unit"; return false; }   // AI-played summons aren't the player's to stop
             if (u.Phase != UnitPhase.Moving || u.Move == null) { reason = "not moving"; return false; }
@@ -256,7 +334,7 @@ namespace TacticsGame.Core
         /// Clear Mind is kept if the next order is Focus too. Clears its queue by default.</summary>
         public bool StopWait(string unitId, bool clearQueue = true)
         {
-            Recording(s => s.StopWait(unitId, clearQueue));
+            Recording(BattleCall.Unit(BattleCallKind.StopWait, unitId, 0, clearQueue));
             try
             {
             string reason;
@@ -274,8 +352,8 @@ namespace TacticsGame.Core
         /// <summary>Can the player stop this unit's order now: a walk (CanCancelMove) or a held Focus (CanStopWait)?</summary>
         public bool CanStopOrder(string unitId)
         {
-            float cost; string reason;
-            return CanCancelMove(unitId, out cost, out reason) || CanStopWait(unitId, out reason);
+            string reason;
+            return CanCancelMove(unitId, out reason) || CanStopWait(unitId, out reason);
         }
 
         /// <summary>Stop the unit's walk or held Focus (whichever it is doing); false if neither can be stopped.</summary>
@@ -284,11 +362,11 @@ namespace TacticsGame.Core
         /// <summary>Stops the unit where it stands (it becomes ready for new orders), for free. Clears its queue by default.</summary>
         public bool CancelMove(string unitId, bool clearQueue = true)
         {
-            Recording(s => s.CancelMove(unitId, clearQueue));
+            Recording(BattleCall.Unit(BattleCallKind.CancelMove, unitId, 0, clearQueue));
             try
             {
-            float cost; string reason;
-            if (!CanCancelMove(unitId, out cost, out reason)) return false;
+            string reason;
+            if (!CanCancelMove(unitId, out reason)) return false;
             var u = GetUnit(unitId);
             if (clearQueue) queues.Remove(unitId);
             EndMove(u);
@@ -300,7 +378,7 @@ namespace TacticsGame.Core
 
         public void SubmitDodgeDash(string unitId, int direction8)
         {
-            Recording(s => s.SubmitDodgeDash(unitId, direction8));
+            Recording(BattleCall.Unit(BattleCallKind.SubmitDodgeDash, unitId, direction8));
             try
             {
             int idx = pendingDashes.FindIndex(d => d.UnitId == unitId);
@@ -316,7 +394,7 @@ namespace TacticsGame.Core
         /// dodge always moves: a point it can't get anywhere toward (its own spot) dashes the best way instead.</summary>
         public void SubmitDodgeDashTo(string unitId, Vector3 point)
         {
-            Recording(s => s.SubmitDodgeDashTo(unitId, point));
+            Recording(BattleCall.At(BattleCallKind.SubmitDodgeDashTo, unitId, point));
             try
             {
             int idx = pendingDashes.FindIndex(d => d.UnitId == unitId);
@@ -339,8 +417,9 @@ namespace TacticsGame.Core
             if (!unit.IsAlive || unit.IsRooted) return;
             Vector3 to = DashDestination(unit, point, transcended);
             if ((to - unit.Position).sqrMagnitude <= 1e-4f) return;
-            if (transcended && EtchingTraits.DashBlinks(unit)) { TeleportUnit(unit, to, unit); return; }   // Acceleration Bypass: a blink
-            Relocate(unit, to, (transcended ? TranscendDashSeconds : DashDuration) / EtchingTraits.DashSpeedup(unit), false);
+            var dash = Hooks.Dashing.Run(this, new Dashing { Unit = unit, To = to, Transcended = transcended });
+            if (dash.Blink) { TeleportUnit(unit, to, unit); return; }   // a blink (Acceleration Bypass)
+            Relocate(unit, to, (transcended ? Rules.TranscendDashSeconds : DashDuration) / dash.Speedup, false);
         }
 
         /// <summary>How far the unit's Dash (and its dodge dashes) reach: its dash distance, with the Dash ability's Range
@@ -349,7 +428,7 @@ namespace TacticsGame.Core
         {
             var dash = unit.DashAction();
             float reach = dash != null ? unit.RangeOf(dash) : unit.DashDistanceNow();
-            return reach * (transcended ? TranscendDashDistanceMult : 1f);
+            return reach * (transcended ? Rules.TranscendDashDistanceMult : 1f);
         }
 
         /// <summary>Where a dash toward 'point' lands: capped at the unit's dash distance and clamped to walkable space.</summary>
@@ -361,18 +440,12 @@ namespace TacticsGame.Core
             return Paths.ClampDash(unit.Position, unit.Position + d);
         }
 
-        /// <summary>
-        /// The Enemy side would rather fight the squad than a third side (Deliverance's): a target that isn't the squad's
-        /// counts as SquadTargetPreference farther off, or worth that much less, wherever an AI picks one by distance or value
-        /// (TargetWeight), so they are about that much likelier to go for the squad.
-        /// </summary>
-        public float SquadTargetPreference = 0.2f;
 
         /// <summary>How much less 'chooser' wants 'target' than its distance or worth says: 1, or 1 + SquadTargetPreference
         /// for an enemy weighing a unit that isn't the squad's. Divide a target's value by it, multiply its distance.</summary>
         public float TargetWeight(Unit chooser, Unit target)
         {
-            return chooser != null && target != null && chooser.Team == Team.Enemy && target.Team != Team.Player ? 1f + SquadTargetPreference : 1f;
+            return chooser != null && target != null && chooser.Team == Team.Enemy && target.Team != Team.Player ? 1f + Rules.SquadTargetPreference : 1f;
         }
 
         /// <summary>The nearest unit 'unit' can target (TargetWeight: an enemy counts a non-squad unit as farther).</summary>
@@ -408,7 +481,7 @@ namespace TacticsGame.Core
             return best;
         }
 
-        /// <summary>Resources (cooldown, energy, required status) plus target validity, range and (for ranged) line of sight.
+        /// <summary>Resources (cooldown, strain, health, required status) plus target validity, range and (for ranged) line of sight.
         /// checkResources = false previews a later queued order, whose resources are only known when it starts.</summary>
         public bool CanUse(Unit actor, ActionDefinition def, Unit target, out string reason, bool checkResources = true, bool transcend = false)
         {
@@ -416,7 +489,7 @@ namespace TacticsGame.Core
             if (checkResources && !CanAfford(actor, def, out reason, target != null ? target.Id : null, transcend)) return false;
             if (def.Targeting == TargetType.Enemy)
             {
-                if (target == null || !target.IsAlive || (target.Team == actor.Team && target.Id != actor.FrenzyTargetId)) { reason = "invalid target"; return false; }   // Madness Spills Forth strikes whoever it went for
+                if (target == null || !target.IsAlive || (target.Team == actor.Team && target.Id != FrenzyTargetOf(actor))) { reason = "invalid target"; return false; }   // Madness Spills Forth strikes whoever it went for
                 if (!IsTargetableBy(target, actor)) { reason = "target hidden"; return false; }
                 if (Vector3.Distance(actor.Position, target.Position) > actor.ActionStat(def, ActionStat.Range)) { reason = "out of range"; return false; }
                 if (def.IsRanged && !def.PiercesTerrain && !Visibility.HasLineOfSight(actor, target)) { reason = "no line of sight"; return false; }
@@ -433,7 +506,10 @@ namespace TacticsGame.Core
             return true;
         }
 
-        /// <summary>Cooldown, energy and required-status checks only (no target). Drives greyed-out ability buttons.</summary>
+        /// <summary>The unit a Maddened Forsaken is striking (Madness Spills Forth: an ally may be it), or null.</summary>
+        private static string FrenzyTargetOf(Unit u) { var p = u.GetState<PsycheState>(); return p != null ? p.FrenzyTargetId : null; }
+
+        /// <summary>Cooldown, strain, health and required-status checks only (no target). Drives greyed-out ability buttons.</summary>
         public bool CanAfford(Unit actor, ActionDefinition def, out string reason, string targetId = null, bool transcend = false)
         {
             reason = null;
@@ -450,14 +526,16 @@ namespace TacticsGame.Core
             if (forbidding != null) { reason = "not during " + forbidding.Id.Replace('_', ' '); return false; }
             if (def.InnatePassive) { reason = "always on"; return false; }
             if (def.Form != FormLock.Any && (def.Form == FormLock.Diverged) != actor.HasStatus(StatusIds.Diverged)) { reason = def.Form == FormLock.Diverged ? "Diverged form only" : "Composed form only"; return false; }
-            if (EnergyCostOf(actor, def) > actor.Energy + 1e-4f) { reason = "not enough energy"; return false; }
             float strain = StrainCostOf(actor, def, targetId, transcend);
-            bool overflows = behavior.AllowsStrainOverflow && !ForsakenRules.HeldToLimit(actor);   // Block may go past max, but not for a Diverged Forsaken
-            if (strain > 0f && actor.Strain + strain > actor.MaxStrain + 1e-4f && !overflows && !def.UnravelsOverMaxStrain && !EtchingTraits.SuffersPastMax(actor) && !ForsakenRules.CapsEntropy(actor, def)) { reason = "too much strain"; return false; }
+            if (strain > 0f && actor.Strain + strain > actor.MaxStrain + 1e-4f && !def.UnravelsOverMaxStrain)
+            {
+                // Block may go past max (its behavior says so); rules may forbid it or allow others (StrainLimit).
+                var limit = Hooks.StrainLimit.Run(this, new StrainLimit { Unit = actor, Def = def, Cost = strain, Overflows = behavior.AllowsStrainOverflow });
+                if (!limit.Overflows && !limit.PastMaxAllowed) { reason = "too much strain"; return false; }
+            }
             return true;
         }
 
-        public float EnergyCostOf(Unit actor, ActionDefinition def) { return ActionBehaviors.Get(def.BehaviorId).EnergyCost(this, actor, def); }
 
         /// <summary>Strain for using 'def', plus its TranscendStrain when Transcended (and it can be). A cost (not relief) is
         /// scaled by the actor's statuses (Wrath makes it free).</summary>
@@ -469,19 +547,24 @@ namespace TacticsGame.Core
         }
 
         /// <summary>How long 'u' focuses before it enters Clear Mind (FocusDelay, with its FocusDelay modifiers: Mantra of Focus).</summary>
-        public float FocusDelayOf(Unit u) { return Mathf.Max(Mathf.Min(MinFocusDelay, FocusDelay), u.Stat(StatId.FocusDelay, FocusDelay)); }
+        public float FocusDelayOf(Unit u) { return Mathf.Max(Mathf.Min(Rules.MinFocusDelay, Rules.FocusDelay), u.Stat(StatId.FocusDelay, Rules.FocusDelay)); }
 
         /// <summary>Strain 'u' sheds per second while in Clear Mind (FocusStrainPerSecond, with its modifiers).</summary>
-        public float FocusStrainOf(Unit u) { return Mathf.Max(0f, u.Stat(StatId.FocusStrainRelief, FocusStrainPerSecond)); }
+        public float FocusStrainOf(Unit u) { return Mathf.Max(0f, u.Stat(StatId.FocusStrainRelief, Rules.FocusStrainPerSecond)); }
 
-        /// <summary>What an order's windup is scaled by for how close its target is (Senses of Closure; 1 = unchanged). The
-        /// target is its unit, else its point; aimed at the actor itself, it isn't targeted.</summary>
-        public float ClosingWindupScale(Unit actor, ActionDefinition def, UnitCommand cmd)
+        /// <summary>Can 'u' shed strain by Focusing? Not a Makina, nor a unit that can't Focus (they only wait).</summary>
+        public bool CanFocus(Unit u) { return !u.IsMakina && (u.Definition == null || !u.Definition.CannotFocus); }
+
+        /// <summary>Seconds of Focus until 'u' has no strain left, from where it is (the rest of its FocusDelay, then Clear Mind).
+        /// 0: it has none, or can't Focus it off.</summary>
+        public float RestSeconds(Unit u)
         {
-            if (cmd.TargetUnitId == actor.Id) return 1f;
-            var t = GetUnit(cmd.TargetUnitId);
-            return EtchingTraits.WindupScale(actor, def, t != null ? t.Position : cmd.TargetPos);
+            float rate = FocusStrainOf(u);
+            if (u.Strain <= 0f || rate <= 0f || !CanFocus(u)) return 0f;
+            float delay = u.HasStatus(StatusIds.ClearMind) ? 0f : u.FocusSince < 0f ? FocusDelayOf(u) : Mathf.Max(0f, FocusDelayOf(u) - (Now - u.FocusSince));
+            return delay + u.Strain / rate;
         }
+
 
         /// <summary>Seconds 'def' would wind up for if 'actor' started it now: its behavior's windup (Flowing Death shortens with
         /// stacks) at the actor's action speed.</summary>
@@ -490,9 +573,13 @@ namespace TacticsGame.Core
             return ActionBehaviors.Get(def.BehaviorId).WindupSeconds(this, actor, def) / actor.EffectiveActionSpeed();
         }
 
+        /// <summary>Seconds from starting 'def' to it landing: its windup, then its channel if that comes first.</summary>
+        public float LandsIn(Unit actor, ActionDefinition def) { return WindupOf(actor, def) + (def.LandsAfterChannel ? def.ChannelSeconds : 0f); }
+
         /// <summary>Seconds a walk along 'path' takes the unit: ground distance at its speed now, plus any jumps.</summary>
         public float MoveSeconds(Unit unit, List<Vector3> path)
         {
+            if (unit.IsFlyer) return FlightSystem.Length(path) / Mathf.Max(0.01f, unit.EffectiveMoveSpeed());
             float length = 0f;
             for (int i = 1; i < path.Count; i++) length += FlatDistance(path[i - 1], path[i]);
             return length / Mathf.Max(0.01f, unit.EffectiveMoveSpeed()) + Terrain.JumpSecondsAlong(path);
@@ -514,15 +601,15 @@ namespace TacticsGame.Core
         }
 
         /// <summary>Standing at least HighGroundMinHeight above the target.</summary>
-        public bool HasHighGround(Unit attacker, Unit target) { return attacker.Position.y - target.Position.y >= HighGroundMinHeight - 1e-3f; }
+        public bool HasHighGround(Unit attacker, Unit target) { return attacker.Position.y - target.Position.y >= Rules.HighGroundMinHeight - 1e-3f; }
 
         /// <summary>Extra hit chance this attack gets from height: HighGroundAccuracyBonus for a ranged one from high ground.</summary>
         public float HeightAccuracyBonus(Unit attacker, Unit target, ActionDefinition def)
         {
-            return def != null && def.IsRanged && HasHighGround(attacker, target) ? HighGroundAccuracyBonus : 0f;
+            return def != null && def.IsRanged && HasHighGround(attacker, target) ? Rules.HighGroundAccuracyBonus : 0f;
         }
 
-        private static float FlatDistance(Vector3 a, Vector3 b) { a.y = 0f; b.y = 0f; return Vector3.Distance(a, b); }
+        internal static float FlatDistance(Vector3 a, Vector3 b) { a.y = 0f; b.y = 0f; return Vector3.Distance(a, b); }
 
         /// <summary>Range, sight and targetability only: can this action land on that unit from where the actor stands?
         /// For reactions that skip cooldown/cost (Take Aim's snipe, Retaliate's shot, Final Cut's follow-up).</summary>
@@ -538,9 +625,6 @@ namespace TacticsGame.Core
                 if (u.IsAlive && u.Team != unit.Team && IsTargetableBy(u, unit)) yield return u;
         }
 
-        /// <summary>A line can pass a unit this far below its feet and still catch it (and up to LineReachUp of its height above).</summary>
-        public float LineReachDown = 0.5f;
-        public float LineReachUp = 0.75f;   // fraction of BodyHeight
 
         /// <summary>
         /// Height of a ranged Line attack 'along' metres out: a straight line from the actor's feet through the aimed point,
@@ -582,7 +666,7 @@ namespace TacticsGame.Core
                 if (along < -bodyRadius || along > actor.ActionStat(def, ActionStat.Range) + bodyRadius || side > def.LineWidth / 2f + bodyRadius) return false;
                 // Ranged lines (spells, projectiles) fly at the aimed elevation; a melee sweep catches anyone in reach.
                 float h = def.IsRanged ? LineHeightAt(origin, targetPos, along) : p.y;
-                return h >= p.y - LineReachDown && h <= p.y + bodyHeight * LineReachUp;
+                return h >= p.y - Rules.LineReachDown && h <= p.y + bodyHeight * Rules.LineReachUp;
             }
             if (def.Shape == AreaShape.Cone)
             {
@@ -599,12 +683,12 @@ namespace TacticsGame.Core
 
         /// <summary>Grant an immediate reaction action (Retaliate's free shot, a Snipe from Take Aim...).
         /// It runs alongside the actor's normal state: it does not require or change the actor's phase.</summary>
-        /// <param name="duringChannel">It is the channel's own reaction (Scry The Meek's Ripples): allowed while channeling.</param>
+        /// <param name="duringChannel">It is the channel's own reaction (a channel that fires reactions): allowed while channeling.</param>
         public ActionInstance QueueFreeAction(Unit actor, ActionDefinition def, string targetId, float windupOverride = -1f, float damageMultiplier = 1f, bool duringChannel = false)
         {
             if (!actor.IsAlive || (actor.Phase == UnitPhase.Channeling && !duringChannel)) return null;   // a channel allows nothing else, reactions included
             var behavior = ActionBehaviors.Get(def.BehaviorId);
-            float windup = windupOverride >= 0f ? windupOverride : actor.ActionStat(def, ActionStat.Windup) / actor.EffectiveActionSpeed();
+            float windup = windupOverride >= 0f ? windupOverride : actor.ActionStat(def, ActionStat.Windup) / actor.EffectiveActionSpeed() + (def.LandsAfterChannel ? def.ChannelSeconds : 0f);   // no channel of its own: it just takes as long
             var inst = new ActionInstance
             {
                 Actor = actor, Definition = def, Behavior = behavior, TargetUnitId = targetId,

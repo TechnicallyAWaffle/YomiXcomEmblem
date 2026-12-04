@@ -33,11 +33,11 @@ namespace TacticsGame.Core
         /// <summary>The unit is being shoved, pulled or knocked somewhere (BattleSimulation.Relocate).</summary>
         public virtual void OnShoved(BattleSimulation sim) { }
         /// <summary>Something else moved the unit: a shove, pull or knockback that took (BattleSimulation.Relocate), or a teleport
-        /// (BattleSimulation.TeleportUnit). Compositions of Destruction's projectile arms itself.</summary>
+        /// (BattleSimulation.TeleportUnit).</summary>
         public virtual void OnDisplaced(BattleSimulation sim) { }
     }
 
-    /// <summary>Subjugate in progress, on the grappler (see BattleSimulation.TickGrapples).</summary>
+    /// <summary>Subjugate in progress, on the grappler (see GrappleSystem.Tick).</summary>
     public class GrappleState : ControlState
     {
         public string TargetId;
@@ -48,7 +48,7 @@ namespace TacticsGame.Core
         public bool Throwing;                 // the throw is winding up
         public bool AwaitingThrow;            // a player's grab ran out: it is asked which way to throw (any order throws)
 
-        public override void OnDeath(BattleSimulation sim) { sim.EndGrapple(Unit); }
+        public override void OnDeath(BattleSimulation sim) { sim.Grapples.End(Unit); }
     }
 
     /// <summary>Chained to an anchor unit (You.; see BattleSimulation.TickTethers): pulled past Length for SnapDelay, it is yanked back.</summary>
@@ -60,7 +60,20 @@ namespace TacticsGame.Core
         public int SnapsLeft;
         public float OverSince = -1f;         // when it last went past its length (-1: within it)
 
-        public override void OnDeath(BattleSimulation sim) { sim.EndTether(Unit); }
+        public override void OnDeath(BattleSimulation sim) { sim.Tethers.End(Unit); }
+    }
+
+    /// <summary>Shuffling out of another unit's body, From -> To (BattleSimulation.SettleOutOfBodies). At: where that last put it.</summary>
+    public class SettleState : ControlState
+    {
+        public Vector3 From, To, At;
+        public float Start;
+    }
+
+    /// <summary>Focusing until its strain is gone (UnitCommand.Rest): its Wait's end follows its strain (BattleSimulation.TickFocus).</summary>
+    public class RestState : ControlState
+    {
+        public float By;   // it gives up by then (something keeps adding strain)
     }
 
     /// <summary>Held by a grappler (Subjugate).</summary>
@@ -71,8 +84,8 @@ namespace TacticsGame.Core
 
         public override bool BlocksDodgeDash { get { return Locked; } }   // it dodges where it stands: a dash would break the grip
 
-        public override void OnDeath(BattleSimulation sim) { sim.ReleaseHeld(Unit); }
-        public override void OnShoved(BattleSimulation sim) { sim.ReleaseHeld(Unit); }   // shoved out of the grip
+        public override void OnDeath(BattleSimulation sim) { sim.Grapples.ReleaseHeld(Unit); }
+        public override void OnShoved(BattleSimulation sim) { sim.Grapples.ReleaseHeld(Unit); }   // shoved out of the grip
     }
 
     /// <summary>Lifted (Amblivate): raised From -> To over [Start, RiseEnd), held there, dropped at DropAt (a fall). See BattleSimulation.TickLifts.</summary>
@@ -80,6 +93,8 @@ namespace TacticsGame.Core
     {
         public Vector3 From, To;
         public float Start, RiseEnd, DropAt;
+        public float FallDamage = 1f;   // scales what the fall afterwards does to it
+        public VaultArc Curve;          // the way it rises; without one (no Seconds), straight
         public string SourceId;
 
         public override bool Airborne { get { return true; } }
@@ -114,8 +129,7 @@ namespace TacticsGame.Core
         public override void OnDamaged(BattleSimulation sim, HitContext hit)
         {
             // A hit its shields soaked whole (no more than the shield it had) doesn't break it.
-            bool soaked = hit.Shielded > 0f && hit.Dealt <= 1e-4f;
-            if (Unit.Phase == UnitPhase.Channeling && !hit.Negated && !soaked && !Unit.IsUnstoppable && !Action.Definition.ChannelIgnoresDamage) sim.EndChannel(Unit, "channel broken", !hit.WillStun);
+            if (Unit.Phase == UnitPhase.Channeling && !hit.Negated && !hit.Soaked && !Unit.IsUnstoppable && !Action.Definition.ChannelIgnoresDamage) sim.EndChannel(Unit, "channel broken", !hit.WillStun);
         }
         public override void OnDeath(BattleSimulation sim) { sim.EndChannel(Unit, "death", false); }
     }
@@ -134,7 +148,7 @@ namespace TacticsGame.Core
         // Damage before the slam starts knocks both out of the air.
         public override void OnDamaged(BattleSimulation sim, HitContext hit)
         {
-            if (!hit.Negated && AerialSlamPath.BeforeSlam(Path, sim.Now)) sim.BreakAerialSlam(Unit, hit.Source);
+            if (!hit.Negated && !hit.Soaked && AerialSlamPath.BeforeSlam(Path, sim.Now)) sim.BreakAerialSlam(Unit, hit.Source);
         }
     }
 

@@ -240,7 +240,8 @@ namespace TacticsGame.Core
         // ------------------------------------------------------------------ channels
 
         /// <summary>
-        /// A channeled action (ActionDefinition.ChannelSeconds) has landed: the user channels it, for up to ChannelSeconds,
+        /// A channeled action (ActionDefinition.ChannelSeconds) has landed, or is about to (LandsAfterChannel: its hit comes as
+        /// the channel runs out, and a broken one lands nothing): the user channels it, for up to ChannelSeconds,
         /// then recovers. Until then it can't be given orders (the channel can't be cancelled) or do anything else, not even
         /// a reaction; any damage or stun breaks it, and so does losing sight of its target if ChannelNeedsSight.
         /// </summary>
@@ -250,8 +251,13 @@ namespace TacticsGame.Core
             var channel = u.AddState(new ChannelState { Action = a, EndsAt = Now + a.Definition.ChannelSeconds });
             u.Phase = UnitPhase.Channeling;
             u.PhaseEndsAt = channel.EndsAt;
-            Emit(EventType.ChannelStarted, u.Id, a.TargetUnitId, new ChannelInfo { ActionId = a.Definition.Id, Seconds = a.Definition.ChannelSeconds });
+            u.ActiveAction = null;   // the channel holds it
+            if (ChannelsFirst(a)) a.ResolveAt = channel.EndsAt;
+            Emit(EventType.ChannelStarted, u.Id, a.TargetUnitId, new ChannelInfo { ActionId = a.Definition.Id, Seconds = a.Definition.ChannelSeconds, LandsAfter = ChannelsFirst(a) });
         }
+
+        /// <summary>Is 'a' still to be channeled before it lands?</summary>
+        private static bool ChannelsFirst(ActionInstance a) { return a.Definition.LandsAfterChannel && a.Definition.ChannelSeconds > 0f && !a.Channeled && !a.IsFree; }
 
         public bool IsChanneling(Unit u) { return u != null && u.Phase == UnitPhase.Channeling && u.Channel != null; }
 
@@ -272,6 +278,7 @@ namespace TacticsGame.Core
                     else if (Vector3.Distance(u.Position, t.Position) > u.ActionStat(def, ActionStat.Range) * RangeTolerance) broken = "out of range";
                 }
                 if (broken == null && !c.Action.Behavior.OnChannelTick(this, c.Action)) broken = "condition lost";
+                if (broken == null && def.LandsAfterChannel && !c.Action.Behavior.OnWindupTick(this, c.Action)) broken = "condition lost";
                 if (broken != null) EndChannel(u, broken);
                 else if (Now + 1e-4f >= c.EndsAt) EndChannel(u, null);
             }
@@ -280,7 +287,8 @@ namespace TacticsGame.Core
         /// <summary>
         /// End a unit's channel. reason null: it ran its course, and the action's Recovery follows. Otherwise it broke: the
         /// unit is ready again at once (a stun breaking it takes over instead; emitReady false leaves the announcing to that).
-        /// Its channeled domes come down either way.
+        /// Its channeled domes come down either way. An ability that lands after its channel (LandsAfterChannel) lands now, this
+        /// same tick, or is interrupted if the channel broke.
         /// </summary>
         internal void EndChannel(Unit u, string reason, bool emitReady = true)
         {
@@ -290,9 +298,26 @@ namespace TacticsGame.Core
             foreach (var a in auras.ToArray()) if (a.Source == u && a.Channeled) EndAura(a);
             c.Action.Behavior.OnChannelEnd(this, c.Action, reason != null);
             var def = c.Action.Definition;
+            bool lands = def.LandsAfterChannel;
             float recovery = reason == null ? c.Action.Stat(ActionStat.Recovery) / u.EffectiveActionSpeed() : 0f;
-            Emit(EventType.ChannelEnded, u.Id, null, new ChannelInfo { ActionId = def.Id, Recovery = recovery, Broken = reason != null, Reason = reason });
+            Emit(EventType.ChannelEnded, u.Id, null, new ChannelInfo { ActionId = def.Id, Recovery = recovery, Broken = reason != null, Reason = reason, LandsAfter = lands });
+            if (lands && reason != null)
+            {
+                u.RecastPending = null;   // as any interrupted ability (Interrupt)
+                c.Action.Behavior.OnInterrupted(this, c.Action);
+                ClearWindupStatuses(c.Action);
+                if (u.IsAlive && u.HoverEndsAfterAction) EndHover(u, false, null);
+            }
             if (u.Phase != UnitPhase.Channeling) return;
+            if (lands && reason == null)
+            {
+                c.Action.Channeled = true;
+                c.Action.ResolveAt = Now;
+                u.ActiveAction = c.Action;
+                u.Phase = UnitPhase.Windup;
+                u.PhaseEndsAt = Now;
+                return;
+            }
             if (reason == null)
             {
                 u.Phase = UnitPhase.Recovery;
@@ -321,9 +346,9 @@ namespace TacticsGame.Core
             if (target.Phase != UnitPhase.Stunned || def.DisplaceDistance <= 0f) return;   // a stun-immune target slipped the grab
             if (!CanDisplace(target, carrier)) return;   // Unstoppable: not carried off
             if (carrier.IsLifted || target.IsLifted || carrier.FallLandAt >= 0f || target.FallLandAt >= 0f || carrier.Phase == UnitPhase.Stunned) return;
-            if (target.HeldById != null) ReleaseHeld(target);
-            if (target.Grapple != null) EndGrapple(target);
-            if (carrier.Grapple != null) EndGrapple(carrier);
+            if (target.HeldById != null) Grapples.ReleaseHeld(target);
+            if (target.Grapple != null) Grapples.End(target);
+            if (carrier.Grapple != null) Grapples.End(carrier);
             if (carrier.Channel != null) EndChannel(carrier, "slam", false);
             HaltWalk(carrier);
             carrier.GlideEnd = target.GlideEnd = -1f;
@@ -331,7 +356,7 @@ namespace TacticsGame.Core
 
             Vector3 f = target.Position - carrier.Position; f.y = 0f;
             f = f.sqrMagnitude > 1e-6f ? f.normalized : Vector3.forward;
-            float radius = CarryOffset(carrier, target);
+            float radius = GrappleSystem.CarryOffset(carrier, target);
             Vector3 behind = Paths.ClampDash(carrier.Position, carrier.Position - f * radius);
             Vector3 landing = Terrain.OnGround(FreeSpotNear(target, Terrain.OnGround(behind), carrier.Position, false));
             var path = new AerialSlamInfo
@@ -382,7 +407,7 @@ namespace TacticsGame.Core
             // The carrier lands unhurt and recovers; the one it slammed takes the fall from the top and is stunned.
             carrier.PhaseEndsAt = Now + carrier.ActionStat(s.Definition, ActionStat.Recovery) / carrier.EffectiveActionSpeed();
             held.PhaseEndsAt = Now;
-            TakeFallDamage(held, FallDamageBase + FallDamagePerMeter * s.Path.Height, carrier);
+            TakeFallDamage(held, Rules.FallDamageBase + Rules.FallDamagePerMeter * s.Path.Height, carrier);
             float stun = carrier.ActionStat(s.Definition, ActionStat.StunDuration);
             if (held.IsAlive && stun > 0f) ApplyStun(held, stun, carrier, true);
             SettleOutOfBodies(held);

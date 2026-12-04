@@ -16,10 +16,11 @@ MonoBehaviour:
   DisplayName: Light the Pyre
   BehaviorId: phantom_strike
   Roles: 0
-  Description: 'Follow-up to Spark the Flame: dash to the target and strike it with
-    a strong slash, stunning it for a long time.'
+  Description: Follow-up to Spark the Flame. Dash to the target and strike it with
+    a strong slash, stunning it for a long time.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 2
   Range: 5
@@ -29,8 +30,6 @@ MonoBehaviour:
   Windup: 0.6
   Recovery: 0.1
   Cooldown: 0
-  EnergyCost: 0
-  EnergyGain: 0
   RequiredStatus: pyre_ready
   ConsumesRequiredStatus: 1
   RequiredStatusOnTarget: 0
@@ -121,6 +120,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  Icon: {fileID: 0}
   ExtraCinematic: 0
   Visuals:
     Kind: 3

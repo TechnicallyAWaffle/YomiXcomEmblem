@@ -24,8 +24,10 @@ namespace TacticsGame.Core
         [Min(0)] public int MissionCooldown = 0;
         [Tooltip("Missions the squad must have got through before it can come (0: from the first).")]
         [Min(0)] public int MinimumMissionLevel = 0;
-        [Tooltip("Upgrades it fights with.")]
-        public List<UpgradeDefinition> Upgrades = new List<UpgradeDefinition>();
+        [Tooltip("Enemies: only comes to a mission with an objective standing on the map (one it can guard), and is there from the start.")]
+        public bool NeedsObjective;
+        [Tooltip("Enemies: all of them come in the same wave.")]
+        public bool Together;
         [Tooltip("Objectives: conditions it puts on the mission it is in (MissionRules: reinforcements, ...).")]
         public List<MissionRule> Rules = new List<MissionRule>();
 
@@ -152,6 +154,7 @@ namespace TacticsGame.Core
     /// map with none) and the points allow, always leaving enough for the cheapest enemy), then the rest of the points spent on a random spread of
     /// enemies, split into a first wave and reinforcements (Waves). A unit is only picked if it is past its minimum mission level and off
     /// cooldown; picked, it comes at least MinCount strong and at most MaxCount. Everything used then sits out its cooldown.
+    /// One that needs an objective (NeedsObjective) is only picked once one stands on the map.
     /// </summary>
     public static class MissionBuilder
     {
@@ -168,7 +171,7 @@ namespace TacticsGame.Core
             // ---- objectives first, leaving enough for the cheapest enemy that may come
             int reserve = int.MaxValue;
             foreach (var o in settings.Enemies)
-                if (Eligible(o, missionIndex, run)) reserve = Mathf.Min(reserve, o.Cost * Mathf.Min(Mathf.Max(1, o.MinCount), Mathf.Max(1, o.MaxCount)));
+                if (Eligible(o, missionIndex, run) && !o.NeedsObjective) reserve = Mathf.Min(reserve, o.Cost * Mathf.Min(Mathf.Max(1, o.MinCount), Mathf.Max(1, o.MaxCount)));
             if (reserve == int.MaxValue) reserve = 0;
             int slots = plan.MapId != null && objectiveSpawns != null ? Mathf.Max(0, objectiveSpawns(plan.MapId)) : 0;
             int lo = Mathf.Min(settings.ObjectivesMin, settings.ObjectivesMax), hi = Mathf.Max(settings.ObjectivesMin, settings.ObjectivesMax);
@@ -181,7 +184,7 @@ namespace TacticsGame.Core
             var spawnPoints = new List<int>();
             for (int i = 0; i < slots; i++) spawnPoints.Add(i);
             var enemyCounts = new Dictionary<string, int>();
-            var firstWave = new List<string>();   // carriers: on the field from the start
+            var firstWave = new List<string>();   // carriers and guards: on the field from the start
             while (plan.Objectives.Count < wanted)
             {
                 SpawnOption carrier;
@@ -213,19 +216,22 @@ namespace TacticsGame.Core
             }
 
             // ---- the rest on enemies, one pick at a time
+            bool standing = plan.Objectives.Exists(o => o.SpawnPoint >= 0);
+            var pool = settings.Enemies.FindAll(o => o != null && (standing || !o.NeedsObjective));
             while (true)
             {
-                var option = Pick(settings.Enemies, missionIndex, run, enemyCounts, left, int.MaxValue, rng);
+                var option = Pick(pool, missionIndex, run, enemyCounts, left, int.MaxValue, rng);
                 if (option == null) break;
                 int n = enemyCounts.ContainsKey(option.UnitId) ? 1 : option.MinCount;
                 Count(enemyCounts, option.UnitId, n);
+                if (option.NeedsObjective && !firstWave.Contains(option.UnitId)) firstWave.Add(option.UnitId);
                 left -= option.Cost * n;
             }
             // A mission always has someone to fight: too few points for anyone, the cheapest who may come.
             if (enemyCounts.Count == 0)
             {
                 SpawnOption cheapest = null;
-                foreach (var o in settings.Enemies)
+                foreach (var o in pool)
                     if (Eligible(o, missionIndex, run) && (cheapest == null || o.Cost < cheapest.Cost)) cheapest = o;
                 if (cheapest != null) { enemyCounts[cheapest.UnitId] = 1; left -= cheapest.Cost; }
             }
@@ -242,9 +248,9 @@ namespace TacticsGame.Core
         /// <summary>
         /// Split the enemies into waves: in a random order, they fill the first wave (on the field at the start) up to
         /// FirstWaveFor(missionIndex) points; the rest come as reinforcements, each wave the next WavePointsMin..Max points of
-        /// them (at least one), dropping in WaveDelayMin..Max seconds after the wave before.
+        /// them (at least one), dropping in WaveDelayMin..Max seconds after the wave before. Those that come Together aren't split.
         /// </summary>
-        /// <param name="firstWave">Kinds one of which must be on the field from the start (an objective's carrier).</param>
+        /// <param name="firstWave">Kinds one of which must be on the field from the start (an objective's carrier or guard).</param>
         public static List<PlannedUnit> Waves(MissionBuilderSettings settings, int missionIndex, Dictionary<string, int> counts, System.Random rng, IList<string> firstWave = null)
         {
             var order = new List<SpawnOption>();
@@ -262,22 +268,31 @@ namespace TacticsGame.Core
                     if (at0 > f) { var t = order[at0]; order.RemoveAt(at0); order.Insert(Mathf.Min(f, order.Count), t); }
                 }
 
+            for (int i = 0; i < order.Count; i++)   // a pack queues up behind its first, and is taken whole
+            {
+                var o = order[i];
+                if (!o.Together || (i > 0 && order[i - 1] == o)) continue;
+                int n = order.RemoveAll(x => x == o);
+                for (int j = 0; j < n; j++) order.Insert(i, o);
+            }
+
             var waves = new List<PlannedUnit>();
             int k = 0, budget = settings.FirstWaveFor(missionIndex);
             float at = 0f;
             while (k < order.Count)
             {
                 int spent = 0;
-                // Whoever fits the wave's points (a reinforcement wave always takes at least one).
-                while (k < order.Count && (spent + order[k].Cost <= budget || (spent == 0 && at > 0f)))
+                // Whoever fits the wave's points (a wave always takes at least one, or one pack).
+                while (k < order.Count)
                 {
-                    spent += order[k].Cost;
+                    int n = order[k].Together ? counts[order[k].UnitId] : 1;
+                    if (spent > 0 && spent + order[k].Cost * n > budget) break;
+                    spent += order[k].Cost * n;
                     var into = waves.Find(w => w.UnitId == order[k].UnitId && Mathf.Abs(w.ArriveAfter - at) < 1e-3f);
-                    if (into != null) into.Count++; else waves.Add(new PlannedUnit { UnitId = order[k].UnitId, Count = 1, ArriveAfter = at });
-                    k++;
+                    if (into != null) into.Count += n; else waves.Add(new PlannedUnit { UnitId = order[k].UnitId, Count = n, ArriveAfter = at });
+                    k += n;
                 }
                 if (k >= order.Count) break;
-                if (spent == 0 && at <= 0f && waves.Count == 0) { budget = int.MaxValue; continue; }   // a first wave too small for anyone: the first one comes anyway
                 float lo = Mathf.Min(settings.WaveDelayMin, settings.WaveDelayMax), hi = Mathf.Max(settings.WaveDelayMin, settings.WaveDelayMax);
                 at += lo + (float)rng.NextDouble() * (hi - lo);
                 at = Mathf.Round(at * 10f) / 10f;
@@ -354,7 +369,7 @@ namespace TacticsGame.Core
                     var carriers = new List<SpawnOption>();
                     foreach (var e in settings.Enemies)
                     {
-                        if (!Eligible(e, missionIndex, run) || e.Cost < o.Unit.CarrierMinCost) continue;
+                        if (!Eligible(e, missionIndex, run) || e.NeedsObjective || e.Cost < o.Unit.CarrierMinCost) continue;
                         int cn = Mathf.Min(Mathf.Max(1, e.MinCount), Mathf.Max(1, e.MaxCount));
                         if (CarrierObjectiveCost(o, e) + e.Cost * cn <= left) carriers.Add(e);
                     }
@@ -437,7 +452,7 @@ namespace TacticsGame.Core
                 var pool = new List<UnitDefinition>();
                 foreach (var e in spec.Enemies) if (e != null && e.Unit != null && !e.Unit.Boss && !pool.Contains(e.Unit)) pool.Add(e.Unit);
                 if (pool.Count == 0) return;
-                sim.StartReinforcementWaves(pool, Team.Enemy, rule.Param("after", 20f), rule.Param("every", 12f), Mathf.RoundToInt(rule.Param("per_wave", 2f)), Mathf.RoundToInt(rule.Param("max_up", 6f)));
+                sim.Reinforcements.StartWaves(pool, Team.Enemy, rule.Param("after", 20f), rule.Param("every", 12f), Mathf.RoundToInt(rule.Param("per_wave", 2f)), Mathf.RoundToInt(rule.Param("max_up", 6f)));
             }
         }
     }

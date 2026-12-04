@@ -10,29 +10,32 @@ namespace TacticsGame.Core
     public static class Passives
     {
         public const string StrainReliefOnDodge = "strain_relief_on_dodge";   // Fighter: shed strain whenever you dodge (BattleSimulation.DodgeStrainRelief)
-        public const string Ascension = "ascension";   // Monarch: below AscensionHealth, shakes off stuns and takes to the air, Unstoppable, for AscensionSeconds
+        public const string Ascension = "ascension";   // Monarch: below AscensionHealth, shakes off stuns and casts its LowHealthAction
         public const string KarranosSigil = "karranos_sigil";   // Duelist: breaking a weakpoint makes that enemy its NEMESIS (see AttachKarranosSigil)
 
-        /// <summary>Ascension: the share of max health it triggers below, how high it flies, and how long it stays up there
-        /// (Unstoppable, flying about) before it glides back down.</summary>
-        public static float AscensionHealth = 0.3f, AscensionHeight = 8f, AscensionSeconds = 2.5f;
 
-        /// <summary>Karranos Sigil: how long NEMESIS lasts, and how much more damage the Duelist deals its NEMESIS.</summary>
-        public static float NemesisSeconds = 5f, NemesisDamageBonus = 0.3f;
 
         public static void Attach(BattleSimulation sim)
         {
             AttachKarranosSigil(sim);
             sim.Triggers.Subscribe(TriggerType.Dodged, ctx =>
             {
-                if (ctx.Subject.Passives.Contains(StrainReliefOnDodge)) sim.AddStrain(ctx.Subject, -sim.DodgeStrainRelief);
+                if (ctx.Subject.Passives.Contains(StrainReliefOnDodge)) sim.AddStrain(ctx.Subject, -sim.Rules.DodgeStrainRelief);
             });
-            sim.Triggers.Subscribe(TriggerType.DamageTaken, ctx =>
+            sim.Hooks.Tick.Add((s, _) => Ascend(s));
+            sim.Triggers.Subscribe(TriggerType.ActionResolved, ctx =>
             {
                 var u = ctx.Subject;
-                if (!u.IsAlive || !u.Passives.Contains(Ascension) || u.HasStatus(StatusIds.Ascended)) return;
-                if (u.Health >= u.MaxHealth * AscensionHealth) return;
-                sim.Ascend(u);
+                if (ctx.Action == null || u.Definition == null || ctx.Action != u.Definition.LowHealthAction || !u.Passives.Contains(Ascension)) return;
+                sim.ApplyStatus(u, new StatusEffect { Id = StatusIds.Ascended, SourceId = u.Id, ExpiresAt = float.MaxValue }, u);
+            });
+            // Cooldowns that damage shortens (Mental Overload).
+            sim.Triggers.Subscribe(TriggerType.DamageTaken, ctx =>
+            {
+                float readyAt;
+                foreach (var a in ctx.Subject.Actions)
+                    if (a != null && a.CooldownPerDamageTaken > 0f && ctx.Subject.CooldownReadyAt.TryGetValue(a.Id, out readyAt) && readyAt > sim.Now)
+                        ctx.Subject.CooldownReadyAt[a.Id] = readyAt - ctx.Amount * a.CooldownPerDamageTaken;
             });
         }
 
@@ -58,12 +61,12 @@ namespace TacticsGame.Core
                 if (duelist == null || foe == null || !foe.IsAlive || foe.Team == duelist.Team || !duelist.Passives.Contains(KarranosSigil)) return;
                 foreach (var u in sim.State.Units)
                     if (u != foe && NemesisOf(u, duelist) != null) sim.RemoveStatus(u, StatusIds.Nemesis);   // one NEMESIS at a time
-                sim.ApplyStatus(foe, new StatusEffect { Id = StatusIds.Nemesis, SourceId = duelist.Id, ExpiresAt = sim.Now + NemesisSeconds }, duelist);
+                sim.ApplyStatus(foe, new StatusEffect { Id = StatusIds.Nemesis, SourceId = duelist.Id, ExpiresAt = sim.Now + sim.Rules.Passives.NemesisSeconds }, duelist);
             });
             sim.AddHitRule(HitStage.Damage, (s, hit) =>
             {
                 if (hit.Source != null && hit.Source.Passives.Contains(KarranosSigil) && NemesisOf(hit.Target, hit.Source) != null)
-                    hit.DamageMultiplier *= 1f + NemesisDamageBonus;
+                    hit.DamageMultiplier *= 1f + s.Rules.Passives.NemesisDamageBonus;
             });
             // Before the hit roll: the NEMESIS's attack meets a parry, whatever it would have rolled. The parry is put up for
             // that hit alone (taken down again as it lands), unless the Duelist was parrying anyway.
@@ -87,27 +90,23 @@ namespace TacticsGame.Core
                 if (autoParried.Remove(hit) && hit.Target.HasStatus(StatusIds.Parrying)) s.RemoveStatus(hit.Target, StatusIds.Parrying);
             });
         }
-    }
 
-    public partial class BattleSimulation
-    {
         /// <summary>
-        /// The Monarch's Ascension, once a battle: every stun on it is gone at once (a lift or a fall too), and it flies
-        /// Passives.AscensionHeight up for Passives.AscensionSeconds, Unstoppable meanwhile (so nothing knocks it out of the
-        /// air). Up there it flies about (moves are flights) and its abilities don't bring it down; then it glides down.
-        /// The Ascended status stays as the mark that it has happened.
+        /// Ascension: below AscensionHealth its LowHealthAction is cast for it, whatever was holding it. Done at the end of the tick, so
+        /// the hit (and any Unravel with it) has fully landed. An Unravel can still interrupt that cast: it is made again once it can act.
         /// </summary>
-        internal void Ascend(Unit u)
+        private static void Ascend(BattleSimulation sim)
         {
-            float until = Now + Passives.AscensionSeconds;
-            ApplyStatus(u, new StatusEffect { Id = StatusIds.Ascended, SourceId = u.Id, ExpiresAt = float.MaxValue }, u);
-            ApplyStatus(u, new StatusEffect { Id = StatusIds.Unstoppable, SourceId = u.Id, ExpiresAt = until, Flags = StatusFlags.Unstoppable }, u);
-            if (u.HeldById != null) ReleaseHeld(u);
-            u.RemoveState<LiftState>();   // lifts and hovers alike
-            if (u.FallLandAt >= 0f || u.GlideEnd >= 0f) { u.FallLandAt = -1f; u.GlideEnd = -1f; }
-            if (u.Phase == UnitPhase.Stunned) u.PhaseEndsAt = Now;   // free at the end of this tick
-            Vector3 ground = Terrain.OnGround(u.Position);
-            HoverUnit(u, ground + Vector3.up * Passives.AscensionHeight, until, null, 0f, 0f, true, true);
+            foreach (var u in sim.State.Units.ToArray())
+            {
+                if (!u.IsAlive || u.Health <= 0f || !u.Passives.Contains(Ascension) || u.HasStatus(StatusIds.Ascended)) continue;
+                var def = u.Definition != null ? u.Definition.LowHealthAction : null;
+                if (def == null || u.Health >= u.MaxHealth * sim.Rules.Passives.AscensionHealth) continue;
+                if (u.ActiveAction != null && u.ActiveAction.Definition == def) continue;
+                if (u.SpentOnce.Contains(Ascension) && u.Phase == UnitPhase.Stunned) continue;
+                u.SpentOnce.Add(Ascension);
+                sim.ForceAction(u, def, u.Id);
+            }
         }
     }
 }

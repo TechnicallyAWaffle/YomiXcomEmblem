@@ -21,7 +21,7 @@ namespace TacticsGame.Core
                 Vector3 p = Vector3.Lerp(u.GlideFrom, u.GlideTo, k);
                 float ground = Terrain.HeightAt(TerrainMap.Level(p, u.Position.y));   // on the floor it is gliding along
                 // A fall keeps its height a while, then drops faster and faster (never below the ground it is over).
-                p.y = u.FallLandAt >= 0f ? Mathf.Max(ground, u.GlideFrom.y + (u.GlideTo.y - u.GlideFrom.y) * k * k) : ground;
+                p.y = u.FallLandAt >= 0f ? Mathf.Max(ground, u.GlideFrom.y + (u.GlideTo.y - u.GlideFrom.y) * k * k) : u.IsFlyer ? Mathf.Max(Terrain.SolidAt(p.x, p.z), u.Position.y) : ground;
                 u.Position = p;
                 if (k < 1f) continue;
                 u.GlideEnd = -1f;
@@ -52,21 +52,21 @@ namespace TacticsGame.Core
         /// (Block doesn't help) and takes fall damage when it lands (see Land).
         /// </summary>
         /// speed / damageMult: a thrown-down fall (SlamToGround) is that many times as fast and as damaging.
-        private void StartFall(Unit unit, Vector3 landing, float drop, float leadSeconds, Unit source, bool fromJump, float speed = 1f, float damageMult = 1f)
+        internal void StartFall(Unit unit, Vector3 landing, float drop, float leadSeconds, Unit source, bool fromJump, float speed = 1f, float damageMult = 1f)
         {
             drop = Mathf.Max(0f, drop);
-            float seconds = Mathf.Max(TickLength, leadSeconds + Mathf.Sqrt(2f * drop / Mathf.Max(0.1f, FallGravity)) / Mathf.Max(0.01f, speed));
+            float seconds = Mathf.Max(TickLength, leadSeconds + Mathf.Sqrt(2f * drop / Mathf.Max(0.1f, Rules.FallGravity)) / Mathf.Max(0.01f, speed));
             landing = Terrain.OnGround(landing);
             unit.GlideFrom = unit.Position;
             unit.GlideTo = landing;
             unit.GlideStart = Now;
             unit.GlideEnd = Now + seconds;
             unit.FallLandAt = unit.GlideEnd;
-            unit.FallDamage = (FallDamageBase + FallDamagePerMeter * drop) * damageMult;
+            unit.FallDamage = (Rules.FallDamageBase + Rules.FallDamagePerMeter * drop) * damageMult;
             unit.FallSourceId = source != null ? source.Id : null;
             Emit(EventType.Dash, unit.Id, null, new DashInfo { From = unit.Position, To = landing, Duration = seconds, Forced = true, Fall = true });
             Emit(EventType.Fall, source != null ? source.Id : null, unit.Id, new FallInfo { Height = drop, Duration = seconds, FromJump = fromJump });
-            ApplyStun(unit, seconds + FallLandingSeconds, source, true);
+            ApplyStun(unit, seconds + Rules.FallLandingSeconds, source, true);
         }
 
         /// <summary>A falling unit hits the ground: fall damage, credited to whoever knocked it down.</summary>
@@ -74,8 +74,18 @@ namespace TacticsGame.Core
         {
             u.FallLandAt = -1f;
             if (!u.IsAlive) return;
-            var source = GetUnit(u.FallSourceId);
-            float dealt = u.FallDamage;
+            FallHurts(u, u.FallDamage, GetUnit(u.FallSourceId));
+        }
+
+        /// <summary>'u' hits the ground 'drop' metres down, stunned (one that flies: FlightSystem).</summary>
+        internal void HitGround(Unit u, float drop, Unit source)
+        {
+            FallHurts(u, Rules.FallDamageBase + Rules.FallDamagePerMeter * drop, source);
+        }
+
+        private void FallHurts(Unit u, float dealt, Unit source)
+        {
+            if (dealt <= 0f) return;
             u.Health -= dealt;
             if (source != null) u.LastAttackerId = source.Id;
             u.LastHitAction = null;
@@ -86,9 +96,10 @@ namespace TacticsGame.Core
             });
         }
 
-        /// <summary>Hit, stunned or shoved mid-jump: the jump fails and the unit falls to the lower of its two sides.</summary>
+        /// <summary>Hit, stunned or shoved mid-jump: the jump fails and the unit falls to the lower of its two sides (off a vault, straight down).</summary>
         private void BreakJump(Unit u, Unit source)
         {
+            if (Vaults.Break(u, source)) return;
             if (!u.IsJumping) return;
             Vector3 low = u.JumpFrom.y <= u.JumpTo.y ? u.JumpFrom : u.JumpTo;
             float drop = u.Position.y - low.y;
@@ -116,7 +127,7 @@ namespace TacticsGame.Core
         public float WalkSpeedOf(Unit u)
         {
             float speed = u.EffectiveMoveSpeed();
-            return u.Phase == UnitPhase.Charging ? Mathf.Max(0.1f, speed * Mathf.Max(0f, ChargeMoveSpeedMultiplier)) : speed;
+            return u.Phase == UnitPhase.Charging ? Mathf.Max(0.1f, speed * Mathf.Max(0f, Rules.ChargeMoveSpeedMultiplier)) : speed;
         }
 
         /// <summary>Walking now: on a walk of its own (Moving), or walking while it charges (Charging, with a Move).</summary>
@@ -128,13 +139,13 @@ namespace TacticsGame.Core
             if (unit.Phase == UnitPhase.Charging) unit.ChargeDecisionAt = float.MaxValue;
             else unit.Phase = UnitPhase.Moving;
             float moveSpeed = WalkSpeedOf(unit);
-            unit.Move = new ActiveMove { Path = path, NextIndex = 1, Speed = moveSpeed };
-            Emit(EventType.MoveStarted, unit.Id, null, new MoveInfo { Path = new List<Vector3>(path), Speed = moveSpeed });
+            unit.Move = new ActiveMove { Path = path, NextIndex = 1, Speed = moveSpeed, Flying = unit.IsFlyer };
+            Emit(EventType.MoveStarted, unit.Id, null, new MoveInfo { Path = new List<Vector3>(path), Speed = moveSpeed, Fly = unit.IsFlyer });
         }
 
         /// <summary>windupLeft &gt;= 0 resumes an action a dodge cut short: that much windup, and no costs (already paid).</summary>
         /// <param name="charge">0..1 for a released charge ability (see ReleaseCharge).</param>
-        private void StartAction(Unit unit, UnitCommand cmd, ActionBehavior behavior, float windupLeft = -1f, float charge = 0f)
+        internal void StartAction(Unit unit, UnitCommand cmd, ActionBehavior behavior, float windupLeft = -1f, float charge = 0f)
         {
             bool resuming = windupLeft >= 0f;
             bool recast = !resuming && RecastOpenFor(unit, cmd.Action);   // Incessant: aimed where the first cast was
@@ -144,21 +155,18 @@ namespace TacticsGame.Core
             float link = linkedUse ? LinkedScale(unit, def) : 1f;      // winds up and recovers faster
             float speed = unit.EffectiveActionSpeed();
             bool transcend = cmd.Transcend && unit.CanTranscend(def);
-            // Plight Upon Structure (Alio): an imprinted ability that costs strain, Transcended, is cast again by a ghost instead.
-            bool ghost = !resuming && cmd.Transcend && unit.Passives.Contains(DeliveranceParts.PlightUponStructure) && unit.Imprinted.Contains(def.Id)
-                         && StrainCostOf(unit, def, cmd.TargetUnitId) > 0f;
-            if (ghost) transcend = false;
+            // Rules on a fresh start (AbilityStarting): one may have it cast by a ghost instead, not Transcended (Plight Upon Structure).
+            var start = resuming ? null : Hooks.AbilityStarting.Run(this, new AbilityStart { Unit = unit, Def = def, Cmd = cmd, Transcend = transcend });
+            if (start != null) transcend = start.Transcend;
             var grant = transcend ? unit.GrantOf(def) : TranscendGrant.None;   // a Transcend an Etching gave it
             if (!resuming) { if (transcend) unit.TranscendedUses.Add(def.Id); else unit.TranscendedUses.Remove(def.Id); }   // its hits carry it, however late
-            // Freely aimed, it has no target to read: only the Etchings that don't look at one (Revenge Maxim) change its windup.
-            float etched = cmd.FreeAim ? EtchingTraits.RevengeScale(unit) : EtchingWindupScale(unit, def, cmd);
+            float etched = WindupScaleFor(unit, def, cmd);   // the rules' scale (a freely aimed one has no target for them to read)
             float windup = resuming ? windupLeft : WindupOf(unit, def) * (transcend && def.CanTranscend ? def.TranscendWindupMultiplier : 1f) * etched
                 * (grant == TranscendGrant.QuickWindup ? Mathf.Max(0f, unit.GrantParam(def, "windup_mult", 0.25f)) : 1f)   // Quickness And Lethargy
                 * link;
-            if (!resuming) EtchingTraits.SpendRevenge(this, unit);   // spent by the next ability, whatever it is
-            var carried = !resuming && !behavior.KeepsQueuedOrder ? SpendOnAbility(unit, def) : null;   // Clear and Steady, INTENTION (a Dash doesn't spend them)
+            if (start != null) Hooks.AbilityWindupSet.Run(this, start);   // what the windup spent (Revenge Maxim)
+            var carried = !resuming && !behavior.CountsAsMove ? SpendOnAbility(unit, def) : null;   // Clear and Steady, INTENTION (a Dash doesn't spend them)
             unit.Waiting = false;
-            if (!resuming && unit.Queued != cmd && !behavior.KeepsQueuedOrder) ClearQueued(unit, null);   // using another ability overrides a queued ranged one (a Dash doesn't)
             var inst = new ActionInstance
             {
                 Actor = unit, Definition = def, Behavior = behavior,
@@ -169,13 +177,14 @@ namespace TacticsGame.Core
                 RecoveryScale = (grant == TranscendGrant.QuickWindup ? Mathf.Max(0f, unit.GrantParam(def, "recovery_mult", 1.25f)) : 1f) * link,
             };
             if (carried != null) inst.Carried = carried;
+            inst.FromVault = unit.Vault != null;
             inst.Facing = cmd.Facing;
             inst.LinkedUse = linkedUse;
             inst.LinkDepth = linkedUse ? unit.LinkDepth + 1 : 0;
             unit.Phase = UnitPhase.Windup;
             unit.PhaseEndsAt = inst.ResolveAt;
             unit.ActiveAction = inst;
-            if (!behavior.KeepsQueuedOrder)   // a Dash is a move: the ability before it can still be followed up
+            if (!behavior.CountsAsMove)   // a Dash is a move: the ability before it can still be followed up
             {
                 unit.LastActionId = def.Id;
                 unit.LastActionTargetId = cmd.TargetUnitId;
@@ -187,8 +196,8 @@ namespace TacticsGame.Core
                 inst.UnravelsActor = def.UnravelsOverMaxStrain && unit.Strain + StrainCostOf(unit, def, cmd.TargetUnitId, inst.Transcended) > unit.MaxStrain + 1e-4f;
                 PayCosts(unit, def, behavior, cmd.TargetUnitId, inst.Transcended);
                 NoteRecastStart(unit, cmd, recast);   // after the costs: they read the open recast
-                if (!behavior.KeepsQueuedOrder) BreakLinks(unit);   // after the costs (they read the run): any ability but a dash ends a linked run, and opens its own as it lands
-                if (!behavior.KeepsQueuedOrder) BreakFollowups(unit, def);   // and loses every follow-up but its own
+                if (!behavior.CountsAsMove) BreakLinks(unit);   // after the costs (they read the run): any ability but a dash ends a linked run, and opens its own as it lands
+                if (!behavior.CountsAsMove) BreakFollowups(unit, def);   // and loses every follow-up but its own
                 if (unit.Hover != null && !unit.Hover.OutlastsActions) unit.Hover.EndsAfterAction = true;   // one ability from the air, then it comes down
             }
             var mesmer = unit.Mesmer;
@@ -204,19 +213,19 @@ namespace TacticsGame.Core
             if (!resuming && grant == TranscendGrant.DodgeOnCast)
                 ApplyStatus(unit, new StatusEffect
                 {
-                    Id = EtchingTraits.FlowStateStatus, SourceId = unit.Id, ExpiresAt = Now + Mathf.Max(TickLength, unit.GrantParam(def, "seconds", 2f)),
+                    Id = StatusIds.FlowState, SourceId = unit.Id, ExpiresAt = Now + Mathf.Max(TickLength, unit.GrantParam(def, "seconds", 2f)),
                     Modifiers = new List<Modifier> { Modifier.Add(StatId.Dodge, unit.GrantParam(def, "dodge", 0.75f)) },
                 }, unit);
             behavior.OnWindupStart(this, inst);
             StepIntoMelee(inst);
-            if (!resuming) OpenOwnWeakpoints(inst);
+            if (!resuming) Weakpoints.OpenOwn(inst);
             Emit(EventType.ActionStarted, unit.Id, cmd.TargetUnitId,
                 new ActionStartedInfo { ActionId = def.Id, Windup = windup, Recovery = inst.NoRecovery ? 0f : inst.Stat(ActionStat.Recovery) * inst.RecoveryScale / speed, TargetPos = inst.TargetPos, Transcended = inst.Transcended,
                     Range = unit.RangeOf(def) * behavior.ChargeRangeScale(def, charge), Radius = unit.ActionStat(def, ActionStat.AreaRadius) });   // inst.TargetPos: where OnWindupStart aimed it (the smite's circle); a released charge's reach as charged
             ApplyWindupStatuses(inst);
             Triggers.Fire(new TriggerContext { Type = TriggerType.ActionStarted, Sim = this, Subject = unit, Action = def });
             if (!resuming) AlertTarget(unit, cmd.TargetUnitId);
-            if (ghost) SummonGhost(unit, cmd);
+            if (start != null) Hooks.AbilityStarted.Run(this, start);   // a ghost cast (Plight Upon Structure)
         }
 
         /// <summary>ActionDefinition.TargetStatusesDuringWindup / SelfStatusesDuringWindup: on the target / the actor while the windup
@@ -264,7 +273,7 @@ namespace TacticsGame.Core
         /// </summary>
         private void AlertTarget(Unit attacker, string targetId)
         {
-            if (!AlertAiTargets) return;
+            if (!Rules.AlertAiTargets) return;
             var t = GetUnit(targetId);
             if (t == null || !t.IsAlive || t.Team == attacker.Team || t.Team == Team.Player) return;
             if (t.Phase == UnitPhase.Recovery && t.Waiting) { EndRecoveryNow(t); return; }
@@ -274,19 +283,17 @@ namespace TacticsGame.Core
                 if ((def.BehaviorId == "block" || def.BehaviorId == "dash") && CanAfford(t, def, out reason)) { EndMove(t); return; }
         }
 
-        /// <summary>Cooldown, strain, energy, a consumed required status and on-windup self statuses: what starting it costs.</summary>
+        /// <summary>Cooldown, strain, a consumed required status and on-windup self statuses: what starting it costs.</summary>
         private void PayCosts(Unit unit, ActionDefinition def, ActionBehavior behavior, string targetId, bool transcended = false)
         {
-            float energyCost = behavior.EnergyCost(this, unit, def);   // before anything below changes the discount
             float strainCost = StrainCostOf(unit, def, targetId, transcended);
             float cooldown = (transcended && def.TranscendCooldown >= 0f ? def.TranscendCooldown : unit.ActionStat(def, ActionStat.Cooldown))   // a Transcend's own cooldown (Unsigned Rebuttal)
-                             * MakinaCooldownScale(unit, GetUnit(targetId));   // Conscience Flows Into A Shell
+                             * Hooks.CooldownScale.Run(this, new CooldownScaling { Unit = unit, Def = def, Target = GetUnit(targetId) }).Scale;   // the rules' (Conscience Flows Into A Shell)
             bool echo = transcended && unit.GrantOf(def) == TranscendGrant.NoCooldown;   // Echo: a Transcend with no cooldown
             if (cooldown > 0f && !echo && !RecastOpenFor(unit, def)) unit.CooldownReadyAt[def.Id] = Now + cooldown;   // a recast leaves the first cast's running
-            EtchingTraits.SufferPastMax(this, unit, def, strainCost);   // before the strain lands: does it go past max?
+            Hooks.StrainSpending.Run(this, new StrainSpend { Unit = unit, Def = def, Cost = strainCost });   // before the strain lands (Suffer Beyond: does it go past max?)
             AddStrain(unit, strainCost);
             if (strainCost > 0f) Triggers.Fire(new TriggerContext { Type = TriggerType.StrainSpent, Sim = this, Subject = unit, Action = def, Amount = strainCost });
-            if (energyCost > 0f) AddEnergy(unit, -energyCost);
             if (def.HealthCost > 0f)
             {
                 float paid = unit.ActionStat(def, ActionStat.HealthCost);
@@ -295,7 +302,7 @@ namespace TacticsGame.Core
             }
             if (def.ConsumesRequiredStatus && !def.ConsumeOnResolve)
                 foreach (var id in def.RequiredStatuses()) RemoveStatus(unit, id);
-            if (def.HysteriaOnUse > 0) AddHysteria(unit, def.HysteriaOnUse);   // Devour
+            if (Hooks.CostsPaid.Count > 0) Hooks.CostsPaid.Run(this, new PaidCosts { Unit = unit, Def = def });   // before the on-windup statuses (Devour's HYSTERIA)
             if (def.SelfStatusesOnWindup) ApplySelfStatuses(unit, def);
         }
 

@@ -1,0 +1,173 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UIElements;
+using TacticsGame.Core;
+
+namespace TacticsGame.Presentation
+{
+    /// <summary>
+    /// One unit's nameplate in the battle HUD (UI Toolkit, Assets/UI/Hud/Nameplate.uxml), at the unit's place on screen:
+    /// above its bars the tactical view's act order, its name and what it is doing, or the windup it is in (name, time
+    /// left, a bar filling to the moment it lands, an icon for an attack's reach); below them its important statuses as
+    /// duration bars, its lasting statuses and the order it is carrying out. State is classes (np--player, np--dead,
+    /// windup--heavy...), styled in BattleHud.uss; code sets text, place, fills and data colours.
+    /// </summary>
+    public class HudNameplate
+    {
+        public readonly VisualElement Root;
+        private readonly Label rank, name, activity, windupLabel, statuses, order;
+        private readonly VisualElement windup, windupIcon, important;
+        private readonly HudBar windupBar, health, strain;
+        private readonly List<HudBar> importantBars = new List<HudBar>();
+        private string teamClass, windupClass, iconKind;
+        private readonly List<string> shownStatuses = new List<string>();
+
+        public HudNameplate(VisualTreeAsset template)
+        {
+            Root = template.Instantiate();
+            Root.AddToClassList("np");
+            Root.pickingMode = PickingMode.Ignore;
+            rank = Root.Q<Label>("rank");
+            name = Root.Q<Label>("name");
+            activity = Root.Q<Label>("activity");
+            windup = Root.Q("windup");
+            windupLabel = Root.Q<Label>("windupLabel");
+            windupIcon = Root.Q("windupIcon");
+            windupBar = Root.Q<HudBar>("windupBar");
+            health = Root.Q<HudBar>("health");
+            strain = Root.Q<HudBar>("strain");
+            important = Root.Q("important");
+            statuses = Root.Q<Label>("statuses");
+            order = Root.Q<Label>("order");
+            Root.Query<VisualElement>().ForEach(e => e.pickingMode = PickingMode.Ignore);
+        }
+
+        public bool Shown
+        {
+            set { Root.EnableInClassList("hidden", !value); }
+        }
+
+        /// <summary>Put its bars' top centre at 'at' (panel units).</summary>
+        public void Place(Vector2 at)
+        {
+            Root.style.translate = new Translate(at.x, at.y);
+        }
+
+        /// <summary>
+        /// Show 'r' as of 'clock' (the playback clock). 'actRank' &gt; 0: the tactical view's act order. 'declutter' (Alt):
+        /// only the windup, health, strain and important-status bars. 'executeAt': Temperance's threshold on the squad's bars.
+        /// </summary>
+        public void Show(UnitHudModel.UnitReadout r, float clock, int actRank, bool declutter, float executeAt)
+        {
+            SetTeam(r.Team == Team.Player ? "np--player" : r.Team == Team.Enemy ? "np--enemy" : "np--rogue");
+            Root.EnableInClassList("np--dead", r.Dead);
+            Root.EnableInClassList("np--declutter", declutter);
+
+            rank.EnableInClassList("hidden", actRank <= 0 || r.Dead);
+            if (actRank > 0) rank.text = actRank.ToString();
+            name.text = r.Dead ? GameText.Format("hud.unit.down", "{0} (down)", r.Name) : r.Name;
+
+            bool winding = !r.Dead && r.WindupName != null;
+            windup.EnableInClassList("hidden", !winding);
+            string shownActivity = winding || r.Dead ? "" : UnitHudModel.ShownActivity(r);
+            activity.text = shownActivity;
+            activity.EnableInClassList("hidden", shownActivity.Length == 0);
+            if (winding) ShowWindup(r, clock);
+
+            health.Health(r.Health, r.Dead ? 0f : r.Shield, r.MaxHealth, r.Team == Team.Player && !r.Dead ? executeAt : 0f);
+            strain.Strain(r.Strain, r.MaxStrain, !r.Dead);
+            ShowImportant(r, clock);
+
+            shownStatuses.Clear();
+            if (!r.Dead)
+                foreach (var s in r.Statuses)
+                    if (!StatusDisplay.IsHidden(s) && !r.Timers.ContainsKey(s)) shownStatuses.Add(UnitHudModel.StatusLabel(r, s));
+            statuses.text = string.Join(" · ", shownStatuses);
+            statuses.EnableInClassList("hidden", shownStatuses.Count == 0);
+            bool ordering = r.Order != null && !r.Dead;
+            order.text = ordering ? r.Order : "";
+            order.EnableInClassList("hidden", !ordering);
+        }
+
+        private void SetTeam(string cls)
+        {
+            if (cls == teamClass) return;
+            if (teamClass != null) Root.RemoveFromClassList(teamClass);
+            teamClass = cls;
+            Root.AddToClassList(cls);
+        }
+
+        /// <summary>
+        /// The windup: a Light one a slim blue bar, a Heavy one (it will break windups) bigger and bold with a pulsing frame,
+        /// a charge building to full, a channel draining as it runs out (one that ends in a Heavy hit looks and
+        /// fills like a Heavy windup). Both blink for the last 20% so an incoming hit is
+        /// easy to spot.
+        /// </summary>
+        private void ShowWindup(UnitHudModel.UnitReadout r, float clock)
+        {
+            float left = Mathf.Max(0f, r.WindupEnd - clock);
+            float fill = r.WindupFull > 0f ? Mathf.Clamp01(1f - left / r.WindupFull) : 1f;
+            bool heavy = r.WindupHeavy && !r.Charging, channel = r.Channeling && !heavy;
+            string kind = heavy ? "windup--heavy" : channel ? "windup--channel" : r.Charging ? "windup--charge" : "windup--light";
+            if (kind != windupClass)
+            {
+                if (windupClass != null) windup.RemoveFromClassList(windupClass);
+                windupClass = kind;
+                windup.AddToClassList(kind);
+            }
+            bool flash = !channel && fill > 0.8f && Mathf.Repeat(Time.unscaledTime * 8f, 1f) < 0.5f;
+            windup.EnableInClassList("windup--flash", flash);
+            windup.EnableInClassList("windup--pulse", heavy && Mathf.Sin(Time.unscaledTime * 12f) > 0f);
+            if (channel) fill = 1f - fill;
+
+            windupLabel.text = r.Charging ? GameText.Format("hud.windup.charge", "{0}  {1:0}%", r.WindupName, fill * 100f)
+                : r.Channeling ? GameText.Format("hud.windup.channel", "{0} (channel)  {1:0.00}s", r.WindupName, left)
+                : GameText.Format("hud.windup.time", "{0}  {1:0.00}s", r.WindupName, left);
+            windupBar.Fill(fill);
+
+            string icon = r.WindupAttack == WindupKind.Ranged ? "ranged" : r.WindupAttack == WindupKind.Melee ? "melee" : null;
+            if (icon != iconKind)
+            {
+                iconKind = icon;
+                windupIcon.EnableInClassList("hidden", icon == null);
+                if (icon != null) windupIcon.style.backgroundImage = new StyleBackground(icon == "ranged" ? HudIcons.Ranged : HudIcons.Melee);
+            }
+        }
+
+        /// <summary>Important statuses (the status catalog's Important) as duration bars in their colour.</summary>
+        private void ShowImportant(UnitHudModel.UnitReadout r, float clock)
+        {
+            int n = 0;
+            if (!r.Dead)
+                foreach (var id in r.Statuses)
+                {
+                    if (StatusDisplay.IsHidden(id)) continue;
+                    var look = StatusDisplay.Get(id);
+                    if (!look.Important) continue;
+                    if (n == importantBars.Count)
+                    {
+                        var bar = new HudBar();
+                        bar.AddToClassList("np__important-bar");
+                        important.Add(bar);
+                        importantBars.Add(bar);
+                    }
+                    var b = importantBars[n++];
+                    b.RemoveFromClassList("hidden");
+                    b.FillColor(look.Color);
+                    b.Fill(ImportantFill(r, id, look, clock));
+                }
+            for (int i = n; i < importantBars.Count; i++) importantBars[i].AddToClassList("hidden");
+        }
+
+        /// <summary>How full an important status's bar is: its time left, the windup it lasts for, or full.</summary>
+        private static float ImportantFill(UnitHudModel.UnitReadout r, string id, StatusDisplay.Look look, float clock)
+        {
+            StatusTimerInfo t;
+            float left;
+            if (r.Timers.TryGetValue(id, out t) && t.Duration > 0f) left = Mathf.Clamp01((t.ExpiresAt - clock) / t.Duration);
+            else if (r.WindupName != null && !r.Charging && r.WindupFull > 0f) left = Mathf.Clamp01((r.WindupEnd - clock) / r.WindupFull);
+            else left = 1f;
+            return look.CountsUp ? 1f - left : left;
+        }
+    }
+}

@@ -61,31 +61,6 @@ namespace TacticsGame.Core
         }
     }
 
-    /// <summary>
-    /// An Etching as Progression.asset stored it inline, before Etchings became assets of their own (EtchingDefinition).
-    /// Only read once, by the Editor's migration (EtchingAssets), which turns each into an asset and empties
-    /// ProgressionConfig.LegacyEtchings. Its fields match EtchingDefinition's, so a JSON copy carries every value over.
-    /// </summary>
-    [System.Serializable]
-    public class EtchingData
-    {
-        public string Id = "etching";
-        public string Name = "Etching";
-        public string Description = "";
-        public float Weight = 1f;
-        public EtchingScope Scope = EtchingScope.Unit;
-        public List<Modifier> UnitModifiers = new List<Modifier>();
-        public List<ActionModifier> ActionModifiers = new List<ActionModifier>();
-        public string Trait = "";
-        public List<BehaviorParam> Params = new List<BehaviorParam>();
-        public TranscendGrant Grant = TranscendGrant.None;
-        public float GrantStrain = 15f;
-        public FollowupGrant GrantsFollowup = FollowupGrant.None;
-        public float FollowupStrain = 25f;
-        public List<ActionModifier> FallbackActionModifiers = new List<ActionModifier>();
-        public List<string> RemovesBehaviors = new List<string>();
-    }
-
     /// <summary>An Etching a member took (and, for a One Ability one, the ability it is on).</summary>
     [System.Serializable]
     public class EtchingPick
@@ -165,7 +140,7 @@ namespace TacticsGame.Core
         public Dictionary<string, GrantedTranscend> Transcends = new Dictionary<string, GrantedTranscend>();   // by ability id
         public Dictionary<string, GrantedFollowup> Followups = new Dictionary<string, GrantedFollowup>();     // by ability id
         public List<string> RemovedBehaviors = new List<string>();
-        public List<StatId> LockedStats = new List<StatId>();   // Perpetuated: no modifier from growth or upgrades changes these
+        public List<StatId> LockedStats = new List<StatId>();   // Perpetuated: no modifier from growth changes these
     }
 
     /// <summary>
@@ -218,7 +193,7 @@ namespace TacticsGame.Core
         public const string SteadyCenter = "steady_center";
         public const string ClarityFromAggravation = "clarity_from_aggravation";
         public const string SightBeyondSight = "sight_beyond_sight";
-        public const string FlowStateStatus = "flow_state";
+        public const string FlowStateStatus = StatusIds.FlowState;
         public const string DesecratedStatus = "desecrated";
         public const string ClosingWindup = "closing_windup";
         public const string Compiled = "compiled";
@@ -360,7 +335,7 @@ namespace TacticsGame.Core
                     Vector3 d = e.Position - u.Position; d.y = 0f;
                     if (d.magnitude <= best) { best = d.magnitude; near = e; }
                 }
-                if (near != null) sim.AddWeakpoints(near, count, near.Position - u.Position, 0f, u);
+                if (near != null) sim.Weakpoints.Add(near, count, near.Position - u.Position, 0f, u);
             }
         }
 
@@ -371,7 +346,6 @@ namespace TacticsGame.Core
         {
             float scale = 1f;
             foreach (var t in u.Traits) if (t.Id == UntetheredToSanity) scale *= Mathf.Clamp01(t.Param("stun_mult", 0.25f));
-            if (u.Passives.Contains(DeliverancePassives.UnravelResistance)) scale *= Mathf.Clamp01(DeliverancePassives.UnravelResistanceScale);
             return scale;
         }
 

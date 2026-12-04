@@ -13,12 +13,13 @@ MonoBehaviour:
   m_Name: RavageFollowup
   m_EditorClassIdentifier: Core::TacticsGame.Core.ActionDefinition
   Id: ravage_followup
-  DisplayName: Ravage Follow-up
+  DisplayName: Brutal Ravage
   BehaviorId: basic_attack
   Roles: 0
   Description: A devastating strike used only after an initial Ravage
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 2
   Range: 1.8
@@ -28,8 +29,6 @@ MonoBehaviour:
   Windup: 1.3
   Recovery: 1.05
   Cooldown: 0
-  EnergyCost: 0
-  EnergyGain: 0
   RequiredStatus: ravage_ready
   ConsumesRequiredStatus: 1
   RequiredStatusOnTarget: 0
@@ -68,6 +67,7 @@ MonoBehaviour:
   SummonAIStyle: 
   GuardBreakSeconds: 0
   StartsOnCooldown: 0
+  CooldownPerDamageTaken: 0
   ChannelSeconds: 0
   MissingHealthDamage: 0
   ChannelNeedsSight: 0
@@ -120,6 +120,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  Icon: {fileID: 0}
   ExtraCinematic: 0
   Visuals:
     Kind: 3
@@ -130,4 +131,3 @@ MonoBehaviour:
   InterruptedByDamage: 0
   InterruptedByStun: 0
   Params: []
-  DataVersion: 16

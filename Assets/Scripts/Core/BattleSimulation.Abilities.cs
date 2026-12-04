@@ -19,7 +19,6 @@ namespace TacticsGame.Core
         {
             var def = cmd.Action;
             unit.Waiting = false;
-            ClearQueued(unit, null);
             BreakLinks(unit);   // charging is using an ability
             BreakFollowups(unit, def);
             PayCosts(unit, def, behavior, null);
@@ -65,7 +64,7 @@ namespace TacticsGame.Core
             return Now + Mathf.Max(0f, unit.ActiveAction.Definition.MaxChargeSeconds - ChargeSeconds(unit, speed)) / speed;
         }
 
-        private bool ReleaseCharge(Unit unit, UnitCommand cmd, out string reason)
+        internal bool ReleaseCharge(Unit unit, UnitCommand cmd, out string reason)
         {
             reason = null;
             var charged = unit.ActiveAction;
@@ -195,7 +194,7 @@ namespace TacticsGame.Core
         /// <summary>The player chose to stop a Mesmerize counter early.</summary>
         public void CancelMesmer(string unitId)
         {
-            Recording(s => s.CancelMesmer(unitId));
+            Recording(BattleCall.Unit(BattleCallKind.CancelMesmer, unitId));
             try
             {
             var u = GetUnit(unitId);

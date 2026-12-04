@@ -84,7 +84,7 @@ namespace TacticsGame.Presentation
                 {
                     var m = (MissInfo)evt.Payload;
                     string with = m.ActionId != null ? " with " + ActionName(m.ActionId) : "";
-                    string why = m.Reason == "cover" ? (m.HitCover ? "hits cover" : "cover") : m.Reason == "out_of_range" ? "out of range" : m.Reason == "off_line" ? "out of the line of fire" : m.Reason;
+                    string why = m.Reason == "cover" ? (m.HitCover ? "hits cover" : "cover") : m.Reason == "out_of_range" ? "out of range" : m.Reason == "off_line" ? "out of its way" : m.Reason;
                     return string.Format("{0} misses {1}{2} ({3})", Who(evt.ActorId, "a miss with no attacker"), Who(evt.TargetId, "a miss with no target (" + m.Reason + ")"), with, why);
                 }
                 case EventType.Dodge:
@@ -118,6 +118,9 @@ namespace TacticsGame.Presentation
                 case EventType.Lift:
                     if (((LiftInfo)evt.Payload).Hover) return string.Format("{0} leaps into the air", Who(evt.TargetId, "a leap by an unknown unit"));
                     return string.Format("{0} lifts {1} into the air", Who(evt.ActorId, "a lift with no one lifting (the source is gone)"), Who(evt.TargetId, "a lift of an unknown unit"));
+                case EventType.Vault:
+                    return evt.TargetId != null ? string.Format("{0} vaults at {1}", Who(evt.ActorId, "a vault by an unknown unit"), Who(evt.TargetId, "a vault at an unknown unit"))
+                                                : string.Format("{0} vaults", Who(evt.ActorId, "a vault by an unknown unit"));
                 case EventType.Dash:
                 {
                     var dash = (DashInfo)evt.Payload;
@@ -128,7 +131,7 @@ namespace TacticsGame.Presentation
                 {
                     var f = (FallInfo)evt.Payload;
                     bool dropped = Suspended != null && evt.TargetId != null && Suspended(evt.TargetId);
-                    return string.Format("{0} {1} and falls {2:0.0}m", Who(evt.TargetId, "a fall by an unknown unit"), f.FromJump ? "is knocked out of a jump" : dropped ? "is dropped" : "is knocked off a ledge", f.Height);
+                    return string.Format("{0} {1} and falls {2:0.0}m", Who(evt.TargetId, "a fall by an unknown unit"), f.FromJump ? "is knocked out of the air" : dropped ? "is dropped" : "is knocked off a ledge", f.Height);
                 }
                 case EventType.Stun:
                     return string.Format("{0} is stunned for {1:0.00}s", Who(evt.TargetId, "a stun on an unknown unit"), ((StunInfo)evt.Payload).Duration);
@@ -153,7 +156,7 @@ namespace TacticsGame.Presentation
                 {
                     var q = (QueuedActionInfo)evt.Payload;
                     if (!Known(evt.ActorId) || evt.TargetId == null) return null;
-                    return string.Format("{0} {1} {2} for {3}", UnitName(evt.ActorId), q.Chase ? "closes in to" : "queues", ActionName(q.ActionId), Who(evt.TargetId, "an order queued on an unknown unit"));
+                    return string.Format("{0} {1} {2} for {3}", UnitName(evt.ActorId), "closes in to use", ActionName(q.ActionId), Who(evt.TargetId, "an order queued on an unknown unit"));
                 }
                 case EventType.UnitSpawned:
                 {

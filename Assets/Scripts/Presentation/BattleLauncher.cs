@@ -11,8 +11,16 @@ namespace TacticsGame.Presentation
     /// them), hands them to the BattleController, and when the battle ends writes the result back into the roster
     /// (Campaign.Finish) and reports it (OnEncounterFinished).
     /// </summary>
-    public class BattleLauncher : MonoBehaviour
+    public class BattleLauncher : MonoBehaviour, IBattleBound
     {
+        /// <summary>Wired by the composition root (BattleScene).</summary>
+        public void Bind(BattleServices s)
+        {
+            Controller = s.Controller;
+            Context = s.Context;
+            Maps = s.Maps;
+        }
+
         public BattleController Controller;
         public BattleContext Context;
         [Tooltip("Builds the encounter's map. Leave empty to fight on whatever is in the scene.")]
@@ -64,6 +72,30 @@ namespace TacticsGame.Presentation
             for (int i = 0; i < placements.Count; i++) if (memberAt[i] != null) unitOfMember[memberAt[i]] = placements[i].View.UnitId;
         }
 
+        /// <summary>
+        /// Play a saved battle back: its map loaded ('map': the one it names, or null for the scene as it is), a view for each
+        /// of its units where it began, then the controller plays it (BattleController.PlayRecord). The record must already
+        /// have been checked (BattleRecords.Refusal).
+        /// </summary>
+        public void PlayRecord(BattleRecord record, MapTemplate map, IContentResolver resolver)
+        {
+            if (Maps != null && map != null && Maps.Current != map) Maps.Load(map);
+            if (PlayerMaterial == null) PlayerMaterial = SceneMaterial(Team.Player);
+            foreach (var p in Context.Placements) if (p.View != null) Destroy(p.View.gameObject);
+            foreach (var stray in FindObjectsByType<UnitView>(FindObjectsInactive.Include, FindObjectsSortMode.None)) if (stray != null) Destroy(stray.gameObject);
+            Controller.OnBattleFinished -= Finished;   // a replay isn't a fight: the roster is left alone
+            var placements = new List<BattleContext.Placement>();
+            foreach (var u in record.Units)
+            {
+                var def = resolver.Unit(u.DefinitionId);
+                var view = def != null ? Spawn(def, u.Team, u.Position, u.Team == Team.Player ? PlayerMaterial : EnemyMaterial, "Replay_" + u.Id) : null;
+                if (view == null) { Debug.LogError("Replay: no view for " + u.Id + " (" + u.DefinitionId + ")"); return; }
+                placements.Add(new BattleContext.Placement { View = view, Team = u.Team, Definition = def });
+            }
+            Context.Placements = placements;
+            Controller.PlayRecord(record, resolver);
+        }
+
         /// <summary>Set the encounter out without starting it (a mission's preparation screen shows the map and who is on it).</summary>
         public void Preview(SquadRoster squad, ContentCatalog catalog, EncounterDefinition encounter, ProgressionConfig progression = null)
         {
@@ -91,7 +123,7 @@ namespace TacticsGame.Presentation
                 if (view == null) continue;
                 placements.Add(new BattleContext.Placement
                 {
-                    View = view, Team = Team.Player, Definition = s.Definition, Upgrades = s.Upgrades, Loadout = s.Loadout, Wounds = s.Member.Wounds,
+                    View = view, Team = Team.Player, Definition = s.Definition, Loadout = s.Loadout, Wounds = s.Member.Wounds,
                     Growth = s.Growth,
                 });
                 memberAt.Add(s.Member.Id);
@@ -105,7 +137,7 @@ namespace TacticsGame.Presentation
                 var e = enemySlots[i];
                 var view = Spawn(e.Definition, e.Side, StartBattle(Team.Enemy, i, enemySlots.Count), EnemyMaterial, "Enemy_" + e.Definition.DisplayName + "_" + (i + 1));
                 if (view == null) continue;
-                placements.Add(new BattleContext.Placement { View = view, Team = e.Side, Definition = e.Definition, Upgrades = e.Upgrades });
+                placements.Add(new BattleContext.Placement { View = view, Team = e.Side, Definition = e.Definition });
                 memberAt.Add(null);
             }
 
@@ -117,7 +149,7 @@ namespace TacticsGame.Presentation
                     if (o == null || o.Unit == null || o.Unit.Bodiless) continue;   // a bodiless one (Fifth Notion) is only its conditions
                     var view = Spawn(o.Unit, o.Side, ObjectiveSpawn(objectiveMap, o.SpawnPoint), EnemyMaterial, "Objective_" + o.Unit.DisplayName);
                     if (view == null) continue;
-                    placements.Add(new BattleContext.Placement { View = view, Team = o.Side, Definition = o.Unit, Upgrades = o.Upgrades });
+                    placements.Add(new BattleContext.Placement { View = view, Team = o.Side, Definition = o.Unit });
                     memberAt.Add(null);
                 }
 
@@ -129,13 +161,13 @@ namespace TacticsGame.Presentation
         private void ScheduleReinforcements(BattleSimulation sim)
         {
             Controller.OnSimCreated -= ScheduleReinforcements;
-            foreach (var e in later) sim.ScheduleDrop(e.Definition, e.Side, e.ArriveAfter, e.Upgrades);
+            foreach (var e in later) sim.Reinforcements.ScheduleDrop(e.Definition, e.Side, e.ArriveAfter);
             var waves = spec != null ? spec.Waves : null;   // endless reinforcements (the final encounter)
             if (waves != null && waves.Pool != null && waves.Pool.Count > 0)
-                sim.StartReinforcementWaves(waves.Pool, Team.Enemy, waves.FirstAfter, waves.Every, waves.PerWave, waves.MaxUp);
+                sim.Reinforcements.StartWaves(waves.Pool, Team.Enemy, waves.FirstAfter, waves.Every, waves.PerWave, waves.MaxUp);
             var map = Maps != null ? Maps.Current : null;
             if (map != null) { sim.State.Terrain.AreaMax = map.GroundSize / 2f; sim.State.Terrain.AreaMin = -map.GroundSize / 2f; }
-            if (spec != null && spec.Temperance != null && spec.Temperance.Enabled) sim.StartTemperance(spec.Temperance.ArriveAfter);
+            if (spec != null && spec.Temperance != null && spec.Temperance.Enabled) sim.Temperance.Start(spec.Temperance.ArriveAfter);
             if (spec != null) sim.AwaitReinforcements = spec.AwaitReinforcements;
             MissionRules.BeginAll(sim, spec);   // the conditions its objectives bring (reinforcements, ...)
         }

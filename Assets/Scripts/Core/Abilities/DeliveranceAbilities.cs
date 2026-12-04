@@ -8,7 +8,6 @@ namespace TacticsGame.Core
     //   Disassociate      - basic_attack putting PERPLEXITY on its target (TargetStatusesOnHit).
     //   Festival Of Colors - self_buff: faster actions and walking, and the status Joyous Dance needs.
     //   Q-<%~=}\..?9RG*   - area_attack line putting REDUCTION (slowed, StrainPerSecond) on everyone it catches.
-    //   Amahaltel         - basic_attack with dodge while it winds up (SelfStatusesDuringWindup).
     //   Widen The Scope   - area_attack line through walls, knocking back (Displace AwayFromSource).
 
     /// <summary>
@@ -204,7 +203,7 @@ namespace TacticsGame.Core
 
     /// <summary>
     /// Stitch (stitch): a melee strike whose stun (StunDuration, the meld's length) lifts the target 'lift' (5m) up over
-    /// that time (BattleSimulation.LiftUnit) and melds the user into it (BattleSimulation.BeginMeld): untargetable, taking
+    /// that time (BattleSimulation.LiftUnit) and melds the user into it (MeldSystem.Begin): untargetable, taking
     /// no damage, healing 'heal_per_second' (70: 7 per 0.1s) and shedding 'strain_relief_per_second' (70: 7 per 0.1s) of
     /// strain. When the meld ends, or the target is knocked out of the air,
     /// the user dashes 'exit_dash' (5m) out of it.
@@ -247,7 +246,7 @@ namespace TacticsGame.Core
                 {
                     if (t.Phase != UnitPhase.Stunned) return;   // a guard that stopped the stun stops the meld
                     s.LiftUnit(t, lift, actor, seconds);
-                    s.BeginMeld(actor, t, def, seconds, heal, exit, relief);
+                    s.Melds.Begin(actor, t, def, seconds, heal, exit, relief);
                 },
             });
         }
@@ -256,7 +255,7 @@ namespace TacticsGame.Core
     /// <summary>
     /// Split The Minds (split_the_minds): never chosen; it starts by itself when its user's last blow lands (the
     /// split_the_minds passive: BattleSimulation.HoldsOn). As it lands, its SummonUnits appear and the pulse takes
-    /// max_health_damage of every other enemy's maximum health and shoves everyone DisplaceDistance away (BattleSimulation.SplitTheMinds).
+    /// max_health_damage of every other enemy's maximum health and shoves everyone DisplaceDistance away (DeliverancePassives.Split).
     /// </summary>
     public class SplitTheMindsBehavior : ActionBehavior
     {
@@ -266,7 +265,7 @@ namespace TacticsGame.Core
 
         public override bool CanStart(BattleSimulation sim, Unit actor, UnitCommand cmd, out string reason)
         {
-            reason = sim.IsSplitting(actor) ? null : "only at death's door";
+            reason = DeliverancePassives.IsSplitting(actor) ? null : "only at death's door";
             return reason == null;
         }
 
@@ -277,12 +276,12 @@ namespace TacticsGame.Core
             if (tip.V(ActionStat.DisplaceDistance) > 0f) tip.StatOf("knockback", ActionStat.DisplaceDistance);
         }
 
-        public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects) { sim.SplitTheMinds(a.Actor, a.Definition, Param(a.Definition, "max_health_damage")); }
+        public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects) { DeliverancePassives.Split(sim, a.Actor, a.Definition, Param(a.Definition, "max_health_damage")); }
     }
 
     /// <summary>
     /// Imprint Upon Itself (imprint): at a squad unit within Range, copy the last ability it used into the user's own
-    /// loadout (BattleSimulation.Imprint). No hit roll. Each use makes the next one slower and shorter: 'windup_step' (0.1s)
+    /// loadout (DeliveranceParts.Imprint). No hit roll. Each use makes the next one slower and shorter: 'windup_step' (0.1s)
     /// more windup, 'recovery_step' (0.1s) more recovery, 'range_step' (2m) less range.
     /// </summary>
     public class ImprintBehavior : ActionBehavior
@@ -303,7 +302,7 @@ namespace TacticsGame.Core
         public override bool CanStart(BattleSimulation sim, Unit actor, UnitCommand cmd, out string reason)
         {
             var from = sim.GetUnit(cmd.TargetUnitId);
-            reason = from == null || from.Team != Team.Player ? "only a squad unit" : !sim.HasImprintable(actor, from) ? "nothing new to copy" : null;
+            reason = from == null || from.Team != Team.Player ? "only a squad unit" : !DeliveranceParts.HasImprintable(actor, from) ? "nothing new to copy" : null;
             return reason == null;
         }
 
@@ -319,7 +318,7 @@ namespace TacticsGame.Core
             var from = sim.GetUnit(a.TargetUnitId);
             if (from == null || !from.IsAlive) return;
             var def = a.Definition;
-            sim.Imprint(a.Actor, from, def, Param(def, "windup_step"), Param(def, "recovery_step"), Param(def, "range_step"), Param(def, "cooldown_step"));
+            DeliveranceParts.Imprint(sim, a.Actor, from, def, Param(def, "windup_step"), Param(def, "recovery_step"), Param(def, "range_step"), Param(def, "cooldown_step"));
         }
     }
 
@@ -362,47 +361,4 @@ namespace TacticsGame.Core
         }
     }
 
-    /// <summary>
-    /// Scry The Meek (scry): channel a killzone of AreaRadius around the user for ChannelSeconds. Any enemy inside it that
-    /// starts an ability (Dash and Block included) is shot by the LinkedAction (Ripples) at once, a free reaction the
-    /// channel allows. Damage on the user breaks the channel, as any.
-    /// </summary>
-    public class ScryBehavior : ActionBehavior
-    {
-        public override bool RollsToHit(ActionDefinition def) { return false; }
-
-        public override void Describe(AbilityTip tip)
-        {
-            tip.StatOf("radius", ActionStat.AreaRadius);
-        }
-
-        public override void Attach(BattleSimulation sim)
-        {
-            sim.Triggers.Subscribe(TriggerType.ActionStarted, ctx =>
-            {
-                var user = ctx.Subject;
-                if (user == null || !user.IsAlive) return;
-                foreach (var s in sim.State.Units.ToArray())
-                {
-                    if (!s.IsAlive || s.Team == user.Team || !sim.IsChanneling(s)) continue;
-                    var a = s.Channel.Action;
-                    if (a == null || a.Definition.BehaviorId != "scry" || a.Definition.LinkedAction == null) continue;
-                    Vector3 d = user.Position - s.Position; d.y = 0f;
-                    if (d.magnitude - user.BodyRadius > s.ActionStat(a.Definition, ActionStat.AreaRadius)) continue;
-                    if (!sim.IsTargetableBy(user, s)) continue;
-                    sim.QueueFreeAction(s, a.Definition.LinkedAction, user.Id, -1f, 1f, true);
-                }
-            });
-        }
-
-        public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
-        {
-            sim.EmitFx(a.Actor, null, "killzone", a.Definition, a.Actor.Position, a.Stat(ActionStat.AreaRadius));
-        }
-
-        public override void OnChannelEnd(BattleSimulation sim, ActionInstance a, bool broken)
-        {
-            sim.EmitFx(a.Actor, null, "killzone_end", a.Definition, a.Actor.Position);
-        }
-    }
 }

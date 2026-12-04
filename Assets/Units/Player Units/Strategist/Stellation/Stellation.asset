@@ -19,7 +19,7 @@ MonoBehaviour:
   BaseBlock: 0
   MaxStrain: 60
   StrainRecoveryPerSecond: 0
-  StrainRecoveryDelay: 0.5
+  StrainRecoveryDelay: 1
   MaxEnergy: 0
   StartingEnergy: 0
   ActionSpeed: 1

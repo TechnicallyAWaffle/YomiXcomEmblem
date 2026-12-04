@@ -35,7 +35,7 @@ namespace TacticsGame.Core
             foreach (var target in sim.UnitsInArea(a.Actor, a.Definition, a.TargetPos))
             {
                 Vector3 full = target.Position + dir * a.Stat(ActionStat.DisplaceDistance);
-                Vector3 landed = sim.Paths.ClampDash(target.Position, full);   // higher ground counts as a wall; a ledge drops them off it
+                Vector3 landed = sim.ClampShove(target.Position, full);   // higher ground counts as a wall; a ledge drops them off it
                 Vector3 shortBy = full - landed; shortBy.y = 0f;
                 float wallBonus = Param(a.Definition, "wall_multiplier");
                 bool walled = wallBonus > 1f && shortBy.magnitude > Param(a.Definition, "wall_tolerance");
@@ -51,10 +51,10 @@ namespace TacticsGame.Core
 
     /// <summary>
     /// Subjugate. The grab: stun immune from the start of the windup ("grappling"), a Heavy hit for no damage that stuns
-    /// for StunDuration. If it lands and the target is stunned, the Tank holds it (BattleSimulation.StartGrapple): it
-    /// carries the target, can only move, headbutts it (the LinkedAction) every GrappleHeadbuttSeconds and is asked after
+    /// for StunDuration. If it lands and the target is stunned, the Tank holds it (GrappleSystem.Start): it
+    /// carries the target, can only move, headbutts it (the LinkedAction) every Grapples.HeadbuttSeconds and is asked after
     /// each one whether to let go. When the stun runs out or it lets go, the throw winds up (this same action, tagged
-    /// BattleSimulation.ThrowTag) and hurls the target GrappleThrowDistance the way the Tank faces, for this action's Damage.
+    /// GrappleSystem.ThrowTag) and hurls the target Grapples.ThrowDistance the way the Tank faces, for this action's Damage.
     /// </summary>
     public class SubjugateBehavior : ActionBehavior
     {
@@ -65,22 +65,22 @@ namespace TacticsGame.Core
             if (headbutt != null)
             {
                 tip.Stat("headbutt", tip.Who != null ? tip.Who.ActionStat(headbutt, ActionStat.Damage) : headbutt.Damage);
-                tip.Stat("headbutt_interval", tip.Sim != null ? tip.Sim.GrappleHeadbuttSeconds : 0.5f);
+                tip.Stat("headbutt_interval", tip.Sim != null ? tip.Sim.Rules.Grapples.HeadbuttSeconds : 0.5f);
             }
             DescribeHit(tip, "throw_damage", "hold", false);
         }
 
         public override void OnWindupStart(BattleSimulation sim, ActionInstance a)
         {
-            if (a.Tag == BattleSimulation.ThrowTag) return;
+            if (a.Tag == GrappleSystem.ThrowTag) return;
             sim.ApplyStatus(a.Actor, new StatusEffect { Id = StatusIds.Grappling, SourceId = a.Actor.Id, ExpiresAt = float.MaxValue, Flags = StatusFlags.StunImmune  }, a.Actor);
         }
 
-        // An interrupted grab loses its stun immunity once the windup is over (BattleSimulation.TickGrapples); an
+        // An interrupted grab loses its stun immunity once the windup is over (GrappleSystem.Tick); an
         // interrupted throw drops the target where it is.
         public override void OnInterrupted(BattleSimulation sim, ActionInstance a)
         {
-            if (a.Tag == BattleSimulation.ThrowTag) sim.EndGrapple(a.Actor);
+            if (a.Tag == GrappleSystem.ThrowTag) sim.Grapples.End(a.Actor);
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -88,16 +88,16 @@ namespace TacticsGame.Core
             var actor = a.Actor;
             var target = sim.GetUnit(a.TargetUnitId);
             var def = a.Definition;
-            if (a.Tag == BattleSimulation.ThrowTag)
+            if (a.Tag == GrappleSystem.ThrowTag)
             {
-                Vector3 dir = sim.GrappleFacing(actor);
-                sim.EndGrapple(actor);   // let go first: the throw's push moves it from here
+                Vector3 dir = sim.Grapples.Facing(actor);
+                sim.Grapples.End(actor);   // let go first: the throw's push moves it from here
                 if (target == null || !target.IsAlive) return;
-                Vector3 landed = sim.Paths.ClampDash(target.Position, target.Position + dir * sim.GrappleThrowDistance);
+                Vector3 landed = sim.ClampShove(target.Position, target.Position + dir * sim.Rules.Grapples.ThrowDistance);
                 effects.Add(new AttackEffect
                 {
-                    Source = actor, TargetId = target.Id, Definition = def, DamageMultiplier = a.DamageMultiplier, Tag = BattleSimulation.ThrowTag,
-                    StunMultiplier = def.StunDuration > 0f ? sim.GrappleThrowStun / actor.ActionStat(def, ActionStat.StunDuration) : 0f,   // the throw stuns for GrappleThrowStun whatever the grab's stun
+                    Source = actor, TargetId = target.Id, Definition = def, DamageMultiplier = a.DamageMultiplier, Tag = GrappleSystem.ThrowTag,
+                    StunMultiplier = def.StunDuration > 0f ? sim.Rules.Grapples.ThrowStun / actor.ActionStat(def, ActionStat.StunDuration) : 0f,   // the throw stuns for GrappleThrowStun whatever the grab's stun
                     AccuracyBonus = 1f, IgnoreRange = true, IgnoreCover = true, HasPush = true, PushTo = landed,   // it is in your hands: it can't miss
                 });
                 return;
@@ -106,7 +106,7 @@ namespace TacticsGame.Core
             effects.Add(new AttackEffect
             {
                 Source = actor, TargetId = target.Id, Definition = def, DamageMultiplier = 0f, Tag = a.Tag,   // the grab itself does no damage
-                OnLanded = (s, t) => s.StartGrapple(actor, t, def),
+                OnLanded = (s, t) => s.Grapples.Start(actor, t, def),
             });
         }
     }
@@ -118,6 +118,7 @@ namespace TacticsGame.Core
     /// </summary>
     public class AerialSlamBehavior : ActionBehavior
     {
+        public override ActionSection Sections { get { return base.Sections | ActionSection.AerialSlam; } }
         protected override void DescribeMovement(AbilityTip tip)
         {
             if (tip.V(ActionStat.DisplaceDistance) > 0f) tip.StatOf("slam_height", ActionStat.DisplaceDistance);
@@ -204,7 +205,7 @@ namespace TacticsGame.Core
                 // The enemy it lands on gets the burden's weakpoints too (the ability's WeakpointsOnTarget).
                 var giver = sim.GetUnit(burden.SourceId);
                 var def = giver != null ? giver.Actions.Find(x => x != null && x.BehaviorId == "strain_burden") : null;
-                if (def != null) sim.AddTargetWeakpoints(u, enemy, def);
+                if (def != null) sim.Weakpoints.AddOnTarget(u, enemy, def);
             });
         }
 
@@ -326,12 +327,12 @@ namespace TacticsGame.Core
             // Pulled in to just in front of the user, then held there.
             Vector3 d = ally.Position - actor.Position; d.y = 0f;
             Vector3 dir = d.sqrMagnitude > 1e-6f ? d.normalized : Vector3.forward;
-            Vector3 to = sim.Paths.ClampDash(actor.Position, actor.Position + dir * BattleSimulation.CarryOffset(actor, ally));
+            Vector3 to = sim.Paths.ClampDash(actor.Position, actor.Position + dir * GrappleSystem.CarryOffset(actor, ally));
             Vector3 gap = to - ally.Position; gap.y = 0f;
             float seconds = Mathf.Max(BattleSimulation.TickLength, gap.magnitude / Mathf.Max(1f, Param(def, "pull_speed")));
             if (gap.magnitude > 0.05f) sim.PushUnit(ally, to, seconds, actor);   // first: being moved breaks a hold (HeldState.OnShoved)
             if (gap.magnitude > 0.05f && !sim.IsGliding(ally)) return;   // it wouldn't be moved (it resists it): no hold
-            sim.StartHold(actor, ally, def, Param(def, "hold_seconds") * actor.DurationScale(def) + seconds);
+            sim.Grapples.StartHold(actor, ally, def, Param(def, "hold_seconds") * actor.DurationScale(def) + seconds);
         }
     }
 
@@ -350,14 +351,14 @@ namespace TacticsGame.Core
         public override bool RollsToHit(ActionDefinition def) { return true; }   // its impact is a hit (always connecting)
         public override bool MovesTargets(ActionDefinition def) { return true; }
 
-        public override void OnInterrupted(BattleSimulation sim, ActionInstance a) { sim.EndGrapple(a.Actor); }   // let go where it is
+        public override void OnInterrupted(BattleSimulation sim, ActionInstance a) { sim.Grapples.End(a.Actor); }   // let go where it is
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
         {
             var actor = a.Actor; var def = a.Definition;
             var ally = sim.GetUnit(a.TargetUnitId);
-            Vector3 dir = sim.GrappleFacing(actor);
-            sim.EndGrapple(actor);   // let go: it flies from here
+            Vector3 dir = sim.Grapples.Facing(actor);
+            sim.Grapples.End(actor);   // let go: it flies from here
             if (ally == null || !ally.IsAlive) return;
             sim.ApplyStatus(ally, new StatusEffect
             {

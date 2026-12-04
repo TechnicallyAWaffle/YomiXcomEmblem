@@ -1,0 +1,183 @@
+:root {
+    --color-backdrop: rgba(8, 9, 12, 0.82);
+    --color-panel: rgb(30, 32, 38);
+    --color-panel-border: rgb(78, 82, 94);
+    --color-row: rgb(38, 41, 48);
+    --color-row-alt: rgb(44, 47, 55);
+    --color-text: rgb(232, 232, 232);
+    --color-text-dim: rgb(170, 172, 178);
+    --color-accent: rgb(255, 216, 102);
+    --color-button: rgb(58, 62, 72);
+    --color-button-hover: rgb(78, 84, 98);
+    --color-button-active: rgb(98, 104, 120);
+    --color-button-border: rgb(98, 104, 120);
+    --color-waiting: rgb(120, 92, 30);
+    color: var(--color-text);
+    font-size: 15px;
+    -unity-font-definition: url("project://database/Assets/UI/Theme/GameFont.asset");
+}
+
+.unity-ui-document__root {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.unity-label {
+    color: var(--color-text);
+}
+
+.unity-button {
+    background-color: var(--color-button);
+    border-width: 1px;
+    border-color: var(--color-button-border);
+    border-radius: 4px;
+    padding: 6px 12px;
+    margin: 2px;
+    color: var(--color-text);
+    -unity-text-align: middle-center;
+    transition-duration: 0.1s;
+}
+
+.unity-button:hover {
+    background-color: var(--color-button-hover);
+}
+
+.unity-button:active {
+    background-color: var(--color-button-active);
+}
+
+.unity-button:focus {
+    border-color: var(--color-accent);
+}
+
+.unity-button:disabled {
+    opacity: 0.45;
+}
+
+/* ScrollView structure (this theme stands alone: Unity's default one is not imported) */
+.unity-scroll-view {
+    overflow: hidden;
+}
+
+.unity-scroll-view__content-and-vertical-scroll-container {
+    flex-direction: row;
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.unity-scroll-view__content-viewport {
+    overflow: hidden;
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.unity-scroll-view__content-container {
+    flex-shrink: 0;
+}
+
+.unity-scroll-view__content-container > * {
+    flex-shrink: 0;
+}
+
+.unity-scroll-view__horizontal-scroller {
+    display: none;
+}
+
+.unity-scroll-view__vertical-scroller {
+    width: 10px;
+    margin-left: 4px;
+}
+
+.unity-scroller__slider {
+    flex-grow: 1;
+    margin: 0;
+}
+
+.unity-scroller__slider .unity-base-slider__input {
+    flex-grow: 1;
+}
+
+.unity-scroller__slider .unity-base-slider__tracker {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: var(--color-row);
+    border-width: 0;
+    border-radius: 4px;
+}
+
+.unity-scroller__slider .unity-base-slider__dragger {
+    position: absolute;
+    left: 0;
+    right: 0;
+    background-color: var(--color-button-hover);
+    border-width: 0;
+    border-radius: 4px;
+}
+
+.unity-scroller__slider .unity-base-slider__dragger-border {
+    display: none;
+}
+
+.unity-scroller__low-button,
+.unity-scroller__high-button {
+    display: none;
+}
+
+.screen-backdrop {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: var(--color-backdrop);
+    align-items: center;
+    justify-content: center;
+}
+
+.screen-panel {
+    background-color: var(--color-panel);
+    border-width: 1px;
+    border-color: var(--color-panel-border);
+    border-radius: 6px;
+    padding: 20px;
+}
+
+/* A panel's fixed parts keep their size; a part that should give way (a list) says so. */
+.screen-panel > * {
+    flex-shrink: 0;
+}
+
+.screen-title {
+    font-size: 24px;
+    -unity-font-style: bold;
+    margin-bottom: 6px;
+}
+
+.screen-subtitle {
+    color: var(--color-text-dim);
+    white-space: normal;
+    margin-bottom: 12px;
+}
+
+.screen-heading {
+    font-size: 18px;
+    -unity-font-style: bold;
+    margin-top: 8px;
+    margin-bottom: 6px;
+}
+
+.big-button {
+    height: 40px;
+    font-size: 16px;
+    margin: 4px 0;
+}
+
+.hidden {
+    display: none;
+}

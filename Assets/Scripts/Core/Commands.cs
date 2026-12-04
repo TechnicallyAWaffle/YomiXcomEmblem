@@ -18,11 +18,13 @@ namespace TacticsGame.Core
         public Vector3 TargetPos;
         public List<Vector3> Waypoints;   // Move: walk through these first, then on to TargetPos (UnitCommand.MoveVia)
         public float WaitSeconds = 0.5f;
-        public bool WaitForRange;   // out of range when ordered: melee chases the target, ranged queues until it is in range
+        public bool WaitForRange;   // out of range when ordered: chase the target until it is in range
+        internal bool Vaulted;      // it has been vaulted for already (VaultSystem.At): not again
         public bool Transcend;      // use the ability's Transcended version (ActionDefinition.CanTranscend), for its extra strain
         public bool Aimed;          // ReleaseGrapple: throw toward TargetPos
         public bool NoFocus;        // Wait: a pause, not a Focus (UnitCommand.Idle)
         public bool Stoppable;      // Wait: the player may stop it early on a friendly unit's turn (BattleSimulation.StopWait)
+        public bool UntilRested;    // Wait: with strain, Focus until it is gone instead of for WaitSeconds (UnitCommand.Rest)
         public bool FreeAim;        // Action: aimed toward TargetPos with no target; it picks one in a cone as it lands (BattleSimulation.FreeAim.cs)
         public float Facing = float.NaN;   // Action: which way a placed shape runs, in degrees (ActionBehavior.Rotatable: Obstruction's wall); NaN: its own default
 
@@ -41,8 +43,8 @@ namespace TacticsGame.Core
         {
             return new UnitCommand { UnitId = unitId, Type = CommandType.Action, Action = action, TargetUnitId = targetUnitId };
         }
-        /// <summary>Like UseAction, but if the target is out of range a melee ability chases it and a ranged one is queued until
-        /// the target is in range (see BattleSimulation.StartChase / QueueRanged).</summary>
+        /// <summary>Like UseAction, but if the target is out of range the unit chases it, melee and ranged alike, until
+        /// it is in range (see BattleSimulation.StartChase).</summary>
         public static UnitCommand UseActionWhenInRange(string unitId, ActionDefinition action, string targetUnitId)
         {
             return new UnitCommand { UnitId = unitId, Type = CommandType.Action, Action = action, TargetUnitId = targetUnitId, WaitForRange = true };
@@ -96,6 +98,11 @@ namespace TacticsGame.Core
         public static UnitCommand Wait(string unitId, float seconds, bool stoppable = false)
         {
             return new UnitCommand { UnitId = unitId, Type = CommandType.Wait, WaitSeconds = seconds, Stoppable = stoppable };
+        }
+        /// <summary>Focus until the unit's strain is gone, or for 'seconds' if it has none (or can't Focus it off). Stoppable.</summary>
+        public static UnitCommand Rest(string unitId, float seconds)
+        {
+            return new UnitCommand { UnitId = unitId, Type = CommandType.Wait, WaitSeconds = seconds, Stoppable = true, UntilRested = true };
         }
         /// <summary>Hold still for a moment without Focusing (an AI's pause between moves): breaks a run of Focus instead of adding to it.</summary>
         public static UnitCommand Idle(string unitId, float seconds)

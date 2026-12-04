@@ -6,8 +6,8 @@ namespace TacticsGame.Core
     /// <summary>
     /// AI styles by id. A style is a BasicEnemyAI subclass that keeps the shared tactics (reacting to incoming attacks,
     /// resting off strain, picking safe spots) and changes what the unit goes for, finding its abilities by role
-    /// (AbilityRole), so it plays any kit that has them. A unit picks its style by its AIProfile string, or by its AI asset
-    /// (AIProfileDefinition: a style plus tuned numbers). "auto" picks the style from the unit's abilities (StyleFor), so a
+    /// (AbilityRole), so it plays any kit that has them. A unit picks its style by its AIProfile string. "auto" picks the
+    /// style from the unit's abilities (StyleFor), so a
     /// new enemy needs no AI code. Styles keep no memory between decisions, so one instance serves every unit using it.
     /// </summary>
     public static class UnitAIs
@@ -40,16 +40,16 @@ namespace TacticsGame.Core
             { WexAI.Style, () => new WexAI() },
             { HowlerAI.Style, () => new HowlerAI() },
             { MatriarchAI.Style, () => new MatriarchAI() },
-            { InertAI.Style, () => new InertAI() },
+            { CommuneAI.Style, () => new CommuneAI() },
+            { SapentiaAI.Style, () => new SapentiaAI() },
+            { GuardianAI.Style, () => new GuardianAI() },
         };
-
-        private static readonly Dictionary<string, IUnitAI> shared = new Dictionary<string, IUnitAI>();
 
         /// <summary>The style ids there are (for editors), "" being the basic AI.</summary>
         public static IEnumerable<string> Styles { get { return styles.Keys; } }
 
-        /// <summary>Add a style: 'make' builds one (an asset's tuning is applied to its own instance).</summary>
-        public static void Register(string id, System.Func<IUnitAI> make) { styles[id] = make; shared.Remove(id); }
+        /// <summary>Add a style: 'make' builds one (each battle makes its own: AIRouter).</summary>
+        public static void Register(string id, System.Func<IUnitAI> make) { styles[id] = make; }
         public static void Register(string id, IUnitAI ai) { Register(id, () => ai); }
 
         /// <summary>A new instance of a style (null for an unknown one).</summary>
@@ -59,17 +59,18 @@ namespace TacticsGame.Core
             return styles.TryGetValue(id ?? "", out make) ? make() : null;
         }
 
-        /// <summary>The shared instance of style 'id', or null (none, empty, or unknown).</summary>
-        public static IUnitAI Get(string id)
+        /// <summary>Is 'id' a style ("" and "auto" included)?</summary>
+        public static bool Has(string id) { return id == Auto || styles.ContainsKey(id ?? ""); }
+
+        /// <summary>An AI style id no style has (a typo in AIProfile, an AI asset's Style, or SummonAIStyle): reported once; the
+        /// unit is played by the basic AI.</summary>
+        public static void ReportUnknown(string id)
         {
-            if (string.IsNullOrEmpty(id)) return null;
-            IUnitAI ai;
-            if (!shared.TryGetValue(id, out ai) && styles.ContainsKey(id)) shared[id] = ai = Create(id);
-            return ai;
+            CoreLog.ErrorOnce("ai:" + id, "Unknown AI style '" + id + "': played by the basic AI. Check the unit's AIProfile / AI asset, or the summon's SummonAIStyle (Tools > Combat Test > Validate Content).");
         }
 
         /// <summary>
-        /// The style for a unit's kit (style "auto"), from its abilities' roles: a leader's call (Signal) plays the pack (howler); projectile volleys or a reel the matriarch; a charged heal plays the healer; a snipe
+        /// The style for a unit's kit (style "auto"), from its abilities' roles: a leader's call (Signal) plays the pack (howler); projectile volleys or a reel the matriarch; a charged or channeled heal plays the healer; a snipe
         /// and a mark the sniper; a rush the brutebeast; a chain attack the skirmisher; an opener or a blink with a melee
         /// strike the assassin; a ranged unit with an area blast the caster; anything else the basic AI ("").
         /// </summary>
@@ -77,7 +78,7 @@ namespace TacticsGame.Core
         {
             if (AbilityRoles.Any(unit, AbilityRole.Signal)) return HowlerAI.Style;   // a pack with a leader's call
             if (AbilityRoles.Any(unit, AbilityRole.Volley) || AbilityRoles.Any(unit, AbilityRole.Reel)) return MatriarchAI.Style;
-            if (AbilityRoles.Any(unit, AbilityRole.Heal, a => a.IsCharge)) return "healer";
+            if (AbilityRoles.Any(unit, AbilityRole.Heal, a => a.IsCharge || a.BehaviorId == "soul_link_heal")) return "healer";
             if (AbilityRoles.Any(unit, AbilityRole.Snipe) && AbilityRoles.Any(unit, AbilityRole.Mark)) return "sniper";
             if (AbilityRoles.Any(unit, AbilityRole.Rush)) return "brutebeast";
             if (AbilityRoles.Any(unit, AbilityRole.Chain, a => !a.IsRanged)) return "skirmisher";
@@ -89,8 +90,9 @@ namespace TacticsGame.Core
     }
 
     /// <summary>
-    /// The default enemy AI: each unit is played by its AI asset (a style with tuned numbers), else its AIProfile style
-    /// ("auto" picks one from its abilities), else BasicEnemyAI.
+    /// The default enemy AI: each unit is played by its AIProfile style ("auto" picks one from its abilities), else
+    /// BasicEnemyAI. Each router (one per battle: a fork makes a fresh one) makes its own instance of each style, so no
+    /// battle shares an AI with another; AIs keep their state in the battle (BattleSimulation.Memory).
     /// </summary>
     public class AIRouter : IUnitAI, IDropPreference, IHazardEvader
     {
@@ -103,12 +105,11 @@ namespace TacticsGame.Core
         public Unit DropNear(BattleSimulation sim, Unit unit)
         {
             var pref = For(unit) as IDropPreference;
-            return pref != null ? pref.DropNear(sim, unit) : sim.DefaultDropTarget(unit);
+            return pref != null ? pref.DropNear(sim, unit) : sim.Reinforcements.DefaultDropTarget(unit);
         }
 
         private readonly BasicEnemyAI fallback = new BasicEnemyAI();
-        // One AI per asset and style ("auto" can pick differently for different kits), built once with the asset's numbers.
-        private readonly Dictionary<KeyValuePair<AIProfileDefinition, string>, IUnitAI> tuned = new Dictionary<KeyValuePair<AIProfileDefinition, string>, IUnitAI>();
+        private readonly Dictionary<string, IUnitAI> byStyle = new Dictionary<string, IUnitAI>();   // this battle's instances
 
         public UnitCommand Decide(BattleSimulation sim, Unit unit)
         {
@@ -118,22 +119,16 @@ namespace TacticsGame.Core
         /// <summary>The AI playing 'unit'.</summary>
         public IUnitAI For(Unit unit)
         {
-            var asset = unit.AI;
-            if (asset != null)
-            {
-                string style = asset.Style == UnitAIs.Auto ? UnitAIs.StyleFor(unit) : asset.Style ?? "";
-                var key = new KeyValuePair<AIProfileDefinition, string>(asset, style);
-                IUnitAI ai;
-                if (!tuned.TryGetValue(key, out ai))
-                {
-                    ai = UnitAIs.Create(style) ?? new BasicEnemyAI();
-                    asset.ApplyTo(ai);
-                    tuned[key] = ai;
-                }
-                return ai;
-            }
             string id = unit.AIProfile == UnitAIs.Auto ? UnitAIs.StyleFor(unit) : unit.AIProfile;
-            return UnitAIs.Get(id) ?? fallback;
+            if (string.IsNullOrEmpty(id)) return fallback;
+            IUnitAI ai;
+            if (!byStyle.TryGetValue(id, out ai))
+            {
+                ai = UnitAIs.Create(id);
+                if (ai == null) UnitAIs.ReportUnknown(id);
+                byStyle[id] = ai;
+            }
+            return ai ?? fallback;
         }
     }
 
@@ -376,7 +371,8 @@ namespace TacticsGame.Core
     /// <summary>
     /// Healer: keeps near its allies and away from enemies. Someone hurt in reach: it charges Deluge of Creation to full and
     /// heals whoever is worst off, releasing early only when in danger (a brawler close by, or an attack winding up on it).
-    /// Pressed, it Repels the nearest enemy or runs. At high strain it retreats to rest.
+    /// Pressed, it Repels the nearest enemy or runs. At high strain it retreats to rest. A channeled heal (SOUL LINK) goes to hurt allies,
+    /// those it hasn't linked yet first; with nobody hurt, it links the rest.
     /// </summary>
     public class HealerAI : ProfileAI
     {
@@ -430,6 +426,14 @@ namespace TacticsGame.Core
             // Someone hurt in reach: charge the heal (it picks the target when it is released).
             if (!danger && Ready(sim, unit, deluge) && MostHurtAlly(sim, unit, deluge, HealBelow) != null) return UnitCommand.UseAction(unit.Id, deluge, unit.Id);
 
+            // A channeled heal: hurt allies, unlinked ones first, then linking whoever is left.
+            if (deluge == null)
+            {
+                deluge = Find(unit, AbilityRole.Heal, a => !a.IsCharge);
+                var mend = !danger && Ready(sim, unit, deluge) ? ToMend(sim, unit, deluge) : null;
+                if (mend != null) return UnitCommand.UseAction(unit.Id, deluge, mend.Id);
+            }
+
             // Someone hurt out of reach: go to them, staying clear of enemies.
             var hurt = WorstAlly(sim, unit, HealBelow);
             if (hurt != null && deluge != null && !unit.IsRooted && Flat(unit.Position, hurt.Position) > unit.ActionStat(deluge, ActionStat.Range) * 0.8f &&
@@ -448,6 +452,28 @@ namespace TacticsGame.Core
             if ((ally == null || unit.HasStatus(StatusIds.LastStand)) && repel != null && !unit.IsRooted && Flat(unit.Position, close.Position) > unit.ActionStat(repel, ActionStat.Range) * 0.7f)
                 return UnitCommand.MoveTo(unit.Id, sim.ApproachSpot(unit, close, unit.ActionStat(repel, ActionStat.Range) * 0.7f));
             return UnitCommand.Idle(unit.Id, 0.4f);
+        }
+
+        /// <summary>Whom a channeled heal is for now: the worst off of the hurt allies in reach it hasn't linked, else of those it has;
+        /// with no ally hurt at all, one it can still link. Null: nobody.</summary>
+        private Unit ToMend(BattleSimulation sim, Unit unit, ActionDefinition def)
+        {
+            Unit best = null;
+            float worst = float.MaxValue;
+            bool anyHurt = false;
+            foreach (var u in sim.State.Units)
+            {
+                if (u == unit || !u.IsAlive || u.Team != unit.Team || u.IsMapObjective) continue;
+                float frac = u.Health / Mathf.Max(1f, u.MaxHealth);
+                if (frac < HealBelow) anyHurt = true;
+                string why;
+                if (!sim.CanUse(unit, def, u, out why, false)) continue;
+                bool linked = SoulLinkHealBehavior.Linked(u, unit);
+                if (frac >= HealBelow && linked) continue;
+                float score = frac < HealBelow ? frac + (linked ? 1f : 0f) : frac + 2f;
+                if (score < worst) { worst = score; best = u; }
+            }
+            return worst >= 2f && anyHurt ? null : best;   // someone hurt is out of reach: go to them first
         }
 
         /// <summary>A spot for the healer: safe (few threats, away from brawlers) and, if given, near 'ally'.</summary>
@@ -511,7 +537,7 @@ namespace TacticsGame.Core
         private static bool BestBlast(BattleSimulation sim, Unit unit, ActionDefinition def, out Vector3 at)
         {
             at = unit.Position;
-            float best = 0.99f, lands = sim.Now + sim.WindupOf(unit, def);
+            float best = 0.99f, lands = sim.Now + sim.LandsIn(unit, def);
             foreach (var e in sim.EnemiesOf(unit))
             {
                 if (Vector3.Distance(unit.Position, e.Position) > unit.ActionStat(def, ActionStat.Range)) continue;
@@ -526,7 +552,7 @@ namespace TacticsGame.Core
         private static bool StaysPut(Unit e, float until)
         {
             if (e.FocusSince >= 0f || e.Phase == UnitPhase.Charging) return true;
-            return (e.Phase == UnitPhase.Stunned || e.Phase == UnitPhase.Windup || e.Phase == UnitPhase.Recovery) && e.PhaseEndsAt >= until;
+            return (e.Phase == UnitPhase.Stunned || e.Phase == UnitPhase.Windup || e.Phase == UnitPhase.Channeling || e.Phase == UnitPhase.Recovery) && e.PhaseEndsAt >= until;
         }
     }
 
@@ -555,7 +581,7 @@ namespace TacticsGame.Core
             return DecideMelee(sim, unit, a => a != follow);
         }
 
-        /// <summary>A point to Charge at that slams someone into a wall: toward each enemy in reach, the one catching the most.</summary>
+        /// <summary>A point to Charge at that slams someone into a wall: toward each enemy in reach and sight, the one catching the most.</summary>
         private static bool PinCharge(BattleSimulation sim, Unit unit, ActionDefinition charge, out Vector3 aim)
         {
             aim = unit.Position;
@@ -564,7 +590,7 @@ namespace TacticsGame.Core
             {
                 Vector3 d = e.Position - unit.Position; d.y = 0f;
                 float dist = d.magnitude;
-                if (dist < 0.1f || dist > unit.ActionStat(charge, ActionStat.Range)) continue;
+                if (dist < 0.1f || dist > unit.ActionStat(charge, ActionStat.Range) || !sim.HasSightOf(unit, charge, e)) continue;
                 Vector3 at = unit.Position + d / dist * Mathf.Min(dist, unit.ActionStat(charge, ActionStat.Range) - 0.2f);
                 var plan = ChargeBehavior.PlanCharge(sim, unit, charge, at);
                 if (plan.Walled && plan.Caught.Count > best) { best = plan.Caught.Count; aim = at; }

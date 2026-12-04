@@ -8,8 +8,14 @@ namespace TacticsGame.Presentation
     /// Ground overlays for battlefield objects that have no GameObject of their own (traps for now), driven by
     /// dispatched timeline events so they appear and vanish in step with playback and replays.
     /// </summary>
-    public class BattlefieldMarkers : MonoBehaviour
+    public class BattlefieldMarkers : MonoBehaviour, IBattleBound
     {
+        /// <summary>Wired by the composition root (BattleScene).</summary>
+        public void Bind(BattleServices s)
+        {
+            Director = s.Director;
+        }
+
         public PlaybackDirector Director;
         public Color PlayerTrapColor = new Color(0.4f, 0.85f, 1f, 0.9f);
         public Color EnemyTrapColor = new Color(1f, 0.4f, 0.3f, 0.9f);

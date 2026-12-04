@@ -92,15 +92,14 @@ namespace TacticsGame.Presentation
                     if (w.Directions == null || w.Directions.Length == 0) weakpoints.Remove(evt.ActorId ?? "");
                     else weakpoints[evt.ActorId] = w;
                     if (actor == null || w.Broken <= 0) break;
-                    // Broken: a gold crack of sparks (inked: gold rays and shards); the last one, a ring and the word.
+                    // Broken: a gold crack of sparks (inked: gold rays and shards) and the word.
                     Glow(Chest(actor), Palette.Accent, 14 * w.Broken, 5f);
                     if (Inked)
                     {
-                        Rays(Chest(actor), Gold, w.Shattered ? 2.6f : 1.5f, 0.3f);
+                        Rays(Chest(actor), Gold, 1.5f, 0.3f);
                         VfxKit.Burst(shards, Chest(actor), 3 + 2 * w.Broken, Gold, 6f, 0.16f, 0.4f);
                     }
-                    AddText(Head(actor) + Vector3.up * 0.3f, w.Shattered ? "EXPOSED!" : "WEAKPOINT", Palette.Accent, w.Shattered ? 24f : 17f, w.Shattered ? 1.8f : 1f);
-                    if (w.Shattered) rings.Add(new RingFx { Center = actor.transform.position, From = 0.3f, To = 2.2f, Width = 0.14f, Life = 0.4f, Color = Palette.Accent });
+                    AddText(Head(actor) + Vector3.up * 0.3f, "WEAKPOINT", Palette.Accent, 17f, 1f);
                     break;
                 }
                 case TacticsGame.Core.EventType.Death:

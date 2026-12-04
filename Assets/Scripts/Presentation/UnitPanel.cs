@@ -1,91 +1,137 @@
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.UIElements;
 using TacticsGame.Core;
 
 namespace TacticsGame.Presentation
 {
     /// <summary>
-    /// Lower left, just above the order panel, while a unit is up for orders: its icon (UnitDefinition.Icon, or its initials
-    /// on a team-coloured tile until there is art) with its health, strain and important statuses (StatusLook.Important)
-    /// above. Hovering the icon lists every Etching the unit has and what each does.
+    /// In the bottom left corner, beside the order panel, while a unit is up for orders: its icon (UnitDefinition.Icon, or its initials
+    /// on a team-coloured tile until there is art) with its health, strain and important statuses (the status catalog's
+    /// Important) above. Hovering the icon lists every Etching the unit has and what each does. UI Toolkit
+    /// (Assets/UI/Orders/UnitPanel.uxml, instanced in the orders document under the ability popup).
     /// </summary>
-    public class UnitPanel : MonoBehaviour
+    [DefaultExecutionOrder(50)]   // after the orders (PlayerOrdersUI.BottomReserved), before the HUD's log (ScreenRect)
+    public class UnitPanel : MonoBehaviour, IBattleBound
     {
+        /// <summary>Wired by the composition root (BattleScene).</summary>
+        public void Bind(BattleServices s)
+        {
+            Orders = s.Orders;
+            Context = s.Context;
+        }
+
         public PlayerOrdersUI Orders;
         public BattleContext Context;
+        [Tooltip("The orders UI document (Assets/UI/Orders/Orders.uxml), which holds this panel.")]
+        public UIDocument Document;
 
-        private const float Width = 210f, IconSize = 64f, Pad = 8f, Row = 16f;
-        private static readonly Color PlayerTile = new Color(0.22f, 0.36f, 0.6f), HealthColor = new Color(0.3f, 0.9f, 0.3f), StrainColor = new Color(1f, 0.7f, 0.2f);
-        private GUIStyle label, initials, popupTitle, popupName, popupText;
         // The longest each important status has had left, per unit, so its bar can drain from full.
         private readonly Dictionary<string, float> longest = new Dictionary<string, float>();
 
-        /// <summary>Where the panel is on screen (GUI space; empty when hidden): the order panel lets clicks there be.</summary>
+        /// <summary>The width it takes at the side of the screen, gaps included (UnitPanel.uss): the order panel stays clear of it.</summary>
+        public const float Room = 220f;
+
+        /// <summary>Where the panel is on screen (GUI space; empty when hidden): the battle log and the tutorial keep clear of it.</summary>
         public static Rect ScreenRect { get; private set; }
 
-        private void Awake()
+        // ------------------------------------------------------------------ the document
+
+        private VisualElement root, layer, panel, statuses, icon, etchings, etchingRows;
+        private Label healthLabel, strainLabel, initials, nameLabel, etchingsTitle;
+        private HudBar health, strain;
+        private readonly List<Label> statusLabels = new List<Label>();
+        private readonly List<HudBar> statusBars = new List<HudBar>();
+        private readonly List<StatusEffect> important = new List<StatusEffect>();
+        private UnitDefinition shownDef;
+        private string shownEtchings;
+
+        private bool Ready()
         {
-            if (Orders == null) Orders = GetComponent<PlayerOrdersUI>();
-            if (Orders == null) Orders = FindFirstObjectByType<PlayerOrdersUI>();
-            if (Context == null) Context = FindFirstObjectByType<BattleContext>();
+            if (Document == null) return false;
+            var r = Document.rootVisualElement;
+            if (r == null) return false;
+            if (r == root && panel != null) return true;
+            root = r;
+            layer = r.Q("unitPanelLayer");
+            if (layer == null) return false;
+            panel = layer.Q("unitPanel");
+            statuses = layer.Q("statuses");
+            healthLabel = layer.Q<Label>("healthLabel");
+            strainLabel = layer.Q<Label>("strainLabel");
+            health = layer.Q<HudBar>("health");
+            strain = layer.Q<HudBar>("strain");
+            icon = layer.Q("icon");
+            initials = layer.Q<Label>("initials");
+            nameLabel = layer.Q<Label>("name");
+            etchings = layer.Q("etchings");
+            etchingsTitle = layer.Q<Label>("etchingsTitle");
+            etchingRows = layer.Q("etchingRows");
+            // The panel takes the pointer (a click on it is not a click in the battle: UiPointer); nothing else does.
+            layer.Query<VisualElement>().ForEach(e => e.pickingMode = PickingMode.Ignore);
+            panel.pickingMode = PickingMode.Position;
+            healthLabel.enableRichText = true;
+            nameLabel.enableRichText = true;
+            statusLabels.Clear(); statusBars.Clear();
+            shownDef = null; shownEtchings = null;
+            UiPointer.Register(r.panel);
+            return true;
         }
 
-        private void OnGUI()
+        private void LateUpdate()
         {
-            ScreenRect = new Rect();
-            if (Orders == null || UiDeclutter.On) return;
-            var unit = Orders.OrderingUnit;
-            var sim = Orders.Sim;
-            if (unit == null || sim == null) return;
-            UiScale.Begin();
-            GUI.depth = -4;   // under the order panel's ability popup and the timeline, over the HUD
-            Styles();
+            if (!Ready()) { ScreenRect = new Rect(); return; }
+            var unit = Orders != null && !UiModal.Open && !UiDeclutter.On ? Orders.OrderingUnit : null;
+            var sim = Orders != null ? Orders.Sim : null;
+            UiSpace.Show(panel, unit != null && sim != null);
+            if (unit == null || sim == null) { UiSpace.Show(etchings, false); ScreenRect = new Rect(); return; }
 
-            var important = new List<StatusEffect>();
+            ShowStatuses(unit, sim);
+            float shield = unit.ShieldTotal();
+            healthLabel.text = string.Format("Health  {0:0} / {1:0}", unit.Health, unit.MaxHealth) + (shield > 0f ? string.Format("  <color=#5AA6FF>+{0:0} shield</color>", shield) : "");
+            health.Health(unit.Health, shield, unit.MaxHealth, unit.Team == Team.Player ? TemperanceDisplay.ExecuteThreshold : 0f);   // the shield as the bar's blue stretch
+            strainLabel.text = string.Format("{2}  {0:0} / {1:0}", unit.Strain, unit.MaxStrain, string.IsNullOrEmpty(unit.StrainName) ? "Strain" : unit.StrainName);
+            strain.Strain(unit.Strain, unit.MaxStrain);
+            ShowIcon(unit);
+            nameLabel.text = unit.DisplayName + "\n<size=11>" + EtchingCount(unit) + "</size>";
+
+            ScreenRect = UiSpace.ToGui(root, panel.worldBound);
+            Vector2 at;
+            bool hover = UiSpace.Pointer(root, out at, true) && icon.worldBound.Contains(at);
+            UiSpace.Show(etchings, hover);
+            if (hover) ShowEtchings(unit);
+        }
+
+        /// <summary>The important statuses, a labelled bar each (draining while timed).</summary>
+        private void ShowStatuses(Unit unit, BattleSimulation sim)
+        {
+            important.Clear();
             foreach (var s in unit.Statuses) if (!StatusDisplay.IsHidden(s.Id) && StatusDisplay.Get(s.Id).Important) important.Add(s);
-
-            float height = Pad * 2f + IconSize + 2f * (Row + 6f) + important.Count * (Row + 6f);
-            var rect = new Rect(10f, UiScale.Height - PlayerOrdersUI.BottomReserved - height - 6f, Width, height);
-            ScreenRect = rect;
-            GUI.Box(rect, GUIContent.none);
-            GUI.Box(rect, GUIContent.none);   // doubled for a more opaque background with the default skin
-
-            float x = rect.x + Pad, inner = Width - 2f * Pad, y = rect.y + Pad;
-            foreach (var s in important)
+            while (statusLabels.Count < important.Count)
             {
-                var look = StatusDisplay.Get(s.Id);
+                var l = new Label { pickingMode = PickingMode.Ignore };
+                l.AddToClassList("unit-panel__label");
+                var b = new HudBar();
+                b.AddToClassList("unit-panel__bar");
+                statuses.Add(l);
+                statuses.Add(b);
+                statusLabels.Add(l);
+                statusBars.Add(b);
+            }
+            for (int i = 0; i < statusLabels.Count; i++)
+            {
+                bool on = i < important.Count;
+                UiSpace.Show(statusLabels[i], on);
+                UiSpace.Show(statusBars[i], on);
+                if (!on) continue;
+                var s = important[i];
                 bool timed = s.ExpiresAt < BattleSimulation.UntimedStatus;
                 float left = timed ? Mathf.Max(0f, s.ExpiresAt - sim.Now) : 0f;
-                y = Meter(x, y, inner, StatusDisplay.NameOf(s.Id) + (timed ? string.Format("  {0:0.00}s", left) : ""), timed ? Fill(unit.Id + "/" + s.Id, left) : 1f, look.Color);
+                statusLabels[i].text = StatusDisplay.NameOf(s.Id) + (timed ? string.Format("  {0:0.00}s", left) : "");
+                statusBars[i].Fill(timed ? Fill(unit.Id + "/" + s.Id, left) : 1f);
+                statusBars[i].FillColor(StatusDisplay.Get(s.Id).Color);   // the status's own colour
             }
-            float shield = unit.ShieldTotal();
-            GUI.Label(new Rect(x, y - 2f, inner, Row), string.Format("Health  {0:0} / {1:0}", unit.Health, unit.MaxHealth) + (shield > 0f ? string.Format("  <color=#5AA6FF>+{0:0} shield</color>", shield) : ""), label);
-            BattleHUD.HealthBar(new Rect(x, y + Row - 2f, inner, 5f), unit.Health, shield, unit.MaxHealth, HealthColor, unit.Team == Team.Player ? TemperanceDisplay.ExecuteThreshold : 0f);   // the shield as the bar's blue stretch
-            y += Row + 6f;
-            y = Meter(x, y, inner, string.Format("{2}  {0:0} / {1:0}", unit.Strain, unit.MaxStrain, string.IsNullOrEmpty(unit.StrainName) ? "Strain" : unit.StrainName), unit.MaxStrain > 0f ? unit.Strain / unit.MaxStrain : 0f, StrainColor, unit.MaxStrain);
-
-            var icon = new Rect(x, y, IconSize, IconSize);
-            DrawIcon(icon, unit);
-            GUI.Label(new Rect(icon.xMax + 8f, y, inner - IconSize - 8f, IconSize), unit.DisplayName + "\n<size=11>" + EtchingCount(unit) + "</size>", label);
-
-            if (UiScale.Hovering(icon)) DrawEtchings(unit, icon);
-            var e = Event.current;
-            if (e.isMouse && rect.Contains(e.mousePosition)) e.Use();
-        }
-
-        /// <summary>A labelled bar; returns the y under it.</summary>
-        private float Meter(float x, float y, float width, string text, float fill, Color color, float max = 0f)
-        {
-            GUI.Label(new Rect(x, y - 2f, width, Row), text, label);
-            var old = GUI.color;
-            GUI.color = new Color(0f, 0f, 0f, 0.6f);
-            GUI.DrawTexture(new Rect(x, y + Row - 2f, width, 5f), Texture2D.whiteTexture);
-            GUI.color = color;
-            GUI.DrawTexture(new Rect(x, y + Row - 2f, width * Mathf.Clamp01(fill), 5f), Texture2D.whiteTexture);
-            GUI.color = old;
-            BattleHUD.Segments(new Rect(x, y + Row - 2f, width, 5f), max);   // health and strain: one segment per 10
-            return y + Row + 6f;
         }
 
         private float Fill(string key, float left)
@@ -95,18 +141,19 @@ namespace TacticsGame.Presentation
             return most > 0f ? left / most : 0f;
         }
 
-        private void DrawIcon(Rect r, Unit unit)
+        private void ShowIcon(Unit unit)
         {
             var def = DefinitionOf(unit);
-            if (def != null && def.Icon != null) { GUI.DrawTexture(r, def.Icon, ScaleMode.ScaleToFit); return; }
-            var old = GUI.color;
-            GUI.color = PlayerTile;
-            GUI.DrawTexture(r, Texture2D.whiteTexture);
-            GUI.color = old;
-            GUI.Label(r, Initials(unit.DisplayName), initials);
+            initials.text = Initials(unit.DisplayName);
+            if (def == shownDef && shownDef != null) return;
+            shownDef = def;
+            bool art = def != null && def.Icon != null;
+            icon.EnableInClassList("unit-panel__icon--art", art);
+            icon.style.backgroundImage = art ? Background.FromTexture2D(def.Icon) : new StyleBackground(StyleKeyword.Null);
         }
 
-        private static string Initials(string name)
+        /// <summary>What stands in for a picture there is none of: "Phantom Strike" is PS, "Tank" TA.</summary>
+        public static string Initials(string name)
         {
             if (string.IsNullOrEmpty(name)) return "?";
             var words = name.Split(new[] { ' ', '-' }, System.StringSplitOptions.RemoveEmptyEntries);
@@ -126,11 +173,9 @@ namespace TacticsGame.Presentation
             return null;
         }
 
-        /// <summary>The popup over the icon: every Etching, its effect, and the ability it is on (if one).</summary>
-        private void DrawEtchings(Unit unit, Rect icon)
+        /// <summary>The popup beside the icon: every Etching, its effect, and the ability it is on (if one).</summary>
+        private void ShowEtchings(Unit unit)
         {
-            const float width = 320f;
-            float inner = width - 2f * Pad;
             var rows = new List<KeyValuePair<string, string>>();
             if (unit.Etchings != null)
                 foreach (var s in EtchingStacks.Of(unit.Etchings))   // copies of one Etching: listed once, "x2"
@@ -140,45 +185,33 @@ namespace TacticsGame.Presentation
                     if (!string.IsNullOrEmpty(n.ActionId)) { var a = unit.KnownActions().FirstOrDefault(x => x.Id == n.ActionId); on = a != null ? CampaignScreens.PairName(a) : n.ActionId; }
                     rows.Add(new KeyValuePair<string, string>(n.Name + EtchingStacks.Times(s.Value) + (on != null ? "  on " + on : ""), n.Description));
                 }
-            string head = unit.DisplayName + ": Etchings";
-            float h = Pad * 2f + popupTitle.CalcHeight(new GUIContent(head), inner) + 4f;
-            if (rows.Count == 0) h += popupText.CalcHeight(new GUIContent("None yet."), inner);
-            foreach (var r in rows) h += popupName.CalcHeight(new GUIContent(r.Key), inner) + popupText.CalcHeight(new GUIContent(r.Value), inner) + 4f;
-
-            float x = icon.xMax + 12f, y = Mathf.Clamp(icon.yMax - h, 4f, UiScale.Height - h - 4f);
-            var old = GUI.color;
-            GUI.color = new Color(0f, 0f, 0f, 0.88f);
-            GUI.DrawTexture(new Rect(x, y, width, h), Texture2D.whiteTexture);
-            GUI.color = old;
-            float cy = y + Pad;
-            cy += Line(x + Pad, cy, inner, head, popupTitle) + 4f;
-            if (rows.Count == 0) Line(x + Pad, cy, inner, "None yet.", popupText);
-            foreach (var r in rows)
+            string stamp = unit.Id + "|" + string.Join("|", rows.Select(r => r.Key).ToArray());
+            if (stamp != shownEtchings)
             {
-                cy += Line(x + Pad, cy, inner, r.Key, popupName);
-                cy += Line(x + Pad, cy, inner, r.Value, popupText) + 4f;
+                shownEtchings = stamp;
+                etchingsTitle.text = unit.DisplayName + ": Etchings";
+                etchingRows.Clear();
+                if (rows.Count == 0) Line("None yet.", "unit-panel__etching-text");
+                foreach (var r in rows)
+                {
+                    Line(r.Key, "unit-panel__etching-name");
+                    Line(r.Value, "unit-panel__etching-text");
+                }
             }
+            // Beside the panel and above the order panel (which is drawn over it), kept on screen.
+            var pb = panel.worldBound;
+            float h = etchings.resolvedStyle.height, screenH = UiSpace.Size(root).y;
+            if (float.IsNaN(h)) h = 0f;
+            float bottom = Mathf.Min(pb.yMax, screenH - (PlayerOrdersUI.BottomReserved + 6f) * UiSpace.GuiToPanel(root));
+            etchings.style.left = pb.xMax + 6f;
+            etchings.style.top = Mathf.Clamp(bottom - h, 4f, Mathf.Max(4f, screenH - h - 4f));
         }
 
-        private static float Line(float x, float y, float width, string text, GUIStyle style)
+        private void Line(string text, string cls)
         {
-            float h = style.CalcHeight(new GUIContent(text), width);
-            GUI.Label(new Rect(x, y, width, h), text, style);
-            return h;
-        }
-
-        private void Styles()
-        {
-            if (label != null) return;
-            label = new GUIStyle(GUI.skin.label) { fontSize = 12, richText = true, wordWrap = true };
-            initials = new GUIStyle(GUI.skin.label) { fontSize = 26, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-            initials.normal.textColor = Color.white;
-            popupTitle = new GUIStyle(GUI.skin.label) { fontSize = 14, fontStyle = FontStyle.Bold, wordWrap = true };
-            popupTitle.normal.textColor = new Color(0.6f, 0.8f, 1f);
-            popupName = new GUIStyle(GUI.skin.label) { fontSize = 13, fontStyle = FontStyle.Bold, wordWrap = true };
-            popupName.normal.textColor = new Color(0.5f, 0.9f, 0.85f);
-            popupText = new GUIStyle(GUI.skin.label) { fontSize = 12, wordWrap = true };
-            popupText.normal.textColor = new Color(0.85f, 0.85f, 0.85f);
+            var l = new Label(text) { pickingMode = PickingMode.Ignore };
+            l.AddToClassList(cls);
+            etchingRows.Add(l);
         }
     }
 }
