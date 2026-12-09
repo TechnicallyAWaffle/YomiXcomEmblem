@@ -29,6 +29,7 @@ namespace TacticsGame.Presentation
         public TacticalView Tactical;
         public PredictionView Prediction;
         public UnitPanel UnitPanel;
+        public EnemyInspector Inspector;
 
         [Header("UI Toolkit screens (on the BattleRoot prefab)")]
         public ControlsScreen Controls;

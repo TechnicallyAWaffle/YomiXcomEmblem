@@ -96,7 +96,38 @@ namespace TacticsGame.Core
         [System.NonSerialized] public UnitDefinition Definition;
 
         [System.Serializable] public class TraitRecord { public string Id; public List<BehaviorParam> Params = new List<BehaviorParam>(); }
-        [System.Serializable] public class NoteRecord { public string Name, Description, ActionId; public bool ChangesAbilities; }
+        [System.Serializable] public class NoteRecord
+        {
+            public string Name, Description, ActionId; public bool ChangesAbilities;
+            public int Slot; public bool Transcend, Followup, Scorched;   // what it gave, and whether it was taken (EtchingNote: EtchingSuppression)
+            public List<Modifier> UnitMods = new List<Modifier>();
+            public List<ActionModifier> ActionMods = new List<ActionModifier>();
+            public List<string> TraitIds = new List<string>();
+
+            public static NoteRecord From(EtchingNote n)
+            {
+                return new NoteRecord
+                {
+                    Name = n.Name, Description = n.Description, ActionId = n.ActionId, ChangesAbilities = n.ChangesAbilities, Slot = n.Slot,
+                    Transcend = n.Transcend, Followup = n.Followup, Scorched = n.Scorched,
+                    UnitMods = n.UnitMods != null ? new List<Modifier>(n.UnitMods) : new List<Modifier>(),
+                    ActionMods = n.ActionMods != null ? new List<ActionModifier>(n.ActionMods) : new List<ActionModifier>(),
+                    TraitIds = n.TraitIds != null ? new List<string>(n.TraitIds) : new List<string>(),
+                };
+            }
+
+            public EtchingNote ToNote()
+            {
+                return new EtchingNote
+                {
+                    Name = Name, Description = Description, ActionId = ActionId, ChangesAbilities = ChangesAbilities, Slot = Slot,
+                    Transcend = Transcend, Followup = Followup, Scorched = Scorched,
+                    UnitMods = UnitMods != null ? new List<Modifier>(UnitMods) : null,
+                    ActionMods = ActionMods != null ? new List<ActionModifier>(ActionMods) : null,
+                    TraitIds = TraitIds != null ? new List<string>(TraitIds) : null,
+                };
+            }
+        }
         [System.Serializable] public class TranscendRecord { public string ActionId; public GrantedTranscend Grant; }
         [System.Serializable] public class FollowupRecord { public string ActionId; public GrantedFollowup Grant; }
 
@@ -118,7 +149,7 @@ namespace TacticsGame.Core
             };
             r.Imprinted.Sort(System.StringComparer.Ordinal);   // a set: its order means nothing, but a saved file should be stable
             if (u.Traits != null) foreach (var t in u.Traits) r.Traits.Add(new TraitRecord { Id = t.Id, Params = t.Params != null ? new List<BehaviorParam>(t.Params) : null });
-            if (u.Etchings != null) foreach (var n in u.Etchings) r.Etchings.Add(new NoteRecord { Name = n.Name, Description = n.Description, ActionId = n.ActionId, ChangesAbilities = n.ChangesAbilities });
+            if (u.Etchings != null) foreach (var n in u.Etchings) r.Etchings.Add(NoteRecord.From(n));
             if (u.GrantedTranscends != null) foreach (var kv in u.GrantedTranscends) r.GrantedTranscends.Add(new TranscendRecord { ActionId = kv.Key, Grant = kv.Value });
             if (u.GrantedFollowups != null) foreach (var kv in u.GrantedFollowups) r.GrantedFollowups.Add(new FollowupRecord { ActionId = kv.Key, Grant = kv.Value });
             return r;
@@ -159,7 +190,7 @@ namespace TacticsGame.Core
                 }
             }
             foreach (var t in Traits) u.Traits.Add(new UnitTrait { Id = t.Id, Params = t.Params });
-            foreach (var n in Etchings) u.Etchings.Add(new EtchingNote { Name = n.Name, Description = n.Description, ActionId = n.ActionId, ChangesAbilities = n.ChangesAbilities });
+            foreach (var n in Etchings) u.Etchings.Add(n.ToNote());
             foreach (var t in GrantedTranscends) u.GrantedTranscends[t.ActionId] = t.Grant;
             foreach (var f in GrantedFollowups) u.GrantedFollowups[f.ActionId] = f.Grant;
             return u;

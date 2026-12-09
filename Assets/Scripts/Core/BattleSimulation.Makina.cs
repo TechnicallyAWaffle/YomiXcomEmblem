@@ -17,7 +17,7 @@ namespace TacticsGame.Core
         {
             foreach (var u in State.Units.ToArray())
             {
-                if (!u.IsMakina || !u.IsAlive || u.Strain < u.MaxStrain - 1e-3f) continue;
+                if (!u.IsMakina || !u.IsAlive || u.Strain < u.MaxStrain - 1e-3f || u.HasFlag(StatusFlags.HoldsAtMaxStrain)) continue;
                 var rule = u.Definition != null ? u.Definition.AtMaxStrain : MaxStrainRule.Break;
                 if (rule == MaxStrainRule.Break) LoseHealth(u, u.Health, "makina_strain");
                 else if (rule == MaxStrainRule.ChangeSides && u.Team != Team.Player) ChangeSides(u, Team.Player);

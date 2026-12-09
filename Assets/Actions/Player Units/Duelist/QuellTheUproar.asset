@@ -82,7 +82,7 @@ MonoBehaviour:
   SelfStatuses: []
   SelfStatusesOnWindup: 0
   TargetStatusesOnHit:
-  - Id: quelled
+  - Id: movement_slowed
     Duration: 1.5
     Modifiers:
     - Stat: 7

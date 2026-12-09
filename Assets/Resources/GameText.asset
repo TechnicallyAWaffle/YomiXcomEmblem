@@ -208,22 +208,14 @@ MonoBehaviour:
     Text: TRANSCENDED {0}  for +{1:0} Strain
   - Key: orders.popup.transcending
     Text: Transcending {0}
-  - Key: orders.preview.combo
-    Text: 
   - Key: orders.preview.combo_tag
     Text: COMBO
   - Key: orders.preview.focusing
     Text: Focusing +{0:0.00}s
   - Key: orders.preview.high_ground
     Text: 'HIGH GROUND: +{0:0}% hit'
-  - Key: orders.preview.hit
-    Text: '{0}: {1:0}% to land
-
-      hit {2:0}%  (exposure {3:0}%)  dodge {4:0}%'
   - Key: orders.preview.in_sight
     Text: 'In sight: {0} enem{1}, {2} all{3}'
-  - Key: orders.preview.no_combo
-    Text: Stun wears off {0:0.00}s before this ability lands
   - Key: orders.preview.walk
     Text: Move {0:0.00}s
   - Key: status.basic_attack_only
@@ -306,3 +298,9 @@ MonoBehaviour:
     Text: Any Unit
   - Key: tip.status.while_inside
     Text: Within Area
+  - Key: tip.while_stunned
+    Text: While target is stunned
+  - Key: tip.etching_scorched
+    Text: Mindscorched
+  - Key: orders.button.scorched_tag
+    Text: Mindscorched

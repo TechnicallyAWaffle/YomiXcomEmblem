@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace TacticsGame.Core
@@ -226,7 +227,7 @@ namespace TacticsGame.Core
                 sim.RemoveStatus(target, StatusIds.Unmake);
                 sim.ApplyStatus(target, new StatusEffect
                 {
-                    Id = StatusIds.Fated, SourceId = actor.Id, ExpiresAt = sim.Now + Param(def, "fated_seconds") * actor.DurationScale(def),
+                    Id = StatusIds.Fated, SourceId = actor.Id, Origin = def, ExpiresAt = sim.Now + Param(def, "fated_seconds") * actor.DurationScale(def),
                     Modifiers = new List<Modifier> { Modifier.Mult(StatId.ActionSpeed, Param(def, "fated_speed")) },
                     Flags = StatusFlags.UnravelsOnExpire,
                 }, actor);
@@ -235,6 +236,264 @@ namespace TacticsGame.Core
             var next = new StatusEffect { Id = StatusIds.Unmake, SourceId = actor.Id, ExpiresAt = sim.Now + Param(def, "mark_seconds") };
             sim.ApplyStatus(target, next, actor);
             sim.SetStacks(target, next, stacks + 1);
+        }
+    }
+
+    // ------------------------------------------------------------------ the chain kit
+    // The Sharpshooter's later abilities that need rules beyond data. Refraction Cloak is data (self_buff: Hidden, broken by
+    // damage). Fate Encumbers Its Prey and Witness To The End are sky_shot linked abilities (ActionDefinition.LinkedAbilities,
+    // RequiresLink): each usable straight after the one before it; Witness's missing-health damage is MissingHealthDamage.
+
+    /// <summary>
+    /// Soulseeker: a shot (rolled, cover and all) at the target, then a channel (ChannelSeconds at most) in which the bullet
+    /// can be sent on up to 'max_redirects' times, each 'redirect_delay' seconds after its last hit, to an enemy within
+    /// 'redirect_range' of the bullet that the bullet can see, other than the one it just hit (IRedirectable). Each redirect
+    /// hits for the ability's damage and stun. A player's unit picks each target (a Redirect decision, the battle held); an
+    /// AI's goes for the nearest. It ends when the redirects are spent, nothing is left to hit, the player stops it, or damage
+    /// breaks the channel.
+    /// </summary>
+    public class SoulseekerBehavior : ActionBehavior, IRedirectable
+    {
+        public override IEnumerable<BehaviorParam> Parameters
+        {
+            get
+            {
+                yield return new BehaviorParam("redirect_range", 15f);
+                yield return new BehaviorParam("redirect_delay", 0.25f);
+                yield return new BehaviorParam("max_redirects", 4f);
+            }
+        }
+
+        public override void Describe(AbilityTip tip)
+        {
+            base.Describe(tip);
+            tip.Stat("redirects", Param(tip.Def, "max_redirects"));
+            tip.Stat("redirect_range", Param(tip.Def, "redirect_range"));
+            tip.Stat("delay", Param(tip.Def, "redirect_delay"));
+        }
+
+        public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
+        {
+            a.Steps = 0;
+            a.NextStepAt = sim.Now + Param(a.Definition, "redirect_delay");
+            var target = sim.GetUnit(a.TargetUnitId);
+            if (target == null || !target.IsAlive) return;
+            a.TargetPos = target.Position;   // where the bullet is
+            effects.Add(new AttackEffect { Source = a.Actor, TargetId = target.Id, Definition = a.Definition, DamageMultiplier = a.DamageMultiplier, Tag = a.Tag });
+        }
+
+        public override bool OnChannelTick(BattleSimulation sim, ActionInstance a)
+        {
+            var actor = a.Actor;
+            if (RedirectsLeft(a) <= 0) { sim.EndChannel(actor, null); return true; }
+            if (actor.RedirectPending || sim.Now + 1e-4f < a.NextStepAt) return true;
+            var last = sim.GetUnit(a.TargetUnitId);
+            if (last != null && last.IsAlive) a.TargetPos = last.Position;   // the bullet rides in whoever it hit
+            string why;
+            var options = sim.EnemiesOf(actor).Where(e => CanRedirect(sim, a, e, out why)).ToList();
+            if (options.Count == 0) { sim.EndChannel(actor, null); return true; }
+            if (actor.Team == Team.Player) { actor.RedirectPending = true; return true; }   // the player picks (DecisionKind.Redirect)
+            Redirect(sim, a, options.OrderBy(e => Flat(e.Position, a.TargetPos)).ThenBy(e => e.Id).First());
+            return true;
+        }
+
+        public override void OnChannelEnd(BattleSimulation sim, ActionInstance a, bool broken) { a.Actor.RedirectPending = false; }
+
+        public int RedirectsLeft(ActionInstance a) { return Mathf.Max(0, Mathf.RoundToInt(Param(a.Definition, "max_redirects")) - a.Steps); }
+
+        public bool CanRedirect(BattleSimulation sim, ActionInstance a, Unit target, out string reason)
+        {
+            reason = null;
+            if (target == null || !target.IsAlive || target.Team == a.Actor.Team) { reason = "not an enemy"; return false; }
+            if (target.Id == a.TargetUnitId) { reason = "it just hit them"; return false; }
+            if (!sim.IsTargetableBy(target, a.Actor)) { reason = "target hidden"; return false; }
+            if (Flat(target.Position, a.TargetPos) > Param(a.Definition, "redirect_range")) { reason = "too far from the bullet"; return false; }
+            if (!sim.Visibility.HasLineOfSight(Bullet(sim, a), target)) { reason = "the bullet can't see them"; return false; }
+            return true;
+        }
+
+        public void Redirect(BattleSimulation sim, ActionInstance a, Unit target)
+        {
+            Vector3 from = a.TargetPos + Vector3.up * 1f;
+            a.Steps++;
+            a.TargetUnitId = target.Id;
+            a.TargetPos = target.Position;
+            a.NextStepAt = sim.Now + Param(a.Definition, "redirect_delay");
+            a.Actor.RedirectPending = false;
+            sim.EmitFx(a.Actor, target, "redirect", a.Definition, target.Position, 0f, from);
+            sim.StrikeNow(new AttackEffect { Source = a.Actor, TargetId = target.Id, Definition = a.Definition, DamageMultiplier = a.DamageMultiplier, Tag = a.Tag, IgnoreRange = true, IgnoreCover = true });
+        }
+
+        /// <summary>Who the bullet "sees" from: the unit it last hit (its own body aside), or, if it is gone, a stand-in there.</summary>
+        private static Unit Bullet(BattleSimulation sim, ActionInstance a)
+        {
+            var last = sim.GetUnit(a.TargetUnitId);
+            if (last != null && last.IsAlive && Flat(last.Position, a.TargetPos) < 0.01f) return last;
+            var ghost = a.Actor.Snapshot();
+            ghost.Position = a.TargetPos;
+            return ghost;
+        }
+
+        private static float Flat(Vector3 a, Vector3 b) { a.y = b.y = 0f; return Vector3.Distance(a, b); }
+    }
+
+    /// <summary>
+    /// A shot from the air (Destiny Closes In and its follow-ups): the user rises DisplaceDistance over the windup (or, already
+    /// up from the shot before it, stays there) and fires an ordinary ranged shot. An ability with LinkedAbilities keeps the user up
+    /// through its recovery, and for 'window' seconds more once the shot lands, so the next shot of the chain (its linked
+    /// ability, open with no time limit) can be fired from the air if it comes quickly; otherwise, and after the last one, it comes back down over the
+    /// recovery. Struck while up there, it falls (a hover).
+    /// </summary>
+    public class SkyShotBehavior : FlyingBehavior
+    {
+        public override IEnumerable<BehaviorParam> Parameters { get { yield return new BehaviorParam("window", 1f); } }
+
+        public override void Describe(AbilityTip tip)
+        {
+            base.Describe(tip);
+            if (tip.V(ActionStat.DisplaceDistance) > 0f) tip.StatOf("fly_height", ActionStat.DisplaceDistance);
+            if (tip.Def.MissingHealthDamage > 0f) tip.Stat("missing_health_damage", tip.Def.MissingHealthDamage);
+        }
+
+        public override void Attach(BattleSimulation sim)
+        {
+            // The shot landed (blocked or not): stay up a moment for the linked shot (after 'window' it comes down; the link stays).
+            sim.Triggers.Subscribe(TriggerType.DamageTaken, ctx =>
+            {
+                var def = ctx.Action; var shooter = ctx.Other;
+                if (def == null || def.BehaviorId != "sky_shot" || def.LinkedAbilities == null || def.LinkedAbilities.Count == 0 || shooter == null || !shooter.Hovering) return;
+                float recovery = def.Recovery / Mathf.Max(0.1f, shooter.EffectiveActionSpeed());
+                shooter.Hover.DropAt = Mathf.Max(shooter.Hover.DropAt, sim.Now + recovery + Param(def, "window"));
+            });
+        }
+
+        public override void OnWindupStart(BattleSimulation sim, ActionInstance a)
+        {
+            var actor = a.Actor;
+            float recovery = Mathf.Max(BattleSimulation.TickLength, a.Stat(ActionStat.Recovery) / actor.EffectiveActionSpeed());
+            if (actor.Hovering)
+            {
+                // Up from the shot before it: hold the hover for this one, and come down over this one's recovery.
+                a.OwnsHover = true;
+                actor.Hover.DropAt = float.MaxValue;
+                actor.Hover.EndsAfterAction = false;   // not Skyward Demise's one-ability-from-the-air: this chain lands itself
+                actor.Hover.DescendSeconds = recovery;
+                return;
+            }
+            float h = a.Stat(ActionStat.DisplaceDistance);
+            if (h > 0f) TakeOff(sim, a, actor.Position + Vector3.up * h);
+        }
+
+        public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
+        {
+            var target = sim.GetUnit(a.TargetUnitId);
+            if (target != null && target.IsAlive)
+                effects.Add(new AttackEffect { Source = a.Actor, TargetId = target.Id, Definition = a.Definition, DamageMultiplier = a.DamageMultiplier, Tag = a.Tag });
+            bool chain = a.Definition.LinkedAbilities != null && a.Definition.LinkedAbilities.Count > 0;
+            if (chain && a.OwnsHover && a.Actor.Hovering)
+            {
+                // Stay up through the recovery; a landed shot extends it for the follow-up (Attach). Then down by itself.
+                a.OwnsHover = false;
+                a.Actor.Hover.DropAt = sim.Now + Mathf.Max(BattleSimulation.TickLength, a.Stat(ActionStat.Recovery) / a.Actor.EffectiveActionSpeed());
+                return;
+            }
+            Land(sim, a);
+        }
+    }
+
+    // ------------------------------------------------------------------ Crippling Pursuit and Mental Weapon
+    // Sharpshooter abilities of round AF: Crippling Pursuit, Mental Weapon. Dreadful Fixation is status_spell (a root).
+
+    /// <summary>
+    /// Crippling Pursuit: a dash to the target point, at most Range away (a dash: no dashing while CRIPPLED, rooted or in the
+    /// air), loading the user's weapon as it lands: its SelfStatuses (a damage penalty, ArmsHits) make every hit the user lands
+    /// while they last put this ability's TargetStatusesOnHit (CRIPPLED) on the target.
+    /// </summary>
+    public class CripplingPursuitBehavior : ActionBehavior
+    {
+        public override AbilityRole DefaultRoles(ActionDefinition def) { return base.DefaultRoles(def) | AbilityRole.Gapcloser; }
+
+        public override bool MovesUser { get { return true; } }
+        public override bool Dashes { get { return true; } }
+        public override bool RollsToHit(ActionDefinition def) { return false; }
+
+        public override bool CanStart(BattleSimulation sim, Unit actor, UnitCommand cmd, out string reason)
+        {
+            reason = actor.IsRooted ? "immobilized" : null;
+            return reason == null;
+        }
+
+        public override void Describe(AbilityTip tip)
+        {
+            base.Describe(tip);
+            tip.StatOf("dash", ActionStat.Range);
+        }
+
+        public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
+        {
+            var actor = a.Actor;
+            if (actor.IsRooted || actor.HasFlag(StatusFlags.NoDash)) return;
+            Vector3 d = a.TargetPos - actor.Position; d.y = 0f;
+            float reach = a.Stat(ActionStat.Range);
+            if (d.magnitude > reach) d = d.normalized * reach;
+            sim.PhaseDashTo(actor, actor.Position + d, BattleSimulation.DashDuration);   // through walls and cover
+        }
+    }
+
+    /// <summary>
+    /// Mental Weapon: a shot into an ally's mind (no hit roll), giving them its TargetStatusesOnHit (MENTAL WEAPON) for their
+    /// duration. The first time while it lasts that the ally deals damage with a single-target ability, the stored bullet
+    /// fires out of them fire_delay later: this ability's hit (the Sharpshooter's, sure of range and cover) on that target.
+    /// </summary>
+    public class MentalWeaponBehavior : ActionBehavior
+    {
+        public const string FxKind = "mental_bullet";
+
+        public override IEnumerable<BehaviorParam> Parameters { get { yield return new BehaviorParam("fire_delay", 0.5f); } }
+
+        public override bool RollsToHit(ActionDefinition def) { return false; }
+
+        public override void Attach(BattleSimulation sim)
+        {
+            sim.Triggers.Subscribe(TriggerType.DamageTaken, ctx => OnDamage(ctx.Sim, ctx.Other, ctx.Subject, ctx.Action, ctx.Amount));
+        }
+
+        public override void Describe(AbilityTip tip)
+        {
+            base.Describe(tip);
+            DescribeHit(tip);
+            tip.Stat("delay", Param(tip.Def, "fire_delay"));
+        }
+
+        public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
+        {
+            var ally = sim.GetUnit(a.TargetUnitId);
+            if (ally == null || !sim.InReach(a.Actor, a.Definition, ally)) return;
+            foreach (var spec in a.Definition.TargetStatusesOnHit)
+                if (spec != null && spec.AppliesToUnit(a.Actor, ally))
+                    effects.Add(new ApplyStatusEffect { Source = a.Actor, TargetId = ally.Id, Status = spec.Create(sim.Now, a.Actor.Id, a.Definition, a.Actor.DurationScale(a.Definition)) });
+        }
+
+        /// <summary>Damage by an ability on one unit: its Targeting picks one unit (enemy or any) and it has no area.</summary>
+        public static bool SingleTarget(ActionDefinition def)
+        {
+            return def != null && (def.Targeting == TargetType.Enemy || def.Targeting == TargetType.AnyUnit) && def.Shape == AreaShape.None;
+        }
+
+        private void OnDamage(BattleSimulation sim, Unit dealer, Unit victim, ActionDefinition by, float amount)
+        {
+            if (dealer == null || victim == null || !victim.IsAlive || amount <= 0f || dealer == victim || victim.Team == dealer.Team) return;
+            var st = dealer.GetStatus(StatusIds.MentalWeapon);
+            if (st == null || st.LinkedAction == null || by == st.LinkedAction || !SingleTarget(by)) return;
+            var def = st.LinkedAction;
+            var shooter = sim.GetUnit(st.SourceId);
+            sim.RemoveStatus(dealer, StatusIds.MentalWeapon);   // one bullet
+            if (shooter == null || !shooter.IsAlive) return;
+            sim.ScheduleStrike(new AttackEffect
+            {
+                Source = shooter, TargetId = victim.Id, Definition = def, DamageMultiplier = shooter.DamageDealtMult(),
+                IgnoreRange = true, IgnoreCover = true, Tag = FxKind,
+            }, Param(def, "fire_delay"), dealer, FxKind);
         }
     }
 }

@@ -27,6 +27,7 @@ namespace TacticsGame.Presentation
         private readonly Dictionary<UnitView, Color> requested = new Dictionary<UnitView, Color>();
         private readonly HashSet<UnitView> pulsing = new HashSet<UnitView>();
         private readonly HashSet<UnitView> muted = new HashSet<UnitView>();
+        private readonly HashSet<UnitView> silhouettes = new HashSet<UnitView>();
 
         /// <summary>A muted unit's wash: dark grey over its body, no outline through walls.</summary>
         public static readonly Color MutedColor = new Color(0.2f, 0.2f, 0.23f, 1f);
@@ -43,7 +44,16 @@ namespace TacticsGame.Presentation
             if (instance == null) instance = new GameObject("UnitHighlighter").AddComponent<UnitHighlighter>();
             instance.requested[view] = color;   // the latest request this frame wins
             instance.muted.Remove(view);
+            instance.silhouettes.Remove(view);
             if (pulse) instance.pulsing.Add(view); else instance.pulsing.Remove(view);
+        }
+
+        /// <summary>Outline this unit for the current frame only where the scenery hides it, its own look untouched: for the unit
+        /// SceneDim spares, which is drawn after the scenery (the outline goes between the two).</summary>
+        public static void RequestSilhouette(UnitView view, Color color)
+        {
+            Request(view, color);
+            if (view != null) instance.silhouettes.Add(view);
         }
 
         /// <summary>Grey this unit out for the current frame (the others while a few are spotlit: UnitSpotlight). A colour
@@ -70,11 +80,15 @@ namespace TacticsGame.Presentation
                 if (shell == null) continue;
                 if (muted.Contains(pair.Key)) { shell.Xray.color = new Color(0f, 0f, 0f, 0f); shell.Glow.color = new Color(MutedColor.r, MutedColor.g, MutedColor.b, MutedAlpha); }
                 else SetColor(shell, pair.Value, pulsing.Contains(pair.Key) ? Pulse : -1f);
+                bool silhouette = silhouettes.Contains(pair.Key);
+                shell.Xray.renderQueue = silhouette ? SceneDim.SilhouetteQueue : (int)RenderQueue.Overlay;
+                if (silhouette) shell.Glow.color = Color.clear;
                 Show(shell, true);
             }
             requested.Clear();
             pulsing.Clear();
             muted.Clear();
+            silhouettes.Clear();
         }
 
         private Shell ShellFor(UnitView view)

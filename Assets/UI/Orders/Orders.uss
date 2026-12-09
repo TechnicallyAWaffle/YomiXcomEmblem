@@ -17,6 +17,7 @@
     --orders-transcend: rgb(217, 153, 255);
     --orders-followup: rgb(255, 204, 64);
     --orders-linked: rgb(77, 217, 255);
+    --orders-scorched: rgb(255, 64, 48);
     --orders-combo: rgba(255, 191, 38, 0.95);
     --orders-impact-light: rgb(89, 153, 255);
     --orders-impact-heavy: rgb(255, 77, 64);
@@ -138,8 +139,72 @@
     border-radius: 3px;
 }
 
-.orders .orders__cursor-box--wide {
-    width: 330px;
+/* Aiming at a unit (TargetPopup): the chance to land as a ring, the target's name and what makes the chance up. Above the
+   cursor: the unit's details (BattleHUD) are below it. */
+.target-popup {
+    position: absolute;
+    flex-direction: row;
+    align-items: center;
+    max-width: 320px;
+    padding: 7px 10px 7px 8px;
+    background-color: rgba(20, 20, 26, 0.94);
+    border-width: 1px;
+    border-color: rgb(70, 72, 84);
+    border-radius: 3px;
+}
+
+.target-popup .unity-label {
+    padding: 0;
+    margin: 0;
+    font-size: 12px;
+}
+
+.hit-ring {
+    --hit-ring-hit: rgb(77, 230, 102);
+    --hit-ring-miss: rgb(230, 64, 56);
+    width: 68px;
+    height: 68px;
+    margin-right: 10px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+}
+
+.target-popup .hit-ring__percent {
+    font-size: 17px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.target-popup__words {
+    flex-shrink: 1;
+    min-width: 96px;
+}
+
+.target-popup .target-popup__name {
+    font-size: 15px;
+    -unity-font-style: bold;
+    margin-bottom: 2px;
+}
+
+.target-popup__stat {
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+.target-popup .target-popup__stat-label {
+    color: rgb(179, 191, 217);
+    margin-right: 12px;
+}
+
+.target-popup .target-popup__stat-value {
+    -unity-font-style: bold;
+}
+
+.target-popup .target-popup__note {
+    color: rgb(255, 217, 115);
+    white-space: normal;
+    margin-top: 2px;
 }
 
 /* ------------------------------------------------------------------ the panel */
@@ -313,6 +378,17 @@
 
 .order-tile--linked .order-tile__body {
     background-color: rgb(36, 76, 92);
+}
+
+/* Burned out by Mindscorching Kinesion: kept on the bar, framed and filled red. */
+.order-tile--scorched .order-tile__frame {
+    display: flex;
+    background-color: var(--orders-scorched);
+}
+
+.order-tile--scorched .order-tile__body,
+.order-tile--scorched:hover .order-tile__body {
+    background-color: rgb(96, 28, 24);
 }
 
 .order-tile .unity-label {

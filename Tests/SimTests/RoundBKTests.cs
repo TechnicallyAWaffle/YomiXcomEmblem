@@ -97,7 +97,7 @@ static partial class Program
             Check(!hit && es.All(e => Flat(sim.GetUnit(e.Id).Position, Vector3.zero) > 3f + e.BodyRadius - 0.05f), "Reaction: they all walk out of the circle before it lands (none hit)");
         }
 
-        // --- Walking: it looks around every 0.5s on the way, so it notices a circle it walks into on its next look, and leaves.
+        // --- Walking: it looks around every 0.2s on the way, so it notices a circle it walks into on its next look, and leaves.
         {
             var zone = ZoneAttack(3f, 4f);
             var p = Dummy("p", Team.Player, 0, -15f, 5000f); p.Actions.Add(zone);
@@ -108,9 +108,9 @@ static partial class Program
             var moves = Ev(sim, EventType.MoveStarted).Where(x => x.ActorId == "e").ToList();
             float escapeAt = moves.Count > 1 ? moves[1].SimTime : -1f;
             bool hit = Ev(sim, EventType.Damage).Any(x => x.TargetId == "e");
-            // In the circle (3m + its body) from 1.6s; its looks at 1.5s (not yet) and 2.0s (in): it turns 0.125-0.375s after that.
-            Check(moves.Count >= 2 && escapeAt >= 2.1f && escapeAt <= 2.45f && !hit,
-                "Walking: it notices the circle it walked into on its next look (every 0.5s) and leaves at " + escapeAt.ToString("0.00") + "s, not hit");
+            // In the circle (3m + its body) from 1.6s; it looks within 0.2s of that, and turns 0.125-0.375s after the look.
+            Check(moves.Count >= 2 && escapeAt >= 1.7f && escapeAt <= 2.25f && !hit,
+                "Walking: it notices the circle it walked into on its next look (every 0.2s) and leaves at " + escapeAt.ToString("0.00") + "s, not hit");
         }
 
         // --- A slow reaction doesn't make it.

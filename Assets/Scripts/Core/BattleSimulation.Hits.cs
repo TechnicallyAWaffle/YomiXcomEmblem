@@ -494,7 +494,7 @@ namespace TacticsGame.Core
             {
                 if (i >= target.Statuses.Count || !target.Statuses[i].Has(StatusFlags.BreaksOnDamage)) continue;
                 var broken = target.Statuses[i];
-                RemoveStatus(target, broken.Id);
+                RemoveStatus(target, broken);
                 if (broken.BreakStun > 0f && src.IsAlive && src.Team != target.Team) ApplyStun(src, broken.BreakStun, target);
             }
         }
@@ -529,7 +529,7 @@ namespace TacticsGame.Core
             if (own + etched > 0) Weakpoints.AddOnTarget(src, target, def, own + etched);
             if (atk.ExtraWeakpoints > 0 && target.Team != src.Team && target != src) Weakpoints.Add(target, atk.ExtraWeakpoints, target.Position - src.Position, atk.ExtraWeakpointSeconds, src);
             bool willStun = hit.WillStun;
-            if (atk.HasPush) { if (!steady) Relocate(target, atk.PushTo, DisplaceDuration, true, src); }
+            if (atk.HasPush) { if (!steady) Relocate(target, atk.PushTo, DisplaceDuration, true, src, null, false, 0f, atk.PushHeight); }
             else if (!steady && !MovesWhatItHits(def)) GuardKnockback(hit);
             // Any damage breaks a charge or a channel, and a Heavy one a windup, unless the unit is Unstoppable (Unravel, below,
             // still does) or, for a windup or a channel, its shields soaked the hit whole.

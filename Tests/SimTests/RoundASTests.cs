@@ -64,8 +64,8 @@ static partial class Program
             float hp = e.Health;
             RunTo(sim, sim.Now + 2f, u => UnitCommand.Idle(u.Id, 0.2f));
             float lost = hp - e.Health;
-            var der = e.GetStatus(StatusIds.Dereliction);
-            Check(lost > 17f && lost < 23f && der != null && Mathf.Abs(e.EffectiveMoveSpeed() / e.MoveSpeed - 0.7f) < 0.01f && !sim.GetUnit("far").HasStatus(StatusIds.Dereliction)
+            var der = e.GetStatus(StatusIds.MovementSlowed);
+            Check(lost > 17f && lost < 23f && der != null && Mathf.Abs(e.EffectiveMoveSpeed() / e.MoveSpeed - 0.7f) < 0.01f && !sim.GetUnit("far").HasStatus(StatusIds.MovementSlowed)
 ,
                 "Dereliction: the enemy within 6m loses " + lost.ToString("0") + " health over 2s and moves x" + (e.EffectiveMoveSpeed() / e.MoveSpeed).ToString("0.00") + "; the one 8m off is untouched");
             Check(st.Actions.Any(a => a.Id == "dereliction" && a.InnatePassive) && !st.Actions.Any(a => a.BehaviorId == "block" || a.BehaviorId == "dash"), "The Stellation: Outburst and Dereliction (always on), no Block or Dash");

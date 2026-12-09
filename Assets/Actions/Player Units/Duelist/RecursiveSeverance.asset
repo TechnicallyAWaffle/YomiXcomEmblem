@@ -16,9 +16,8 @@ MonoBehaviour:
   DisplayName: Sever
   BehaviorId: recursive_severance
   Roles: 0
-  Description: 'A brutal slash, linked to itself: use it again and again in a row,
-    on any target, and each one deals more damage and costs more strain than the
-    last.'
+  Description: A brutal slash that deals more damage and costs more strain each time
+    it's used consecutively.
   Details: 
   TipOverrides: []
   HeadlineStats: []
@@ -31,8 +30,6 @@ MonoBehaviour:
   Windup: 0.3
   Recovery: 0.3
   Cooldown: 0
-  EnergyCost: 0
-  EnergyGain: 0
   RequiredStatus: 
   ConsumesRequiredStatus: 0
   RequiredStatusOnTarget: 0
@@ -71,7 +68,9 @@ MonoBehaviour:
   SummonAIStyle: 
   GuardBreakSeconds: 0
   StartsOnCooldown: 0
+  CooldownPerDamageTaken: 0
   ChannelSeconds: 0
+  LandsAfterChannel: 0
   MissingHealthDamage: 0
   ChannelNeedsSight: 0
   ChannelIgnoresDamage: 0
@@ -137,4 +136,3 @@ MonoBehaviour:
   Params:
   - Key: amp
     Value: 0.25
-  DataVersion: 16

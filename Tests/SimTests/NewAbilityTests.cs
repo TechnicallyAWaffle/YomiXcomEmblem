@@ -196,7 +196,7 @@ static partial class Program
             int m = 0;
             Run(sim2, u => u.Id == "p" && m++ == 0 ? UnitCommand.UseAction(u.Id, A(u, "second_mind"), "e") : UnitCommand.Wait(u.Id, 0.5f), 4);
             var en = sim2.GetUnit("e");
-            Check(en.HasStatus(StatusIds.Slowed) && Math.Abs(en.EffectiveActionSpeed() - 1f / 1.5f) < 0.01f && !en.HasStatus(StatusIds.Quickened), "Second Mind on an enemy: actions / 1.5 (" + en.EffectiveActionSpeed().ToString("0.00") + ")");
+            Check(en.HasStatus(StatusIds.Fated) && Math.Abs(en.EffectiveActionSpeed() - 1f / 1.5f) < 0.01f && !en.HasStatus(StatusIds.Quickened), "Second Mind on an enemy: actions / 1.5 (" + en.EffectiveActionSpeed().ToString("0.00") + ")");
         }
 
         // --- Wrinkles of Reality: teleport an enemy (through a wall), yourself; a point too far from the target is refused.

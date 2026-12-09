@@ -84,7 +84,7 @@ MonoBehaviour:
   TargetStatusesOnHit: []
   SelfStatusesOnHit: []
   TargetStatusesDuringWindup:
-  - Id: time_slowed
+  - Id: fated
     Duration: 0.9
     Modifiers:
     - Stat: 6

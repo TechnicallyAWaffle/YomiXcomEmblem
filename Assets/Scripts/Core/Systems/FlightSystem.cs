@@ -9,6 +9,8 @@ namespace TacticsGame.Core
         public float Speed;           // up (+) or down (-), m/s
         public float FellFrom = -1f;  // how high it was when it lost control; -1: it is in control
         public float Shown;           // the height the views have been told
+        public bool Shoved;           // the shove or pull it is in takes it from ShoveFrom up or down to ShoveTo
+        public float ShoveFrom, ShoveTo;
     }
 
     /// <summary>An ability made the unit fly, or stop (FlightSystem.TakeOff, Land), whatever its definition says.</summary>
@@ -66,6 +68,61 @@ namespace TacticsGame.Core
 
         /// <summary>Where 'u' is when put at 'p': standing there, or (one that flies) in the air above it.</summary>
         public Vector3 Place(Unit u, Vector3 p) { return u.IsFlyer ? TerrainMap.Level(p, HeightOver(u, p)) : sim.Terrain.OnGround(p); }
+
+        /// <summary>Where a pull of 'distance' metres brings 'u': straight through the air toward the spot beside 'to', on its level.</summary>
+        public static Vector3 PullEnd(Unit u, Unit to, float distance)
+        {
+            Vector3 away = u.Position - to.Position; away.y = 0f;
+            float stop = to.BodyRadius + u.BodyRadius + 0.5f;
+            Vector3 beside = away.magnitude > stop ? to.Position + away.normalized * stop : TerrainMap.Level(u.Position, to.Position.y);   // over its head: straight down
+            return Vector3.MoveTowards(u.Position, beside, distance);
+        }
+
+        /// <summary>Where a push of 'distance' metres straight away from 'from' sends 'u'.</summary>
+        public static Vector3 PushEnd(Unit u, Vector3 from, float distance)
+        {
+            Vector3 away = u.Position - from;
+            return u.Position + (away.sqrMagnitude > 1e-6f ? away.normalized : Vector3.forward) * distance;
+        }
+
+        /// <summary>
+        /// The height a shove or pull by 'source' that takes 'u' to over 'to' leaves it at. Pulled in, it comes to the source's
+        /// level as it closes the gap; pushed out, it goes on along the line between them.
+        /// </summary>
+        private static float ShovedHeight(Unit u, Vector3 to, Unit source)
+        {
+            if (source == null || source == u) return u.Position.y;
+            float up = u.Position.y - source.Position.y;
+            float before = BattleSimulation.FlatDistance(u.Position, source.Position), after = BattleSimulation.FlatDistance(to, source.Position);
+            if (after > before) return u.Position.y + (after - before) * up / Mathf.Max(0.01f, Vector3.Distance(u.Position, source.Position));
+            float gap = before - (u.BodyRadius + source.BodyRadius + 0.5f);
+            return u.Position.y - up * Mathf.Clamp01((before - after) / Mathf.Max(0.01f, gap));
+        }
+
+        /// <summary>'u' starts a slide to over 'to' (BattleSimulation.Relocate). Forced, it takes it up or down too: to 'height', if whoever moves it says.</summary>
+        internal void StartSlide(Unit u, Vector3 to, bool forced, Unit source, float? height)
+        {
+            if (!u.IsFlyer) return;
+            var f = StateOf(u);
+            f.ShoveFrom = u.Position.y;
+            f.ShoveTo = height ?? ShovedHeight(u, to, source);
+            f.Shoved = forced && Mathf.Abs(f.ShoveTo - f.ShoveFrom) > 0.05f;
+        }
+
+        /// <summary>How high 'u' is, 'k' (0..1) of the way through its slide.</summary>
+        internal float SlideHeight(Unit u, float k)
+        {
+            var f = StateOf(u);
+            if (!f.Shoved) return u.Position.y;
+            float y = Mathf.Lerp(f.ShoveFrom, f.ShoveTo, k);
+            if (f.FellFrom >= 0f) f.FellFrom += y - u.Position.y;   // a drop it was in counts only what it fell
+            return y;
+        }
+
+        /// <summary>'u' was put somewhere else: whatever rise or drop it was in is over.</summary>
+        internal void Settle(Unit u) { u.RemoveState<FlightState>(); }
+
+        private static FlightState StateOf(Unit u) { return u.GetState<FlightState>() ?? u.AddState(new FlightState { Shown = u.Position.y }); }
 
         /// <summary>
         /// The way through the air from 'from' to over 'to': a straight line to the height it keeps there, bent only over what is
@@ -143,9 +200,11 @@ namespace TacticsGame.Core
             {
                 if (!u.IsFlyer || !u.IsAlive) continue;
                 if (u.IsLifted || u.FallLandAt >= 0f || u.HeldById != null || (sim.IsVoided(u) && u.Phase == UnitPhase.Stunned)) continue;   // something else has it
-                var f = u.GetState<FlightState>() ?? u.AddState(new FlightState { Shown = u.Position.y });
+                var f = StateOf(u);
+                if (f.Shoved && !sim.IsGliding(u)) f.Shoved = false;
                 float dt = BattleSimulation.TickLength, ground = sim.Terrain.SolidAt(u.Position.x, u.Position.z), y = u.Position.y;
-                if (u.Phase == UnitPhase.Stunned)
+                if (f.Shoved) { }   // the shove has it (SlideHeight)
+                else if (u.Phase == UnitPhase.Stunned)
                 {
                     if (f.FellFrom < 0f) { f.FellFrom = y; f.Speed = 0f; }
                     f.Speed -= sim.Rules.FallGravity * dt;

@@ -41,6 +41,8 @@ Passives, Etching traits, boss parts and class-wide rules are **`RuleModule`s** 
 - **AI** is configured one way: an `AIProfileDefinition` (none → the basic AI). AI instances are created per battle and keep their state in the sim.
 - **Saves** store ids, carry a `SaveVersion`, are written atomically, and are never overwritten after a failed read.
 - **Replays** carry a content hash; a replay whose hash, platform or build doesn't match the running game is refused, never played (replays are shared on the same platform only; the sim keeps `float` math). Ids that appear in saves or replays are never renamed without an alias.
+- **New Abilities** Write new ability content patches into existing scripts
+- **Serialized Fields** Assume modified serialized fields are user edits
 
 ## 5. Presentation
 

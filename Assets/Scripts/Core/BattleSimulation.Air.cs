@@ -157,11 +157,8 @@ namespace TacticsGame.Core
         }
 
         /// <summary>
-        /// Move a unit to 'to' at once (Wrinkles of Reality): no path, no walls, no fall. Whatever it was doing in motion stops
-        /// (a walk, a dash, a jump, a lift; a grip on it breaks); an action it was winding up carries on from the new spot.
-        /// </summary>
-        /// <summary>
-        /// Swap where 'a' and 'b' stand, at once (Supersede). Neither moves if either can't be moved by 'source' (Unstoppable,
+        /// Swap where 'a' and 'b' are, at once (Supersede). One that flies is swapped height and all: it arrives on the ground and
+        /// climbs back up, and whoever took its place in the air falls (unless it flies too). Neither moves if either can't be moved by 'source' (Unstoppable,
         /// voided, melded, falling).
         /// </summary>
         public bool SwapUnits(Unit a, Unit b, Unit source)
@@ -169,7 +166,7 @@ namespace TacticsGame.Core
             if (a == null || b == null || a == b || !a.IsAlive || !b.IsAlive) return false;
             foreach (var u in new[] { a, b })
                 if (u.FallLandAt >= 0f || u.AnyState(s => s.BlocksTeleport) || !CanDisplace(u, source)) return false;
-            Vector3 pa = Terrain.OnGround(a.Position), pb = Terrain.OnGround(b.Position), na = Flights.Place(a, pb), nb = Flights.Place(b, pa);
+            Vector3 pa = a.IsFlyer ? a.Position : Terrain.OnGround(a.Position), pb = b.IsFlyer ? b.Position : Terrain.OnGround(b.Position);
             foreach (var u in new[] { a, b })
             {
                 if (u.HeldById != null) Grapples.ReleaseHeld(u);
@@ -179,13 +176,27 @@ namespace TacticsGame.Core
                 if (u.IsJumping) u.JumpEnd = -1f;
                 if (u.Phase == UnitPhase.Moving) EndMove(u, false);
             }
-            a.Position = na; b.Position = nb;
-            Emit(EventType.Dash, a.Id, null, new DashInfo { From = pa, To = na, Duration = 0f, Forced = source != a, Teleport = true, Blink = source == a });
-            Emit(EventType.Dash, b.Id, null, new DashInfo { From = pb, To = nb, Duration = 0f, Forced = source != b, Teleport = true, Blink = source == b });
+            a.Position = pb; b.Position = pa;
+            Emit(EventType.Dash, a.Id, null, new DashInfo { From = pa, To = pb, Duration = 0f, Forced = source != a, Teleport = true, Blink = source == a });
+            Emit(EventType.Dash, b.Id, null, new DashInfo { From = pb, To = pa, Duration = 0f, Forced = source != b, Teleport = true, Blink = source == b });
+            foreach (var u in new[] { a, b })
+            {
+                if (u.IsFlyer) { Flights.Settle(u); continue; }
+                Vector3 landing = Terrain.OnGround(u.Position);
+                float drop = u.Position.y - landing.y;
+                if (drop > TerrainMap.LowLedge) StartFall(u, landing, drop, 0f, source, false);
+                else u.Position = landing;
+            }
             return true;
         }
 
-        public void TeleportUnit(Unit unit, Vector3 to, Unit source)
+        /// <summary>
+        /// Move a unit to 'to' at once (Wrinkles of Reality): no path, no walls, no fall. Whatever it was doing in motion stops
+        /// (a walk, a dash, a jump, a lift; a grip on it breaks); an action it was winding up carries on from the new spot.
+        /// One that flies and is sent there by another arrives on the ground and climbs back up; 'aloft' (taken along) or
+        /// going there itself, it arrives in the air.
+        /// </summary>
+        public void TeleportUnit(Unit unit, Vector3 to, Unit source, bool aloft = false)
         {
             if (unit == null || !unit.IsAlive || unit.FallLandAt >= 0f || unit.AnyState(s => s.BlocksTeleport) || !CanDisplace(unit, source)) return;
             if (unit.HeldById != null) Grapples.ReleaseHeld(unit);
@@ -197,7 +208,8 @@ namespace TacticsGame.Core
             to = Terrain.OnGround(WalkablePointNear(to, from));   // never off the map, whoever picked the spot
             to = Terrain.OnGround(FreeSpotNear(unit, to, to, false));   // crowded: the nearest free spot around the destination
             if (unit.Phase == UnitPhase.Moving) EndMove(unit, false);
-            unit.Position = to = Flights.Place(unit, to);
+            unit.Position = to = aloft || source == unit ? Flights.Place(unit, to) : to;
+            if (unit.IsFlyer) Flights.Settle(unit);
             if (source != unit) foreach (var s in unit.States.ToArray()) s.OnDisplaced(this);
             Emit(EventType.Dash, unit.Id, null, new DashInfo { From = from, To = to, Duration = 0f, Forced = source != unit, Teleport = true, Blink = source == unit });
         }

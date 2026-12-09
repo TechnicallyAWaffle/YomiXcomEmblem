@@ -56,7 +56,7 @@ MonoBehaviour:
   LineWidth: 1
   AreaHeight: 0
   AuraStatuses:
-  - Id: dereliction
+  - Id: movement_slowed
     Duration: 3
     Modifiers:
     - Stat: 7

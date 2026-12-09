@@ -47,6 +47,24 @@ namespace TacticsGame.Core
             return s != null && s.SourceId == duelist.Id ? s : null;
         }
 
+        /// <summary>Make 'foe' the NEMESIS of 'duelist' for NemesisSeconds (Karranos Sigil, Redirected Hostility): only one at a
+        /// time, so a new one takes it off the last.</summary>
+        public static void MarkNemesis(BattleSimulation sim, Unit duelist, Unit foe)
+        {
+            if (duelist == null || foe == null || !foe.IsAlive || foe.Team == duelist.Team) return;
+            foreach (var u in sim.State.Units)
+                if (u != foe && NemesisOf(u, duelist) != null) sim.RemoveStatus(u, StatusIds.Nemesis);   // one NEMESIS at a time
+            sim.ApplyStatus(foe, new StatusEffect { Id = StatusIds.Nemesis, SourceId = duelist.Id, ExpiresAt = sim.Now + sim.Rules.Passives.NemesisSeconds }, duelist);
+        }
+
+        /// <summary>The NEMESIS 'duelist' has now (alive), or null.</summary>
+        public static Unit NemesisFor(BattleSimulation sim, Unit duelist)
+        {
+            if (duelist == null) return null;
+            foreach (var u in sim.State.Units) if (u.IsAlive && NemesisOf(u, duelist) != null) return u;
+            return null;
+        }
+
         /// <summary>
         /// Karranos Sigil (the Duelist's, innate): breaking an enemy's weakpoint makes it the Duelist's NEMESIS for
         /// NemesisSeconds (only one at a time: a new one takes it off the last). The Duelist deals NemesisDamageBonus more
@@ -59,9 +77,7 @@ namespace TacticsGame.Core
             {
                 var duelist = ctx.Subject; var foe = ctx.Other;
                 if (duelist == null || foe == null || !foe.IsAlive || foe.Team == duelist.Team || !duelist.Passives.Contains(KarranosSigil)) return;
-                foreach (var u in sim.State.Units)
-                    if (u != foe && NemesisOf(u, duelist) != null) sim.RemoveStatus(u, StatusIds.Nemesis);   // one NEMESIS at a time
-                sim.ApplyStatus(foe, new StatusEffect { Id = StatusIds.Nemesis, SourceId = duelist.Id, ExpiresAt = sim.Now + sim.Rules.Passives.NemesisSeconds }, duelist);
+                MarkNemesis(sim, duelist, foe);
             });
             sim.AddHitRule(HitStage.Damage, (s, hit) =>
             {

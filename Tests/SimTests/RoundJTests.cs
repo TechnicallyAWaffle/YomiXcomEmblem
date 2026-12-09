@@ -103,10 +103,10 @@ static partial class Program
             Run(sim, u => { asked.Add(sim.Now); return n++ == 0 ? UnitCommand.UseAction(u.Id, A(u, "chronosphere"), u.Id) : UnitCommand.Wait(u.Id, 5f); }, 6);
             var start = Ev(sim, EventType.ChannelStarted).FirstOrDefault(x => x.ActorId == "p");
             var end = Ev(sim, EventType.ChannelEnded).FirstOrDefault(x => x.ActorId == "p");
-            bool nearSlowed = Ev(sim, EventType.StatusApplied).Any(x => x.TargetId == "near" && (string)x.Payload == StatusIds.TimeSlowed);
-            bool farSlowed = Ev(sim, EventType.StatusApplied).Any(x => x.TargetId == "far" && (string)x.Payload == StatusIds.TimeSlowed);
+            bool nearSlowed = Ev(sim, EventType.StatusApplied).Any(x => x.TargetId == "near" && (string)x.Payload == StatusIds.Fated);
+            bool farSlowed = Ev(sim, EventType.StatusApplied).Any(x => x.TargetId == "far" && (string)x.Payload == StatusIds.Fated);
             var speed = Ev(sim, EventType.SpeedChanged).FirstOrDefault(x => x.ActorId == "near");
-            var off = Ev(sim, EventType.StatusExpired).FirstOrDefault(x => x.ActorId == "near" && (string)x.Payload == StatusIds.TimeSlowed);
+            var off = Ev(sim, EventType.StatusExpired).FirstOrDefault(x => x.ActorId == "near" && (string)x.Payload == StatusIds.Fated);
             float secondOrder = asked.Count > 1 ? asked[1] : -1f;
             Check(start.Type == EventType.ChannelStarted && end.Type == EventType.ChannelEnded && !((ChannelInfo)end.Payload).Broken
                   && Math.Abs(start.SimTime - 0.3f) < 0.03f && Math.Abs(end.SimTime - start.SimTime - 2.5f) < 0.03f,
@@ -136,7 +136,7 @@ static partial class Program
             }, s => Ev(s, EventType.Damage).Any(x => x.ActorId == "e" && x.TargetId == "p"));
             var hit = Ev(sim, EventType.Damage).First(x => x.ActorId == "e" && x.TargetId == "p");
             var end = Ev(sim, EventType.ChannelEnded).FirstOrDefault(x => x.ActorId == "p");
-            var off = Ev(sim, EventType.StatusExpired).FirstOrDefault(x => x.ActorId == "e" && (string)x.Payload == StatusIds.TimeSlowed);
+            var off = Ev(sim, EventType.StatusExpired).FirstOrDefault(x => x.ActorId == "e" && (string)x.Payload == StatusIds.Fated);
             Check(end.Type == EventType.ChannelEnded && ((ChannelInfo)end.Payload).Broken && Math.Abs(end.SimTime - hit.SimTime) < 1e-3f && off.Type == EventType.StatusExpired && Math.Abs(off.SimTime - hit.SimTime) < 1e-3f,
                 "Chronosphere: a hit breaks the channel at once and the slow comes off");
         }

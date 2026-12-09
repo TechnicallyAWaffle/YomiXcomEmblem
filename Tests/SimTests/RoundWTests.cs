@@ -37,7 +37,7 @@ static partial class Program
             var sim = new BattleSimulation(st, 3) { HoldVictory = true, PlayerHealthFloor = 0.05f };
             float healed = 0f;
             Run(sim, u => { if (sim.Now > 4f && sim.Now < 4.6f && u.Health < u.MaxHealth * 0.5f) { u.Health = u.MaxHealth * 0.5f; healed++; } return UnitCommand.Wait(u.Id, 0.5f); }, 60);   // back over 30%, to fall under again
-            int times = Ev(sim, EventType.StatusApplied).Count(x => (x.TargetId ?? x.ActorId) == "f" && (string)x.Payload == EtchingTraits.FracturedStatus);
+            int times = Ev(sim, EventType.StatusApplied).Count(x => (x.TargetId ?? x.ActorId) == "f" && (string)x.Payload == StatusIds.Unstoppable);
             bool fellAgain = Ev(sim, EventType.Damage).Any(x => x.TargetId == "f" && x.SimTime > 4.6f && ((DamageInfo)x.Payload).RemainingHealth < f.MaxHealth * 0.3f);
             Check(times == 1 && fellAgain, "Fractures Of Stress: triggered " + times + " time(s) in " + sim.Now.ToString("0") + "s, though it fell under 30% again");
         }

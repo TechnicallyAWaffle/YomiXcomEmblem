@@ -150,11 +150,14 @@ namespace TacticsGame.Core
             unit.GlideFollowOffset.y = 0f;
         }
 
-        /// <summary>Shove a unit to 'to' over 'duration', as a push does (forced: off a ledge it falls; a jump is broken). Charge's drag.</summary>
-        public void PushUnit(Unit unit, Vector3 to, float duration, Unit source)
+        /// <summary>Shove a unit to 'to' over 'duration', as a push does (forced: off a ledge it falls; a jump is broken). Charge's drag.
+        /// height: how high a unit that flies ends up (none: what its direction from 'source' makes it, FlightSystem).</summary>
+        public void PushUnit(Unit unit, Vector3 to, float duration, Unit source, float? height = null)
         {
-            if (unit == null || !unit.IsAlive || (to - unit.Position).sqrMagnitude <= 1e-4f) return;
-            Relocate(unit, to, duration, true, source);
+            if (unit == null || !unit.IsAlive) return;
+            bool climbs = unit.IsFlyer && height.HasValue && Mathf.Abs(height.Value - unit.Position.y) > 0.05f;
+            if (!climbs && (to - unit.Position).sqrMagnitude <= 1e-4f) return;
+            Relocate(unit, to, duration, true, source, null, false, 0f, height);
         }
 
 

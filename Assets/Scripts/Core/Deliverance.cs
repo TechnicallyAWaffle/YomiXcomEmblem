@@ -178,7 +178,7 @@ namespace TacticsGame.Core
                 sim.DropDodgeDecision(p);
             }
             sim.StunAllBut(u, sim.Rules.Deliverance.FreedomsEmbraceStun);
-            sim.ApplyStatus(u, new StatusEffect { Id = StatusIds.Unstoppable, SourceId = u.Id, ExpiresAt = sim.Now + sim.Rules.Deliverance.FreedomsEmbraceUnstoppable, Flags = StatusFlags.Unstoppable }, u);
+            sim.ApplyStatus(u, new StatusEffect { Id = StatusIds.Unstoppable, SourceId = u.Id, Origin = "freedoms_embrace", ExpiresAt = sim.Now + sim.Rules.Deliverance.FreedomsEmbraceUnstoppable, Flags = StatusFlags.Unstoppable }, u);
             if (u.Phase == UnitPhase.Recovery || u.Phase == UnitPhase.Stunned) { u.PhaseEndsAt = sim.Now; u.Phase = UnitPhase.Ready; u.Waiting = false; }
             }
             finally { sim.EndRecording(); }

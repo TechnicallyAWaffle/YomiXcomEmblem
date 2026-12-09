@@ -20,8 +20,6 @@ MonoBehaviour:
   MaxStrain: 75
   StrainRecoveryPerSecond: 6
   StrainRecoveryDelay: 1
-  MaxEnergy: 0
-  StartingEnergy: 0
   ActionSpeed: 1
   MoveSpeed: 4
   DashDistance: 3
@@ -43,6 +41,8 @@ MonoBehaviour:
   ProximityAction: {fileID: 0}
   ProximityRadius: 5
   LastStandAction: {fileID: 0}
+  LowHealthAction: {fileID: 0}
+  PointCost: 0
   StormRadius: 0
   ReviveAs: {fileID: 0}
   ReviveShare: 0.5
@@ -68,6 +68,10 @@ MonoBehaviour:
   Universal: {fileID: 11400000, guid: 8d752144b2c92e640a8570bb313d0a88, type: 2}
   Dash: {fileID: 11400000, guid: af957ff18056eb34eb52cf0373026d02, type: 2}
   Vault: {fileID: 11400000, guid: 7c1e5b0a94d84f2e9b63a1f0d25c8e47, type: 2}
+  Flies: 0
+  FlightHeight: 4
+  MaxFlightHeight: 10
+  MinGroundClearance: 2
   Actions:
   - {fileID: 11400000, guid: 3673932d60832cb4bba7a81f2761c797, type: 2}
   - {fileID: 11400000, guid: a27cfc69b4a99db43a2ce9990faec829, type: 2}
@@ -86,10 +90,17 @@ MonoBehaviour:
   - {fileID: 11400000, guid: b6bfbeb5c502d0e46a32cbb6f40f7699, type: 2}
   - {fileID: 11400000, guid: 3d6d45dfa678a684f862b0dfa294c473, type: 2}
   - {fileID: 11400000, guid: d85711cf520e28f43b8e0e584cf8fd07, type: 2}
+  - {fileID: 11400000, guid: 64e15bb7ee98cdd4a8097e79a2545472, type: 2}
+  - {fileID: 11400000, guid: 434e124dd6b3e0845a3f69a678c0e1e3, type: 2}
+  - {fileID: 11400000, guid: 95666137b55af9145b8ecb95d6219628, type: 2}
+  - {fileID: 11400000, guid: ce81afd5375828d499cf885db74719ec, type: 2}
+  - {fileID: 11400000, guid: ffd4ff6b5f81ec440ace1b65211598f2, type: 2}
+  - {fileID: 11400000, guid: 9da9e1209b9784648a0f8064a7745eaf, type: 2}
+  - {fileID: 11400000, guid: 7d9573f41ef0da441b13e9ba864d8d27, type: 2}
+  - {fileID: 11400000, guid: d512eb39ca7a93b4eaba0d19cdd458af, type: 2}
   Passives:
   - conscience_flows_into_a_shell
   AIProfile: 
-  AI: {fileID: 0}
   Boss: 0
   ViewPrefab: {fileID: 2525647911054256709, guid: b57f9a915ba94bb468bedf8d04e76ee2, type: 3}
   Model: {fileID: 919132149155446097, guid: 02d193023ce8e144d80d60676cf3e665, type: 3}
@@ -98,16 +109,3 @@ MonoBehaviour:
   DivergedModel: {fileID: 0}
   DivergedAnimations: {fileID: 0}
   Icon: {fileID: 0}
-  GrantedActions:
-  - termouls_monolith
-  - karraerms_hedron
-  - schalys_convextion
-  - gift_of_thought
-  - monge_amperes_perfection
-  - mindmeld
-  - theory_of_displacement
-  - wrathful_reflection
-  - compositions_of_destruction
-  - strange_axis
-  - obstruction
-  DataVersion: 16

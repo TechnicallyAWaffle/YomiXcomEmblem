@@ -592,7 +592,7 @@ public static class TestKits
             a.TargetStatusesOnHit = new List<StatusSpec>
             {
                 new StatusSpec { Id = StatusIds.Quickened, Duration = 3f, AppliesTo = StatusTarget.Allies }.Mult(StatId.ActionSpeed, 1.5f),
-                new StatusSpec { Id = StatusIds.Slowed, Duration = 3f, AppliesTo = StatusTarget.Enemies }.Mult(StatId.ActionSpeed, 1f / 1.5f),
+                new StatusSpec { Id = StatusIds.Fated, Duration = 3f, AppliesTo = StatusTarget.Enemies }.Mult(StatId.ActionSpeed, 1f / 1.5f),
             };
         });
         var wrinkles = Action(c, "WrinklesOfReality", a =>
@@ -628,7 +628,7 @@ public static class TestKits
             a.Damage = 0f; a.StunDuration = 0f; a.StrainOnSelf = 40f;
             a.Shape = AreaShape.Circle; a.AreaRadius = 6f; a.AreaHeight = 3f;
             a.ChannelSeconds = 2.5f;
-            a.AuraStatuses = new List<StatusSpec> { new StatusSpec { Id = StatusIds.TimeSlowed, Duration = 2.5f, AppliesTo = StatusTarget.Enemies }.Mult(StatId.ActionSpeed, 0.5f) };
+            a.AuraStatuses = new List<StatusSpec> { new StatusSpec { Id = StatusIds.Fated, Duration = 2.5f, AppliesTo = StatusTarget.Enemies }.Mult(StatId.ActionSpeed, 0.5f) };
         });
 
         var seal = Action(c, "RegenerationSeal", a =>
@@ -679,7 +679,7 @@ public static class TestKits
             a.Damage = 0f; a.StunDuration = 0f; a.StrainOnTarget = -50f;
             a.TargetStatusesDuringWindup = new List<StatusSpec>
             {
-                new StatusSpec { Id = StatusIds.TimeSlowed, Duration = 0.9f, AppliesTo = StatusTarget.Allies }.Mult(StatId.ActionSpeed, 0.5f),
+                new StatusSpec { Id = StatusIds.Fated, Duration = 0.9f, AppliesTo = StatusTarget.Allies }.Mult(StatId.ActionSpeed, 0.5f),
             };
         });
 
@@ -1056,7 +1056,7 @@ public static class TestKits
             a.Shape = AreaShape.Circle; a.AreaRadius = 6f;
             a.Damage = 0f; a.StunDuration = 0f;
             a.AuraDamagePerSecond = 10f;
-            a.AuraStatuses = new List<StatusSpec> { new StatusSpec { Id = StatusIds.Dereliction, AppliesTo = StatusTarget.Enemies }.Mult(StatId.MoveSpeed, 0.7f) };
+            a.AuraStatuses = new List<StatusSpec> { new StatusSpec { Id = StatusIds.MovementSlowed, AppliesTo = StatusTarget.Enemies }.Mult(StatId.MoveSpeed, 0.7f) };
         });
         var outburst = Action(c, "Outburst", a =>
         {
@@ -1265,7 +1265,7 @@ public static class TestKits
             a.Windup = 0.4f; a.Recovery = 0.3f; a.Cooldown = 10f;
             a.Damage = 0f; a.StunDuration = 0f;
             a.Displace = DisplaceMode.AwayFromSource; a.DisplaceDistance = 7f;
-            a.TargetStatusesOnHit = new List<StatusSpec> { new StatusSpec { Id = StatusIds.Quelled, Duration = 3f, AppliesTo = StatusTarget.Enemies }.Mult(StatId.MoveSpeed, 0.25f) };
+            a.TargetStatusesOnHit = new List<StatusSpec> { new StatusSpec { Id = StatusIds.MovementSlowed, Duration = 3f, AppliesTo = StatusTarget.Enemies }.Mult(StatId.MoveSpeed, 0.25f) };
         });
         var duelist = Unit(c, u =>
         {
@@ -1295,7 +1295,7 @@ public static class TestKits
     /// <summary>
     /// The Forsaken (ForsakenAbilities.cs): Composed, a slumped caster; at maximum Strain Entropy Beast casts NEUROSIS and
     /// it is Diverged, a four-armed beast, until its Strain runs out and REGRESSION brings it back. Its first four abilities
-    /// each have a Diverged form (ActionDefinition.DivergedVersion); the second set (ForsakenPsycheAbilities.cs) adds three
+    /// each have a Diverged form (ActionDefinition.DivergedVersion); the second set (the psyche kit in ForsakenAbilities.cs) adds three
     /// more pairs and abilities of one form only, all learnable. Target strain wasn't given for its damaging
     /// abilities; every damaging ability strains (Phase 2's rule), so they have a little.
     /// </summary>
@@ -1374,7 +1374,7 @@ public static class TestKits
             a.StrainOnSelf = 20f; a.Cooldown = 1f;
             a.DivergedVersion = rampage;
         });
-        // ---- the second set: three more pairs, and abilities of one form only (ForsakenPsycheAbilities.cs)
+        // ---- the second set: three more pairs, and abilities of one form only (the psyche kit in ForsakenAbilities.cs)
         // Perplexity / Collapse.
         var collapse = Action(c, "Collapse", a =>
         {
@@ -1890,7 +1890,7 @@ public static class TestKits
             a.RandomStatusesOnHit = new List<StatusSpec>
             {
                 new StatusSpec { Id = StatusIds.Marked, Duration = 1.5f }.Add(StatId.IncomingAccuracy, 0.25f).Add(StatId.Dodge, -0.25f),
-                new StatusSpec { Id = StatusIds.TimeSlowed, Duration = 1.5f }.Mult(StatId.ActionSpeed, 0.5f),
+                new StatusSpec { Id = StatusIds.Fated, Duration = 1.5f }.Mult(StatId.ActionSpeed, 0.5f),
                 new StatusSpec { Id = StatusIds.Immobilized, Duration = 1.5f }.With(StatusFlags.Rooted),
             };
         });
@@ -1987,7 +1987,7 @@ public static class TestKits
             a.Targeting = TargetType.Self; a.Shape = AreaShape.Circle; a.AreaRadius = 12f; a.IsRanged = false;
             a.Windup = 2f; a.Recovery = 0.2f; a.Cooldown = 0f;
             a.Impact = ImpactType.Heavy; a.Damage = 25f; a.BaseAccuracy = 1f; a.StunDuration = 0f; a.StrainOnTarget = 12f;
-            a.TargetStatusesOnHit = new List<StatusSpec> { new StatusSpec { Id = "strife", Duration = 3f }.Mult(StatId.MoveSpeed, 0.25f) };
+            a.TargetStatusesOnHit = new List<StatusSpec> { new StatusSpec { Id = StatusIds.MovementSlowed, Duration = 3f }.Mult(StatId.MoveSpeed, 0.25f) };
         });
     }
 

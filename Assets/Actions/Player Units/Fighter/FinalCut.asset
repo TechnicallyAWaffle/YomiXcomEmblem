@@ -16,8 +16,8 @@ MonoBehaviour:
   DisplayName: Certainty
   BehaviorId: final_cut
   Roles: 0
-  Description: Only available during Trance or Wrath. Deal a finishing blow that
-    deals more damage based on missing health. A kill extends Trance/Wrath.
+  Description: Deal a finishing blow that deals more damage based on missing health.
+    A kill extends Trance or Wrath if you are in one.
   Details: 
   TipOverrides: []
   HeadlineStats: []
@@ -32,7 +32,7 @@ MonoBehaviour:
   Cooldown: 4
   EnergyCost: 0
   EnergyGain: 0
-  RequiredStatus: trance|wrath
+  RequiredStatus:
   ConsumesRequiredStatus: 0
   RequiredStatusOnTarget: 0
   ConsumeOnResolve: 0

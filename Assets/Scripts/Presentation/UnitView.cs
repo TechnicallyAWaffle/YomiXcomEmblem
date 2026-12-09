@@ -150,7 +150,9 @@ namespace TacticsGame.Presentation
         public void BeginAltitude(float height, float seconds, float startSimTime)
         {
             flies = true;
-            altitudeFrom = transform.position.y;
+            // Straight on from the last one, if that was just now (several can come in one long frame), else from where it is.
+            float since = startSimTime - altitudeStart;
+            altitudeFrom = since >= 0f && since <= altitudeSeconds + 0.02f ? Mathf.Lerp(altitudeFrom, altitudeTo, since / Mathf.Max(0.01f, altitudeSeconds)) : transform.position.y;
             altitudeTo = height;
             altitudeStart = startSimTime;
             altitudeSeconds = Mathf.Max(0.01f, seconds);

@@ -26,15 +26,27 @@ namespace TacticsGame.Presentation
             Apply();
         }
 
+        private static bool inputHeld;
+
+        /// <summary>Something in the battle takes every press for now (EnemyInspector: any of them ends it): the game's own
+        /// controls are off as for a screen, and the interface's toggles too, but the battle's interface still shows.</summary>
+        public static bool InputHeld
+        {
+            get { return inputHeld; }
+            set { if (inputHeld != value) { inputHeld = value; Apply(); } }
+        }
+
         /// <summary>Set the game's maps to match (after something enabled every map, a finished rebinding say).</summary>
         public static void Apply()
         {
             var c = GameInput.Controls;
-            if (Open) { c.Orders.Disable(); c.Camera.Disable(); c.Replay.Disable(); c.Dev.Disable(); }
+            if (Open || inputHeld) { c.Orders.Disable(); c.Camera.Disable(); c.Replay.Disable(); c.Dev.Disable(); }
             else { c.Orders.Enable(); c.Camera.Enable(); c.Replay.Enable(); c.Dev.Enable(); }
+            if (inputHeld) { c.UI.ToggleControls.Disable(); c.UI.Declutter.Disable(); }
+            else { c.UI.ToggleControls.Enable(); c.UI.Declutter.Enable(); }
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetOnLoad() { depth = 0; }
+        private static void ResetOnLoad() { depth = 0; inputHeld = false; }
     }
 }

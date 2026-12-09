@@ -1,0 +1,82 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 517e8aab4ab60c342a77467cd77e163b, type: 3}
+  m_Name: Fractal
+  m_EditorClassIdentifier: Core::TacticsGame.Core.UnitDefinition
+  Id: 
+  DisplayName: The Fractal
+  MaxHealth: 50
+  BaseDodge: 0
+  BaseBlock: 0
+  MaxStrain: 80
+  StrainRecoveryPerSecond: 0
+  StrainRecoveryDelay: 1
+  ActionSpeed: 1
+  MoveSpeed: 0
+  DashDistance: 3
+  EyeHeight: 1.6
+  BodyHeight: 1.8
+  BodyRadius: 0.5
+  ReactionSpeed: 0.25
+  BasicAttack: {fileID: 0}
+  Makina: 1
+  CannotBlock: 0
+  CannotFocus: 0
+  CannotMove: 0
+  CannotDash: 0
+  CannotDodge: 0
+  MapObjective: 0
+  StrainPerSecond: 5
+  MakinaWalks: 0
+  AtMaxStrain: 0
+  ProximityAction: {fileID: 0}
+  ProximityRadius: 5
+  LastStandAction: {fileID: 0}
+  LowHealthAction: {fileID: 0}
+  PointCost: 0
+  StormRadius: 0
+  ReviveAs: {fileID: 0}
+  ReviveShare: 0.5
+  CannotBeRevived: 0
+  WanderRadius: 30
+  StartingStatuses: []
+  NeutralObjective: 0
+  Bodiless: 0
+  CarrierMinCost: 0
+  CarrierCostShare: 0.5
+  StrainName: 
+  ExcludedEtchings: []
+  DivergeAction: {fileID: 0}
+  RegressAction: {fileID: 0}
+  InsanityAction: {fileID: 0}
+  Description: A Makina that grows MASS ACCUMULATION, then collapses to hold enemies
+    down.
+  Universal: {fileID: 0}
+  Dash: {fileID: 0}
+  Vault: {fileID: 0}
+  Flies: 0
+  FlightHeight: 4
+  MaxFlightHeight: 10
+  MinGroundClearance: 2
+  Actions:
+  - {fileID: 11400000, guid: b45a0aebae037e14db1d5a98bca30bd3, type: 2}
+  - {fileID: 11400000, guid: 56b2394cf3048e846be265121c88dc91, type: 2}
+  Passives: []
+  AIProfile: 
+  Boss: 0
+  ViewPrefab: {fileID: 2525647911054256709, guid: b57f9a915ba94bb468bedf8d04e76ee2, type: 3}
+  Model: {fileID: 0}
+  ModelAnimations: {fileID: 0}
+  ModelEtchings: {fileID: 0}
+  DivergedModel: {fileID: 0}
+  DivergedAnimations: {fileID: 0}
+  Icon: {fileID: 0}

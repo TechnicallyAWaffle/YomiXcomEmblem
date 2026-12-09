@@ -247,6 +247,7 @@ namespace TacticsGame.Core
                     Source = actor, TargetId = u.Id, Definition = a.Definition, DamageMultiplier = a.DamageMultiplier, Tag = a.Tag,
                     IgnoreRange = true, IgnoreCover = true,
                     HasPush = move > 0.05f, PushTo = u.Position + (d.sqrMagnitude > 1e-6f ? d.normalized : Vector3.zero) * move,
+                    PushHeight = Mathf.Lerp(u.Position.y, rift.y, move / Mathf.Max(0.01f, d.magnitude - u.BodyRadius)),
                 });
             }
             sim.EmitFx(actor, null, "rift", a.Definition, rift, radius);
