@@ -28,10 +28,11 @@ namespace TacticsGame.Presentation
         [Tooltip("Real seconds the TEMPERANCE APPROACHES banner takes to fade.")]
         [Min(0.1f)] public float BannerSeconds = 2f;
         [Tooltip("How bright the screen gets by the moment it arrives (white over it).")]
-        [Range(0f, 1f)] public float WarningBrightness = 0.3f;
-        [Tooltip("Real seconds the arrival flash takes to fade, and how bright it stays after.")]
+        [Range(0f, 1f)] public float WarningBrightness = 0.12f;
+        [Tooltip("How bright the arrival flash is, the real seconds it takes to fade, and how bright it stays after.")]
+        [Range(0f, 1f)] public float FlashBrightness = 0.4f;
         [Min(0.05f)] public float FlashSeconds = 0.8f;
-        [Range(0f, 1f)] public float ArrivedBrightness = 0.08f;
+        [Range(0f, 1f)] public float ArrivedBrightness = 0.03f;
         public Color BarColor = new Color(1f, 0.82f, 0.35f);
         public Color LightColor = new Color(1f, 0.96f, 0.85f);
 
@@ -244,7 +245,7 @@ namespace TacticsGame.Presentation
             if (arrived)
             {
                 float f = (Time.unscaledTime - flashAt) / FlashSeconds;
-                light = f < 1f ? Mathf.Lerp(1f, ArrivedBrightness, f * f) : ArrivedBrightness;
+                light = f < 1f ? Mathf.Lerp(FlashBrightness, ArrivedBrightness, f * f) : ArrivedBrightness;
             }
             else if (warned) light = WarningBrightness * Mathf.Clamp01(1f - (info.ArrivesAt - clock) / Mathf.Max(0.01f, info.WarningSeconds));
             if (light > 0.001f)

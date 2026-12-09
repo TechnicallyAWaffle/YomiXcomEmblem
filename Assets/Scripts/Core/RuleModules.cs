@@ -126,8 +126,9 @@ namespace TacticsGame.Core
             h.StrainLimit.Add((s, c) =>
             {
                 if (ForsakenRules.HeldToLimit(c.Unit)) c.Overflows = false;           // Diverged: not even Block goes past max
-                if (ForsakenRules.CapsEntropy(c.Unit, c.Def)) c.PastMaxAllowed = true; // Composed: Block and Dash may
+                if (ForsakenRules.CapsEntropy(c.Unit)) c.PastMaxAllowed = true;        // Composed: anything may
             });
+            h.StrainSpending.Add((s, c) => ForsakenRules.NoteSpending(c.Unit, c.Cost));
             h.CanUnravel.Add((s, c) => { if (c.Target.Passives.Contains(ForsakenRules.EntropyBeast)) c.Unravels = false; });   // it turns Diverged instead
             h.TimersExpired.Add((s, _) => ForsakenRules.Tick(s));   // NEUROSIS, HYSTERIA, REGRESSION (and its abilities between casts)
             h.CostsPaid.Add((s, c) => { if (c.Def.HysteriaOnUse > 0) ForsakenRules.AddHysteria(s, c.Unit, c.Def.HysteriaOnUse); });   // Devour

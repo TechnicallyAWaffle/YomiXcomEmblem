@@ -89,7 +89,7 @@ namespace TacticsGame.Core
 
         /// <summary>Seconds between a walking enemy's looks for hazards around it (it also looks each time it is ready).</summary>
         [Header("AI evasion")]
-        public float EvasionCheckSeconds = 0.5f;
+        public float EvasionCheckSeconds = 0.2f;
         /// <summary>Reaction roll ranges, as multiples of the unit's ReactionSpeed: area attacks, then projectiles.</summary>
         public float AreaReactionMin = 0.5f, AreaReactionMax = 1.5f, ProjectileReactionMin = 1f, ProjectileReactionMax = 2f;
 

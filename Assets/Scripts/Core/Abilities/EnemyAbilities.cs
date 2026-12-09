@@ -211,7 +211,7 @@ namespace TacticsGame.Core
         {
             var actor = a.Actor;
             var plan = PlanCharge(sim, actor, a.Definition, a.TargetPos);
-            for (int i = plan.Caught.Count - 1; i >= 0; i--) sim.PushUnit(plan.Caught[i], plan.CaughtEnds[i], plan.Seconds, actor);   // the front one first
+            for (int i = plan.Caught.Count - 1; i >= 0; i--) sim.PushUnit(plan.Caught[i], plan.CaughtEnds[i], plan.Seconds, actor, actor.Position.y);   // the front one first
             sim.SlideUnitTo(actor, plan.End, plan.Seconds, plan.End);
             if (!plan.Walled) return;
             foreach (var t in plan.Caught)

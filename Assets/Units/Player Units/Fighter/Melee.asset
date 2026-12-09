@@ -64,6 +64,11 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 10f76dd7dc6987f4f9bc9f6ddae414eb, type: 2}
   - {fileID: 11400000, guid: ec929a2d16adf37409c4ef47739ea136, type: 2}
   - {fileID: 11400000, guid: 472f9240083db6745894df677cd0c311, type: 2}
+  - {fileID: 11400000, guid: 90c09ae692374af69e155b0577ec23dd, type: 2}
+  - {fileID: 11400000, guid: 20d75ebfb5c241a08019a1964e273f37, type: 2}
+  - {fileID: 11400000, guid: 0cad0612361d4b6d9a07a3e51364d303, type: 2}
+  - {fileID: 11400000, guid: 8865f171426e4dd2a9910e4a06eb275d, type: 2}
+  - {fileID: 11400000, guid: ad0f587df894440d919b0903480f8f54, type: 2}
   Passives:
   - strain_relief_on_dodge
   AIProfile: 

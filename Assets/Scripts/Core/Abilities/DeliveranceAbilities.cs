@@ -187,7 +187,7 @@ namespace TacticsGame.Core
             sim.TeleportUnit(shooter, sim.WalkablePointNear(Beside(shooter, target), target.Position), shooter);
             sim.ApplyStatus(target, new StatusEffect
             {
-                Id = StatusIds.Fated, SourceId = shooter.Id, ExpiresAt = sim.Now + Param(def, "fated_seconds") * shooter.DurationScale(def),
+                Id = StatusIds.Fated, SourceId = shooter.Id, Origin = def, ExpiresAt = sim.Now + Param(def, "fated_seconds") * shooter.DurationScale(def),
                 Modifiers = new List<Modifier> { Modifier.Mult(StatId.ActionSpeed, Param(def, "fated_speed")) },
             }, shooter);
             sim.EmitFx(shooter, target, "close_the_loop", def, target.Position);

@@ -70,7 +70,7 @@ namespace TacticsGame.Core
             ally.AddState(new HeldState { HolderId = unit.Id, Locked = true });
             LockHeld(ally);
             sim.ApplyStatus(unit, new StatusEffect { Id = StatusIds.Grappling, SourceId = unit.Id, ExpiresAt = float.MaxValue }, unit);
-            sim.ApplyStatus(ally, new StatusEffect { Id = StatusIds.Grasped, SourceId = unit.Id, ExpiresAt = float.MaxValue }, unit);
+            sim.ApplyStatus(ally, new StatusEffect { Id = StatusIds.Grappled, SourceId = unit.Id, ExpiresAt = float.MaxValue }, unit);
             sim.Emit(EventType.Carry, unit.Id, ally.Id, new CarryInfo { Carrying = true, Offset = CarryOffset(unit, ally), Position = ally.Position });
             Hold(unit);
         }
@@ -164,7 +164,6 @@ namespace TacticsGame.Core
                 if (hs != null && hs.Locked && held.IsAlive && held.Phase == UnitPhase.Recovery) held.PhaseEndsAt = sim.Now;   // free to act again
                 held.RemoveState<HeldState>();
                 if (held.HasStatus(StatusIds.Grappled)) sim.RemoveStatus(held, StatusIds.Grappled);
-                if (held.HasStatus(StatusIds.Grasped)) sim.RemoveStatus(held, StatusIds.Grasped);
                 sim.Emit(EventType.Carry, unit.Id, held.Id, new CarryInfo { Carrying = false, Position = held.Position });
             }
             if (!g.Throwing && unit.IsAlive && unit.Phase == UnitPhase.Recovery) sim.EndRecoveryNow(unit);

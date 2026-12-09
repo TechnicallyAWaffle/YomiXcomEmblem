@@ -173,6 +173,14 @@ namespace TacticsGame.Core
         /// </summary>
         public void ForceAction(Unit u, ActionDefinition def, string targetId)
         {
+            if (def != null) ForceAction(u, UnitCommand.UseAction(u != null ? u.Id : null, def, targetId));
+        }
+
+        /// <summary>ForceAction, as 'cmd' orders it: aimed toward a point (UnitCommand.UseActionToward: Predestination's Closure
+        /// at an attacker out of reach) as well as at a unit.</summary>
+        public void ForceAction(Unit u, UnitCommand cmd)
+        {
+            var def = cmd != null ? cmd.Action : null;
             if (u == null || !u.IsAlive || def == null) return;
             if (u.Phase == UnitPhase.Windup || u.Phase == UnitPhase.Charging) Interrupt(u, "overtaken", false);
             if (u.Phase == UnitPhase.Channeling) EndChannel(u, "overtaken", false);
@@ -188,7 +196,7 @@ namespace TacticsGame.Core
             DropDodgeDecision(u);
             u.Phase = UnitPhase.Ready;
             var behavior = ActionBehaviors.Get(def.BehaviorId);
-            StartAction(u, UnitCommand.UseAction(u.Id, def, targetId), behavior, WindupOf(u, def));   // a "resumed" start: no costs
+            StartAction(u, cmd, behavior, WindupOf(u, def));   // a "resumed" start: no costs
             if (def.SelfStatusesOnWindup) ApplySelfStatuses(u, def);   // which come with the costs otherwise
         }
 
@@ -365,7 +373,7 @@ namespace TacticsGame.Core
         {
             if (unit.Grapple != null) { Grapples.Hold(unit); return; }   // no focusing with someone in your grip
             for (int i = unit.Statuses.Count - 1; i >= 0; i--)
-                if (i < unit.Statuses.Count && unit.Statuses[i].Has(StatusFlags.EndsOnFocus)) RemoveStatus(unit, unit.Statuses[i].Id);   // Focusing starts a staged follow-up over
+                if (i < unit.Statuses.Count && unit.Statuses[i].Has(StatusFlags.EndsOnFocus)) RemoveStatus(unit, unit.Statuses[i]);   // Focusing starts a staged follow-up over
             if (unit.FocusSince < 0f && CanFocus(unit))   // a Makina (or a unit that can't Focus) only waits: no Clear Mind
             {
                 unit.FocusSince = Now;

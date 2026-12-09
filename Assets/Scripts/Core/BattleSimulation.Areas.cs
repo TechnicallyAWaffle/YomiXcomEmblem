@@ -83,7 +83,7 @@ namespace TacticsGame.Core
                 if (u == null || !u.IsAlive) continue;
                 foreach (var spec in def.AuraStatuses)
                 {
-                    var st = spec != null ? u.GetStatus(spec.Id) : null;
+                    var st = spec != null ? u.GetStatus(spec.Id, spec) : null;
                     if (st == null || st.SourceId != source.Id) continue;
                     st.ExpiresAt = aura.EndsAt;
                     RefreshStatusTimer(u, st, source);
@@ -193,8 +193,8 @@ namespace TacticsGame.Core
             foreach (var spec in a.Definition.AuraStatuses)
             {
                 if (spec == null) continue;
-                var st = u.GetStatus(spec.Id);
-                if (st != null && st.SourceId == a.Source.Id) RemoveStatus(u, spec.Id);   // not one another dome put there
+                var st = u.GetStatus(spec.Id, spec);
+                if (st != null && st.SourceId == a.Source.Id) RemoveStatus(u, st);   // not one another dome put there
             }
         }
 
@@ -248,12 +248,13 @@ namespace TacticsGame.Core
         private void StartChannel(ActionInstance a)
         {
             var u = a.Actor;
-            var channel = u.AddState(new ChannelState { Action = a, EndsAt = Now + a.Definition.ChannelSeconds });
+            float seconds = a.Behavior != null ? a.Behavior.ChannelSecondsFor(this, a) : a.Definition.ChannelSeconds;   // Collapsing Boundary: longer per stack
+            var channel = u.AddState(new ChannelState { Action = a, EndsAt = Now + seconds });
             u.Phase = UnitPhase.Channeling;
             u.PhaseEndsAt = channel.EndsAt;
             u.ActiveAction = null;   // the channel holds it
             if (ChannelsFirst(a)) a.ResolveAt = channel.EndsAt;
-            Emit(EventType.ChannelStarted, u.Id, a.TargetUnitId, new ChannelInfo { ActionId = a.Definition.Id, Seconds = a.Definition.ChannelSeconds, LandsAfter = ChannelsFirst(a) });
+            Emit(EventType.ChannelStarted, u.Id, a.TargetUnitId, new ChannelInfo { ActionId = a.Definition.Id, Seconds = seconds, LandsAfter = ChannelsFirst(a) });
         }
 
         /// <summary>Is 'a' still to be channeled before it lands?</summary>

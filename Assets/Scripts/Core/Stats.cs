@@ -75,6 +75,10 @@ namespace TacticsGame.Core
         StrikesOnExpire = 1 << 19,    // when it runs out, the ability that put it there lands its LinkedAction on its holder (RUPTURED: Delayed Crush; BattleSimulation.ExpireTimers)
         Counters = 1 << 18,           // a counter stance: attacks on its holder skip the dodge roll, so the counter meets them (Parry, Mesmerize; BattleSimulation.RollDodge)
         SpentOnAbility = 1 << 20,     // its holder's next abilities spend it, one use each (StatusSpec.Uses; a Dash doesn't): its ActionModifiers go with each one used (Clear and Steady, INTENTION)
+        Taunted = 1 << 21,            // an AI-played holder goes after whoever put it there (its SourceId) while it lasts (BattleSimulation.TargetWeight: Appel's TAUNT)
+        HeavyAbilities = 1 << 22,     // its holder's abilities that deal damage are Heavy impacts while it lasts (BattleSimulation.ImpactOf: DENSITY)
+        HoldsAtMaxStrain = 1 << 23,   // a Makina holder doesn't break (or change sides) at max strain while it lasts (BattleSimulation.TickMakina: Collapsing Boundary's channel)
+        OwnAbilitiesOnly = 1 << 24,   // every ability but those that need this status (their RequiredStatus names it) is locked while it lasts (Peer Across The Cosmos)
     }
 
     /// <summary>A change to one unit stat: added to it, or multiplying it.</summary>

@@ -8,7 +8,7 @@ namespace TacticsGame.Presentation
     /// Draws the storms units carry (UnitDefinition.StormRadius: Convergence's Mnemonic Storm) from the timeline's StormChanged
     /// events: a hurricane of translucent smoky streaks wheeling round the unit out to the storm's edge, gone while an Unravel
     /// has blown it away. The streaks fade out close to the camera (so a camera inside the storm still sees the battle) and
-    /// none show in the tactical view. CombatVfx adds it to itself.
+    /// none show in the tactical view. A line on the ground marks the storm's edge, in the tactical view too. CombatVfx adds it to itself.
     /// </summary>
     public class MnemonicStormView : MonoBehaviour, IBattleBound
     {
@@ -23,16 +23,23 @@ namespace TacticsGame.Presentation
         public float NearFade = 5f;
         [Tooltip("... and from this many on, fully shown.")]
         public float FarFade = 12f;
-        public Color StormColor = new Color(0.72f, 0.75f, 0.85f, 0.28f);
+        [Tooltip("The streaks are one or the other.")]
+        public Color SmokeColor = new Color(0.02f, 0.01f, 0.015f, 0.6f);
+        public Color EmberColor = new Color(0.75f, 0.03f, 0.04f, 0.5f);
+        [Range(0f, 1f)] public float EmberShare = 0.4f;
+        [Tooltip("The line marking the storm's edge on the ground, and how wide it is (metres).")]
+        public Color EdgeColor = new Color(0.9f, 0.05f, 0.05f, 0.9f);
+        [Min(0f)] public float EdgeWidth = 0.15f;
         [Tooltip("Streaks born per second for each metre of the storm's radius.")]
         public float RatePerMetre = 12f;
 
-        private class Storm { public string UnitId; public float Radius; public bool Active; public ParticleSystem System; }
+        private class Storm { public string UnitId; public float Radius; public bool Active; public ParticleSystem System; public Vector3 EdgeAt; public float EdgeRadius; public List<Vector3> Edge; }
 
         private readonly Dictionary<string, Storm> storms = new Dictionary<string, Storm>();
         private int scanned;
         private float lastClock;
         private Material material;
+        private WorldMarkers markers;
 
         private void Update()
         {
@@ -53,24 +60,45 @@ namespace TacticsGame.Presentation
                 s.Active = info.Active;
             }
             bool tactical = TacticalView.On;
+            if (markers == null) markers = new WorldMarkers(transform);
+            markers.Begin();
             foreach (var s in storms.Values)
             {
                 var view = Director.FindView(s.UnitId);
-                bool show = s.Active && !tactical && view != null && !view.IsDead;
+                bool up = s.Active && view != null && !view.IsDead, show = up && !tactical;
+                if (up) markers.Polyline(Edge(s, view.transform.position), EdgeColor, EdgeWidth);
                 if (show && s.System == null) s.System = Build(s.Radius);
                 if (s.System == null) continue;
                 if (show) s.System.transform.position = view.transform.position;
                 var emission = s.System.emission;
                 emission.enabled = show;
                 var r = s.System.GetComponent<ParticleSystemRenderer>();
-                if (r != null) r.enabled = !tactical;   // the tactical view: nothing of it at all
+                if (r != null) r.enabled = !tactical;   // the tactical view: none of its streaks
             }
+            markers.End();
+        }
+
+        /// <summary>The storm's edge, laid over the ground (worked out again only once the unit has moved).</summary>
+        private List<Vector3> Edge(Storm s, Vector3 centre)
+        {
+            if (s.Edge != null && s.EdgeRadius == s.Radius && (s.EdgeAt - centre).sqrMagnitude < 0.01f) return s.Edge;
+            int n = Mathf.Clamp(Mathf.CeilToInt(s.Radius * Mathf.PI * 2f / WorldMarkers.SegmentLength), 24, 256);
+            var ring = new List<Vector3>(n + 1);
+            for (int i = 0; i <= n; i++)
+            {
+                float a = i * Mathf.PI * 2f / n;
+                ring.Add(centre + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * s.Radius);
+            }
+            s.EdgeAt = centre;
+            s.EdgeRadius = s.Radius;
+            return s.Edge = Director.Timeline.InitialState.Terrain.Drape(ring);
         }
 
         private void Clear()
         {
             foreach (var s in storms.Values) if (s.System != null) Destroy(s.System.gameObject);
             storms.Clear();
+            if (markers != null) { markers.Begin(); markers.End(); }   // no edges left showing
             scanned = 0;
             lastClock = 0f;
         }
@@ -89,7 +117,10 @@ namespace TacticsGame.Presentation
             main.startLifetime = new ParticleSystem.MinMaxCurve(2.5f, 4.5f);
             main.startSpeed = 0f;
             main.startSize = new ParticleSystem.MinMaxCurve(0.08f, 0.22f);
-            main.startColor = StormColor;
+            var colours = new Gradient { mode = GradientMode.Fixed };   // one or the other, nothing between
+            colours.SetKeys(new[] { new GradientColorKey(EmberColor, EmberShare), new GradientColorKey(SmokeColor, 1f) },
+                            new[] { new GradientAlphaKey(EmberColor.a, EmberShare), new GradientAlphaKey(SmokeColor.a, 1f) });
+            main.startColor = new ParticleSystem.MinMaxGradient(colours) { mode = ParticleSystemGradientMode.RandomColor };
             main.simulationSpace = ParticleSystemSimulationSpace.Local;   // the storm goes where its unit goes
             main.maxParticles = Mathf.RoundToInt(radius * RatePerMetre * 5f);
             var emission = ps.emission;

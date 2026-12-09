@@ -26,7 +26,7 @@ namespace TacticsGame.Presentation
         }
     }
 
-    public enum OrderTileFrame { None, Followup, Linked }
+    public enum OrderTileFrame { None, Followup, Linked, Scorched }   // Scorched: burned out by Mindscorching Kinesion (red)
 
     /// <summary>One tile on the orders panel (an ability, Move, Dash, Focus): where it goes and how it looks.</summary>
     public class OrderTileSpec : OrderControl
@@ -134,6 +134,7 @@ namespace TacticsGame.Presentation
             SetEnabled(spec.Enabled);
             EnableInClassList("order-tile--followup", spec.Frame == OrderTileFrame.Followup);
             EnableInClassList("order-tile--linked", spec.Frame == OrderTileFrame.Linked);
+            EnableInClassList("order-tile--scorched", spec.Frame == OrderTileFrame.Scorched);
             bool hasDetail = !string.IsNullOrEmpty(spec.Detail), hasIcon = spec.Icon != null;
             EnableInClassList("order-tile--keyed", spec.Key != null);
             EnableInClassList("order-tile--detailed", hasDetail);

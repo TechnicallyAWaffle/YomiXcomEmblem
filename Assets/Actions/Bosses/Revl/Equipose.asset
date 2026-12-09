@@ -84,7 +84,7 @@ MonoBehaviour:
   SelfStatuses: []
   SelfStatusesOnWindup: 0
   TargetStatusesOnHit:
-  - Id: strife
+  - Id: movement_slowed
     Duration: 3
     Modifiers:
     - Stat: 7

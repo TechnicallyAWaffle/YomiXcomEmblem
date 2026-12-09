@@ -82,7 +82,7 @@ MonoBehaviour:
   SelfStatuses: []
   SelfStatusesOnWindup: 0
   TargetStatusesOnHit:
-  - Id: stutter_block_disable
+  - Id: guard_broken
     Duration: 0.5
     Modifiers:
     - Stat: 6

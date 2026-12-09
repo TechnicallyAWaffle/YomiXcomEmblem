@@ -152,7 +152,7 @@ static partial class Program
             bool cast = Ev(sim, EventType.ActionStarted).Any(x => x.ActorId == "revl" && ((ActionStartedInfo)x.Payload).ActionId == "equipose");
             float hitNear = Ev(sim, EventType.Damage).Where(x => x.ActorId == "revl" && x.TargetId == "near").Sum(x => ((DamageInfo)x.Payload).Amount);
             bool hitFar = Ev(sim, EventType.Damage).Any(x => x.ActorId == "revl" && x.TargetId == "far");
-            bool slowed = Ev(sim, EventType.StatusApplied).Any(x => x.TargetId == "near" && (string)x.Payload == "strife");
+            bool slowed = Ev(sim, EventType.StatusApplied).Any(x => x.TargetId == "near" && (string)x.Payload == StatusIds.MovementSlowed);
             Check(cast && unstoppable && strainMid > 0f && strainMid < revl.MaxStrain && revl.Strain < 1f && Math.Abs(hitNear - 25f) < 0.01f && !hitFar && slowed,
                 "Singleminded Perfection: at max strain, EQUIPOSE (Unstoppable, strain " + strainMid.ToString("0") + " midway, " + revl.Strain.ToString("0") + " after); the wave hit the near one for " + hitNear.ToString("0") + " and slowed it, not the far one");
             var sim2 = DScript(null, U(enemies.Revl, "revl", Team.Rogue, 0, 0), Dummy("pp", Team.Player, 0, 30, 3000f));

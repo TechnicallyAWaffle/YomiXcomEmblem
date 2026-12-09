@@ -20,8 +20,6 @@ MonoBehaviour:
   MaxStrain: 100
   StrainRecoveryPerSecond: 0
   StrainRecoveryDelay: 1
-  MaxEnergy: 0
-  StartingEnergy: 0
   ActionSpeed: 1
   MoveSpeed: 3
   DashDistance: 3
@@ -43,27 +41,21 @@ MonoBehaviour:
   ProximityAction: {fileID: 0}
   ProximityRadius: 5
   LastStandAction: {fileID: 11400000, guid: b826d485a017f684b8a4dca68177ac50, type: 2}
-  StormRadius: 25
+  LowHealthAction: {fileID: 0}
+  PointCost: 0
+  StormRadius: 18
   ReviveAs: {fileID: 11400000, guid: d86f79d27c898af4aba4b4449007afff, type: 2}
   ReviveShare: 0.5
   CannotBeRevived: 0
   WanderRadius: 30
   StartingStatuses:
   - Id: hidden
-    Duration: 10
+    Duration: 5
     Modifiers: []
     ActionModifiers: []
     Flags: 6
     ForbidsActions: []
     AppliesTo: 0
-    Look:
-      Name: 
-      Word: 
-      Color: {r: 0, g: 0, b: 0, a: 0}
-      CountsUp: 0
-      Hidden: 0
-      Important: 0
-      Description: 
     HealPerSecond: 0
     StrainPerSecond: 0
     StrainOnWeakpointBreak: 0
@@ -75,21 +67,6 @@ MonoBehaviour:
     DamageAsStrain: 0
     ReflectShare: 0
     ReflectDelay: 0.25
-    DodgeBonus: 0
-    BlockBonus: 0
-    IncomingAccuracyBonus: 0
-    DodgeDistanceBonus: 0
-    ActionSpeedMult: 1
-    MoveSpeedMult: 1
-    DamageDealtMult: 1
-    StrainCostMult: 1
-    Rooted: 0
-    Untargetable: 0
-    BreaksOnDamage: 0
-    StunImmune: 0
-    KeepsBlock: 0
-    Unstoppable: 0
-    RedirectsHits: 0
   NeutralObjective: 1
   Bodiless: 0
   CarrierMinCost: 0
@@ -105,10 +82,14 @@ MonoBehaviour:
     dies.
   Universal: {fileID: 0}
   Dash: {fileID: 0}
+  Vault: {fileID: 0}
+  Flies: 0
+  FlightHeight: 4
+  MaxFlightHeight: 10
+  MinGroundClearance: 2
   Actions: []
   Passives: []
   AIProfile: wander
-  AI: {fileID: 0}
   Boss: 0
   ViewPrefab: {fileID: 2525647911054256709, guid: b57f9a915ba94bb468bedf8d04e76ee2, type: 3}
   Model: {fileID: 0}
@@ -117,5 +98,3 @@ MonoBehaviour:
   DivergedModel: {fileID: 0}
   DivergedAnimations: {fileID: 0}
   Icon: {fileID: 0}
-  GrantedActions: []
-  DataVersion: 16

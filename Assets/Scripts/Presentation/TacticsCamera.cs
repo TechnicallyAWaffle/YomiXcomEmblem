@@ -67,6 +67,45 @@ namespace TacticsGame.Presentation
         private float glideT;
         private Vector3 glideFromFocus, glideToFocus;
         private float glideFromYaw, glideToYaw, glideFromPitch, glideToPitch;
+        private bool glideZooms;   // the glide sets the zoom too (GlideTo); else it stays the player's
+        private float glideFromDistance, glideToDistance;
+
+        /// <summary>Where the camera looks from: the point it is centred on, how far off, and its turn and tilt.</summary>
+        public struct Pose { public Vector3 Focus; public float Distance, Yaw, Pitch; }
+
+        /// <summary>The view the camera is in, or on its way to.</summary>
+        public Pose Target
+        {
+            get
+            {
+                return gliding
+                    ? new Pose { Focus = glideToFocus, Distance = glideZooms ? glideToDistance : distance, Yaw = glideToYaw, Pitch = glideToPitch }
+                    : new Pose { Focus = focus, Distance = distance, Yaw = yaw, Pitch = pitch };
+            }
+        }
+
+        /// <summary>Glide to 'pose', zoom and all. The player's camera controls are ignored until it is there.</summary>
+        public void GlideTo(Pose pose)
+        {
+            StartGlide(pose.Focus, pose.Yaw, pose.Pitch, true);
+            glideZooms = true;
+            glideFromDistance = distance;
+            glideToDistance = pose.Distance;
+        }
+
+        private void StartGlide(Vector3 toFocus, float toYaw, float toPitch, bool locked)
+        {
+            gliding = true;
+            glideLocked = locked;
+            glideZooms = false;
+            glideT = 0f;
+            glideFromFocus = focus;
+            glideToFocus = toFocus;
+            glideFromYaw = yaw;
+            glideToYaw = toYaw;
+            glideFromPitch = pitch;
+            glideToPitch = toPitch;
+        }
 
         private void Start()
         {
@@ -88,16 +127,10 @@ namespace TacticsGame.Presentation
         /// the point is centred on screen (a unit ready for orders: PlayerOrdersUI).</summary>
         public void FocusOn(Vector3 point, bool resetRotation = false, bool locked = false)
         {
-            gliding = true;
-            glideLocked = locked;
-            glideT = 0f;
-            glideFromFocus = focus;
             // The point's height counts: a unit on raised ground is centred, not the ground below it.
-            glideToFocus = new Vector3(Mathf.Clamp(point.x, BoundsMin.x, BoundsMax.x), point.y, Mathf.Clamp(point.z, BoundsMin.y, BoundsMax.y));
-            glideFromYaw = yaw;
-            glideToYaw = resetRotation ? yaw + Mathf.DeltaAngle(yaw, homeYaw) : yaw;   // the short way round
-            glideFromPitch = pitch;
-            glideToPitch = resetRotation ? homePitch : pitch;
+            StartGlide(new Vector3(Mathf.Clamp(point.x, BoundsMin.x, BoundsMax.x), point.y, Mathf.Clamp(point.z, BoundsMin.y, BoundsMax.y)),
+                resetRotation ? yaw + Mathf.DeltaAngle(yaw, homeYaw) : yaw,   // the short way round
+                resetRotation ? homePitch : pitch, locked);
         }
 
         private void LateUpdate()
@@ -110,6 +143,7 @@ namespace TacticsGame.Presentation
                 focus = Vector3.Lerp(glideFromFocus, glideToFocus, s);
                 yaw = Mathf.Lerp(glideFromYaw, glideToYaw, s);
                 pitch = Mathf.Lerp(glideFromPitch, glideToPitch, s);
+                if (glideZooms) distance = Mathf.Lerp(glideFromDistance, glideToDistance, s);
                 if (glideT >= 1f) gliding = false;
             }
             // A locked glide holds the controls until the view has settled on its point (the smoothing has caught up too).

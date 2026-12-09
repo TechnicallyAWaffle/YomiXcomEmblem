@@ -129,6 +129,8 @@ namespace TacticsGame.Core
         public readonly WallSystem Walls;
         /// <summary>Stitch's meld: units inside lifted ones (MeldSystem).</summary>
         public readonly MeldSystem Melds;
+        /// <summary>Abilities units are lent for a while by another's (Lead's Follow, Locus of Attention's dash): GrantSystem.</summary>
+        public readonly GrantSystem Grants;
         private readonly Dictionary<string, Queue<UnitCommand>> queues = new Dictionary<string, Queue<UnitCommand>>();
         private bool playerTurnOpen;   // true while the sim is paused on a player unit's turn (move-cancel window)
         private int deployCounter;
@@ -189,6 +191,7 @@ namespace TacticsGame.Core
             Flights = new FlightSystem(this);
             Walls = new WallSystem(this);
             Melds = new MeldSystem(this);
+            Grants = new GrantSystem(this);
             Timeline = new BattleTimeline { InitialState = start.Clone() };
             State = start.Clone();
             if (State.Terrain == null) State.Terrain = Timeline.InitialState.Terrain = new TerrainMap();
@@ -443,9 +446,39 @@ namespace TacticsGame.Core
 
         /// <summary>How much less 'chooser' wants 'target' than its distance or worth says: 1, or 1 + SquadTargetPreference
         /// for an enemy weighing a unit that isn't the squad's. Divide a target's value by it, multiply its distance.</summary>
+        /// A TAUNTED chooser (StatusFlags.Taunted) wants only its taunter while that one can be fought: everyone else counts as
+        /// TauntWeight times farther (or worth that much less), the taunter as that much nearer.
         public float TargetWeight(Unit chooser, Unit target)
         {
-            return chooser != null && target != null && chooser.Team == Team.Enemy && target.Team != Team.Player ? 1f + Rules.SquadTargetPreference : 1f;
+            float w = chooser != null && target != null && chooser.Team == Team.Enemy && target.Team != Team.Player ? 1f + Rules.SquadTargetPreference : 1f;
+            var taunter = TaunterOf(chooser);
+            if (taunter != null && target != null) w = target == taunter ? w / TauntWeight : w * TauntWeight;
+            return w;
+        }
+
+        /// <summary>How strongly a TAUNT pulls its holder's targeting (TargetWeight).</summary>
+        public const float TauntWeight = 1000f;
+
+        /// <summary>The unit that TAUNTED 'u' (StatusFlags.Taunted), while it is alive and on another side; else null.</summary>
+        public Unit TaunterOf(Unit u)
+        {
+            if (u == null || u.Statuses.Count == 0) return null;
+            foreach (var s in u.Statuses)
+            {
+                if (!s.Has(StatusFlags.Taunted)) continue;
+                var t = GetUnit(s.SourceId);
+                if (t != null && t.IsAlive && t.Team != u.Team && IsTargetableBy(t, u)) return t;
+            }
+            return null;
+        }
+
+        /// <summary>How 'def' would land for 'u' now: Heavy while a status makes its damaging abilities so (StatusFlags.HeavyAbilities:
+        /// DENSITY), else the ability's own impact. What the order panel shows.</summary>
+        public ImpactType ImpactOf(Unit u, ActionDefinition def)
+        {
+            if (def == null) return ImpactType.Light;
+            if (u != null && u.HasFlag(StatusFlags.HeavyAbilities) && u.ActionStat(def, ActionStat.Damage) > 0f) return ImpactType.Heavy;
+            return def.Impact;
         }
 
         /// <summary>The nearest unit 'unit' can target (TargetWeight: an enemy counts a non-squad unit as farther).</summary>
@@ -525,6 +558,8 @@ namespace TacticsGame.Core
             var forbidding = actor.StatusForbidding(def.Id);
             if (forbidding != null) { reason = "not during " + forbidding.Id.Replace('_', ' '); return false; }
             if (def.InnatePassive) { reason = "always on"; return false; }
+            reason = behavior.Unusable(this, actor, def, targetId);   // the ability's own rules (no NEMESIS, not that target)
+            if (reason != null) return false;
             if (def.Form != FormLock.Any && (def.Form == FormLock.Diverged) != actor.HasStatus(StatusIds.Diverged)) { reason = def.Form == FormLock.Diverged ? "Diverged form only" : "Composed form only"; return false; }
             float strain = StrainCostOf(actor, def, targetId, transcend);
             if (strain > 0f && actor.Strain + strain > actor.MaxStrain + 1e-4f && !def.UnravelsOverMaxStrain)

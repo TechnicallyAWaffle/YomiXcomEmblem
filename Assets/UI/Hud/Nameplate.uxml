@@ -17,7 +17,6 @@
             <tg:HudBar name="strain" class="np__strain" />
             <ui:VisualElement name="important" class="np__important" />
             <ui:Label name="statuses" class="np__statuses hidden" />
-            <ui:Label name="order" class="np__order hidden" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

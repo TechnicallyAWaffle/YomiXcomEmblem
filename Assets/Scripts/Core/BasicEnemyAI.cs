@@ -178,7 +178,8 @@ namespace TacticsGame.Core
         protected virtual UnitCommand DecideCharge(BattleSimulation sim, Unit unit, Unit target)
         {
             var def = unit.ActiveAction != null ? unit.ActiveAction.Definition : null;
-            if (def != null && def.Targeting == TargetType.Ally) target = MostHurtAlly(sim, unit, def);   // a charged heal goes to a friend
+            // A charged heal goes to a hurt friend; one that doesn't heal (Luminous Masses' sparks) to whoever is hurt, else the unit itself.
+            if (def != null && def.Targeting == TargetType.Ally) target = MostHurtAlly(sim, unit, def) ?? (def.Heal <= 0f ? unit : null);
             if (target == null || sim.ChargeLevel(unit) < ReleaseAtCharge) return UnitCommand.ContinueCharge(unit.Id, 0.25f);
             return UnitCommand.ReleaseCharge(unit.Id, target.Id, target.Position);
         }

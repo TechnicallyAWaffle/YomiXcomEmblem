@@ -165,7 +165,7 @@ static partial class Program
                 if (n == 2) return UnitCommand.UseAction(u.Id, A(u, "joyous_dance"), "t");
                 return UnitCommand.Wait(u.Id, 0.5f);
             }, 6);
-            var ids = new[] { StatusIds.Marked, StatusIds.TimeSlowed, StatusIds.Immobilized };
+            var ids = new[] { StatusIds.Marked, StatusIds.Fated, StatusIds.Immobilized };
             var got = Ev(sim, EventType.StatusApplied).Where(x => x.TargetId == "t" && ids.Contains((string)x.Payload)).Select(x => (string)x.Payload).ToList();
             bool danced = Ev(sim, EventType.ActionStarted).Any(x => x.ActorId == "d" && ((ActionStartedInfo)x.Payload).ActionId == "joyous_dance");
             Check(lockedBefore && danced && got.Count == 1, "Festival Of Colors opens Joyous Dance; its zap put " + (got.Count > 0 ? got[0] : "nothing") + " on the target");

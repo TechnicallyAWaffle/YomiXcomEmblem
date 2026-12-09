@@ -130,7 +130,7 @@ namespace TacticsGame.Core
                 effects.Add(new AttackEffect
                 {
                     Source = actor, TargetId = u.Id, Definition = def, DamageMultiplier = a.DamageMultiplier, Tag = a.Tag,
-                    IgnoreRange = true, IgnoreCover = true, HasPush = true, PushTo = dragTo,
+                    IgnoreRange = true, IgnoreCover = true, HasPush = true, PushTo = dragTo, PushHeight = actor.Position.y,
                 });
             }
             sim.SlideUnitTo(actor, end, Mathf.Max(BattleSimulation.TickLength, Param(def, "dash_seconds")), end);
@@ -279,6 +279,88 @@ namespace TacticsGame.Core
             if (target == null || !target.IsAlive || !sim.InReach(a.Actor, a.Definition, target)) return;
             sim.CompelNextAct(target, a.Actor, Param(a.Definition, "walk_seconds") * a.Actor.DurationScale(a.Definition), a.Definition);
             sim.EmitFx(a.Actor, target, "beckon", a.Definition, target.Position);
+        }
+    }
+
+    // ------------------------------------------------------------------ The Fractal (Fleuroe's Dynamis)
+    // The Fractal: the Makina Fleuroe's Dynamis brings in (summon_makina). It can't move and gains strain all the time
+    // (UnitDefinition.StrainPerSecond); Iterate piles up MASS ACCUMULATION, and Collapsing Boundary spends its life holding the
+    // enemies around it down.
+
+    /// <summary>
+    /// Iterate (iterate): its strain (StrainOnSelf) and one more stack of MASS ACCUMULATION, for the rest of the battle.
+    /// </summary>
+    public class IterateBehavior : ActionBehavior
+    {
+        public override bool RollsToHit(ActionDefinition def) { return false; }
+        public override IEnumerable<string> StatusesApplied(ActionDefinition def) { yield return StatusIds.MassAccumulation; }
+
+        public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
+        {
+            var u = a.Actor;
+            var had = u.GetStatus(StatusIds.MassAccumulation);
+            sim.ApplyStatus(u, new StatusEffect { Id = StatusIds.MassAccumulation, SourceId = u.Id, ExpiresAt = float.MaxValue, Stacks = (had != null ? had.Stacks : 0) + 1 }, u);
+            sim.EmitFx(u, null, "iterate", a.Definition, u.Position);
+        }
+    }
+
+    /// <summary>
+    /// Collapsing Boundary (collapsing_boundary): the user channels for ChannelSeconds plus 'per_stack' (0.5s) for each stack of
+    /// MASS ACCUMULATION, and every 'pulse' (0.25s) of it stuns each enemy within AreaRadius until the next one, so they stay
+    /// down for as long as it channels. Its user can't break from strain while it channels (COLLAPSING: HoldsAtMaxStrain);
+    /// when the channel ends, broken or not, it breaks (a Makina at max strain).
+    /// </summary>
+    public class CollapsingBoundaryBehavior : ActionBehavior
+    {
+        public override IEnumerable<BehaviorParam> Parameters
+        {
+            get { yield return new BehaviorParam("per_stack", 0.5f); yield return new BehaviorParam("pulse", 0.25f); }
+        }
+
+        public override ActionSection Sections { get { return base.Sections | ActionSection.Area | ActionSection.Channel; } }
+        public override bool RollsToHit(ActionDefinition def) { return false; }
+        public override bool UsesAreaRadius(ActionDefinition def) { return true; }
+        public override bool ChannelLinks { get { return false; } }
+
+        public override void Describe(AbilityTip tip)
+        {
+            base.Describe(tip);
+            tip.Stat("max_channel", tip.Def.ChannelSeconds);
+            tip.Stat("channel_per_stack", Param(tip.Def, "per_stack"));
+        }
+
+        public override float ChannelSecondsFor(BattleSimulation sim, ActionInstance a)
+        {
+            var mass = a.Actor.GetStatus(StatusIds.MassAccumulation);
+            return a.Definition.ChannelSeconds + Param(a.Definition, "per_stack") * (mass != null ? mass.Stacks : 0);
+        }
+
+        public override IEnumerable<string> StatusesApplied(ActionDefinition def) { yield return StatusIds.Collapsing; }
+
+        public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
+        {
+            var u = a.Actor;
+            a.NextPulseAt = sim.Now;   // the first pulse as the channel starts
+            // While it channels, strain can't break it: it holds until the channel ends (OnChannelEnd).
+            sim.ApplyStatus(u, new StatusEffect { Id = StatusIds.Collapsing, SourceId = u.Id, FromAction = a.Definition, ExpiresAt = BattleSimulation.UntimedStatus, Flags = StatusFlags.HoldsAtMaxStrain }, u);
+            sim.EmitFx(u, null, "collapsing_boundary", a.Definition, u.Position, a.Stat(ActionStat.AreaRadius));
+        }
+
+        public override bool OnChannelTick(BattleSimulation sim, ActionInstance a)
+        {
+            if (sim.Now + 1e-4f < a.NextPulseAt) return true;
+            float pulse = Mathf.Max(BattleSimulation.TickLength, Param(a.Definition, "pulse"));
+            a.NextPulseAt = sim.Now + pulse;
+            foreach (var u in sim.UnitsInArea(a.Actor, a.Definition, a.Actor.Position))
+                sim.StunUnit(u, pulse + BattleSimulation.TickLength, a.Actor);
+            return true;
+        }
+
+        public override void OnChannelEnd(BattleSimulation sim, ActionInstance a, bool broken)
+        {
+            var u = a.Actor;
+            sim.RemoveStatus(u, StatusIds.Collapsing);
+            if (u.IsAlive && u.IsMakina) sim.AddStrain(u, u.MaxStrain);   // it breaks (BattleSimulation.TickMakina)
         }
     }
 }

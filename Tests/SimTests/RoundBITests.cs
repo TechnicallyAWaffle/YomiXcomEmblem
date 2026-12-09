@@ -30,6 +30,40 @@ static partial class Program
             Check(f.Strain <= f.MaxStrain + 1e-4f && f.Strain >= f.MaxStrain - 1e-3f, "Forsaken: Block's Entropy past max leaves it at max (" + f.Strain.ToString("0.0") + ")");
         }
 
+        // --- Any Composed ability can go past max: it is cast in full, then NEUROSIS comes before anything else it was to do.
+        foreach (bool channelled in new[] { false, true })
+        {
+            var sim = DSim(U(fd, "f", Team.Player, 0, 0), Dummy("e", Team.Enemy, 0, 8f, 5000f));
+            var f = sim.GetUnit("f"); f.StrainRecoveryPerSecond = 0f;
+            string id = channelled ? "porcupine" : "overcompute", why;
+            var def = f.Actions.Concat(fd.Actions).First(a => a.Id == id);
+            if (!f.Actions.Contains(def)) f.Actions.Add(def);
+            float cost = def.StrainOnSelf; def.StrainOnSelf = 35f;
+            f.Strain = f.MaxStrain - 5f;
+            bool can = sim.CanAfford(f, def, out why);
+            var use = def.Targeting == TargetType.Enemy ? UnitCommand.UseAction("f", def, "e") : def.Targeting == TargetType.Position ? UnitCommand.UseActionAt("f", def, new Vector3(0, 0, 8)) : UnitCommand.UseAction("f", def, "f");
+            bool asked = false;   // for orders between the ability and NEUROSIS
+            RunTo(sim, 12f, u =>
+            {
+                if (u.Id != "f") return UnitCommand.Idle(u.Id, 0.1f);
+                if (!Ev(sim, EventType.ActionStarted).Any(x => x.ActorId == "f")) return use;
+                if (!Ev(sim, EventType.FormChanged).Any()) asked = true;   // (it is Composed again by the end)
+                return UnitCommand.Idle("f", 0.1f);
+            }, () => { if (f.Strain > f.MaxStrain) asked = true; });
+            var started = Ev(sim, EventType.ActionStarted).Where(x => x.ActorId == "f").Select(x => ((ActionStartedInfo)x.Payload).ActionId).Take(2).ToList();
+            bool cut = Ev(sim, EventType.ActionInterrupted).Any(x => x.ActorId == "f");
+            Check(can && !cut && !asked && started.SequenceEqual(new[] { id, "neurosis" }) && Ev(sim, EventType.Damage).Any(x => x.ActorId == "f") && Ev(sim, EventType.FormChanged).Any(),
+                "Forsaken: " + def.DisplayName + " (" + def.StrainOnSelf + ") 5 short of max is cast in full, then NEUROSIS (" + string.Join(", ", started) + (cut ? ", cut" : "") + (asked ? ", asked" : "") + " " + why + ")");
+            def.StrainOnSelf = cost;
+        }
+        // ...a shove of strain from elsewhere still cuts in, and Diverged there must be room.
+        {
+            Unit f; string why;
+            var sim = DivergedSim(out f, Dummy("e", Team.Enemy, 0, 40f, 5000f));
+            var def = f.Actions.First(a => sim.StrainCostOf(f, a) > 0f); f.Strain = f.MaxStrain - 1f;
+            Check(!sim.CanAfford(f, def, out why) && why == "too much strain", "Forsaken: Diverged, " + def.DisplayName + " still needs the room (" + why + ")");
+        }
+
         // --- HYSTERIA stops at INSANITY.
         {
             Unit f;

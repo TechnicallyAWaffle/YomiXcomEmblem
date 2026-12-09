@@ -48,12 +48,12 @@ static partial class Program
                 if (u.Id == "p" && n++ == 0) return UnitCommand.UseAction(u.Id, A(u, "minutes_turn_to_centuries"), "f");
                 return UnitCommand.Wait(u.Id, 0.3f);
             }, 12);
-            var applied = Ev(sim, EventType.StatusApplied).FirstOrDefault(x => x.TargetId == "f" && (string)x.Payload == StatusIds.TimeSlowed);
+            var applied = Ev(sim, EventType.StatusApplied).FirstOrDefault(x => x.TargetId == "f" && (string)x.Payload == StatusIds.Fated);
             var speed = Ev(sim, EventType.SpeedChanged).Where(x => x.ActorId == "f").Select(x => (SpeedInfo)x.Payload).FirstOrDefault();
             speedDuring = speed.ActionSpeed;
             var relief = Ev(sim, EventType.StrainChanged).Where(x => x.ActorId == "f").Select(x => (StrainInfo)x.Payload).FirstOrDefault(x => x.Amount < -20f);
             var resolved = Ev(sim, EventType.ActionResolved).First(x => x.ActorId == "p");
-            bool offAfter = !sim.GetUnit("f").HasStatus(StatusIds.TimeSlowed);
+            bool offAfter = !sim.GetUnit("f").HasStatus(StatusIds.Fated);
             Check(applied.Type == EventType.StatusApplied && Math.Abs(speedDuring - 0.5f * ally.ActionSpeed) < 1e-3f && Math.Abs(relief.Amount + 50f) < 0.01f && offAfter && Math.Abs(resolved.SimTime - 0.9f) < 0.01f,
                 "Minutes Turn To Centuries: the ally at " + speedDuring.ToString("0.00") + "x action speed through the windup, then " + relief.Amount.ToString("0") + " strain at " + resolved.SimTime.ToString("0.00") + "s; slow gone");
         }

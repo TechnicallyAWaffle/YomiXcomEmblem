@@ -213,7 +213,8 @@ namespace TacticsGame.Core
 
         private static float Gap(Unit actor, Unit target)
         {
-            Vector3 d = actor.Position - target.Position; d.y = 0f;
+            Vector3 d = actor.Position - target.Position;
+            if (!target.IsFlyer) d.y = 0f;
             return d.magnitude - (actor.BodyRadius + target.BodyRadius + 0.3f);
         }
 
@@ -228,6 +229,8 @@ namespace TacticsGame.Core
             float speed = Mathf.Max(0.1f, Param(a.Definition, "pull_speed"));
             float channel = Mathf.Max(BattleSimulation.TickLength, a.Definition.ChannelSeconds);
             float dist = Mathf.Clamp(gap, 0f, speed * channel);
+            Vector3 end = FlightSystem.PullEnd(target, actor, speed * channel);   // one that flies: straight through the air
+            if (target.IsFlyer) dist = Vector3.Distance(target.Position, end);
             float seconds = Mathf.Max(BattleSimulation.TickLength, dist / speed);
             sim.StunUnit(target, seconds + BattleSimulation.TickLength, actor);   // held while it is dragged
             if (dist > 0.05f)
@@ -235,7 +238,8 @@ namespace TacticsGame.Core
                 Vector3 dir = actor.Position - target.Position; dir.y = 0f;
                 Vector3 to = target.Position + dir.normalized * dist;
                 float up = actor.Position.y - target.Position.y;
-                if (!actor.IsFlyer || target.IsFlyer || up <= TerrainMap.LowLedge ||
+                if (target.IsFlyer) sim.PushUnit(target, TerrainMap.Level(end, target.Position.y), seconds, actor, end.y);
+                else if (!actor.IsFlyer || up <= TerrainMap.LowLedge ||
                     !sim.LiftUnitTo(target, TerrainMap.Level(to, target.Position.y + up * dist / Mathf.Max(0.05f, gap)), actor, seconds, 0f))
                     sim.PushUnit(target, to, seconds, actor);
             }

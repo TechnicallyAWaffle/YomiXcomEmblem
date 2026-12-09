@@ -43,7 +43,7 @@ MonoBehaviour:
     LiftRiseSeconds: 0.4
     HoverRiseSeconds: 0.5
     HoverDescendSeconds: 0.45
-    EvasionCheckSeconds: 0.5
+    EvasionCheckSeconds: 0.2
     AreaReactionMin: 0.5
     AreaReactionMax: 1.5
     ProjectileReactionMin: 1

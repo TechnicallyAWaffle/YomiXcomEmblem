@@ -9,13 +9,13 @@ namespace TacticsGame.Presentation
     /// One unit's nameplate in the battle HUD (UI Toolkit, Assets/UI/Hud/Nameplate.uxml), at the unit's place on screen:
     /// above its bars the tactical view's act order, its name and what it is doing, or the windup it is in (name, time
     /// left, a bar filling to the moment it lands, an icon for an attack's reach); below them its important statuses as
-    /// duration bars, its lasting statuses and the order it is carrying out. State is classes (np--player, np--dead,
+    /// duration bars and its lasting statuses. State is classes (np--player, np--dead,
     /// windup--heavy...), styled in BattleHud.uss; code sets text, place, fills and data colours.
     /// </summary>
     public class HudNameplate
     {
         public readonly VisualElement Root;
-        private readonly Label rank, name, activity, windupLabel, statuses, order;
+        private readonly Label rank, name, activity, windupLabel, statuses;
         private readonly VisualElement windup, windupIcon, important;
         private readonly HudBar windupBar, health, strain;
         private readonly List<HudBar> importantBars = new List<HudBar>();
@@ -38,7 +38,6 @@ namespace TacticsGame.Presentation
             strain = Root.Q<HudBar>("strain");
             important = Root.Q("important");
             statuses = Root.Q<Label>("statuses");
-            order = Root.Q<Label>("order");
             Root.Query<VisualElement>().ForEach(e => e.pickingMode = PickingMode.Ignore);
         }
 
@@ -84,9 +83,6 @@ namespace TacticsGame.Presentation
                     if (!StatusDisplay.IsHidden(s) && !r.Timers.ContainsKey(s)) shownStatuses.Add(UnitHudModel.StatusLabel(r, s));
             statuses.text = string.Join(" · ", shownStatuses);
             statuses.EnableInClassList("hidden", shownStatuses.Count == 0);
-            bool ordering = r.Order != null && !r.Dead;
-            order.text = ordering ? r.Order : "";
-            order.EnableInClassList("hidden", !ordering);
         }
 
         private void SetTeam(string cls)

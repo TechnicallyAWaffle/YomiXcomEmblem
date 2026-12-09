@@ -242,7 +242,7 @@ static partial class Program
                 if (u.Id == "f" && t.Grapple != null) fOrders++;   // asked for orders while held
                 return UnitCommand.Idle(u.Id, 0.1f);
             });
-            bool held = t.Grapple != null && t.Grapple.TargetId == "f" && FlatD(f.Position, t.Position) < 1.6f && f.HasStatus(StatusIds.Grasped);
+            bool held = t.Grapple != null && t.Grapple.TargetId == "f" && FlatD(f.Position, t.Position) < 1.6f && f.HasStatus(StatusIds.Grappled);
             int ordersWhileHeld = fOrders;
             RunTo(sim, 1.6f, u => u.Id == "t" ? UnitCommand.ReleaseGrapple("t", new Vector3(0, 0, 9f)) : UnitCommand.Idle(u.Id, 0.1f));
             Check(held, "Grasp: the ally 8m off is pulled in and held");

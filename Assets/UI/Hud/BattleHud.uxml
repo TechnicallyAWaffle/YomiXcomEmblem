@@ -1,4 +1,4 @@
-<ui:UXML xmlns:ui="UnityEngine.UIElements">
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:tg="TacticsGame.Presentation">
     <ui:Style src="BattleHud.uss" />
     <ui:VisualElement name="hud" class="hud" picking-mode="Ignore">
         <ui:VisualElement name="dim" class="hud__dim hidden" picking-mode="Ignore">
@@ -11,10 +11,23 @@
             <ui:VisualElement name="logLines" class="hud__log-lines" />
         </ui:VisualElement>
         <ui:VisualElement name="details" class="hud__details hidden">
-            <ui:Label name="detailsTitle" class="hud__details-title" />
-            <ui:Label name="detailsWindup" class="hud__details-windup hidden" />
-            <ui:Label name="detailsWindupNote" class="hud__details-note hidden" />
-            <ui:VisualElement name="detailsRows" class="hud__details-rows" />
+            <ui:Label name="detailsName" class="hud__details-name" />
+            <ui:VisualElement class="hud__details-stat">
+                <ui:Label name="detailsHealthLabel" class="hud__details-row-name" />
+                <ui:Label name="detailsHealthValue" class="hud__details-row-value" />
+            </ui:VisualElement>
+            <tg:HudBar name="detailsHealth" class="hud__details-health" />
+            <ui:VisualElement class="hud__details-stat">
+                <ui:Label name="detailsStrainLabel" class="hud__details-row-name" />
+                <ui:Label name="detailsStrainValue" class="hud__details-row-value" />
+            </ui:VisualElement>
+            <tg:HudBar name="detailsStrain" class="hud__details-strain" />
+            <ui:VisualElement name="detailsSections" />
+        </ui:VisualElement>
+        <ui:VisualElement name="inspect" class="hud__inspect hidden">
+            <ui:Label name="inspectName" class="hud__inspect-name" />
+            <ui:ScrollView name="inspectList" class="hud__inspect-list" />
+            <ui:Label name="inspectHint" class="hud__inspect-hint" />
         </ui:VisualElement>
         <ui:Label name="declutterHint" class="hud__hint hidden" />
     </ui:VisualElement>

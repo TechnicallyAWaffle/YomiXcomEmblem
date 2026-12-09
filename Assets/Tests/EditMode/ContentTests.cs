@@ -36,6 +36,36 @@ namespace TacticsGame.ContentTests
             Assert.IsEmpty(errors, "Class lists disagree:\n" + string.Join("\n", errors));
         }
 
+        /// <summary>The basic attack stays on key 1 while one of its linked stages is open (Scepter of Tyranny showing Scepter
+        /// of Neglect or Insanity): the slot is the basic attack's, whatever stage it shows (OrderInputState.Slots).</summary>
+        [Test]
+        public void BasicAttackKeepsKeyOneThroughItsStages()
+        {
+            var errors = new List<string>();
+            foreach (var cls in Classes())
+            {
+                if (cls.BasicAttack == null) continue;
+                var u = Unit.FromDefinition(cls, "me", Team.Player, Vector3.zero);
+                var basic = u.Actions.Find(a => a != null && a.Id == u.BasicAttackId);
+                if (basic == null) continue;
+                var stages = new List<ActionDefinition>();
+                for (var at = basic; at != null && stages.Count < 8; )
+                {
+                    var next = OrderInputState.StagesOf(at).FirstOrDefault(f => f.RequiresLink && u.Actions.Contains(f) && !stages.Contains(f));
+                    if (next != null) stages.Add(next);
+                    at = next;
+                }
+                foreach (var stage in stages)
+                {
+                    u.LinkedOpen.Clear();
+                    u.LinkedOpen.Add(stage.Id);
+                    var first = OrderInputState.Slots(u).FirstOrDefault();
+                    if (first != stage) errors.Add(Describe(cls) + ": with " + stage.Id + " open, key 1 is " + (first != null ? first.Id : "nothing"));
+                }
+            }
+            Assert.IsEmpty(errors, string.Join("\n", errors));
+        }
+
         /// <summary>What a unit says it costs (UnitDefinition.PointCost, which the AI reads) is what the mission builder charges for it.</summary>
         [Test]
         public void PointCostsMatchTheMissionBuilder()

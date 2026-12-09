@@ -29,6 +29,7 @@
             </ui:VisualElement>
             <tg:AbilityTipElement name="tip" class="hidden" />
             <ui:Label name="cursorBox" class="orders__cursor-box hidden" />
+            <tg:TargetPopup name="targetPopup" class="hidden" />
         </ui:VisualElement>
         <ui:VisualElement name="timeline" class="timeline" picking-mode="Ignore" />
     </ui:VisualElement>
