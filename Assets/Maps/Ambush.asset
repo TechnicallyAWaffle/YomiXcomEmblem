@@ -30,6 +30,7 @@ MonoBehaviour:
   - {x: -16, y: 4.05, z: -8.5}
   ObjectiveSpawns:
   - {x: -10.5, y: 5.6, z: 4}
+  - {x: -17, y: 11, z: -12.5}
   Blockout: {fileID: 130025302456326330, guid: 8f1811b8ec5845241b8171751af6e2c7, type: 3}
   Heights:
     MinX: -20

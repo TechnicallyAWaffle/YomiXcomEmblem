@@ -13,6 +13,8 @@ MonoBehaviour:
   m_Name: MissionBuilder
   m_EditorClassIdentifier: Apotheom.Presentation::TacticsGame.Presentation.MissionBuilderDefinition
   Maps:
+  - {fileID: 11400000, guid: 991e08d66b593e4488ff954263bcf467, type: 2}
+  - {fileID: 11400000, guid: 341d8831eb7ea824d92d42d955a01cc7, type: 2}
   - {fileID: 11400000, guid: f9df28007b1f7b6408add43d0cde1b7d, type: 2}
   - {fileID: 11400000, guid: af85aeb558410da41b10a5f5266d73da, type: 2}
   - {fileID: 11400000, guid: 9a9d234af44a3fb4bb4ee36a3f2a29b1, type: 2}
