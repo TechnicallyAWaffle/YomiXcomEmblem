@@ -116,3 +116,8 @@
     color: rgb(217, 217, 217);
     margin-bottom: 4px;
 }
+
+/* An Etching taken by Mindscorching Kinesion: still listed, in red. */
+.unit-panel__etchings .unit-panel__etching--scorched {
+    color: rgb(255, 89, 64);
+}

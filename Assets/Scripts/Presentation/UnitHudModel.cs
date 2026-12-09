@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using TacticsGame.Core;
 
@@ -40,7 +41,6 @@ namespace TacticsGame.Presentation
             public WindupKind WindupAttack;   // what the bar's icon shows: an attack's reach, or nothing
             public bool Charging;   // the bar is a charge building toward full power (WindupEnd = full)
             public bool Channeling; // the bar is a channel running out (WindupEnd = when it ends at most)
-            public string Order;   // out-of-range order in progress: "Slash > Brawler (chasing)"
             public string Holding, HeldBy;   // Subjugate in progress: whom this unit holds / who holds it (names)
             public bool Suspended;           // lifted into the air (Amblivate) until it falls
             public bool Airborne;            // hovering by its own leap (Skyward Demise) until it comes down
@@ -49,6 +49,7 @@ namespace TacticsGame.Presentation
         public readonly Dictionary<string, UnitReadout> Units = new Dictionary<string, UnitReadout>();
         public readonly Dictionary<string, ActionDefinition> Defs = new Dictionary<string, ActionDefinition>();
         public readonly Dictionary<string, StatusSpec> StatusSpecs = new Dictionary<string, StatusSpec>();
+        private readonly HashSet<string> variedStatuses = new HashSet<string>();   // given by abilities with different numbers (Slowed)
         public readonly List<string> Lines = new List<string>();
         private BattleLogText logText;
         public bool BattleOver;
@@ -77,10 +78,17 @@ namespace TacticsGame.Presentation
             foreach (var a in timeline.InitialState.ExtraActions) if (a != null && !Defs.ContainsKey(a.Id)) Defs[a.Id] = a;   // BROKEN ASCENSION
             // What each status does, from the abilities that give it (for the details panel).
             StatusSpecs.Clear();
+            variedStatuses.Clear();
             foreach (var d in Defs.Values)
             {
                 foreach (var list in new[] { d.SelfStatuses, d.TargetStatusesOnHit, d.TargetStatusesDuringWindup, d.SelfStatusesDuringWindup, d.AuraStatuses })
-                    if (list != null) foreach (var s in list) if (s != null && !string.IsNullOrEmpty(s.Id) && !StatusSpecs.ContainsKey(s.Id)) StatusSpecs[s.Id] = s;
+                    if (list != null) foreach (var s in list)
+                    {
+                        StatusSpec known;
+                        if (s == null || string.IsNullOrEmpty(s.Id)) continue;
+                        if (!StatusSpecs.TryGetValue(s.Id, out known)) StatusSpecs[s.Id] = s;
+                        else if (!s.Modifiers.SequenceEqual(known.Modifiers)) variedStatuses.Add(s.Id);
+                    }
             }
         }
 
@@ -277,7 +285,9 @@ namespace TacticsGame.Presentation
                 case TacticsGame.Core.EventType.StatusTimer:
                 {
                     var t = (StatusTimerInfo)evt.Payload;
-                    if (target != null) target.Timers[t.Id] = t;
+                    if (target == null) break;
+                    if (t.ExpiresAt >= BattleSimulation.UntimedStatus) target.Timers.Remove(t.Id);   // until removed: nothing to count down
+                    else target.Timers[t.Id] = t;
                     break;
                 }
                 case TacticsGame.Core.EventType.SpeedChanged:
@@ -307,16 +317,6 @@ namespace TacticsGame.Presentation
                     actor.Charging = true;
                     break;
                 }
-                case TacticsGame.Core.EventType.QueuedActionChanged:
-                {
-                    if (actor == null) break;
-                    var q = (QueuedActionInfo)evt.Payload;
-                    ActionDefinition qd;
-                    if (evt.TargetId == null) { actor.Order = null; break; }
-                    string name = Defs.TryGetValue(q.ActionId ?? "", out qd) ? qd.DisplayName : q.ActionId;
-                    actor.Order = GameText.Format("hud.order", "{0} > {1} ({2})", name, NameOf(evt.TargetId), GameText.Get("hud.activity.chasing", "chasing"));
-                    break;
-                }
                 case TacticsGame.Core.EventType.UnitSpawned:
                 {
                     // A summon joins mid-battle: its bars, its abilities for the details panel, and a line in the log.
@@ -329,7 +329,7 @@ namespace TacticsGame.Presentation
                     break;
                 }
                 case TacticsGame.Core.EventType.Death:
-                    if (target != null) { target.Dead = true; target.Health = 0f; target.Timers.Clear(); target.Stacks.Clear(); target.Activity = ""; target.WindupName = null; target.Order = null; target.Holding = target.HeldBy = null; target.Suspended = target.Airborne = false; }
+                    if (target != null) { target.Dead = true; target.Health = 0f; target.Timers.Clear(); target.Stacks.Clear(); target.Activity = ""; target.WindupName = null; target.Holding = target.HeldBy = null; target.Suspended = target.Airborne = false; }
                     break;
                 case TacticsGame.Core.EventType.BattleEnd:
                     BattleOver = true;
@@ -378,6 +378,7 @@ namespace TacticsGame.Presentation
         {
             StatusSpec s;
             if (!StatusSpecs.TryGetValue(id, out s)) return null;
+            if (variedStatuses.Contains(id)) return StatusGlossary.Describe(id);   // no one ability's numbers are right for it
             var parts = new List<string>();
             if (s.Modifiers != null) foreach (var m in s.Modifiers) parts.Add(StatText.Name(m.Stat) + " " + StatText.Change(m));
             if (s.ActionModifiers != null) foreach (var m in s.ActionModifiers) parts.Add(StatText.Label(m, ActionName) + " " + StatText.Change(m));

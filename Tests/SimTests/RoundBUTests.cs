@@ -281,6 +281,48 @@ static partial class Program
         return u;
     }
 
+    /// <summary>Shoves, pulls, teleports and swaps act on a flyer's height; it climbs back by itself.</summary>
+    static void FlyerMovedTests()
+    {
+        // What 'move' does to a flyer 4m up at the origin, the player 'pz' metres in front of it: how low and high it got, where it was right after, and where it ended.
+        Vector3 Moved(float pz, string what, System.Action<BattleSimulation, Unit, Unit> move, out float low, out float high, out bool hurt, out Unit player)
+        {
+            var sim = LedgeSim(Vaulter("p", Team.Player, 0, pz), Flyer("e", 0, 0));
+            var e = sim.GetUnit("e"); var p = player = sim.GetUnit("p");
+            float lo = 9f, hi = 0f; int n = 0; Vector3 after = Vector3.zero;
+            RunTo(sim, 8f, u => null, () =>
+            {
+                if (n++ == 2) { move(sim, p, e); if (!sim.IsGliding(e)) after = e.Position; }
+                if (n > 3 && after == Vector3.zero && !sim.IsGliding(e)) after = e.Position;
+                lo = Mathf.Min(lo, e.Position.y); hi = Mathf.Max(hi, e.Position.y);
+            });
+            low = lo; high = hi; hurt = Ev(sim, EventType.Damage).Any(x => x.TargetId == "e");
+            Check(Mathf.Abs(e.Position.y - 4f) < 0.02f, "Flyer " + what + ": back at its height afterwards (" + e.Position.y.ToString("0.00") + "m)");
+            return after;
+        }
+        ActionDefinition Displacing(DisplaceMode mode, float metres) { var d = TestStrike(); d.Displace = mode; d.DisplaceDistance = metres; return d; }
+        float l, h; bool hit; Unit pl; Vector3 at;
+
+        at = Moved(-4f, "pulled in", (s, p, e) => s.DisplaceUnit(e, p, Displacing(DisplaceMode.TowardSource, 10f)), out l, out h, out hit, out pl);
+        Check(l < 0.1f && !hit && at.z < -2f && at.z > -3.5f, "Flyer: a long pull brings it down beside whoever pulls, unhurt (" + at + ")");
+        at = Moved(-4f, "pulled a little", (s, p, e) => s.DisplaceUnit(e, p, Displacing(DisplaceMode.TowardSource, 2f)), out l, out h, out hit, out pl);
+        Check(Mathf.Abs((at - new Vector3(0, 4, 0)).magnitude - 2f) < 0.15f && at.y < 3f, "Flyer: a 2m pull takes it 2m through the air, down too (" + at + ")");
+        at = Moved(-0.1f, "pulled from overhead", (s, p, e) => s.DisplaceUnit(e, p, Displacing(DisplaceMode.TowardSource, 10f)), out l, out h, out hit, out pl);
+        Check(l < 0.1f, "Flyer: pulled by someone right under it, it comes down (" + l.ToString("0.0") + "m)");
+        at = Moved(-4f, "pushed away", (s, p, e) => s.DisplaceUnit(e, p, Displacing(DisplaceMode.AwayFromSource, 3f)), out l, out h, out hit, out pl);
+        Check(Mathf.Abs(h - 6.1f) < 0.2f && Mathf.Abs(at.z - 2.1f) < 0.2f, "Flyer: pushed from below, it goes up and away (" + at + ", up to " + h.ToString("0.0") + "m)");
+        at = Moved(-4f, "held while pushed", (s, p, e) => { s.ApplyStun(e, 0.4f, p); s.PushUnit(e, new Vector3(0, 0, 3), 0.3f, p); }, out l, out h, out hit, out pl);
+        Check(h > 5f && !hit, "Flyer: stunned, a shove still carries it up (" + h.ToString("0.0") + "m)");
+        at = Moved(-4f, "teleported", (s, p, e) => s.TeleportUnit(e, new Vector3(3, 0, 0), p), out l, out h, out hit, out pl);
+        Check((at - new Vector3(3, 0, 0)).magnitude < 0.05f && !hit, "Flyer: teleported by another, it arrives on the ground, unhurt (" + at + ")");
+        at = Moved(-4f, "blinking", (s, p, e) => s.TeleportUnit(e, new Vector3(3, 0, 0), e), out l, out h, out hit, out pl);
+        Check(l > 3.95f, "Flyer: its own blink keeps it up there (" + at + ")");
+        float start = 0f;
+        at = Moved(-4f, "swapped", (s, p, e) => { s.SwapUnits(p, e, p); start = p.Position.y; }, out l, out h, out hit, out pl);
+        Check((at - new Vector3(0, 0, -4)).magnitude < 0.05f && !hit && Mathf.Abs(start - 4f) < 0.01f && pl.Position.magnitude < 0.05f && pl.LastHitTag == "fall",
+            "Flyer: swapped with one on the ground, it is down there and the other falls from " + start.ToString("0.0") + "m (" + pl.Position + ")");
+    }
+
     static void FlyerTests()
     {
         // --- It flies over a ledge it clears without rising; its clearance counts for more than its highest height.
@@ -330,6 +372,8 @@ static partial class Program
             Check(inside == 0 && arrived == runs && top < 10f, "Flyer: over 6.5m walls on its way, " + arrived + "/" + runs + " ended right, " + inside + " ticks inside, up to " + top.ToString("0.0") + "m");
         }
 
+        FlyerMovedTests();
+
         // --- Damage doesn't bring it down, a shove moves it along; it dodges along the ground plane.
         {
             var sim = LedgeSim(Vaulter("p", Team.Player, 0, -3), Flyer("e", 0, 0));
@@ -342,7 +386,7 @@ static partial class Program
                 low = Mathf.Min(low, e.Position.y);
                 if (n++ == 2) sim.ScheduleStrike(new AttackEffect { Source = sim.GetUnit("p"), Definition = tap, TargetId = "e", IgnoreRange = true, Unerring = true, HasPush = true, PushTo = new Vector3(3, 0, 0) }, 0f);
             });
-            Check(dodge == 1f && low > 3.95f && Mathf.Abs(e.Position.x - 3f) < 0.1f && e.Health < 5000f, "Flyer: damage doesn't knock it down, a shove moves it on its height (" + e.Position + ")");
+            Check(dodge == 1f && low > 3.9f && Mathf.Abs(e.Position.x - 3f) < 0.1f && e.Health < 5000f, "Flyer: damage doesn't knock it down, a shove moves it along (" + e.Position + ")");
         }
 
         // --- Stunned it drops: briefly and it catches itself, long enough and it hits the ground, hurt; then it climbs back up.

@@ -34,8 +34,8 @@
 0.45 StrainChanged E_b - StrainInfo{Amount=5 Total=25}
 0.45 Damage R_d E_b DamageInfo{ActionId="joyous_dance" Amount=3 BlockedAmount=7 ShieldedAmount=0 Impact=Light RemainingHealth=127 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
 0.45 UnitReady E_b - null
-0.45 StatusApplied R_d E_b "time_slowed"
-0.45 StatusTimer R_d E_b StatusTimerInfo{Id="time_slowed" ExpiresAt=1.95 Duration=1.5}
+0.45 StatusApplied R_d E_b "fated"
+0.45 StatusTimer R_d E_b StatusTimerInfo{Id="fated" ExpiresAt=1.95 Duration=1.5}
 0.45 SpeedChanged E_b - SpeedInfo{ActionSpeed=0.5 MoveSpeed=3.75 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
 0.45 Weakpoints E_b - WeakpointsInfo{Directions=[(0.7853,0,-0.6191)] ExpiresAt=[1.95] Broken=0}
 0.45 Dash E_b - DashInfo{From=(3.65,0,9.8708) To=(4.4353,0,9.2517) Duration=0.3 Forced=1 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
@@ -68,8 +68,8 @@
 0.9 ActionResolved R_d E_b ActionResolvedInfo{ActionId="joyous_dance" Recovery=0.0667 Free=0}
 0.9 StrainChanged E_b - StrainInfo{Amount=5 Total=35}
 0.9 Damage R_d E_b DamageInfo{ActionId="joyous_dance" Amount=3 BlockedAmount=7 ShieldedAmount=0 Impact=Light RemainingHealth=121 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
-0.9 StatusApplied R_d E_b "time_slowed"
-0.9 StatusTimer R_d E_b StatusTimerInfo{Id="time_slowed" ExpiresAt=2.4 Duration=1.5}
+0.9 StatusApplied R_d E_b "fated"
+0.9 StatusTimer R_d E_b StatusTimerInfo{Id="fated" ExpiresAt=2.4 Duration=1.5}
 0.9 Weakpoints E_b - WeakpointsInfo{Directions=[(0.7853,0,-0.6191);(0.6191,0,0.7853);(-0.7853,0,0.6191)] ExpiresAt=[1.95;2.175;2.4] Broken=0}
 0.9 Dash E_b - DashInfo{From=(4.5402,0,8.7196) To=(5.3044,0,8.0747) Duration=0.3 Forced=1 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
 0.975 AimLocked P_pu E_b (4.7313,0.9,8.5584)
@@ -88,8 +88,8 @@
 1.125 Weakpoints E_b - WeakpointsInfo{Directions=[(0.7853,0,-0.6191);(0.6191,0,0.7853)] ExpiresAt=[1.95;2.175] Broken=1}
 1.125 StrainChanged E_b - StrainInfo{Amount=6.5 Total=56.5}
 1.125 Damage R_d E_b DamageInfo{ActionId="joyous_dance" Amount=3.9 BlockedAmount=9.1 ShieldedAmount=0 Impact=Light RemainingHealth=115.6 CausedUnravel=0 Critical=0 WeakpointsBroken=1 AsStrain=0}
-1.125 StatusApplied R_d E_b "time_slowed"
-1.125 StatusTimer R_d E_b StatusTimerInfo{Id="time_slowed" ExpiresAt=2.625 Duration=1.5}
+1.125 StatusApplied R_d E_b "fated"
+1.125 StatusTimer R_d E_b StatusTimerInfo{Id="fated" ExpiresAt=2.625 Duration=1.5}
 1.125 Weakpoints E_b - WeakpointsInfo{Directions=[(0.7853,0,-0.6191);(0.6191,0,0.7853);(-0.7853,0,0.6191)] ExpiresAt=[1.95;2.175;2.625] Broken=0}
 1.125 Dash E_b - DashInfo{From=(5.0138,0,8.4219) To=(6.2784,0,8.1205) Duration=0.3 Forced=1 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0 Curve=VaultArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady Slow=0}}
 1.125 UnitReady E_b - null
@@ -170,7 +170,7 @@
 2.3 ActionStarted P_ss R_d ActionStartedInfo{ActionId="marking_shot" Windup=0.6 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=18 Radius=0}
 2.4 UnitReady R_d - null
 2.55 AimLocked P_pu R_d (-5.4969,0.9,5.9056)
-2.625 StatusExpired E_b - "time_slowed"
+2.625 StatusExpired E_b - "fated"
 2.625 MoveStarted E_b - MoveInfo{Path=[(8.6743,0,11.7062);(8.7785,0,11.8621)] Speed=7.5 Fly=0}
 2.625 SpeedChanged E_b - SpeedInfo{ActionSpeed=1 MoveSpeed=7.5 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
 2.625 Weakpoints E_b - WeakpointsInfo{Directions=[] ExpiresAt=[] Broken=0}
@@ -775,8 +775,8 @@
 10.675 Weakpoints P_ss - WeakpointsInfo{Directions=[(-0.6361,0,-0.7716)] ExpiresAt=[11.5] Broken=1}
 10.675 StrainChanged P_ss - StrainInfo{Amount=6.5 Total=50}
 10.675 Damage R_d P_ss DamageInfo{ActionId="joyous_dance" Amount=13 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=11 CausedUnravel=0 Critical=0 WeakpointsBroken=1 AsStrain=0}
-10.675 StatusApplied R_d P_ss "time_slowed"
-10.675 StatusTimer R_d P_ss StatusTimerInfo{Id="time_slowed" ExpiresAt=12.175 Duration=1.5}
+10.675 StatusApplied R_d P_ss "fated"
+10.675 StatusTimer R_d P_ss StatusTimerInfo{Id="fated" ExpiresAt=12.175 Duration=1.5}
 10.675 SpeedChanged P_ss - SpeedInfo{ActionSpeed=0.5 MoveSpeed=3 WindupEndsAt=-1 ReadyAt=10.775 ChargeFullAt=-1}
 10.675 Weakpoints P_ss - WeakpointsInfo{Directions=[(-0.6361,0,-0.7716);(-0.7716,0,0.6361)] ExpiresAt=[11.5;12.175] Broken=0}
 10.725 Damage P_pu E_b DamageInfo{ActionId="fall" Amount=24 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=46.8 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
@@ -1063,8 +1063,8 @@
 19 ActionResolved R_d P_tk ActionResolvedInfo{ActionId="joyous_dance" Recovery=0.0667 Free=0}
 19 Weakpoints P_tk - WeakpointsInfo{Directions=[(0.9917,0,-0.1282);(-0.1282,0,-0.9917);(0.1282,0,0.9917)] ExpiresAt=[19.45;19.45;19.45] Broken=1}
 19 Damage R_d P_tk DamageInfo{ActionId="joyous_dance" Amount=13 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=97 CausedUnravel=0 Critical=0 WeakpointsBroken=1 AsStrain=0}
-19 StatusApplied R_d P_tk "time_slowed"
-19 StatusTimer R_d P_tk StatusTimerInfo{Id="time_slowed" ExpiresAt=20.5 Duration=1.5}
+19 StatusApplied R_d P_tk "fated"
+19 StatusTimer R_d P_tk StatusTimerInfo{Id="fated" ExpiresAt=20.5 Duration=1.5}
 19 MoveStarted P_tk - MoveInfo{Path=[(-8.7678,0,6.6236);(-16.7746,0,7.1822)] Speed=1.375 Fly=0}
 19 SpeedChanged P_tk - SpeedInfo{ActionSpeed=0.5 MoveSpeed=1.375 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
 19 Weakpoints P_tk - WeakpointsInfo{Directions=[(0.9917,0,-0.1282);(-0.1282,0,-0.9917);(0.1282,0,0.9917);(-0.9917,0,0.1282)] ExpiresAt=[19.45;19.45;19.45;20.5] Broken=0}
@@ -1077,8 +1077,8 @@
 19.225 ActionResolved R_d P_tk ActionResolvedInfo{ActionId="joyous_dance" Recovery=0.0667 Free=0}
 19.225 Weakpoints P_tk - WeakpointsInfo{Directions=[(0.9917,0,-0.1282);(-0.1282,0,-0.9917);(0.1282,0,0.9917)] ExpiresAt=[19.45;19.45;19.45] Broken=1}
 19.225 Damage R_d P_tk DamageInfo{ActionId="joyous_dance" Amount=13 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=84 CausedUnravel=0 Critical=0 WeakpointsBroken=1 AsStrain=0}
-19.225 StatusApplied R_d P_tk "time_slowed"
-19.225 StatusTimer R_d P_tk StatusTimerInfo{Id="time_slowed" ExpiresAt=20.725 Duration=1.5}
+19.225 StatusApplied R_d P_tk "fated"
+19.225 StatusTimer R_d P_tk StatusTimerInfo{Id="fated" ExpiresAt=20.725 Duration=1.5}
 19.225 Weakpoints P_tk - WeakpointsInfo{Directions=[(0.9917,0,-0.1282);(-0.1282,0,-0.9917);(0.1282,0,0.9917);(-0.9917,0,0.1282)] ExpiresAt=[19.45;19.45;19.45;20.725] Broken=0}
 19.25 MoveStarted P_tk - MoveInfo{Path=[(-9.1107,0,6.6475);(-18.561,0,9.8793)] Speed=1.375 Fly=0}
 19.25 StrainChanged P_pu - StrainInfo{Amount=-1.5 Total=88}
@@ -1094,8 +1094,8 @@
 19.45 ActionResolved R_d P_tk ActionResolvedInfo{ActionId="joyous_dance" Recovery=0.0667 Free=0}
 19.45 Weakpoints P_tk - WeakpointsInfo{Directions=[(0.9917,0,-0.1282);(-0.1282,0,-0.9917);(0.1282,0,0.9917)] ExpiresAt=[19.45;19.45;19.45] Broken=1}
 19.45 Damage R_d P_tk DamageInfo{ActionId="joyous_dance" Amount=13 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=71 CausedUnravel=0 Critical=0 WeakpointsBroken=1 AsStrain=0}
-19.45 StatusApplied R_d P_tk "time_slowed"
-19.45 StatusTimer R_d P_tk StatusTimerInfo{Id="time_slowed" ExpiresAt=20.95 Duration=1.5}
+19.45 StatusApplied R_d P_tk "fated"
+19.45 StatusTimer R_d P_tk StatusTimerInfo{Id="fated" ExpiresAt=20.95 Duration=1.5}
 19.45 Weakpoints P_tk - WeakpointsInfo{Directions=[(0.9917,0,-0.1282);(-0.1282,0,-0.9917);(0.1282,0,0.9917);(-0.9917,0,0.1282)] ExpiresAt=[19.45;19.45;19.45;20.95] Broken=0}
 19.45 Weakpoints P_tk - WeakpointsInfo{Directions=[(-0.9917,0,0.1282)] ExpiresAt=[20.95] Broken=0}
 19.5 StrainChanged P_pu - StrainInfo{Amount=-1.5 Total=86.5}
@@ -1109,8 +1109,8 @@
 19.675 ActionResolved R_d P_tk ActionResolvedInfo{ActionId="joyous_dance" Recovery=0.0667 Free=0}
 19.675 Weakpoints P_tk - WeakpointsInfo{Directions=[] ExpiresAt=[] Broken=1}
 19.675 Damage R_d P_tk DamageInfo{ActionId="joyous_dance" Amount=13 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=58 CausedUnravel=0 Critical=0 WeakpointsBroken=1 AsStrain=0}
-19.675 StatusApplied R_d P_tk "time_slowed"
-19.675 StatusTimer R_d P_tk StatusTimerInfo{Id="time_slowed" ExpiresAt=21.175 Duration=1.5}
+19.675 StatusApplied R_d P_tk "fated"
+19.675 StatusTimer R_d P_tk StatusTimerInfo{Id="fated" ExpiresAt=21.175 Duration=1.5}
 19.675 Weakpoints P_tk - WeakpointsInfo{Directions=[(0.9745,0,0.2244)] ExpiresAt=[21.175] Broken=0}
 19.75 UnitReady R_d - null
 19.75 StrainChanged P_pu - StrainInfo{Amount=-1.5 Total=85}

@@ -23,7 +23,7 @@ namespace TacticsGame.Core
                 if (carried == null) carried = new List<ActionModifier>();
                 if (s.ActionModifiers != null) foreach (var m in s.ActionModifiers) if (m.AppliesTo(def)) carried.Add(m);
                 if (s.UsesLeft > 1) s.UsesLeft--;
-                else RemoveStatus(u, s.Id);
+                else RemoveStatus(u, s);
             }
             return carried;
         }
@@ -45,12 +45,13 @@ namespace TacticsGame.Core
             return 0f;
         }
 
-        /// <summary>Apply (or refresh: same id replaces) a status. Rooting a walking unit stops it where it stands.</summary>
+        /// <summary>Apply (or refresh: same id replaces, or for a StatusIds.StacksAcrossAbilities status the same ability's) a status. Rooting a walking unit stops it where it stands.</summary>
         public void ApplyStatus(Unit target, StatusEffect status, Unit source)
         {
             if (target == null || !target.IsAlive) return;
             float oldAction = target.EffectiveActionSpeed(), oldMove = target.EffectiveMoveSpeed();
-            target.Statuses.RemoveAll(s => s.Id == status.Id);   // refresh instead of stacking
+            bool stacks = StatusIds.StacksAcrossAbilities(status.Id);
+            target.Statuses.RemoveAll(s => s.Id == status.Id && (!stacks || Equals(s.Origin, status.Origin)));   // refresh instead of stacking
             target.Statuses.Add(status);
             Emit(EventType.StatusApplied, source != null ? source.Id : null, target.Id, status.Id);
             EmitStatusTimer(target, status, source);
@@ -105,9 +106,29 @@ namespace TacticsGame.Core
         /// To lengthen one, re-apply a copy with a later ExpiresAt (as Final Cut does with the trance).</summary>
         private void EmitStatusTimer(Unit target, StatusEffect status, Unit source)
         {
+            // Held from several abilities at once: the one that lasts longest is what the HUD counts down.
+            StatusEffect other = null;
+            foreach (var s in target.Statuses) if (s != status && s.Id == status.Id && (other == null || s.ExpiresAt > other.ExpiresAt)) other = s;
+            if (other != null) { if (status.ExpiresAt >= other.ExpiresAt) AnnounceLongest(target, status, source); return; }
             if (status.ExpiresAt >= UntimedStatus) return;
             Emit(EventType.StatusTimer, source != null ? source.Id : null, target.Id,
                 new StatusTimerInfo { Id = status.Id, ExpiresAt = status.ExpiresAt, Duration = Mathf.Max(0f, status.ExpiresAt - Now) });
+        }
+
+        /// <summary>The timer of a status held from several abilities: its longest one's (until removed: no countdown, so the HUD drops its bar).</summary>
+        private void AnnounceLongest(Unit target, StatusEffect longest, Unit source)
+        {
+            Emit(EventType.StatusTimer, source != null ? source.Id : null, target.Id,
+                new StatusTimerInfo { Id = longest.Id, ExpiresAt = longest.ExpiresAt, Duration = Mathf.Max(0f, longest.ExpiresAt - Now) });
+        }
+
+        /// <summary>'gone' came off 'u': tell the view it ended, or, while another ability's is still on, how long that one has left.</summary>
+        private void EmitStatusGone(Unit u, StatusEffect gone)
+        {
+            StatusEffect left = null;
+            foreach (var s in u.Statuses) if (s != gone && s.Id == gone.Id && (left == null || s.ExpiresAt > left.ExpiresAt)) left = s;
+            if (left == null) Emit(EventType.StatusExpired, u.Id, null, gone.Id);
+            else if (gone.ExpiresAt > left.ExpiresAt) AnnounceLongest(u, left, GetUnit(left.SourceId));
         }
 
         /// <summary>A status's ExpiresAt was changed in place (a chain kept going): announce the new end, without re-applying it.</summary>
@@ -121,13 +142,22 @@ namespace TacticsGame.Core
             Emit(EventType.StatusStacks, u.Id, u.Id, new StatusStacksInfo { Id = status.Id, Stacks = stacks });
         }
 
+        /// <summary>Take the status 'id' off 'u', whichever abilities put it there.</summary>
         public bool RemoveStatus(Unit u, string id)
         {
-            int idx = u.Statuses.FindIndex(s => s.Id == id);
+            bool any = false;
+            for (var s = u.GetStatus(id); s != null && RemoveStatus(u, s); s = u.GetStatus(id)) any = true;
+            return any;
+        }
+
+        /// <summary>Take this one status off 'u' (another ability's of the same id stays).</summary>
+        public bool RemoveStatus(Unit u, StatusEffect status)
+        {
+            int idx = status != null ? u.Statuses.IndexOf(status) : -1;
             if (idx < 0) return false;
             float oldAction = u.EffectiveActionSpeed(), oldMove = u.EffectiveMoveSpeed();
             u.Statuses.RemoveAt(idx);
-            Emit(EventType.StatusExpired, u.Id, null, id);
+            EmitStatusGone(u, status);
             HandleSpeedChange(u, oldAction, oldMove);
             return true;
         }
@@ -145,7 +175,7 @@ namespace TacticsGame.Core
             {
                 var source = GetUnit(s.SourceId);
                 if (source == null || source.Team == u.Team) continue;
-                RemoveStatus(u, s.Id);
+                RemoveStatus(u, s);
                 removed++;
             }
             return removed;
@@ -156,13 +186,15 @@ namespace TacticsGame.Core
             if (target == null || !target.IsAlive || def.DisplaceDistance <= 0f) return;
             float distance = source != null ? source.ActionStat(def, ActionStat.DisplaceDistance) : def.DisplaceDistance;
             Vector3 from = target.Position, to;
+            float? height = null;   // one that flies goes straight through the air, up or down too
             if (def.Displace == DisplaceMode.TowardSource)
             {
                 if (source == null) return;
                 Vector3 d = from - source.Position; d.y = 0f;
                 float stop = source.BodyRadius + target.BodyRadius + 0.5f;
-                if (d.magnitude <= stop) return;
-                to = source.Position + d.normalized * Mathf.Max(stop, d.magnitude - distance);
+                if (target.IsFlyer) { to = FlightSystem.PullEnd(target, source, distance); height = to.y; }
+                else if (d.magnitude <= stop) return;
+                else to = source.Position + d.normalized * Mathf.Max(stop, d.magnitude - distance);
                 to.y = from.y;
             }
             else if (def.Displace == DisplaceMode.AwayFromEnemies)
@@ -172,6 +204,7 @@ namespace TacticsGame.Core
                 Vector3 away = from - threat.Position; away.y = 0f;
                 if (away.sqrMagnitude < 1e-6f) away = Vector3.forward;
                 to = from + away.normalized * distance;
+                if (target.IsFlyer) { to = FlightSystem.PushEnd(target, threat.Position, distance); height = to.y; to.y = from.y; }
             }
             else if (def.Displace == DisplaceMode.AwayFromSource)
             {
@@ -179,9 +212,10 @@ namespace TacticsGame.Core
                 Vector3 away = from - source.Position; away.y = 0f;
                 if (away.sqrMagnitude < 1e-6f) away = Vector3.forward;
                 to = from + away.normalized * distance;
+                if (target.IsFlyer) { to = FlightSystem.PushEnd(target, source.Position, distance); height = to.y; to.y = from.y; }
             }
             else return;
-            Relocate(target, ClampShove(from, to), DisplaceDuration, true, source);
+            Relocate(target, ClampShove(from, to), DisplaceDuration, true, source, null, false, 0f, height);
         }
     }
 }

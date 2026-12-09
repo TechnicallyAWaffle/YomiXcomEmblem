@@ -125,7 +125,7 @@ MonoBehaviour:
     KeepsBlock: 0
     Unstoppable: 0
     RedirectsHits: 0
-  - Id: slowed
+  - Id: fated
     Duration: 2
     Modifiers:
     - Stat: 6

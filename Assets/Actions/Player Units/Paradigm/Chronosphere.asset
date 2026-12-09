@@ -56,7 +56,7 @@ MonoBehaviour:
   LineWidth: 1
   AreaHeight: 3.5
   AuraStatuses:
-  - Id: time_slowed
+  - Id: fated
     Duration: 2.5
     Modifiers:
     - Stat: 6

@@ -156,12 +156,30 @@ namespace TacticsGame.Presentation
         /// their own: while one is open it takes its opener's slot (and key), and the slot is framed as a follow-up.
         public static List<ActionDefinition> Slots(Unit unit)
         {
+            // A status that swaps in its own ability set (Peer Across The Cosmos's PEERING): its abilities are the whole bar
+            // while it lasts, each in a slot of its own (Focus stays, as its own button).
+            var set = AbilitySetStatus(unit);
+            if (set != null) return unit.Actions.Where(a => a != null && !IsMove(a) && !a.InnatePassive && InAbilitySet(a, set)).ToList();
             // Always-on abilities (a Makina's passives) are no buttons: they show when the unit is hovered (BattleHUD).
-            var list = unit.Actions.Where(a => !IsMove(a) && !a.InnatePassive && !IsChainStage(unit, a)).Select(a => OpenStage(unit, a, 0)).ToList();
-            int basic = list.FindIndex(a => a.Id == unit.BasicAttackId);
-            if (basic > 0) { var b = list[basic]; list.RemoveAt(basic); list.Insert(0, b); }
-            return list;
+            var owners = unit.Actions.Where(a => !IsMove(a) && !a.InnatePassive && !IsChainStage(unit, a)).ToList();
+            // The basic attack's slot goes first, found by the ability that owns the slot: while one of its stages is open
+            // (Scepter of Neglect, of Insanity) the slot shows that stage, which has an id of its own.
+            int basic = owners.FindIndex(a => a.Id == unit.BasicAttackId);
+            if (basic > 0) { var b = owners[basic]; owners.RemoveAt(basic); owners.Insert(0, b); }
+            return owners.Select(a => OpenStage(unit, a, 0)).ToList();
         }
+        /// <summary>The status replacing the unit's abilities with a set of its own (StatusFlags.OwnAbilitiesOnly: PEERING), or null.</summary>
+        public static StatusEffect AbilitySetStatus(Unit unit)
+        {
+            return unit.Statuses.FirstOrDefault(s => s != null && s.Has(StatusFlags.OwnAbilitiesOnly));
+        }
+
+        /// <summary>Is 'a' one of the set 'set' swaps in: an ability that needs that status.</summary>
+        public static bool InAbilitySet(ActionDefinition a, StatusEffect set)
+        {
+            return System.Array.IndexOf(a.RequiredStatuses(), set.Id) >= 0;
+        }
+
         /// <summary>Is 'a' a stage another of the unit's abilities opens: its follow-up (ActionDefinition.FollowUps), or a linked
         /// ability usable only that way (LinkedAbilities, RequiresLink)? It shows in its opener's slot, not one of its own.</summary>
         public static bool IsChainStage(Unit unit, ActionDefinition a)

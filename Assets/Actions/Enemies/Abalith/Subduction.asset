@@ -16,9 +16,11 @@ MonoBehaviour:
   DisplayName: Subduction
   BehaviorId: subduction
   Roles: 0
-  Description: Impale an enemy and drag it through the void to what the Abalith guards, then throw it into the air.
+  Description: Impale an enemy and drag it through the void to what the Abalith guards,
+    then throw it into the air.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 2
   Range: 3
@@ -28,8 +30,6 @@ MonoBehaviour:
   Windup: 0.8
   Recovery: 0
   Cooldown: 10
-  EnergyCost: 0
-  EnergyGain: 0
   RequiredStatus: 
   ConsumesRequiredStatus: 0
   RequiredStatusOnTarget: 0
@@ -68,16 +68,18 @@ MonoBehaviour:
   SummonAIStyle: 
   GuardBreakSeconds: 0
   StartsOnCooldown: 0
+  CooldownPerDamageTaken: 0
   ChannelSeconds: 1.5
+  LandsAfterChannel: 0
   MissingHealthDamage: 0
   ChannelNeedsSight: 0
   ChannelIgnoresDamage: 1
-  AirRiseSeconds: 0.75
-  AirHoldSeconds: 0.75
-  AirSlamSeconds: 0.5
+  AirRiseSeconds: 0.25
+  AirHoldSeconds: 0
+  AirSlamSeconds: 0.25
   Heal: 0
   Displace: 0
-  DisplaceDistance: 2
+  DisplaceDistance: 1
   SelfStatuses: []
   SelfStatusesOnWindup: 0
   TargetStatusesOnHit: []
@@ -120,6 +122,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  Icon: {fileID: 0}
   ExtraCinematic: 0
   Visuals:
     Kind: 3
@@ -132,4 +135,3 @@ MonoBehaviour:
   Params:
   - Key: drag_distance
     Value: 10
-  DataVersion: 16

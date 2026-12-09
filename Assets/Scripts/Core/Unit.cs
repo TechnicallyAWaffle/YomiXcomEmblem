@@ -12,6 +12,7 @@ namespace TacticsGame.Core
     {
         public string Id;
         public string SourceId;
+        public object Origin;               // what put it there (its StatusSpec, ability or Etching): a StatusIds.StacksAcrossAbilities status is kept once per Origin
         public float ExpiresAt;
         public List<Modifier> Modifiers;          // null = none
         public List<ActionModifier> ActionModifiers;
@@ -104,7 +105,7 @@ namespace TacticsGame.Core
         {
             return new StatusEffect
             {
-                Id = Id, SourceId = sourceId, ExpiresAt = now + Duration * durationScale, LinkedAction = linkedAction, Flags = Flags,
+                Id = Id, SourceId = sourceId, Origin = this, ExpiresAt = now + Duration * durationScale, LinkedAction = linkedAction, Flags = Flags,
                 Modifiers = Modifiers != null && Modifiers.Count > 0 ? new List<Modifier>(Modifiers) : null,
                 ActionModifiers = ActionModifiers != null && ActionModifiers.Count > 0 ? new List<ActionModifier>(ActionModifiers) : null,
                 ForbidsActions = ForbidsActions != null && ForbidsActions.Count > 0 ? new List<string>(ForbidsActions) : null,
@@ -152,7 +153,7 @@ namespace TacticsGame.Core
         public float MaxStrain = 100f;
         public bool IsMakina;                // UnitDefinition.Makina: can't move, Block or Dash, Waits without Clear Mind, breaks at max strain
         public string StrainName;            // what its strain is called on screen (UnitDefinition.StrainName: Entropy); null or empty: Strain
-        // The Forsaken's abilities that run on between casts (ForsakenPsycheAbilities.cs, ForsakenPsyche.Tick):
+        // The Forsaken's abilities that run on between casts (the psyche kit in ForsakenAbilities.cs, ForsakenPsyche.Tick):
         public Team? HomeTeam;               // INSANITY: the side it belongs to, while it is on none (Team.Rogue: everyone's enemy) for now
         public Team? SwayedFrom;             // a Makina gone over to another side at max strain (MaxStrainRule.ChangeSides): its own side, which an Unravel gives back
         public float StormDownUntil = -1f;   // its storm (UnitDefinition.StormRadius) is blown away until then (an Unravel)
@@ -320,6 +321,8 @@ namespace TacticsGame.Core
 
         public StatusEffect GetStatus(string id) { return Statuses.Find(s => s.Id == id); }
         public bool HasStatus(string id) { return GetStatus(id) != null; }
+        /// <summary>The status 'id' as 'origin' (a StatusSpec, an ability, an Etching) put it here: other abilities may hold their own beside it (StatusIds.StacksAcrossAbilities).</summary>
+        public StatusEffect GetStatus(string id, object origin) { return Statuses.Find(s => s.Id == id && (!StatusIds.StacksAcrossAbilities(id) || Equals(s.Origin, origin))); }
         /// <summary>Does any status give this rule?</summary>
         public bool HasFlag(StatusFlags flag) { return Statuses.Exists(s => s.Has(flag)); }
         public bool IsRooted { get { return HasFlag(StatusFlags.Rooted); } }
@@ -454,8 +457,16 @@ namespace TacticsGame.Core
             {
                 if (s.ForbidsActions != null && s.ForbidsActions.Contains(actionId)) return s;
                 if (s.Has(StatusFlags.BasicAttackOnly) && actionId != BasicAttackId) return s;   // Flurry: the basic attack only
+                if (s.Has(StatusFlags.OwnAbilitiesOnly) && !NeedsStatus(actionId, s.Id)) return s;   // Peer Across The Cosmos: its own abilities only
             }
             return null;
+        }
+
+        /// <summary>Does this unit's ability 'actionId' need the status 'statusId' to be used (its RequiredStatus names it)?</summary>
+        private bool NeedsStatus(string actionId, string statusId)
+        {
+            var def = Actions.Find(a => a != null && a.Id == actionId);
+            return def != null && System.Array.IndexOf(def.RequiredStatuses(), statusId) >= 0;
         }
 
         /// <summary>Stunned units can't dodge, nor can those in mid-air.</summary>

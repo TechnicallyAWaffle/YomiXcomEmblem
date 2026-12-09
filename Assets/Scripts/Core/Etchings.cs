@@ -98,7 +98,7 @@ namespace TacticsGame.Core
             if (notes == null) return list;
             foreach (var n in notes)
             {
-                int i = list.FindIndex(p => p.Key.Name == n.Name && (p.Key.ActionId ?? "") == (n.ActionId ?? ""));
+                int i = list.FindIndex(p => p.Key.Name == n.Name && (p.Key.ActionId ?? "") == (n.ActionId ?? "") && p.Key.Scorched == n.Scorched);   // a scorched copy is its own entry
                 if (i >= 0) list[i] = new KeyValuePair<EtchingNote, int>(list[i].Key, list[i].Value + 1);
                 else list.Add(new KeyValuePair<EtchingNote, int>(n, 1));
             }
@@ -128,6 +128,110 @@ namespace TacticsGame.Core
         public string Name, Description;
         public string ActionId;          // on one ability; empty = on the unit
         public bool ChangesAbilities;    // a unit one that changes every ability's numbers or windups (The Mind's Reach)
+        // What the Etching gave the unit, so it can be taken away again in battle (EtchingSuppression: Mindscorching Kinesion).
+        // Slot: which of the member's Etchings it is, from 1 (a pair's two notes share one); 0: unknown, it can't be taken.
+        // A pair's unit-wide parts (UnitMods, TraitIds) are on its first note only.
+        public int Slot;
+        public List<Modifier> UnitMods;
+        public List<ActionModifier> ActionMods;
+        public List<string> TraitIds;
+        public bool Transcend, Followup;   // it granted ActionId a Transcend / a follow-up
+        public bool Scorched;              // taken away for the rest of the battle (EtchingSuppression): listed, doing nothing
+
+        // By value, lists by their items (a note and its record's copy are the same note).
+        public override bool Equals(object obj)
+        {
+            if (!(obj is EtchingNote o)) return false;
+            return Name == o.Name && Description == o.Description && ActionId == o.ActionId && ChangesAbilities == o.ChangesAbilities
+                && Slot == o.Slot && Transcend == o.Transcend && Followup == o.Followup && Scorched == o.Scorched
+                && SameItems(UnitMods, o.UnitMods) && SameItems(ActionMods, o.ActionMods) && SameItems(TraitIds, o.TraitIds);
+        }
+
+        public override int GetHashCode() { return ((Name ?? "").GetHashCode() * 31 + (ActionId ?? "").GetHashCode()) * 31 + Slot; }
+
+        private static bool SameItems<T>(List<T> a, List<T> b)
+        {
+            int na = a != null ? a.Count : 0, nb = b != null ? b.Count : 0;
+            if (na != nb) return false;
+            for (int i = 0; i < na; i++) if (!EqualityComparer<T>.Default.Equals(a[i], b[i])) return false;
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// Taking one of a unit's Etchings away for the rest of a battle (Mindscorching Kinesion): its notes stay, marked
+    /// Scorched (the unit panel shows them burned out), and what they gave goes (EtchingNote's parts). Modifiers kept on the unit are removed; fixed stats baked in when it was made
+    /// (MaxHealth, MaxStrain, strain recovery: Stats.IsFixed) have the modifier undone (an addition taken off, a multiplier
+    /// divided out). Abilities an Etching took away (RemovesBehaviors) don't come back.
+    /// </summary>
+    public static class EtchingSuppression
+    {
+        /// <summary>The Etchings 'u' has that can be taken away, by slot.</summary>
+        public static List<int> Slots(Unit u)
+        {
+            var slots = new List<int>();
+            if (u == null || u.Etchings == null) return slots;
+            foreach (var n in u.Etchings) if (n.Slot > 0 && !n.Scorched && !slots.Contains(n.Slot)) slots.Add(n.Slot);
+            return slots;
+        }
+
+        /// <summary>Take the Etching in 'slot' away from 'u'. Its name, or null if it has none there.</summary>
+        public static string Suppress(BattleSimulation sim, Unit u, int slot)
+        {
+            if (u == null || u.Etchings == null || slot <= 0) return null;
+            var gone = u.Etchings.FindAll(n => n.Slot == slot && !n.Scorched);
+            if (gone.Count == 0) return null;
+            for (int i = 0; i < u.Etchings.Count; i++)   // still listed (shown burned out), giving nothing
+                if (u.Etchings[i].Slot == slot) { var n = u.Etchings[i]; n.Scorched = true; u.Etchings[i] = n; }
+            bool maxima = false;
+            foreach (var n in gone)
+            {
+                if (n.UnitMods != null)
+                    foreach (var m in n.UnitMods)
+                    {
+                        if (Stats.IsFixed(m.Stat)) { Unbake(u, m); maxima = true; }
+                        else u.GrowthModifiers.Remove(m);
+                    }
+                if (n.ActionMods != null) foreach (var am in n.ActionMods) u.GrowthActionModifiers.Remove(am);
+                if (n.TraitIds != null)
+                    foreach (var id in n.TraitIds)
+                    {
+                        int i = u.Traits.FindIndex(t => t.Id == id);
+                        if (i >= 0) u.Traits.RemoveAt(i);
+                    }
+                if (!string.IsNullOrEmpty(n.ActionId))
+                {
+                    if (n.Transcend && u.GrantedTranscends != null) u.GrantedTranscends.Remove(n.ActionId);
+                    if (n.Followup && u.GrantedFollowups != null) u.GrantedFollowups.Remove(n.ActionId);
+                }
+            }
+            if (maxima) sim.Emit(EventType.MaximaChanged, u.Id, null, new MaximaInfo { MaxHealth = u.MaxHealth, MaxStrain = u.MaxStrain });
+            return gone[0].Name;
+        }
+
+        /// <summary>Undo one modifier of a fixed stat baked into the unit's fields.</summary>
+        private static void Unbake(Unit u, Modifier m)
+        {
+            switch (m.Stat)
+            {
+                case StatId.MaxHealth:
+                    u.MaxHealth = Mathf.Max(1f, Undo(u.MaxHealth, m));
+                    u.Health = Mathf.Min(u.Health, u.MaxHealth);
+                    break;
+                case StatId.MaxStrain:
+                    u.MaxStrain = Mathf.Max(1f, Undo(u.MaxStrain, m));
+                    u.Strain = Mathf.Min(u.Strain, u.MaxStrain);
+                    break;
+                case StatId.StrainRecovery: u.StrainRecoveryPerSecond = Mathf.Max(0f, Undo(u.StrainRecoveryPerSecond, m)); break;
+                case StatId.StrainRecoveryDelay: u.StrainRecoveryDelay = Mathf.Max(0f, Undo(u.StrainRecoveryDelay, m)); break;
+            }
+        }
+
+        private static float Undo(float value, Modifier m)
+        {
+            if (m.Op == ModOp.Add) return value - m.Value;
+            return Mathf.Abs(m.Value) > 1e-5f ? value / m.Value : value;
+        }
     }
 
     /// <summary>What a unit has grown into (a member's Etchings, see Progression.Growth): handed to Unit.FromDefinition.</summary>
@@ -204,8 +308,8 @@ namespace TacticsGame.Core
         public const string CannibalizeCognition = "cannibalize_cognition";
         public const string ImperceptibleSteps = "imperceptible_steps";
         public const string RepetitionIsStrength = "repetition_is_strength";
-        public const string MomentumStatus = "momentum", StrideStatus = "unstoppable_stride";
-        public const string FracturesOfStress = "fractures_of_stress", FracturedStatus = "fractured";
+        public const string MomentumStatus = "momentum";
+        public const string FracturesOfStress = "fractures_of_stress";
         public const string Overburdened = "overburdened";   // more Grasp used than held (Progression.Growth): 'per_second' strain, always
 
         public static void Attach(BattleSimulation sim)
@@ -457,7 +561,7 @@ namespace TacticsGame.Core
 
         /// <summary>
         /// A hit took 'u' from at least 'below' (30%) of its health to under it, and it lived: it becomes Unstoppable and heals
-        /// 'heal_share' of its max health over 'seconds' (FracturedStatus). Copies add their heal. Once per battle
+        /// 'heal_share' of its max health over 'seconds'. Copies add their heal. Once per battle
         /// ('once_per_battle' 1; 0: every time it falls back under).
         /// </summary>
         private static void Fracture(BattleSimulation sim, Unit u, float dealt)
@@ -475,7 +579,7 @@ namespace TacticsGame.Core
             float seconds = Mathf.Max(0.1f, first.Param("seconds", 3f));
             sim.ApplyStatus(u, new StatusEffect
             {
-                Id = FracturedStatus, SourceId = u.Id, ExpiresAt = sim.Now + seconds, Flags = StatusFlags.Unstoppable,
+                Id = StatusIds.Unstoppable, SourceId = u.Id, Origin = FracturesOfStress, ExpiresAt = sim.Now + seconds, Flags = StatusFlags.Unstoppable,
                 HealPerSecond = share * u.MaxHealth / seconds,
             }, u);
         }
@@ -516,7 +620,7 @@ namespace TacticsGame.Core
                     if (sim.Now - u.StillSince < first.Param("grace", 0.15f) && u.IsAlive) continue;
                     u.MovingSince = u.StillSince = -1f;
                     if (u.HasStatus(MomentumStatus)) sim.RemoveStatus(u, MomentumStatus);
-                    if (u.HasStatus(StrideStatus)) sim.RemoveStatus(u, StrideStatus);
+                    sim.RemoveStatus(u, u.GetStatus(StatusIds.Unstoppable, RepetitionIsStrength));
                     continue;
                 }
                 u.StillSince = -1f;
@@ -529,8 +633,8 @@ namespace TacticsGame.Core
                         sim.ApplyStatus(u, new StatusEffect { Id = MomentumStatus, SourceId = u.Id, ExpiresAt = float.MaxValue, Modifiers = new List<Modifier> { Modifier.Add(StatId.MoveSpeed, bonus) } }, u);
                 }
                 float after = first.Param("unstoppable_after", 2f) * Mathf.Pow(1f - Mathf.Clamp01(first.Param("faster", 0.3f)), copies - 1);
-                if (sim.Now - u.MovingSince >= after - 1e-4f && !u.HasStatus(StrideStatus))
-                    sim.ApplyStatus(u, new StatusEffect { Id = StrideStatus, SourceId = u.Id, ExpiresAt = float.MaxValue, Flags = StatusFlags.Unstoppable }, u);
+                if (sim.Now - u.MovingSince >= after - 1e-4f && u.GetStatus(StatusIds.Unstoppable, RepetitionIsStrength) == null)
+                    sim.ApplyStatus(u, new StatusEffect { Id = StatusIds.Unstoppable, SourceId = u.Id, Origin = RepetitionIsStrength, ExpiresAt = float.MaxValue, Flags = StatusFlags.Unstoppable }, u);
             }
         }
 
@@ -592,7 +696,7 @@ namespace TacticsGame.Core
         public static void SufferPastMax(BattleSimulation sim, Unit u, ActionDefinition def, float cost)
         {
             if (cost <= 0f || u.Strain + cost <= u.MaxStrain + 1e-4f || !SuffersPastMax(u)) return;
-            if (def.UnravelsOverMaxStrain || ActionBehaviors.Get(def.BehaviorId).AllowsStrainOverflow) return;
+            if (def.UnravelsOverMaxStrain || ActionBehaviors.Get(def.BehaviorId).AllowsStrainOverflow || ForsakenRules.CapsEntropy(u)) return;
             float share = 0f, less = 0f;
             int copies = 0;
             foreach (var t in u.Traits)

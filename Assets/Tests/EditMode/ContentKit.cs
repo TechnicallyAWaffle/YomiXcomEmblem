@@ -112,7 +112,17 @@ namespace TacticsGame.ContentTests
                 ForsakenRules.SetForm(sim, u, true);
                 u.Strain = u.MaxStrain * 0.6f;
             }
+            System.Action<BattleSimulation, Unit, Unit, Unit> setUp;
+            if (SetUps.TryGetValue(a.BehaviorId, out setUp)) setUp(sim, u, foe, ally);
         }
+
+        /// <summary>What an ability with this behavior needs that its definition doesn't say (BehaviorId -> set-up on the
+        /// user, the foe and the ally): the rule its behavior's Unusable checks.</summary>
+        private static readonly Dictionary<string, System.Action<BattleSimulation, Unit, Unit, Unit>> SetUps = new Dictionary<string, System.Action<BattleSimulation, Unit, Unit, Unit>>
+        {
+            { "carved_into_memory", (sim, u, foe, ally) => Passives.MarkNemesis(sim, u, foe) },   // strikes the NEMESIS
+            { "dictation", (sim, u, foe, ally) => ally.IsMakina = true },                          // only on the squad's own Makina
+        };
 
         /// <summary>The unit 'a' is aimed at by Use (null: itself or a point).</summary>
         public static Unit TargetOf(Unit u, ActionDefinition a, Unit foe, Unit ally)

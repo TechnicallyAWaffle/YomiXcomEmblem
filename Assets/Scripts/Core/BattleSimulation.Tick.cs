@@ -22,6 +22,7 @@ namespace TacticsGame.Core
             Flights.Tick();   // flying units keep their height over wherever they are now
             Grapples.Tick();   // after movement, so the held unit is carried to where the grappler walked
             Walls.Tick();     // after movement: who is inside a wall now (Obstruction)
+            Grants.Tick();    // after movement: who is near what lends an ability now (Lead, Locus of Attention, Unstable Axis)
             Tethers.Tick();    // after everyone has moved: chains pulled past their length snap
             Projectiles.Tick();   // volleys and streams firing, then what flies meets the bodies where they are now
             TickOutOfRangeOrders();
@@ -246,6 +247,7 @@ namespace TacticsGame.Core
                 if (!a.IsFree) ClearWindupStatuses(a);
                 if (a.Definition.ConsumesRequiredStatus && a.Definition.ConsumeOnResolve)
                     foreach (var id in a.Definition.RequiredStatuses()) RemoveStatus(a.Actor, id);
+                if (!a.IsFree) foreach (var id in a.Behavior.StatusesSpentOnResolve(a.Definition)) RemoveStatus(a.Actor, id);
                 if (!a.Definition.SelfStatusesOnWindup)
                     foreach (var spec in a.Definition.SelfStatuses)
                         effects.Add(new ApplyStatusEffect { Source = a.Actor, TargetId = a.Actor.Id, Status = SelfStatus(a.Actor, a.Definition, spec) });
@@ -413,7 +415,7 @@ namespace TacticsGame.Core
                     if (u.Statuses[i].ExpiresAt > Now) continue;
                     float oldAction = u.EffectiveActionSpeed(), oldMove = u.EffectiveMoveSpeed();
                     var expired = u.Statuses[i];
-                    Emit(EventType.StatusExpired, u.Id, null, expired.Id);
+                    EmitStatusGone(u, expired);
                     u.Statuses.RemoveAt(i);
                     HandleSpeedChange(u, oldAction, oldMove);
                     if (expired.Has(StatusFlags.UnravelsOnExpire)) { UnravelUnit(u, GetUnit(expired.SourceId)); i = Mathf.Min(i, u.Statuses.Count); }

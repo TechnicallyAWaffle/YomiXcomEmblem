@@ -92,7 +92,7 @@ static partial class Program
             sim.Weakpoints.Add(n, 1, n.Position - d.Position, 5f, d); sim.Weakpoints.Break(n, 1, d);
             float speed = o.EffectiveMoveSpeed();
             RunTo(sim, 0.9f, Script(UnitCommand.UseAction("d", A(d, "quell_the_uproar"), "d")));
-            Check(o.HasStatus(StatusIds.Quelled) && n.HasStatus(StatusIds.Quelled) && Mathf.Abs(o.EffectiveMoveSpeed() - speed * 0.25f) < 0.01f && !far.HasStatus(StatusIds.Quelled),
+            Check(o.HasStatus(StatusIds.MovementSlowed) && n.HasStatus(StatusIds.MovementSlowed) && Mathf.Abs(o.EffectiveMoveSpeed() - speed * 0.25f) < 0.01f && !far.HasStatus(StatusIds.MovementSlowed),
                 "Quell The Uproar: enemies within 6m are QUELLED (a quarter of their speed); one farther off is not");
             Check(o.Position.z > 9.5f && Mathf.Abs(n.Position.x - 3f) < 0.05f, "Quell The Uproar: pushed 7m away, but the NEMESIS stays put (" + o.Position.z.ToString("0.0") + ", " + n.Position.x.ToString("0.0") + ")");
         }

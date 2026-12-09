@@ -177,6 +177,7 @@ namespace TacticsGame.Presentation
         private void ShowEtchings(Unit unit)
         {
             var rows = new List<KeyValuePair<string, string>>();
+            var scorched = new List<bool>();   // per row: taken by Mindscorching Kinesion (shown in red)
             if (unit.Etchings != null)
                 foreach (var s in EtchingStacks.Of(unit.Etchings))   // copies of one Etching: listed once, "x2"
                 {
@@ -184,18 +185,21 @@ namespace TacticsGame.Presentation
                     string on = null;
                     if (!string.IsNullOrEmpty(n.ActionId)) { var a = unit.KnownActions().FirstOrDefault(x => x.Id == n.ActionId); on = a != null ? CampaignScreens.PairName(a) : n.ActionId; }
                     rows.Add(new KeyValuePair<string, string>(n.Name + EtchingStacks.Times(s.Value) + (on != null ? "  on " + on : ""), n.Description));
+                    scorched.Add(n.Scorched);
                 }
-            string stamp = unit.Id + "|" + string.Join("|", rows.Select(r => r.Key).ToArray());
+            string stamp = unit.Id + "|" + string.Join("|", rows.Select((r, i) => r.Key + (scorched[i] ? "#" : "")).ToArray());
             if (stamp != shownEtchings)
             {
                 shownEtchings = stamp;
                 etchingsTitle.text = unit.DisplayName + ": Etchings";
                 etchingRows.Clear();
                 if (rows.Count == 0) Line("None yet.", "unit-panel__etching-text");
-                foreach (var r in rows)
+                for (int i = 0; i < rows.Count; i++)
                 {
-                    Line(r.Key, "unit-panel__etching-name");
-                    Line(r.Value, "unit-panel__etching-text");
+                    var name = Line(rows[i].Key, "unit-panel__etching-name");
+                    var text = Line(rows[i].Value, "unit-panel__etching-text");
+                    name.EnableInClassList("unit-panel__etching--scorched", scorched[i]);
+                    text.EnableInClassList("unit-panel__etching--scorched", scorched[i]);
                 }
             }
             // Beside the panel and above the order panel (which is drawn over it), kept on screen.
@@ -207,11 +211,12 @@ namespace TacticsGame.Presentation
             etchings.style.top = Mathf.Clamp(bottom - h, 4f, Mathf.Max(4f, screenH - h - 4f));
         }
 
-        private void Line(string text, string cls)
+        private Label Line(string text, string cls)
         {
             var l = new Label(text) { pickingMode = PickingMode.Ignore };
             l.AddToClassList(cls);
             etchingRows.Add(l);
+            return l;
         }
     }
 }

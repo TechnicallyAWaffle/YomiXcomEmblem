@@ -32,9 +32,10 @@ namespace TacticsGame.Presentation
         public readonly List<Vector2> Combos = new List<Vector2>();
         public Vector2? MoveLabelAt;
         public string MoveLabel;
-        /// <summary>By the cursor: the target preview (wide) or the units in sight of a move (narrow).</summary>
+        /// <summary>By the cursor: the units in sight of a move.</summary>
         public string CursorText;
-        public bool CursorWide;
+        /// <summary>By the cursor: what aiming at the unit under it would do (null: none).</summary>
+        public TargetPreview Target;
 
         private readonly List<OrderTileSpec> tilePool = new List<OrderTileSpec>();
         private readonly List<OrderButtonSpec> buttonPool = new List<OrderButtonSpec>();
@@ -45,7 +46,7 @@ namespace TacticsGame.Presentation
             Panel = false; Header = Hint = Note = Plan = null; HintIsMessage = false; TilesHeight = 0f;
             Tiles.Clear(); Actions.Clear(); PlanButtons.Clear(); StopButtons.Clear(); buttonsUsed = 0;
             Veil = Flash = BannerAlpha = 0f; Banner = null; HoldTimer = null;
-            Marker = null; Combos.Clear(); MoveLabelAt = null; MoveLabel = null; CursorText = null; CursorWide = false;
+            Marker = null; Combos.Clear(); MoveLabelAt = null; MoveLabel = null; CursorText = null; Target = null;
         }
 
         /// <summary>The next tile (reset), added to Tiles.</summary>
@@ -81,6 +82,7 @@ namespace TacticsGame.Presentation
         private VisualElement root, orders, panel, tiles, actions, planButtons, stopButtons, labels, veil, vignette, flash;
         private Label header, hint, note, plan, banner, holdTimer, marker, moveLabel, cursorBox, measure;
         private AbilityTipElement tip;
+        private TargetPopup targetPopup;
         private readonly List<OrderTile> tileViews = new List<OrderTile>();
         private readonly List<Label> combos = new List<Label>();
         private readonly Dictionary<List<OrderButtonSpec>, List<Label>> buttonViews = new Dictionary<List<OrderButtonSpec>, List<Label>>();
@@ -118,6 +120,7 @@ namespace TacticsGame.Presentation
             moveLabel = orders.Q<Label>("moveLabel");
             cursorBox = orders.Q<Label>("cursorBox");
             tip = orders.Q<AbilityTipElement>("tip");
+            targetPopup = orders.Q<TargetPopup>("targetPopup");
             measure = orders.Q<Label>("measure");
             vignette.style.backgroundImage = Background.FromTexture2D(Vignette());
             // Only the panel and its controls take the pointer.
@@ -237,14 +240,21 @@ namespace TacticsGame.Presentation
 
             // By the cursor.
             Vector2 at;
-            bool cursor = Pointer(out at, true) && f.CursorText != null;
+            bool hovering = Pointer(out at, true), cursor = hovering && f.CursorText != null;
             cursorBox.EnableInClassList("hidden", !cursor);
             if (cursor)
             {
                 cursorBox.text = f.CursorText;
-                cursorBox.EnableInClassList("orders__cursor-box--wide", f.CursorWide);
                 cursorBox.style.left = at.x + 18f;
                 cursorBox.style.top = at.y + 4f;
+            }
+            targetPopup.Show(hovering ? f.Target : null);
+            if (hovering && f.Target != null)
+            {
+                // Above the cursor, kept on screen (its size as last laid out).
+                float w = targetPopup.resolvedStyle.width, h = targetPopup.resolvedStyle.height;
+                targetPopup.style.left = Mathf.Clamp(at.x + 18f, 4f, Mathf.Max(4f, Width - (float.IsNaN(w) ? 0f : w) - 4f));
+                targetPopup.style.top = Mathf.Max(4f, at.y - 6f - (float.IsNaN(h) ? 0f : h));
             }
         }
 

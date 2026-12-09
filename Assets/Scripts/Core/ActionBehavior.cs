@@ -141,6 +141,7 @@ namespace TacticsGame.Core
         public ImpactType? ImpactOverride;   // lands with this impact whatever the ability's own (a reflected hit keeps the impact it came with)
         public bool HasPush;        // shove the target to PushTo if this hits (Bash)
         public Vector3 PushTo;
+        public float? PushHeight;   // how high that leaves a unit that flies (none: what its direction from Source makes it)
         public bool HasLineOfFire;  // a hitscan shot fired at LineOfFire: it lands only if its target is on that line (ActionBehavior.IsHitscan)
         public Vector3 LineOfFire;
         public SwingAim Swing;      // a melee strike: it lands only if its target is still in this cone (ActionBehavior.IsMeleeStrike)
@@ -253,11 +254,16 @@ namespace TacticsGame.Core
         /// <summary>Windup in seconds before action speed (Flowing Death gets faster with stacks). See BattleSimulation.WindupOf.</summary>
         public virtual float WindupSeconds(BattleSimulation sim, Unit actor, ActionDefinition def) { return actor.ActionStat(def, ActionStat.Windup); }
 
-        /// <summary>Extra validity checks beyond the built-in cooldown/resource/range/LOS ones.</summary>
+        /// <summary>Why this ability can't be used right now by its rules (no NEMESIS, not that target), or null. Checked by
+        /// BattleSimulation.CanAfford, so it greys the button out (targetId null: only what doesn't depend on the target) and
+        /// refuses orders, and by the default CanStart.</summary>
+        public virtual string Unusable(BattleSimulation sim, Unit actor, ActionDefinition def, string targetId) { return null; }
+
+        /// <summary>Extra validity checks beyond the built-in cooldown/resource/range/LOS ones (and Unusable).</summary>
         public virtual bool CanStart(BattleSimulation sim, Unit actor, UnitCommand cmd, out string reason)
         {
-            reason = null;
-            return true;
+            reason = cmd != null && cmd.Action != null ? Unusable(sim, actor, cmd.Action, cmd.TargetUnitId) : null;
+            return reason == null;
         }
 
         public virtual void OnWindupStart(BattleSimulation sim, ActionInstance a) { }
@@ -301,6 +307,10 @@ namespace TacticsGame.Core
         /// <summary>Statuses it puts on units in code rather than through the ability's StatusSpec lists (Countersign's
         /// COUNTERSIGN), so its popup can say what they do (StatusGlossary.For).</summary>
         public virtual IEnumerable<string> StatusesApplied(ActionDefinition def) { yield break; }
+
+        /// <summary>The user's statuses it ends as it lands (Fatebreak: Trance or Wrath), after the hit has taken their bonus,
+        /// where a consumed required status goes. Not for a free use.</summary>
+        public virtual IEnumerable<string> StatusesSpentOnResolve(ActionDefinition def) { yield break; }
 
         public virtual AbilityRole DefaultRoles(ActionDefinition def)
         {
@@ -479,6 +489,10 @@ namespace TacticsGame.Core
             if (strain < 0f) tip.Stat("strain_relief", -strain);
             else if (strain > 0f) tip.StatOf("strain_dealt", ActionStat.StrainOnTarget);
         }
+
+        /// <summary>How long this use's channel runs, at most, as it starts: ChannelSeconds, or more for a behavior whose channel
+        /// grows (Collapsing Boundary, per MASS ACCUMULATION).</summary>
+        public virtual float ChannelSecondsFor(BattleSimulation sim, ActionInstance a) { return a.Definition.ChannelSeconds; }
 
         /// <summary>Channeled actions (ActionDefinition.ChannelSeconds): called every tick of the channel. Return false to break it.</summary>
         public virtual bool OnChannelTick(BattleSimulation sim, ActionInstance a) { return true; }
@@ -720,6 +734,26 @@ namespace TacticsGame.Core
             { "duet", new DuetBehavior() },
             { "opening_theorem", new OpeningTheoremBehavior() },
             { "conjecture", new ConjectureBehavior() },
+            // Duelist's fate kit (DuelistAbilities.cs)
+            { "redirected_hostility", new RedirectedHostilityBehavior() },
+            { "absence_of_blades", new AbsenceOfBladesBehavior() },
+            { "appel", new AppelBehavior() },
+            { "delusion_of_victory", new DelusionOfVictoryBehavior() },
+            { "carved_into_memory", new CarvedIntoMemoryBehavior() },
+            { "predestination", new PredestinationBehavior() },
+            { "lead", new LeadBehavior() },
+            { "follow", new FollowBehavior() },
+            // Strategist's directives (StrategistAbilities.cs) and The Fractal (MakinaAbilities.cs)
+            { "actualize", new ActualizeBehavior() },
+            { "locus", new LocusBehavior() },
+            { "grant_dash", new GrantDashBehavior() },
+            { "unstable_axis", new UnstableAxisBehavior() },
+            { "dictation", new DictationBehavior() },
+            { "suppress_reality", new SuppressRealityBehavior() },
+            { "compression", new CompressionBehavior() },
+            { "warp", new WarpBehavior() },
+            { "iterate", new IterateBehavior() },
+            { "collapsing_boundary", new CollapsingBoundaryBehavior() },
             // Makina (the Strategist's constructs)
             { "summon_makina", new SummonMakinaBehavior() },
             { "crash_down", new CrashDownBehavior() },
@@ -742,6 +776,18 @@ namespace TacticsGame.Core
             { "mindshatter", new MindshatterBehavior() },
             { "crippling_pursuit", new CripplingPursuitBehavior() },
             { "mental_weapon", new MentalWeaponBehavior() },
+            { "unleashed_impact", new UnleashedImpactBehavior() },
+            { "axe", new AxeBehavior() },
+            { "auto_strikes", new AutoStrikeBehavior() },
+            { "ruin", new RuinBehavior() },
+            { "mindscorch", new MindscorchBehavior() },
+            { "glimpse", new GlimpseBehavior() },
+            { "overload", new OverloadBehavior() },
+            { "area_status", new AreaStatusBehavior() },
+            { "ordnance", new OrdnanceBehavior() },
+            { "divinity", new DivinityBehavior() },
+            { "lucidity", new LucidityBehavior() },
+            { "grant_sparks", new GrantSparksBehavior() },
         };
 
         public static void Register(string id, ActionBehavior behavior) { map[id] = behavior; }

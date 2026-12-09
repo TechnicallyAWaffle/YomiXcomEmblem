@@ -35,7 +35,7 @@ MonoBehaviour:
   ConsumeOnResolve: 0
   Impact: 0
   WindupDisplay: 0
-  Damage: 16
+  Damage: 17
   BaseAccuracy: 1
   StunDuration: 0.2
   StrainOnTarget: 5
@@ -69,6 +69,7 @@ MonoBehaviour:
   StartsOnCooldown: 0
   CooldownPerDamageTaken: 0
   ChannelSeconds: 0
+  LandsAfterChannel: 0
   MissingHealthDamage: 0
   ChannelNeedsSight: 0
   ChannelIgnoresDamage: 0

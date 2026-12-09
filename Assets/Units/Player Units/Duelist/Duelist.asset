@@ -20,8 +20,6 @@ MonoBehaviour:
   MaxStrain: 75
   StrainRecoveryPerSecond: 6
   StrainRecoveryDelay: 1
-  MaxEnergy: 0
-  StartingEnergy: 0
   ActionSpeed: 1
   MoveSpeed: 8
   DashDistance: 3
@@ -43,6 +41,8 @@ MonoBehaviour:
   ProximityAction: {fileID: 0}
   ProximityRadius: 5
   LastStandAction: {fileID: 0}
+  LowHealthAction: {fileID: 0}
+  PointCost: 0
   StormRadius: 0
   ReviveAs: {fileID: 0}
   ReviveShare: 0.5
@@ -62,6 +62,10 @@ MonoBehaviour:
   Universal: {fileID: 11400000, guid: 789b922f559e46a4cbc6c2bd16c844df, type: 2}
   Dash: {fileID: 11400000, guid: af957ff18056eb34eb52cf0373026d02, type: 2}
   Vault: {fileID: 11400000, guid: 7c1e5b0a94d84f2e9b63a1f0d25c8e47, type: 2}
+  Flies: 0
+  FlightHeight: 4
+  MaxFlightHeight: 10
+  MinGroundClearance: 2
   Actions:
   - {fileID: 11400000, guid: cfd2dc0701e7555489514b264caab8ff, type: 2}
   - {fileID: 11400000, guid: 286d782ecb37208418211d7ac48e2974, type: 2}
@@ -80,10 +84,16 @@ MonoBehaviour:
   - {fileID: 11400000, guid: abdf39aaa20a0d9478c3b2ada156900f, type: 2}
   - {fileID: 11400000, guid: 94c3c75152bdd754fbeb631d4fa1d4a9, type: 2}
   - {fileID: 11400000, guid: 4da8f41bf39faab49b38ca6297834433, type: 2}
+  - {fileID: 11400000, guid: dd7560303b8bdce4d8ce10ddd2c41873, type: 2}
+  - {fileID: 11400000, guid: 8d89fa2e1220c3246b1cbde881d6849a, type: 2}
+  - {fileID: 11400000, guid: 2670052ef77828b4089e0348cbd4307d, type: 2}
+  - {fileID: 11400000, guid: 6221ac144f33ea940b7fc08b7624b9a9, type: 2}
+  - {fileID: 11400000, guid: 8000c43a38d01f140a4ebc738fb636db, type: 2}
+  - {fileID: 11400000, guid: 362e2e2bb0c16814bae7ad1b34469b04, type: 2}
+  - {fileID: 11400000, guid: 39507178eded4494191f038a06e709d6, type: 2}
   Passives:
   - karranos_sigil
   AIProfile: 
-  AI: {fileID: 0}
   Boss: 0
   ViewPrefab: {fileID: 2525647911054256709, guid: b57f9a915ba94bb468bedf8d04e76ee2, type: 3}
   Model: {fileID: 919132149155446097, guid: 1a95ce2171cb3334fbd39cc3d6bac84f, type: 3}
@@ -92,17 +102,3 @@ MonoBehaviour:
   DivergedModel: {fileID: 0}
   DivergedAnimations: {fileID: 0}
   Icon: {fileID: 0}
-  GrantedActions:
-  - monostep
-  - impending_demise
-  - a_duet
-  - clear_and_steady
-  - opening_theorem
-  - vindication
-  - quell_the_uproar
-  - feint
-  - third_intention
-  - breakthrough
-  - contempt
-  - countersign
-  DataVersion: 16

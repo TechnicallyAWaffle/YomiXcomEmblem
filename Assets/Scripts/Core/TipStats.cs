@@ -199,6 +199,17 @@ namespace TacticsGame.Core
             K("max_stun_within", "Longest Stun Within", StatUnit.Metres);
             K("min_stun", "Shortest Stun", StatUnit.Seconds, StatGroup.Effect, 75);
             K("min_stun_beyond", "Shortest Stun Beyond", StatUnit.Metres);
+            K("stun_per_weakpoint", "Stun per Weakpoint", StatUnit.Seconds, StatGroup.Effect, 75);
+            K("damage_amp", "Damage Amp", StatUnit.PercentSigned, StatGroup.Effect, 70);
+            K("nemesis_amp", "Damage Amp vs NEMESIS", StatUnit.PercentSigned, StatGroup.Effect, 65);
+            K("windup_increase", "Windup Increase", StatUnit.PercentSigned);
+            K("ally_radius", "Ally Radius", StatUnit.Metres);
+            K("channel_per_stack", "Channel per Stack", StatUnit.SecondsSigned);
+            K("fracture_bonus", "Damage per FRACTURE", StatUnit.PercentSigned);
+            K("shockwave_share", "Shockwave Strength", StatUnit.Percent);
+            K("sparks", "Sparks", StatUnit.Count, StatGroup.Effect, 60);
+            K("full_charge_sparks", "Sparks at Full Charge", StatUnit.Count, StatGroup.Effect, 55);
+            K("max_sparks", "Most Sparks Held", StatUnit.Count);
 
             // ---- what it costs
             K("strain_cost", "Strain", StatUnit.Signed, StatGroup.Cost);

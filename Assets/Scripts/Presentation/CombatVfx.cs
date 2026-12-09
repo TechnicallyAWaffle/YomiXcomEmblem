@@ -100,8 +100,6 @@ namespace TacticsGame.Presentation
         private readonly Dictionary<string, KeyValuePair<float, VaultArc>> vaults = new Dictionary<string, KeyValuePair<float, VaultArc>>();   // who is on a vault, since when
         private readonly Dictionary<string, DomeFx> domes = new Dictionary<string, DomeFx>();   // aura id -> its dome (Sanctity, Chronosphere)
         private readonly Dictionary<string, KeyValuePair<string, QueuedActionInfo>> orders = new Dictionary<string, KeyValuePair<string, QueuedActionInfo>>();   // unit -> (target, order)
-        private string hoverText;
-        private Color hoverColor;
         private readonly List<LineFx> lines = new List<LineFx>();
         private readonly List<RingFx> rings = new List<RingFx>();
         private readonly List<TextFx> texts = new List<TextFx>();
@@ -112,6 +110,12 @@ namespace TacticsGame.Presentation
 
         /// <summary>The unit under the mouse (or the one the timeline points at), or null: the HUD shows its details panel.</summary>
         public string HoveredUnitId { get; private set; }
+
+        /// <summary>An attack being wound up on the hovered unit: whose, what, and the seconds until it lands.</summary>
+        public struct Threat { public string Attacker, Ability; public float Left; }
+
+        /// <summary>What is being wound up on the hovered unit (for the details panel).</summary>
+        public readonly List<Threat> HoverThreats = new List<Threat>();
         private readonly Dictionary<UnitView, float> flashes = new Dictionary<UnitView, float>();
         private readonly Dictionary<UnitView, Renderer[]> renderers = new Dictionary<UnitView, Renderer[]>();
         private readonly HashSet<UnitView> tinted = new HashSet<UnitView>();
@@ -185,7 +189,7 @@ namespace TacticsGame.Presentation
         {
             foreach (var v in meldHidden) if (v != null) foreach (var r in Renderers(v)) if (r != null) r.enabled = true;
             meldHidden.Clear();
-            bullets.Clear(); chains.Clear(); splinters.Clear(); windups.Clear(); lines.Clear(); rings.Clear(); texts.Clear(); lastAim.Clear(); lastReach.Clear(); slashRun.Clear(); slashAt.Clear();
+            bullets.Clear(); chains.Clear(); splinters.Clear(); sparkClouds.Clear(); glimpses.Clear(); windups.Clear(); lines.Clear(); rings.Clear(); texts.Clear(); lastAim.Clear(); lastReach.Clear(); slashRun.Clear(); slashAt.Clear();
             statuses.Clear(); stunned.Clear(); flashes.Clear(); orders.Clear(); charges.Clear(); vaults.Clear(); domes.Clear(); blasts.Clear(); links.Clear(); territories.Clear(); beams.Clear(); summoned.Clear(); walls.Clear(); teamNow.Clear();
             sparks.Clear(); puffs.Clear();
             ResetAccents();
@@ -592,6 +596,8 @@ namespace TacticsGame.Presentation
                 {
                     var f = (FxInfo)evt.Payload;
                     if (f.Kind == "howl") PlayHowl(f);
+                    else if (f.Kind == "glimpse" && evt.ActorId != null) glimpses[evt.ActorId] = f;   // DrawGlimpses, until its channel ends
+                    else if (PlayDirectiveFx(f, actor, target)) { }   // the fate kit and the directives: CombatVfx.Directives.cs
                     else if (f.Kind == "purge_minds")
                     {
                         // PURGE MINDS: a white-violet shock rolling out over the map, and a flash at the Obliterator.
@@ -842,7 +848,7 @@ namespace TacticsGame.Presentation
                     break;
                 }
                 case TacticsGame.Core.EventType.ChannelEnded:
-                    if (evt.ActorId != null) beams.Remove(evt.ActorId);
+                    if (evt.ActorId != null) { beams.Remove(evt.ActorId); glimpses.Remove(evt.ActorId); }
                     var over = (ChannelInfo)evt.Payload;
                     if (over.Broken || !over.LandsAfter) windups.RemoveAll(x => x.ActorId == evt.ActorId && x.Def.Id == over.ActionId);   // else it lands next: ActionResolved takes it off
                     if (over.Broken && over.LandsAfter && actor != null)
@@ -930,6 +936,13 @@ namespace TacticsGame.Presentation
                     // A chain grew (Flowing Death): its count pops over the unit.
                     var st = (StatusStacksInfo)evt.Payload;
                     if (st.Id == StatusIds.Splinter && evt.ActorId != null) splinters[evt.ActorId] = st.Stacks;   // drawn lodged in it (DrawSplinters)
+                    if (st.Id == StatusIds.Sparks && evt.ActorId != null)
+                    {
+                        SparkCloud cloud;
+                        if (!sparkClouds.TryGetValue(evt.ActorId, out cloud)) sparkClouds[evt.ActorId] = cloud = new SparkCloud();
+                        cloud.Count = st.Stacks;   // drawn orbiting it (DrawSparkClouds)
+                        break;   // no "SPARKS xN" popup each time one fires
+                    }
                     if (actor == null || st.Stacks < 2) break;
                     var look = StatusDisplay.Get(st.Id);
                     AddText(Head(actor) + Vector3.up * 0.9f, StatusDisplay.NameOf(st.Id).ToUpperInvariant() + " x" + st.Stacks, look.Color, 15f + Mathf.Min(8f, st.Stacks));
@@ -941,6 +954,7 @@ namespace TacticsGame.Presentation
                     if (evt.ActorId != null && statuses.TryGetValue(evt.ActorId, out set)) set.Remove((string)evt.Payload);
                     links.RemoveAll(l => l.StatusId != null && l.StatusId == (string)evt.Payload && l.ToId == evt.ActorId);
                     if (evt.ActorId != null && (string)evt.Payload == StatusIds.Splinter) splinters.Remove(evt.ActorId);
+                    if (evt.ActorId != null && (string)evt.Payload == StatusIds.Sparks) sparkClouds.Remove(evt.ActorId);
                     break;
                 }
                 case TacticsGame.Core.EventType.SpeedChanged:
@@ -1393,6 +1407,64 @@ namespace TacticsGame.Presentation
             }
         }
 
+        // Sparks (Scattersparks, Luminous Masses): per holder, how many and where its cloud is (from StatusStacks; gone with the status).
+        private class SparkCloud { public int Count; public Vector3 Center; public bool Placed; }
+        private readonly Dictionary<string, SparkCloud> sparkClouds = new Dictionary<string, SparkCloud>();
+        private static readonly Color SparkColor = new Color(0.55f, 0.9f, 1f);
+
+        /// <summary>
+        /// Each holder's SPARKS as a cloud of small orbs orbiting above its shoulders. The cloud trails the unit with easing
+        /// (it lags a moving unit and settles back), and each orb has its own tilted orbit, so the swarm reads as loose.
+        /// When a spark fires, the count drops and its projectile takes over (CombatVfx draws it like any orb).
+        /// </summary>
+        private void DrawSparkClouds(float dt)
+        {
+            float now = Clock;
+            foreach (var kv in sparkClouds)
+            {
+                var view = Director != null ? Director.FindView(kv.Key) : null;
+                var cloud = kv.Value;
+                if (view == null || cloud.Count <= 0) continue;
+                Vector3 home = view.transform.position + Vector3.up * (HeightOf(view) * 0.8f);
+                cloud.Center = cloud.Placed ? Vector3.Lerp(cloud.Center, home, 1f - Mathf.Exp(-6f * dt)) : home;
+                cloud.Placed = true;
+                for (int i = 0; i < cloud.Count; i++)
+                {
+                    float speed = 1.6f + 0.5f * Mathf.Repeat(i * 0.618f, 1f);
+                    float ang = now * speed + i * 2.39996f;
+                    float radius = 0.55f + 0.2f * Mathf.Sin(i * 1.3f + now * 0.7f);
+                    Vector3 tilt = SplinterDirection(i + 7);   // a steady per-orb orbit plane
+                    Vector3 axisA = Vector3.Cross(tilt, Vector3.up).sqrMagnitude > 1e-4f ? Vector3.Cross(tilt, Vector3.up).normalized : Vector3.right;
+                    Vector3 axisB = Vector3.Cross(tilt, axisA).normalized;
+                    Vector3 p = cloud.Center + (axisA * Mathf.Cos(ang) + axisB * Mathf.Sin(ang) * 0.6f) * radius;
+                    float glow = 0.75f + 0.25f * Mathf.Sin(now * 9f + i * 2f);
+                    markers.Circle(p, 0.07f, WithAlpha(SparkColor, glow), 0.07f, 8);
+                    markers.Circle(p, 0.03f, WithAlpha(Color.white, glow), 0.04f, 6);
+                }
+                if (Chance(4f * Mathf.Min(cloud.Count, 10))) Burst(sparks, cloud.Center, 1, SparkColor, 1.2f, 0.05f, 0.25f);
+            }
+        }
+
+        // Glimpse Of Infinity: per channeling unit, its beam (the "glimpse" AbilityFx: from, far end, half width) until the channel ends.
+        private readonly Dictionary<string, FxInfo> glimpses = new Dictionary<string, FxInfo>();
+
+        /// <summary>The Glimpse beam: a wide flickering band from the caster's chest to its fixed far end, through walls.</summary>
+        private void DrawGlimpses()
+        {
+            float now = Clock;
+            foreach (var kv in glimpses)
+            {
+                var f = kv.Value;
+                Color c = DomeColor(f.ActionId);
+                Vector3 from = f.From + Vector3.up * 1.1f, to = f.Center + Vector3.up * 1.1f;
+                float flicker = 0.85f + 0.15f * Mathf.Sin(now * 37f);
+                float width = Mathf.Max(0.3f, f.Radius * 2f);
+                markers.Line(new[] { from, to }, WithAlpha(c, 0.35f * flicker), WithAlpha(c, 0.2f * flicker), width * flicker, width * flicker);
+                markers.Line(new[] { from, to }, WithAlpha(Color.Lerp(c, Color.white, 0.5f), 0.95f), WithAlpha(Color.white, 0.8f), 0.35f * flicker, 0.3f * flicker);
+                if (Chance(40f)) Burst(sparks, Vector3.Lerp(from, to, UnityEngine.Random.value), 2, Color.Lerp(c, Color.white, 0.4f), 3f, 0.08f, 0.25f);
+            }
+        }
+
         private void Update()
         {
             float dt = Time.deltaTime;   // scaled: effects freeze with the world while orders are given
@@ -1413,6 +1485,8 @@ namespace TacticsGame.Presentation
             markers.Begin();
             if (Inked) kit.Begin();
             DrawSplinters();
+            DrawSparkClouds(dt);
+            DrawGlimpses();
             DrawWindups();
             DrawCharges();
             DrawStatuses();
@@ -1813,51 +1887,40 @@ namespace TacticsGame.Presentation
         }
 
         /// <summary>
-        /// Hovering a unit shows what it is aiming at: a line and ring to its target (or the area it will hit), plus a label
-        /// by the cursor. A unit chasing somebody shows that target too. It also shows everything
+        /// Hovering a unit shows what it is aiming at: a line and ring to its target (or the area it will hit). A unit
+        /// chasing somebody shows that target too. It also shows everything
         /// aimed at it: each unit winding up on it, chasing it or holding a queued order on it (an area it stands in included)
         /// is highlighted, with a line to the hovered unit, both pulsing.
         /// </summary>
         private void DrawHover()
         {
-            hoverText = null;
+            HoverThreats.Clear();
             var view = HoverOverride != null ? Director.FindView(HoverOverride) : UnitUnderMouse();
             HoveredUnitId = view != null ? view.UnitId : null;
             if (view == null) return;
-            string incoming = DrawIncoming(view);
+            DrawIncoming(view);
             var w = windups.Find(x => x.ActorId == view.UnitId);
             KeyValuePair<string, QueuedActionInfo> order;
             bool hasOrder = orders.TryGetValue(view.UnitId, out order);
-            if (w == null && !hasOrder)
-            {
-                if (incoming != null) { hoverText = incoming; hoverColor = HeavyColor; }
-                return;
-            }
+            if (w == null && !hasOrder) return;
 
             Vector3 from = Chest(view);
             if (w != null)
             {
                 Color c = w.Def.ShowsHeavyWindup ? HeavyColor : WithAlpha(StyleFor(w.Def).Color, 1f);
                 var target = Director.FindView(w.TargetId);
-                string aimed;
                 if (target != null && target != view)
                 {
                     markers.Line(new[] { from, w.Locked ? w.LockedAt : Chest(target) }, c, c, 0.07f, 0.07f);
                     markers.Circle(target.transform.position, 0.95f, c, 0.09f, 40);
                     UnitHighlighter.Request(target, c);   // outlined even behind cover
-                    aimed = NameOf(w.TargetId);
                 }
                 else if (w.Def.Targeting == TargetType.Position)
                 {
                     markers.Line(new[] { from, w.TargetPos + Vector3.up * 0.2f }, c, c, 0.05f, 0.05f);
                     float wr = RadiusOr(w.Radius, w.Def);
                     markers.Circle(w.TargetPos, wr > 0f ? wr : 0.6f, c, 0.08f, 48);
-                    aimed = "the marked area";
                 }
-                else aimed = "self";
-                float left = Mathf.Max(0f, w.Start + w.Duration - Clock);
-                hoverText = string.Format("{0} > {1}   {2:0.00}s", w.Def.DisplayName, aimed, left);
-                hoverColor = c;
             }
             else
             {
@@ -1867,26 +1930,20 @@ namespace TacticsGame.Presentation
                 markers.Line(new[] { from, Chest(ordered) }, oc, WithAlpha(oc, 0.4f), 0.05f, 0.03f);
                 markers.Circle(ordered.transform.position, 0.95f, oc, 0.06f, 40);
                 UnitHighlighter.Request(ordered, oc);
-                ActionDefinition od;
-                string name = defs.TryGetValue(order.Value.ActionId ?? "", out od) ? od.DisplayName : order.Value.ActionId;
-                hoverText = string.Format("{0} > {1}   (chasing)", name, NameOf(order.Key));
-                hoverColor = oc;
             }
-            if (incoming != null) hoverText += "\n" + incoming;
         }
 
         private static readonly Color OrderColor = new Color(1f, 0.85f, 0.4f);
 
         /// <summary>
-        /// Everything aimed at 'view' (see DrawHover): pulsing lines from each attacker, rings and highlights on them.
-        /// Returns a label line naming them, or null if nothing is.
+        /// Everything aimed at 'view' (see DrawHover): pulsing lines from each attacker, rings and highlights on them. What is
+        /// winding up on it is listed in HoverThreats.
         /// </summary>
-        private string DrawIncoming(UnitView view)
+        private void DrawIncoming(UnitView view)
         {
             float pulse = UnitHighlighter.Pulse;
             float width = Mathf.Lerp(0.04f, 0.12f, pulse);
             Vector3 to = Chest(view);
-            var names = new List<string>();
             foreach (var w in windups)
             {
                 if (w.ActorId == view.UnitId || !Threatens(w, view)) continue;
@@ -1897,7 +1954,7 @@ namespace TacticsGame.Presentation
                 markers.Line(new[] { Chest(attacker), to }, line, line, width, width);
                 markers.Circle(attacker.transform.position, Mathf.Lerp(0.8f, 1.05f, pulse), line, 0.07f, 40);
                 UnitHighlighter.Request(attacker, c, true);
-                names.Add(string.Format("{0} ({1}, {2:0.00}s)", NameOf(w.ActorId), w.Def.DisplayName, Mathf.Max(0f, w.Start + w.Duration - Clock)));
+                HoverThreats.Add(new Threat { Attacker = NameOf(w.ActorId), Ability = w.Def.DisplayName, Left = Mathf.Max(0f, w.Start + w.Duration - Clock) });
             }
             foreach (var pair in orders)
             {
@@ -1907,9 +1964,7 @@ namespace TacticsGame.Presentation
                 Color line = WithAlpha(OrderColor, Mathf.Lerp(0.35f, 0.9f, pulse));
                 markers.Line(new[] { Chest(attacker), to }, line, line, width * 0.7f, width * 0.7f);
                 UnitHighlighter.Request(attacker, OrderColor, true);
-                names.Add(string.Format("{0} (chasing)", NameOf(pair.Key)));
             }
-            return names.Count > 0 ? "Targeted by: " + string.Join(", ", names.ToArray()) : null;
         }
 
         /// <summary>Whether this windup will hit 'view': aimed at it, or an enemy-hitting area that covers where it stands.</summary>
@@ -1949,16 +2004,6 @@ namespace TacticsGame.Presentation
             var u = Director.Timeline.InitialState.Units.Find(x => x.Id == unitId);
             if (u == null) summoned.TryGetValue(unitId, out u);
             return u != null ? u.Team : (Team?)null;
-        }
-
-        private void DrawHoverLabel()
-        {
-            if (hoverText == null) return;
-            var style = new GUIStyle(GUI.skin.box) { fontSize = 14, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
-            style.normal.textColor = hoverColor;
-            Vector2 m = Event.current.mousePosition;
-            var size = style.CalcSize(new GUIContent(hoverText));
-            GUI.Box(new Rect(Mathf.Min(m.x + 18f, UiScale.Width - size.x - 6f), m.y - size.y - 6f, size.x + 4f, size.y + 2f), hoverText, style);
         }
 
         private UnitView UnitUnderMouse()
@@ -2133,7 +2178,6 @@ namespace TacticsGame.Presentation
             UiScale.Begin();
             if (TacticalView.On) DrawProjectileEtas(cam);   // the tactical view's one label: each projectile's time to impact
             if (UiDeclutter.On) return;   // Alt: no labels or combat text
-            DrawHoverLabel();
             DrawBulletLabels(cam);
             if (texts.Count == 0) return;
             if (textStyle == null) textStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, wordWrap = false, clipping = TextClipping.Overflow };

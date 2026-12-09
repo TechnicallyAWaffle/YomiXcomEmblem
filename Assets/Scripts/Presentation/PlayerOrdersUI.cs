@@ -35,6 +35,7 @@ namespace TacticsGame.Presentation
             CameraRig = s.CameraRig;
             Director = s.Director;
             predictionView = s.Prediction;
+            inspector = s.Inspector;
         }
 
         public BattleContext Context;
@@ -270,6 +271,7 @@ namespace TacticsGame.Presentation
         // ------------------------------------------------------------------ prediction (hold right-click while aiming)
 
         private PredictionView predictionView;
+        private EnemyInspector inspector;
         private float rightHeldSince = -1f;
         private Vector3 rightHeldAt;
         private bool suppressBack, cameraHeld;
@@ -577,14 +579,16 @@ namespace TacticsGame.Presentation
         }
 
         /// <summary>What an attack on this unit would look like right now. Mirrors the sim's hit roll; it's a preview, not the roll.</summary>
-        private string TargetPreview(Unit planned, ActionDefinition def, Unit target)
+        private TargetPreview Preview(Unit planned, ActionDefinition def, Unit target)
         {
+            var p = new TargetPreview { Key = target.Id + "/" + def.Id, Name = target.DisplayName };
             string reason;
             if (!S.CanTarget(planned, def, target, out reason))
-                return BattleSimulation.ChaseMends(reason)
-                    ? GameText.Format("orders.preview.chase", "{0}: out of reach\nClick to chase: walks at them and uses it once in range", target.DisplayName)
-                    : target.DisplayName + ": " + reason;
-            if (def.Targeting != TargetType.Enemy) return target.DisplayName;
+            {
+                p.Note = BattleSimulation.ChaseMends(reason) ? GameText.Get("orders.preview.chase", "Out of reach. Click to chase: walks at them and uses it once in range") : reason;
+                return p;
+            }
+            if (def.Targeting != TargetType.Enemy) return p;
 
             float exposure = (def.IsRanged && !def.PiercesTerrain) ? sim.Visibility.GetExposure(planned, target, false) : 1f;
             float height = sim.HeightAccuracyBonus(planned, target, def);
@@ -595,14 +599,12 @@ namespace TacticsGame.Presentation
             // Dodge at the moment it lands: none if the target is still stunned then (a combo).
             float? combo = ComboMargin(planned, def, target);
             float dodge = combo.HasValue && combo.Value >= 0f ? 0f : target.UnstunnedDodge();
-            string text = GameText.Format("orders.preview.hit", "{0}: {1:0}% to land\nhit {2:0}%  (exposure {3:0}%)  dodge {4:0}%",
-                target.DisplayName, hitChance * (1f - dodge) * 100f, hitChance * 100f, exposure * 100f, dodge * 100f);
-            if (height > 0f) text += GameText.Format("orders.preview.high_ground", "\nHIGH GROUND: +{0:0}% hit", height * 100f);
-            if (combo.HasValue)
-                text += combo.Value >= 0f
-                    ? GameText.Format("orders.preview.combo", "\nCOMBO: still stunned when it lands ({0:0.00}s to spare), can't dodge", combo.Value)
-                    : GameText.Format("orders.preview.no_combo", "\nNo combo: the stun wears off {0:0.00}s before it lands", -combo.Value);
-            return text;
+            p.Chance = hitChance * (1f - dodge);
+            p.Stat(GameText.Get("orders.preview.accuracy", "Accuracy"), hitChance);
+            if (exposure < 0.995f) p.Stat(GameText.Get("orders.preview.exposure", "Exposed"), exposure);
+            p.Stat(GameText.Get("orders.preview.dodge", "Dodge"), dodge);
+            if (height > 0f) p.Note = GameText.Format("orders.preview.high_ground", "HIGH GROUND: +{0:0}% hit", height * 100f);
+            return p;
         }
 
         // ------------------------------------------------------------------ hover + ground markers
@@ -1178,6 +1180,7 @@ namespace TacticsGame.Presentation
                     // A single-target ability: the click waits for the release (a click), or held FreeAimSeconds it is aimed freely.
                     if (FreeAimable()) { aimHoldStart = Time.unscaledTime; aimHoldScreen = GameInput.PointerPosition; }
                     else if (S.Mode != Mode.ChooseAction) HandleWorldClick(unit, GameInput.PointerPosition);
+                    else if (inspector != null && hovered != null && hovered.Team != unit.Team) inspector.Show(hovered, sim);   // nothing being aimed: a close look at the enemy
                 }
             }
             if (orders.Select.WasReleasedThisFrame() && pressed != null)
@@ -1198,9 +1201,9 @@ namespace TacticsGame.Presentation
             var v = View;
             if (!v.Ready()) { BottomReserved = 0f; return; }
             var unit = Active ? Current : null;
-            if (UiModal.Open || UiDeclutter.On || (unit == null && !holding))
+            if (UiModal.Open || UiDeclutter.On || (inspector != null && inspector.Open) || (unit == null && !holding))
             {
-                // A screen is up over the battle, Alt shows only the battle and its bars, or nobody is giving orders.
+                // An enemy is being looked at, a screen is up over the battle, Alt shows only the battle and its bars, or nobody is giving orders.
                 v.Hide();
                 v.ShowTip(null, new Rect());
                 BottomReserved = 0f;
@@ -1242,8 +1245,7 @@ namespace TacticsGame.Presentation
 
             if (S.Mode == Mode.PickTarget && S.Selected != null && S.Selected.Targeting != TargetType.Position && hovered != null)
             {
-                frame.CursorText = TargetPreview(S.PlannedUnit(unit), S.Selected, hovered);
-                frame.CursorWide = true;
+                frame.Target = Preview(S.PlannedUnit(unit), S.Selected, hovered);
             }
             if (S.Mode == Mode.PickMove && sightEnemies >= 0)
                 frame.CursorText = GameText.Format("orders.preview.in_sight", "In sight: {0} enem{1}, {2} all{3}", sightEnemies, sightEnemies == 1 ? "y" : "ies", sightAllies, sightAllies == 1 ? "y" : "ies");
@@ -1377,7 +1379,11 @@ namespace TacticsGame.Presentation
         }
 
         /// <summary>The top row's tiles: its slots, then Move (not for a Makina), Dash, Vault, Focus / Wait.</summary>
-        private static int TopTileCount(Unit unit) { return OrderInputState.Slots(unit).Count(a => InTopRow(unit, a)) + (OrderInputState.DashOf(unit) != null ? 1 : 0) + (unit.VaultAction() != null ? 1 : 0) + (unit.IsMakina ? 0 : 1) + 1; }
+        private static int TopTileCount(Unit unit)
+        {
+            if (OrderInputState.AbilitySetStatus(unit) != null) return 1;   // a swapped-in set (PEERING): Focus only, its abilities below
+            return OrderInputState.Slots(unit).Count(a => InTopRow(unit, a)) + (OrderInputState.DashOf(unit) != null ? 1 : 0) + (unit.VaultAction() != null ? 1 : 0) + (unit.IsMakina ? 0 : 1) + 1;
+        }
 
         /// <summary>The class abilities' tiles (the rows under the top one).</summary>
         private static int ClassTileCount(Unit unit) { return OrderInputState.Slots(unit).Count(a => !InTopRow(unit, a)); }
@@ -1433,7 +1439,9 @@ namespace TacticsGame.Presentation
             t.Enabled = usable;
             t.TipDef = def;
             t.TipWarning = usable ? null : GameText.Format("orders.button.cant_use", "Can't use now: {0}", why);
-            bool chainStage = OrderInputState.IsChainStage(unit, def);   // an open follow-up in its opener's slot
+            // An open follow-up in its opener's slot; not an ability of a swapped-in set (PEERING), which has slots of its own.
+            var set = OrderInputState.AbilitySetStatus(unit);
+            bool chainStage = OrderInputState.IsChainStage(unit, def) && (set == null || !OrderInputState.InAbilitySet(def, set));
             bool openFollowup = usable && S.FollowupOpen(unit, def);   // open by itself (Baneful Domain), even with another follow-up up
             bool linkedNow = usable && sim.LinkedOpenFor(unit, def);   // a linked ability (cyan), stage of a chain or not
             if (!linkedNow && (def == followup || chainStage || openFollowup))
@@ -1448,6 +1456,12 @@ namespace TacticsGame.Presentation
                 detail = string.IsNullOrEmpty(detail) ? linkedTag : linkedTag + " · " + detail;
                 t.Frame = OrderTileFrame.Linked;
             }
+            if (MindscorchBehavior.Burned(unit, def.Id))
+            {
+                // Burned out for the battle: still on the bar, in red, so the player sees what was lost.
+                detail = GameText.Get("orders.button.scorched_tag", "mindscorched");
+                t.Frame = OrderTileFrame.Scorched;
+            }
             t.Detail = detail;
             t.Icon = def.Icon;   // a picture if it has one: alone in the top row, over its name below
             t.Captioned = !(InTopRow(unit, def) || OrderInputState.IsMove(def));
@@ -1455,7 +1469,7 @@ namespace TacticsGame.Presentation
             // is being built (a later order's cooldowns aren't known yet).
             bool followupLeft = def == followup || chainStage || openFollowup || ActionBehaviors.Get(def.BehaviorId).IgnoresCooldown(sim, unit, def, null);
             if (!followupLeft && S.Plan.Count == 0) t.Cooldown = CooldownLeft(unit, def);
-            if (unit.ActionStat(def, ActionStat.Damage) > 0f) t.Impact = def.Impact;
+            if (unit.ActionStat(def, ActionStat.Damage) > 0f) t.Impact = sim.ImpactOf(unit, def);   // DENSITY shows them Heavy
             if (def == holdDef) t.Hold = HoldProgress;
             if (S.CanTranscendNow(def))
             {
@@ -1505,7 +1519,8 @@ namespace TacticsGame.Presentation
                 AbilityTile(unit, def, ButtonRect(classIndex++), SlotKey(s), followup);
             }
             string cantMove = S.CantMove(unit);
-            if (!unit.IsMakina)   // a Makina can't move
+            bool swappedSet = OrderInputState.AbilitySetStatus(unit) != null;   // PEERING: its abilities and Focus, no Move, Dash or Vault
+            if (!unit.IsMakina && !swappedSet)   // a Makina can't move
             {
                 var t = frame.Tile();
                 t.Rect = TopRect(index++);
@@ -1520,9 +1535,9 @@ namespace TacticsGame.Presentation
                 t.TipWarning = cantMove;
                 t.Click = () => { S.Mode = Mode.PickMove; S.Message = null; };
             }
-            var dash = OrderInputState.DashOf(unit);
+            var dash = swappedSet ? null : OrderInputState.DashOf(unit);
             if (dash != null) AbilityTile(unit, dash, TopRect(index++), "G", followup);
-            var vault = unit.VaultAction();
+            var vault = swappedSet ? null : unit.VaultAction();
             if (vault != null) AbilityTile(unit, vault, TopRect(index++), GameInput.DisplayFirst(GameInput.Orders.Vault), followup);
             for (int s = 0; s < slots.Count; s++)   // the guard (Block), then anything had only for now (Overwrite)
             {

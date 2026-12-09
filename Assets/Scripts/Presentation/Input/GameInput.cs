@@ -6,7 +6,7 @@ namespace TacticsGame.Presentation
 {
     /// <summary>
     /// The game's controls: one GameControls instance (generated from Assets/Input/GameControls.inputactions), its action
-    /// maps per context (Orders, Camera, Replay, UI, Dev) all enabled; each reader acts only in its own context. Every key and
+    /// maps per context (Orders, Camera, Replay, UI, Dev, Inspect) all enabled; each reader acts only in its own context. Every key and
     /// button the game reads goes through here, so rebinding one rebinds it everywhere and ControlsLegend shows what it is
     /// bound to now. Rebinding overrides are kept as JSON in PlayerPrefs (per machine, not per campaign).
     /// </summary>
@@ -38,9 +38,23 @@ namespace TacticsGame.Presentation
         public static GameControls.ReplayActions Replay { get { return Controls.Replay; } }
         public static GameControls.UIActions UI { get { return Controls.UI; } }
         public static GameControls.DevActions Dev { get { return Controls.Dev; } }
+        public static GameControls.InspectActions Inspect { get { return Controls.Inspect; } }
 
-        /// <summary>The pointer in screen pixels (bottom-left origin), as Input.mousePosition was.</summary>
-        public static Vector3 PointerPosition { get { return UI.Point.ReadValue<Vector2>(); } }
+        /// <summary>The pointer in screen pixels (bottom-left origin), as Input.mousePosition was. The device can report NaN
+        /// (the Editor's Game view not focused yet as Play starts): then the last real position, so no caller (camera
+        /// drag, picking rays) ever gets NaN.</summary>
+        public static Vector3 PointerPosition
+        {
+            get
+            {
+                var p = UI.Point.ReadValue<Vector2>();
+                if (float.IsNaN(p.x) || float.IsNaN(p.y) || float.IsInfinity(p.x) || float.IsInfinity(p.y)) return lastPointer;
+                lastPointer = p;
+                return p;
+            }
+        }
+
+        private static Vector2 lastPointer;
 
         /// <summary>Orders' ability slot 'index' (0-based: Ability1 is the first button), or null past the last slot.</summary>
         public static InputAction AbilitySlot(int index)

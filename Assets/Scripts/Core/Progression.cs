@@ -458,8 +458,10 @@ namespace TacticsGame.Core
             AddForm(g, m, config, def);
             float over = OverburdenStrain(m, config);
             if (over > 0f) g.Traits.Add(new UnitTrait { Id = EtchingTraits.Overburdened, Params = new List<BehaviorParam> { new BehaviorParam("per_second", over) } });
+            int slot = 0;
             foreach (var p in m.Etchings)
             {
+                slot++;   // its notes remember which Etching they are, and what it gave (EtchingSuppression)
                 var e = config.Etching(p.Id);
                 if (e == null) continue;
                 bool one = e.Scope != EtchingScope.Unit;
@@ -467,7 +469,9 @@ namespace TacticsGame.Core
                 bool two = e.Scope == EtchingScope.TwoAbilities;
                 if (two && string.IsNullOrEmpty(p.SecondActionId)) continue;
                 g.UnitModifiers.AddRange(e.UnitModifiers);
-                if (!string.IsNullOrEmpty(e.Trait)) g.Traits.Add(new UnitTrait { Id = e.Trait, Params = e.Params });
+                var unitMods = e.UnitModifiers.FindAll(um => !g.LockedStats.Contains(um.Stat));   // Perpetuated ones never reach the unit
+                var traitIds = new List<string>();
+                if (!string.IsNullOrEmpty(e.Trait)) { g.Traits.Add(new UnitTrait { Id = e.Trait, Params = e.Params }); traitIds.Add(e.Trait); }
                 if (e.RemovesBehaviors != null) g.RemovedBehaviors.AddRange(e.RemovesBehaviors);
                 if (!one)
                 {
@@ -476,6 +480,7 @@ namespace TacticsGame.Core
                     {
                         Name = e.Name, Description = e.Description, ActionId = "",
                         ChangesAbilities = e.ActionModifiers.Exists(am => string.IsNullOrEmpty(am.ActionId)) || e.Trait == EtchingTraits.ClosingWindup,
+                        Slot = slot, UnitMods = unitMods, ActionMods = new List<ActionModifier>(e.ActionModifiers), TraitIds = traitIds,
                     });
                     continue;
                 }
@@ -485,10 +490,18 @@ namespace TacticsGame.Core
                 {
                     string id = ids[i], partner = two ? ids[1 - i] : null;
                     var on = def != null ? AbilityById(def, id) : null;
-                    foreach (var am in e.ModifiersFor(on)) g.ActionModifiers.Add(new ActionModifier(id, am.Stat, am.Op, am.Value));
+                    var actionMods = new List<ActionModifier>();
+                    foreach (var am in e.ModifiersFor(on)) actionMods.Add(new ActionModifier(id, am.Stat, am.Op, am.Value));
+                    g.ActionModifiers.AddRange(actionMods);
                     if (e.Grant != TranscendGrant.None) g.Transcends[id] = e.GrantFor();
                     if (e.GrantsFollowup != FollowupGrant.None) g.Followups[id] = e.FollowupFor(partner);
-                    g.Notes.Add(new EtchingNote { Name = e.Name, Description = e.Description, ActionId = id });
+                    g.Notes.Add(new EtchingNote
+                    {
+                        Name = e.Name, Description = e.Description, ActionId = id,
+                        Slot = slot, ActionMods = actionMods,
+                        UnitMods = i == 0 ? unitMods : null, TraitIds = i == 0 ? traitIds : null,   // a pair's unit-wide parts once
+                        Transcend = e.Grant != TranscendGrant.None, Followup = e.GrantsFollowup != FollowupGrant.None,
+                    });
                 }
             }
             return g;

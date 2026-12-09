@@ -54,18 +54,70 @@ public class TuningWindow : EditorWindow
     [MenuItem("Tools/Combat Test/Tuning & Text")]
     public static void Open() { GetWindow<TuningWindow>("Tuning & Text").Show(); }
 
-    private void OnEnable() { Reload(); }
+    // Every pass of OnGUI (each keystroke and scroll step runs two or more) redoes only what is on screen: the long lists
+    // draw through CulledRows, and what each asset needs (its folder, path, SerializedObject) is kept in its AssetRow.
+    // Assets added or removed (OnProjectChange) reload the lists; scripts changing reload the window (a domain reload:
+    // OnEnable), which rescans the text.
+    private void OnEnable()
+    {
+        textIndex = null;
+        Reload();
+        ObjectChangeEvents.changesPublished += OnChangesPublished;
+        Undo.undoRedoPerformed += OnUndoRedo;
+    }
+
+    private void OnDisable()
+    {
+        ObjectChangeEvents.changesPublished -= OnChangesPublished;
+        Undo.undoRedoPerformed -= OnUndoRedo;
+        DropRows();
+    }
+
     private void OnProjectChange() { Reload(); Repaint(); }
-    private void OnFocus() { Reload(); }
+    private void OnChangesPublished(ref ObjectChangeEventStream stream) { statusUsers = null; }   // an ability's statuses may have changed
+    private void OnUndoRedo() { statusUsers = null; Repaint(); }
 
     private void Reload()
     {
-        actions = Find<ActionDefinition>().OrderBy(a => Folder(a)).ThenBy(a => a.DisplayName).ToList();
-        units = Find<UnitDefinition>().OrderBy(u => Folder(u)).ThenBy(u => u.DisplayName).ToList();
+        DropRows();
+        actions = Find<ActionDefinition>().OrderBy(a => RowOf(a).Folder).ThenBy(a => a.DisplayName).ToList();
+        units = Find<UnitDefinition>().OrderBy(u => RowOf(u).Folder).ThenBy(u => u.DisplayName).ToList();
         tuning = AssetDatabase.LoadAssetAtPath<BattleTuning>(TuningPath);
         gameText = AssetDatabase.LoadAssetAtPath<GameText>(GameTextPath);
-        textIndex = null;   // scanned again when the Text tab is next drawn (scripts may have changed)
+        statusUsers = null;
     }
+
+    // ------------------------------------------------------------------ what each asset needs, kept between passes
+
+    /// <summary>An asset as the lists show it: its folder (its class), its path, and the SerializedObject its fields are
+    /// edited through (Update()d each time it is drawn, so edits made elsewhere show).</summary>
+    private class AssetRow
+    {
+        public Object Asset;
+        public string Folder, Path;
+        public SerializedObject So;
+    }
+
+    private readonly Dictionary<Object, AssetRow> rows = new Dictionary<Object, AssetRow>();
+
+    private AssetRow RowOf(Object o)
+    {
+        AssetRow row;
+        if (rows.TryGetValue(o, out row) && row.So.targetObject != null) return row;
+        string path = AssetDatabase.GetAssetPath(o);
+        row = new AssetRow { Asset = o, Path = path, Folder = FolderOf(path), So = new SerializedObject(o) };
+        rows[o] = row;
+        return row;
+    }
+
+    private void DropRows()
+    {
+        foreach (var r in rows.Values) r.So.Dispose();
+        rows.Clear();
+    }
+
+    private readonly CulledRows tableList = new CulledRows(20f), detailList = new CulledRows(20f), textList = new CulledRows(64f), statusList = new CulledRows(80f);
+    private float viewHeight;   // the scroll view's visible height, this pass
 
     private static List<T> Find<T>() where T : Object
     {
@@ -74,21 +126,21 @@ public class TuningWindow : EditorWindow
             .Where(x => x != null).ToList();
     }
 
-    /// <summary>The folder an asset is in (Actions/Fighter -> "Fighter"): its class.</summary>
-    private static string Folder(Object o)
+    /// <summary>The folder an asset path is in (Actions/Fighter/X.asset -> "Fighter"): its class.</summary>
+    private static string FolderOf(string path)
     {
-        string dir = System.IO.Path.GetDirectoryName(AssetDatabase.GetAssetPath(o)) ?? "";
+        string dir = System.IO.Path.GetDirectoryName(path ?? "") ?? "";
         dir = dir.Replace('\\', '/');
         return dir.Substring(dir.LastIndexOf('/') + 1);
     }
 
-    private bool Matches(string name, Object o)
+    private bool Matches(string name, AssetRow row)
     {
         if (string.IsNullOrEmpty(search)) return true;
         string s = search.Trim();
         return (name ?? "").IndexOf(s, System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-               o.name.IndexOf(s, System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-               Folder(o).IndexOf(s, System.StringComparison.OrdinalIgnoreCase) >= 0;
+               row.Asset.name.IndexOf(s, System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+               row.Folder.IndexOf(s, System.StringComparison.OrdinalIgnoreCase) >= 0;
     }
 
     private void OnGUI()
@@ -108,6 +160,7 @@ public class TuningWindow : EditorWindow
         if (GUILayout.Button("Save", EditorStyles.toolbarButton, GUILayout.Width(50f))) AssetDatabase.SaveAssets();
         EditorGUILayout.EndHorizontal();
 
+        viewHeight = Mathf.Max(100f, position.height - EditorStyles.toolbar.fixedHeight);
         scroll = EditorGUILayout.BeginScrollView(scroll);
         switch (tab)
         {
@@ -167,7 +220,10 @@ public class TuningWindow : EditorWindow
         EditorGUILayout.LabelField(string.Format("{0} lines, {1} edited. {{0}}, {{1}}... are values filled in by the game: keep them. Hide leaves a line empty (hidden where the game allows it).",
             textIndex.Count, edited.Count), EditorStyles.wordWrappedMiniLabel);
 
+        // The rows first (a group's header, then its lines while it is open), then only those on screen are drawn. A group
+        // opened or closed shows from the next pass.
         string s = (search ?? "").Trim();
+        var list = new List<CulledRows.Row>();
         string group = null;
         bool groupOpen = false;
         foreach (var e in textIndex)
@@ -180,15 +236,22 @@ public class TuningWindow : EditorWindow
             if (e.Group != group)
             {
                 group = e.Group;
-                string k = "text:" + group;
+                string k = "text:" + group, name = ObjectNames.NicifyVariableName(group);
                 bool was = open.Contains(k) || s.Length > 0 || editedOnly;
-                groupOpen = EditorGUILayout.Foldout(was, ObjectNames.NicifyVariableName(group), true, EditorStyles.foldoutHeader);
-                if (groupOpen && !open.Contains(k) && s.Length == 0 && !editedOnly) open.Add(k);
-                else if (!groupOpen) open.Remove(k);
+                bool remember = s.Length == 0 && !editedOnly;
+                groupOpen = was;
+                list.Add(new CulledRows.Row("group:" + group, () =>
+                {
+                    bool now = EditorGUILayout.Foldout(was, name, true, EditorStyles.foldoutHeader);
+                    if (now && !open.Contains(k) && remember) open.Add(k);
+                    else if (!now) open.Remove(k);
+                }));
             }
             if (!groupOpen) continue;
-            DrawTextLine(e, isEdited ? line : null);
+            var entry = e; var shown = isEdited ? line : null;
+            list.Add(new CulledRows.Row("line:" + e.Key + (shown != null ? ":edited" : ""), () => DrawTextLine(entry, shown)));
         }
+        textList.Draw(list, scroll, viewHeight);
         if (textIndex.Count == 0) EditorGUILayout.HelpBox("No GameText.Get / GameText.Format calls found in Assets/Scripts.", MessageType.Info);
     }
 
@@ -266,20 +329,7 @@ public class TuningWindow : EditorWindow
             EditorGUILayout.HelpBox("No status catalog at " + CatalogPath + ": create one with Assets > Create > TacticsGame > Status Catalog, in Assets/Resources.", MessageType.Warning);
             return;
         }
-        // id -> the abilities that apply it (through their status lists, or in code: StatusesApplied).
-        var users = new Dictionary<string, List<string>>();
-        foreach (var a in actions)
-        {
-            var ids = new HashSet<string>();
-            foreach (var specs in StatusGlossary.SpecLists(a)) if (specs != null) foreach (var spec in specs) if (spec != null && !string.IsNullOrEmpty(spec.Id)) ids.Add(spec.Id);
-            foreach (var id in ActionBehaviors.Get(a.BehaviorId).StatusesApplied(a)) ids.Add(id);
-            foreach (var id in ids)
-            {
-                List<string> l;
-                if (!users.TryGetValue(id, out l)) users[id] = l = new List<string>();
-                l.Add(a.DisplayName);
-            }
-        }
+        var users = StatusUsers();
 
         EditorGUILayout.BeginHorizontal();
         EditorGUILayout.LabelField(string.Format("{0} statuses in {1}.", catalog.Statuses.Count, CatalogPath), EditorStyles.wordWrappedMiniLabel);
@@ -300,10 +350,12 @@ public class TuningWindow : EditorWindow
         var missing = users.Keys.Where(id => catalog.Find(id) == null && !id.EndsWith("_chain")).OrderBy(id => id).ToList();
         if (missing.Count > 0) EditorGUILayout.HelpBox("Applied by abilities but not in the catalog (shown with a made-up name and no description): " + string.Join(", ", missing.ToArray()), MessageType.Warning);
 
-        var so = new SerializedObject(catalog);
+        if (catalogSo == null || catalogSo.targetObject != catalog) { if (catalogSo != null) catalogSo.Dispose(); catalogSo = new SerializedObject(catalog); }
+        var so = catalogSo;
+        so.Update();
         var list = so.FindProperty("Statuses");
         string s = (search ?? "").Trim();
-        EditorGUI.BeginChangeCheck();
+        var shownRows = new List<CulledRows.Row>();
         for (int i = 0; i < list.arraySize; i++)
         {
             var e = list.GetArrayElementAtIndex(i);
@@ -312,25 +364,61 @@ public class TuningWindow : EditorWindow
             users.TryGetValue(id ?? "", out by);
             if (s.Length > 0 && (id ?? "").IndexOf(s, System.StringComparison.OrdinalIgnoreCase) < 0 && (name ?? "").IndexOf(s, System.StringComparison.OrdinalIgnoreCase) < 0
                 && (text ?? "").IndexOf(s, System.StringComparison.OrdinalIgnoreCase) < 0 && (by == null || !by.Exists(n => n.IndexOf(s, System.StringComparison.OrdinalIgnoreCase) >= 0))) continue;
-
-            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
-            EditorGUILayout.LabelField(StatusDisplay.NameOf(id).ToUpperInvariant() + "   (" + id + ")" + (by != null ? "   used by " + string.Join(", ", by.ToArray()) : "   not applied by any ability asset"), EditorStyles.miniBoldLabel);
-            EditorGUILayout.BeginHorizontal();
-            EditorGUILayout.PropertyField(e.FindPropertyRelative("Name"), GUIContent.none);
-            EditorGUILayout.PropertyField(e.FindPropertyRelative("Word"), GUIContent.none, GUILayout.Width(140f));
-            EditorGUILayout.PropertyField(e.FindPropertyRelative("Color"), GUIContent.none, GUILayout.Width(70f));
-            EditorGUIUtility.labelWidth = 62f;
-            EditorGUILayout.PropertyField(e.FindPropertyRelative("CountsUp"), new GUIContent("Counts up"), GUILayout.Width(80f));
-            EditorGUILayout.PropertyField(e.FindPropertyRelative("Important"), new GUIContent("Important"), GUILayout.Width(80f));
-            EditorGUILayout.PropertyField(e.FindPropertyRelative("Hidden"), new GUIContent("Hidden"), GUILayout.Width(80f));
-            EditorGUIUtility.labelWidth = 0f;
-            EditorGUILayout.EndHorizontal();
-            var desc = e.FindPropertyRelative("Description");
-            desc.stringValue = EditorGUILayout.TextArea(desc.stringValue ?? "", EditorStyles.textArea);
-            if (string.IsNullOrEmpty(desc.stringValue)) EditorGUILayout.LabelField("(no description: ability popups say nothing about it)", EditorStyles.centeredGreyMiniLabel);
-            EditorGUILayout.EndVertical();
+            int index = i;
+            shownRows.Add(new CulledRows.Row("status:" + id, () => DrawStatus(list.GetArrayElementAtIndex(index), users)));
         }
+        EditorGUI.BeginChangeCheck();
+        statusList.Draw(shownRows, scroll, viewHeight);
         if (EditorGUI.EndChangeCheck()) { so.ApplyModifiedProperties(); catalog.Changed(); }
+    }
+
+    private SerializedObject catalogSo;
+    private Dictionary<string, List<string>> statusUsers;
+
+    /// <summary>Status id -> the abilities that apply it (through their status lists, or in code: StatusesApplied). Kept
+    /// until an asset changes (ObjectChangeEvents), an undo, or a reload.</summary>
+    private Dictionary<string, List<string>> StatusUsers()
+    {
+        if (statusUsers != null) return statusUsers;
+        statusUsers = new Dictionary<string, List<string>>();
+        foreach (var a in actions)
+        {
+            if (a == null) continue;
+            var ids = new HashSet<string>();
+            foreach (var specs in StatusGlossary.SpecLists(a)) if (specs != null) foreach (var spec in specs) if (spec != null && !string.IsNullOrEmpty(spec.Id)) ids.Add(spec.Id);
+            foreach (var id in ActionBehaviors.Get(a.BehaviorId).StatusesApplied(a)) ids.Add(id);
+            foreach (var id in ids)
+            {
+                List<string> l;
+                if (!statusUsers.TryGetValue(id, out l)) statusUsers[id] = l = new List<string>();
+                l.Add(a.DisplayName);
+            }
+        }
+        return statusUsers;
+    }
+
+    /// <summary>One status of the catalog: its look, its description, and the abilities that apply it.</summary>
+    private static void DrawStatus(SerializedProperty e, Dictionary<string, List<string>> users)
+    {
+        string id = e.FindPropertyRelative("Id").stringValue;
+        List<string> by;
+        users.TryGetValue(id ?? "", out by);
+        EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+        EditorGUILayout.LabelField(StatusDisplay.NameOf(id).ToUpperInvariant() + "   (" + id + ")" + (by != null ? "   used by " + string.Join(", ", by.ToArray()) : "   not applied by any ability asset"), EditorStyles.miniBoldLabel);
+        EditorGUILayout.BeginHorizontal();
+        EditorGUILayout.PropertyField(e.FindPropertyRelative("Name"), GUIContent.none);
+        EditorGUILayout.PropertyField(e.FindPropertyRelative("Word"), GUIContent.none, GUILayout.Width(140f));
+        EditorGUILayout.PropertyField(e.FindPropertyRelative("Color"), GUIContent.none, GUILayout.Width(70f));
+        EditorGUIUtility.labelWidth = 62f;
+        EditorGUILayout.PropertyField(e.FindPropertyRelative("CountsUp"), new GUIContent("Counts up"), GUILayout.Width(80f));
+        EditorGUILayout.PropertyField(e.FindPropertyRelative("Important"), new GUIContent("Important"), GUILayout.Width(80f));
+        EditorGUILayout.PropertyField(e.FindPropertyRelative("Hidden"), new GUIContent("Hidden"), GUILayout.Width(80f));
+        EditorGUIUtility.labelWidth = 0f;
+        EditorGUILayout.EndHorizontal();
+        var desc = e.FindPropertyRelative("Description");
+        desc.stringValue = EditorGUILayout.TextArea(desc.stringValue ?? "", EditorStyles.textArea);
+        if (string.IsNullOrEmpty(desc.stringValue)) EditorGUILayout.LabelField("(no description: ability popups say nothing about it)", EditorStyles.centeredGreyMiniLabel);
+        EditorGUILayout.EndVertical();
     }
 
     /// <summary>
@@ -369,7 +457,7 @@ public class TuningWindow : EditorWindow
             }
             EditorGUILayout.EndHorizontal();
         }
-        var so = new SerializedObject(def);
+        var so = RowOf(def).So;
         so.Update();
         EditorGUILayout.PropertyField(so.FindProperty("TipOverrides"), new GUIContent("Overrides"), true);
         so.ApplyModifiedProperties();
@@ -393,68 +481,83 @@ public class TuningWindow : EditorWindow
         foreach (var h in TableHeads) GUILayout.Label(h, EditorStyles.miniBoldLabel, GUILayout.Width(CellWidth));
         EditorGUILayout.EndHorizontal();
 
+        var list = new List<CulledRows.Row>();
         string group = null;
         foreach (var a in actions)
         {
-            if (!Matches(a.DisplayName, a)) continue;
-            string folder = Folder(a);
-            if (folder != group)
+            if (a == null) continue;
+            var row = RowOf(a);
+            if (!Matches(a.DisplayName, row)) continue;
+            if (row.Folder != group)
             {
-                group = folder;
-                GUILayout.Space(4f);
-                EditorGUILayout.LabelField(folder, EditorStyles.boldLabel);
+                group = row.Folder;
+                string folder = group;
+                list.Add(new CulledRows.Row("folder:" + folder, () => { GUILayout.Space(4f); EditorGUILayout.LabelField(folder, EditorStyles.boldLabel); }));
             }
-            var so = new SerializedObject(a);
-            so.Update();
-            EditorGUILayout.BeginHorizontal();
-            var name = so.FindProperty("DisplayName");
-            name.stringValue = EditorGUILayout.TextField(name.stringValue, GUILayout.Width(NameWidth));
-            foreach (var field in TableFields)
-            {
-                var p = so.FindProperty(field);
-                if (p != null) p.floatValue = EditorGUILayout.FloatField(p.floatValue, GUILayout.Width(CellWidth));
-            }
-            if (GUILayout.Button("Details", EditorStyles.miniButton, GUILayout.Width(56f)))
-            {
-                table = false;
-                open.Add(AssetDatabase.GetAssetPath(a));
-                search = a.DisplayName;
-                GUI.FocusControl(null);
-            }
-            EditorGUILayout.EndHorizontal();
-            so.ApplyModifiedProperties();
+            list.Add(new CulledRows.Row(row.Path, () => DrawTableRow(row)));
         }
+        tableList.Draw(list, scroll, viewHeight);
+    }
+
+    private void DrawTableRow(AssetRow row)
+    {
+        var so = row.So;
+        so.Update();
+        EditorGUILayout.BeginHorizontal();
+        var name = so.FindProperty("DisplayName");
+        name.stringValue = EditorGUILayout.TextField(name.stringValue, GUILayout.Width(NameWidth));
+        foreach (var field in TableFields)
+        {
+            var p = so.FindProperty(field);
+            if (p != null) p.floatValue = EditorGUILayout.FloatField(p.floatValue, GUILayout.Width(CellWidth));
+        }
+        if (GUILayout.Button("Details", EditorStyles.miniButton, GUILayout.Width(56f)))
+        {
+            table = false;
+            open.Add(row.Path);
+            search = ((ActionDefinition)row.Asset).DisplayName;
+            GUI.FocusControl(null);
+        }
+        EditorGUILayout.EndHorizontal();
+        so.ApplyModifiedProperties();
     }
 
     // ------------------------------------------------------------------ details (abilities, units)
 
     private void DrawAssets<T>(List<T> assets, System.Func<T, string> nameOf) where T : Object
     {
+        var list = new List<CulledRows.Row>();
         string group = null;
         foreach (var o in assets)
         {
+            if (o == null) continue;
+            var row = RowOf(o);
             string name = nameOf(o);
-            if (!Matches(name, o)) continue;
-            string folder = Folder(o);
-            if (folder != group)
+            if (!Matches(name, row)) continue;
+            if (row.Folder != group)
             {
-                group = folder;
-                GUILayout.Space(4f);
-                EditorGUILayout.LabelField(folder, EditorStyles.boldLabel);
+                group = row.Folder;
+                string folder = group;
+                list.Add(new CulledRows.Row("folder:" + folder, () => { GUILayout.Space(4f); EditorGUILayout.LabelField(folder, EditorStyles.boldLabel); }));
             }
-            DrawDetails(o, string.Format("{0}   ({1})", string.IsNullOrEmpty(name) ? o.name : name, o.name));
+            string title = string.Format("{0}   ({1})", string.IsNullOrEmpty(name) ? o.name : name, o.name);
+            // An open entry is far taller than a closed one, and the Text / Numbers filter changes it: each its own height.
+            string key = row.Path + (open.Contains(row.Path) ? ":open:" + show : "");
+            list.Add(new CulledRows.Row(key, () => DrawDetails(row, title)));
         }
+        detailList.Draw(list, scroll, viewHeight);
     }
 
-    private void DrawDetails(Object o, string title)
+    private void DrawDetails(AssetRow row, string title)
     {
-        string key = AssetDatabase.GetAssetPath(o);
+        var o = row.Asset;
+        string key = row.Path;
         bool wasOpen = open.Contains(key);
         bool isOpen = EditorGUILayout.Foldout(wasOpen, title, true);
         if (isOpen != wasOpen) { if (isOpen) open.Add(key); else open.Remove(key); }
         if (!isOpen) return;
 
-        var so = new SerializedObject(o);
+        var so = row.So;
         so.Update();
         EditorGUI.indentLevel++;
         bool isAction = o is ActionDefinition;

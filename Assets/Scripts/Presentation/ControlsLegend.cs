@@ -112,7 +112,7 @@ namespace TacticsGame.Presentation
 
         private void OnGUI()
         {
-            if (UiModal.Open) return;   // a UI Toolkit screen (Controls...) is up over the battle
+            if (UiModal.Open || UiModal.InputHeld) return;   // a UI Toolkit screen (Controls...) is up over the battle, or an enemy's abilities are where this goes (EnemyInspector)
             if (UiDeclutter.On) return;   // the tactical view (Alt) hides the UI, this panel too
             if (Upgrading) return;
             UiScale.Begin();

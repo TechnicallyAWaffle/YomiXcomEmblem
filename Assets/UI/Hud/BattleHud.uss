@@ -12,7 +12,6 @@
     --hud-windup-heavy: rgb(255, 82, 26);
     --hud-windup-charge: rgb(204, 115, 255);
     --hud-windup-channel: rgb(102, 255, 191);
-    --hud-order: rgb(255, 217, 102);
     --hud-passive: rgb(217, 191, 255);
     --hud-outline: rgb(0, 0, 0);
     position: absolute;
@@ -171,17 +170,10 @@
     margin-top: 1px;
 }
 
-.np .np__order {
-    font-size: 13px;
-    -unity-font-style: bold;
-    color: var(--hud-order);
-}
-
 /* Alt (UiDeclutter): only the windup, health, strain and important-status bars. */
 .np--declutter .np__name,
 .np--declutter .np__activity,
-.np--declutter .np__statuses,
-.np--declutter .np__order {
+.np--declutter .np__statuses {
     display: none;
 }
 
@@ -300,55 +292,100 @@
     background-color: rgb(240, 240, 240);
 }
 
-/* ------------------------------------------------------------------ the details panel (hover a unit) */
-
 .hud__details {
     position: absolute;
     left: 0;
     top: 0;
     width: 300px;
-    padding: 8px;
-    background-color: rgba(0, 0, 0, 0.82);
+    padding: 8px 9px 4px 9px;
+    background-color: rgba(20, 20, 26, 0.94);
+    border-width: 1px;
+    border-color: rgb(70, 72, 84);
+    border-radius: 3px;
 }
 
 .hud__details .unity-label {
     padding: 0;
     margin: 0;
     white-space: normal;
+    font-size: 12px;
 }
 
-.hud__details .hud__details-title {
-    font-size: 14px;
+.hud__details .hud__details-name {
+    font-size: 16px;
     -unity-font-style: bold;
+    margin-bottom: 2px;
 }
 
-.hud__details--player .hud__details-title {
+.hud__details--player .hud__details-name {
     color: var(--hud-player);
 }
 
-.hud__details--enemy .hud__details-title {
+.hud__details--enemy .hud__details-name {
     color: var(--hud-enemy);
 }
 
-.hud__details .hud__details-windup {
-    font-size: 12px;
-    margin-top: 4px;
+.hud__details-stat,
+.hud__details-row-head {
+    flex-direction: row;
+    justify-content: space-between;
 }
 
-.hud__details .hud__details-windup {
-    color: var(--hud-windup-light);
+.hud__details-stat {
+    margin-top: 3px;
 }
 
-.hud__details .hud__details-windup.windup--heavy {
-    color: var(--hud-windup-heavy);
+.hud__details-health {
+    height: 7px;
+    margin-top: 1px;
 }
 
-.hud__details .hud__details-windup.windup--charge {
-    color: var(--hud-windup-charge);
+.hud__details--player .hud__details-health .hud-bar__fill {
+    background-color: var(--hud-health-player);
 }
 
-.hud__details .hud__details-windup.windup--channel {
-    color: var(--hud-windup-channel);
+.hud__details--enemy .hud__details-health .hud-bar__fill {
+    background-color: var(--hud-health-enemy);
+}
+
+.hud__details-strain {
+    height: 5px;
+    margin-top: 1px;
+    margin-bottom: 8px;
+}
+
+.hud__details-strain .hud-bar__fill {
+    background-color: var(--hud-strain);
+}
+
+/* A category: a heading and its rows, in a box of its own with a coloured edge. */
+.hud__details-section {
+    margin-bottom: 6px;
+    padding: 3px 5px 2px 7px;
+    background-color: rgba(255, 255, 255, 0.05);
+    border-left-width: 3px;
+    border-color: rgba(191, 200, 222, 0.6);
+}
+
+.hud__details .hud__details-section-title {
+    font-size: 10px;
+    -unity-font-style: bold;
+    color: rgb(168, 176, 196);
+    margin-bottom: 2px;
+}
+
+.hud__details-row {
+    margin-bottom: 3px;
+}
+
+.hud__details .hud__details-row-name {
+    flex-shrink: 1;
+    -unity-font-style: bold;
+}
+
+.hud__details .hud__details-row-value {
+    flex-shrink: 0;
+    margin-left: 8px;
 }
 
 .hud__details .hud__details-note {
@@ -356,16 +393,73 @@
     color: rgb(204, 204, 204);
 }
 
-.hud__details-rows {
-    margin-top: 6px;
+.hud__details-section.windup--light {
+    border-color: var(--hud-windup-light);
 }
 
-.hud__details-row {
-    margin-bottom: 2px;
+.hud__details-section.windup--heavy {
+    border-color: var(--hud-windup-heavy);
 }
 
-.hud__details .hud__details-row-head {
+.hud__details-section.windup--charge {
+    border-color: var(--hud-windup-charge);
+}
+
+.hud__details-section.windup--channel {
+    border-color: var(--hud-windup-channel);
+}
+
+.hud__details .windup--light .hud__details-row-name {
+    color: var(--hud-windup-light);
+}
+
+.hud__details .windup--heavy .hud__details-row-name {
+    color: var(--hud-windup-heavy);
+}
+
+.hud__details .windup--charge .hud__details-row-name {
+    color: var(--hud-windup-charge);
+}
+
+.hud__details .windup--channel .hud__details-row-name {
+    color: var(--hud-windup-channel);
+}
+
+/* ------------------------------------------------------------------ an enemy looked at (EnemyInspector): its abilities */
+
+.hud__inspect {
+    position: absolute;
+    top: 44px;
+    right: 12px;
+    bottom: 12px;
+    width: 436px;
+}
+
+.hud__inspect .hud__inspect-name {
+    flex-shrink: 0;
+    padding: 0;
+    margin: 0 0 6px 0;
+    font-size: 22px;
+    -unity-font-style: bold;
+    color: var(--hud-enemy);
+}
+
+.hud__inspect-list {
+    flex-shrink: 1;
+}
+
+/* The ability popups (AbilityTipElement) stacked in a list rather than placed. */
+.hud__inspect-list .ability-tip {
+    position: relative;
+    margin-bottom: 8px;
+}
+
+.hud__inspect .hud__inspect-hint {
+    flex-shrink: 0;
+    padding: 0;
+    margin: 4px 0 0 0;
     font-size: 12px;
+    color: rgb(204, 209, 230);
 }
 
 /* ------------------------------------------------------------------ the battle log */

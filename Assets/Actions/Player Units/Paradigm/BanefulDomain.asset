@@ -16,8 +16,8 @@ MonoBehaviour:
   DisplayName: Baneful Domain
   BehaviorId: baneful_domain
   Roles: 0
-  Description: Create a zone that damages enemies inside, more the longer it stays
-    up. Casting this again while the zone is up renews it, for extra strain.
+  Description: Create a zone that deals ramping damage to enemies inside. Follow-up
+    to renew the zone for a strain cost.
   Details: 
   TipOverrides: []
   HeadlineStats: []
@@ -30,8 +30,6 @@ MonoBehaviour:
   Windup: 0.7
   Recovery: 0.9
   Cooldown: 0
-  EnergyCost: 0
-  EnergyGain: 0
   RequiredStatus: 
   ConsumesRequiredStatus: 0
   RequiredStatusOnTarget: 0
@@ -53,7 +51,7 @@ MonoBehaviour:
   Form: 0
   Shape: 1
   ConeAngle: 90
-  AreaRadius: 6.5
+  AreaRadius: 5.5
   LineWidth: 1
   AreaHeight: 0
   AuraStatuses: []
@@ -70,7 +68,9 @@ MonoBehaviour:
   SummonAIStyle: 
   GuardBreakSeconds: 0
   StartsOnCooldown: 0
+  CooldownPerDamageTaken: 0
   ChannelSeconds: 0
+  LandsAfterChannel: 0
   MissingHealthDamage: 0
   ChannelNeedsSight: 0
   ChannelIgnoresDamage: 0
@@ -134,5 +134,4 @@ MonoBehaviour:
   InterruptedByStun: 0
   Params:
   - Key: followup_strain
-    Value: 15
-  DataVersion: 16
+    Value: 25

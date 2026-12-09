@@ -20,6 +20,7 @@ MonoBehaviour:
     CountsUp: 0
     Hidden: 1
     Important: 0
+    Tether: 0
     Description: 
   - Id: ascended
     Name: 
@@ -28,6 +29,7 @@ MonoBehaviour:
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: 
   - Id: avidous_march
     Name: 
@@ -36,9 +38,10 @@ MonoBehaviour:
     CountsUp: 0
     Hidden: 1
     Important: 0
+    Tether: 0
     Description: 
   - Id: beckoned
-    Name: beckoned
+    Name: Beckoned
     Word: BECKONED
     Color: {r: 0.75, g: 0.85, b: 1, a: 1}
     CountsUp: 0
@@ -47,21 +50,23 @@ MonoBehaviour:
     Tether: 1
     Description: 
   - Id: beyond_thresholds
-    Name: beyond
+    Name: Beyond
     Word: BEYOND THRESHOLDS
     Color: {r: 0.6, g: 0.8, b: 1, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 1
+    Tether: 0
     Description: Gains bonus action speed, but taking damage or dashing teleports
       you back to your initial location
   - Id: blocking
-    Name: guard
+    Name: Guard
     Word: BLOCK
     Color: {r: 0.55, g: 0.85, b: 1, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: Reduces incoming damage and stun duration by 50%
   - Id: braced
     Name: 
@@ -70,6 +75,7 @@ MonoBehaviour:
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: Gains bonus Block and immunity to stun
   - Id: broken_ascension
     Name: Broken Ascension
@@ -78,15 +84,17 @@ MonoBehaviour:
     CountsUp: 0
     Hidden: 0
     Important: 1
+    Tether: 0
     Description: Gain HASTE, Maximum Health, Maximum Strain, Cooldown Reduction,
       and Block
   - Id: burdened
-    Name: burdened
+    Name: Burdened
     Word: BURDENED
     Color: {r: 0.85, g: 0.55, b: 1, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 1
+    Tether: 0
     Description: 
   - Id: carapace
     Name: Carapace
@@ -95,22 +103,25 @@ MonoBehaviour:
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: Gain a shield, bonus movement speed, and continually fire barbs
   - Id: chained
-    Name: chained
+    Name: Chained
     Word: CHAINED
     Color: {r: 0.75, g: 0.75, b: 0.8, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 1
+    Tether: 0
     Description: 
   - Id: clarity
-    Name: shedding strain
+    Name: Clarity
     Word: CLARITY
     Color: {r: 0.7, g: 1, b: 0.95, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: 
   - Id: clear_and_steady
     Name: Clear and Steady
@@ -119,6 +130,7 @@ MonoBehaviour:
     CountsUp: 0
     Hidden: 0
     Important: 1
+    Tether: 0
     Description: The next ability used has no windup
   - Id: clear_mind
     Name: Clear Mind
@@ -127,6 +139,7 @@ MonoBehaviour:
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: 
   - Id: compiled
     Name: 
@@ -135,6 +148,7 @@ MonoBehaviour:
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: 
   - Id: conjecture_ready
     Name: 
@@ -143,39 +157,44 @@ MonoBehaviour:
     CountsUp: 0
     Hidden: 1
     Important: 0
+    Tether: 0
     Description: Conjecture is ready
   - Id: counterpoise
-    Name: full block
+    Name: Full Block
     Word: COUNTERPOISE
     Color: {r: 0.55, g: 0.85, b: 1, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: Gain 100% Block
   - Id: countersign
-    Name: countersign
+    Name: Countersign
     Word: COUNTERSIGN
     Color: {r: 1, g: 0.85, b: 0.4, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: The next time this unit damages an ally, the Duelist blinks in front
       of that ally and takes the hit instead
   - Id: crippled
-    Name: crippled
+    Name: Crippled
     Word: CRIPPLED
     Color: {r: 0.8, g: 0.45, b: 0.25, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: Walks slower and dodges a shorter distance. Can't use dashes.
   - Id: crippling_rounds
-    Name: crippling rounds
+    Name: Crippling Rounds
     Word: CRIPPLING ROUNDS
     Color: {r: 1, g: 0.55, b: 0.2, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 1
+    Tether: 0
     Description: Deal reduced damage, damage applies CRIPPLE to enemies hit
   - Id: decayed
     Name: 
@@ -184,22 +203,16 @@ MonoBehaviour:
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: Slowed while it stays inside the decay.
-  - Id: dereliction
-    Name: slowed
-    Word: DERELICTION
-    Color: {r: 0.85, g: 0.5, b: 0.95, a: 1}
-    CountsUp: 0
-    Hidden: 0
-    Important: 0
-    Description: Walks slower and wears down while it stays inside the Dereliction.
   - Id: desecrated
-    Name: desecrated
+    Name: Desecrated
     Word: DESECRATED
     Color: {r: 0.85, g: 0.15, b: 0.25, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 1
+    Tether: 0
     Description: 
   - Id: discomposed
     Name: Discomposed
@@ -208,6 +221,7 @@ MonoBehaviour:
     CountsUp: 0
     Hidden: 0
     Important: 1
+    Tether: 0
     Description: Gaining Strain over time
   - Id: diverged
     Name: Diverged
@@ -216,15 +230,17 @@ MonoBehaviour:
     CountsUp: 0
     Hidden: 0
     Important: 1
+    Tether: 0
     Description: 'Gain Bonus Movement Speed and Block while draining Strain every
       second, returning to Composed form upon reaching 0. '
   - Id: equipose
-    Name: equipose
+    Name: Equipose
     Word: EQUIPOSE
     Color: {r: 0.55, g: 1, b: 0.45, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 1
+    Tether: 0
     Description: 
   - Id: evasive
     Name: 
@@ -233,6 +249,7 @@ MonoBehaviour:
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: Gain bonus Dodge chance
   - Id: exort
     Name: Exort
@@ -241,62 +258,61 @@ MonoBehaviour:
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: Sheds Strain per second. Nearby enemies gain Strain per second
   - Id: fated
-    Name: 
+    Name: Fated
     Word: FATED
     Color: {r: 0.55, g: 0.15, b: 0.35, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 1
-    Description: Heavily slowed Action Speed
+    Tether: 0
+    Description: Reduced Action Speed
   - Id: festival_of_colors
-    Name: festival
+    Name: Festival
     Word: FESTIVAL OF COLORS
     Color: {r: 1, g: 0.6, b: 0.9, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 1
+    Tether: 0
     Description: Faster actions and walking, and Joyous Dance can be used.
   - Id: flow
-    Name: flow
+    Name: Flow
     Word: 
     Color: {r: 1, g: 0.45, b: 0.35, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: 
   - Id: flow_state
-    Name: flow state
+    Name: Flow state
     Word: FLOW STATE
     Color: {r: 0.5, g: 0.9, b: 1, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 1
+    Tether: 0
     Description: 
   - Id: flurry
-    Name: flurry
+    Name: Flurry
     Word: FLURRY
     Color: {r: 1, g: 0.85, b: 0.3, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 1
+    Tether: 0
     Description: Gain HASTE and Movement Speed, but only basic attack can be used
   - Id: focusing
-    Name: focus
+    Name: Focus
     Word: 
     Color: {r: 0.6, g: 1, b: 0.7, a: 1}
     CountsUp: 1
     Hidden: 0
     Important: 0
-    Description: 
-  - Id: fractured
-    Name: unstoppable
-    Word: FRACTURED
-    Color: {r: 1, g: 0.55, b: 0.35, a: 1}
-    CountsUp: 0
-    Hidden: 0
-    Important: 1
+    Tether: 0
     Description: 
   - Id: frenzied
     Name: Frenzied
@@ -305,6 +321,7 @@ MonoBehaviour:
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: Gain HASTE while attacking your target
   - Id: frenzy
     Name: 
@@ -313,78 +330,79 @@ MonoBehaviour:
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: 
   - Id: ghost
-    Name: ghost
+    Name: Ghost
     Word: GHOST
     Color: {r: 1, g: 0.55, b: 0.3, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: 
   - Id: grappled
-    Name: held
+    Name: Held
     Word: 
     Color: {r: 0.85, g: 0.6, b: 0.35, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: 
   - Id: grappling
-    Name: grappling
+    Name: Grappling
     Word: GRAPPLE
     Color: {r: 0.85, g: 0.6, b: 0.35, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 0
-    Description: 
-  - Id: grasped
-    Name: held
-    Word: GRASPED
-    Color: {r: 0.9, g: 0.85, b: 0.6, a: 1}
-    CountsUp: 0
-    Hidden: 0
-    Important: 0
+    Tether: 0
     Description: 
   - Id: guard_broken
-    Name: block down
+    Name: Guard Broken
     Word: GUARD BROKEN
     Color: {r: 1, g: 0.5, b: 0.2, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: Cannot Block
   - Id: hastened
-    Name: hastened
+    Name: Hastened
     Word: HASTENED
     Color: {r: 1, g: 0.85, b: 0.4, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: A burst of Action Speed
   - Id: hidden
-    Name: 
+    Name: Hidden
     Word: HIDDEN
     Color: {r: 0.6, g: 0.65, b: 0.75, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: Cannot be targeted by abilities. Removed upon taking damage
   - Id: howl_slowed
-    Name: Howled
+    Name: Hunted
     Word: SLOWED
     Color: {r: 0.55, g: 0.6, b: 0.85, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: The pack has chosen its target
   - Id: hysteria
-    Name: 
+    Name: Hysteria
     Word: 
     Color: {r: 0, g: 0, b: 0, a: 0}
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: Builds every second in Diverged Form. Each stack inflicts damage
       overtime, and upon reaching 10 stacks, you are inflicted with INSANITY and
       Strain drains much faster.
@@ -395,22 +413,25 @@ MonoBehaviour:
     CountsUp: 0
     Hidden: 0
     Important: 1
+    Tether: 0
     Description: Can't move or dash.
   - Id: incessant
-    Name: can re-cast
+    Name: Re-cast
     Word: INCESSANT
     Color: {r: 1, g: 0.75, b: 0.35, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: 
   - Id: insanity
-    Name: 
+    Name: Insanity
     Word: 
     Color: {r: 0, g: 0, b: 0, a: 0}
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: Gain Bonus Action Speed and Damage while mindlessly attacking the
       nearest unit. Cannot distinguish friend from foe
   - Id: intention
@@ -420,6 +441,7 @@ MonoBehaviour:
     CountsUp: 0
     Hidden: 0
     Important: 1
+    Tether: 0
     Description: The next two abilities used have no recovery.
   - Id: last_attachments
     Name: attached
@@ -428,6 +450,7 @@ MonoBehaviour:
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: 
   - Id: last_stand
     Name: 
@@ -436,31 +459,35 @@ MonoBehaviour:
     CountsUp: 0
     Hidden: 1
     Important: 0
+    Tether: 0
     Description: 
   - Id: linked
-    Name: linked
+    Name: Linked
     Word: LINKED
     Color: {r: 0.35, g: 0.9, b: 1, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: 
   - Id: madness
-    Name: madness
+    Name: Madness
     Word: MADNESS
     Color: {r: 1, g: 0.25, b: 0.35, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 1
+    Tether: 0
     Description: Gain Bonus Action Speed and Damage while mindlessly attacking the
       nearest unit.
   - Id: marked
-    Name: 
+    Name: Marked
     Word: MARKED
     Color: {r: 1, g: 0.3, b: 0.85, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: Reduces Dodge Chance and incoming abilities gain accuracy
   - Id: measured
     Name: Measured
@@ -469,40 +496,45 @@ MonoBehaviour:
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: Slowed and MARKED, reducing Dodge Chance and causing incoming abilities
       to gain accuracy
   - Id: melded
-    Name: melded
+    Name: Melded
     Word: MELDED
     Color: {r: 0.3, g: 1, b: 0.9, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 1
+    Tether: 0
     Description: 
   - Id: mental_currents
-    Name: mental currents
+    Name: Mental CurrentsMental Weapon
     Word: CURRENTS
     Color: {r: 0.45, g: 0.95, b: 0.85, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: Gain Bonus Dodge Chance and Movement Speed
   - Id: mental_weapon
-    Name: mental weapon
+    Name: Mental Weapon
     Word: MENTAL WEAPON
     Color: {r: 0.55, g: 0.95, b: 1, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 1
+    Tether: 0
     Description: The next single-target damage this unit inflicts fires the stored
       bullet at the target
   - Id: mesmerized
-    Name: 
+    Name: Mesmerized
     Word: MESMERIZED
     Color: {r: 1, g: 0.75, b: 0.95, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: Gain massively increased Dodge Chance. Counter the first attack
       you dodge
   - Id: momentum
@@ -512,31 +544,34 @@ MonoBehaviour:
     CountsUp: 0
     Hidden: 1
     Important: 0
+    Tether: 0
     Description: 
   - Id: monostep
-    Name: swift
+    Name: Monostep
     Word: MONOSTEP
     Color: {r: 0.9, g: 0.95, b: 1, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: Gain a burst of decaying Movement Speed
   - Id: movement_slowed
-    Name: slowed
+    Name: Slowed
     Word: SLOWED
     Color: {r: 0.45, g: 0.5, b: 0.85, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 0
     Tether: 0
-    Description: Moves slower.
+    Description: Reduced Movement Speed
   - Id: nemesis
-    Name: nemesis
+    Name: Nemesis
     Word: NEMESIS
     Color: {r: 0.95, g: 0.25, b: 0.2, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 1
+    Tether: 0
     Description: Takes increased damage from the Duelist. The Duelist parries the
       next attack you land on them, consuming this effect.
   - Id: paranoia
@@ -546,6 +581,7 @@ MonoBehaviour:
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: Gaining Strain over time
   - Id: paranoia_relief
     Name: Paranoia
@@ -554,46 +590,43 @@ MonoBehaviour:
     CountsUp: 0
     Hidden: 0
     Important: 0
-    Description: Sheeding Strain over time
+    Tether: 0
+    Description: Shedding Strain over time
   - Id: parrying
-    Name: parrying
+    Name: Parrying
     Word: PARRY
     Color: {r: 0.9, g: 0.95, b: 1, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 1
+    Tether: 0
     Description: Nullify the damage and stun from the next attack that hits you
   - Id: perplexity
-    Name: perplexity
+    Name: Perplexity
     Word: PERPLEXITY
     Color: {r: 1, g: 0.3, b: 0.85, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 1
+    Tether: 0
     Description: Deliverance can teleport behind this unit instantly
   - Id: pyre_ready
-    Name: 
+    Name: Lighted Pyre
     Word: 
     Color: {r: 0, g: 0, b: 0, a: 0}
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: Preparing a powerful blow
-  - Id: quelled
-    Name: quelled
-    Word: QUELLED
-    Color: {r: 0.45, g: 0.55, b: 0.9, a: 1}
-    CountsUp: 0
-    Hidden: 0
-    Important: 0
-    Description: Greatly reduced Movement Speed
   - Id: quickened
-    Name: 
-    Word: QUICKENED
+    Name: Haste
+    Word: HASTE
     Color: {r: 0.45, g: 1, b: 1, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: Gain Bonus Action Speed
   - Id: rapid_chain
     Name: 
@@ -602,56 +635,63 @@ MonoBehaviour:
     CountsUp: 0
     Hidden: 1
     Important: 0
+    Tether: 0
     Description: 
   - Id: ravage_ready
-    Name: follow-up
+    Name: Brutality
     Word: 
     Color: {r: 1, g: 0.5, b: 0.2, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: Preparing a powerful blow
   - Id: rebuttal
-    Name: rebuttal
+    Name: Rebuttal
     Word: REBUTTAL
     Color: {r: 0.9, g: 0.95, b: 1, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: The next Parry has no windup or cooldown
   - Id: reduction
-    Name: reduction
+    Name: Reduction
     Word: REDUCTION
     Color: {r: 0.55, g: 0.75, b: 0.3, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 1
+    Tether: 0
     Description: Reduced Movement Speed and gain Strain over time
   - Id: regeneration_seal
-    Name: regeneration seal
+    Name: Regeneration Seal
     Word: SEALED
     Color: {r: 0.45, g: 1, b: 0.5, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: Heals over time. Taking damage dispels this effect but stuns the
       attacker
   - Id: retaliate
-    Name: 
+    Name: Retaliate
     Word: REDRESS
     Color: {r: 1, g: 0.6, b: 0.2, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 1
+    Tether: 0
     Description: Gain bonus Dodge Chance and fire a shot at your attacker for each
       dodge.
   - Id: revenge
-    Name: revenge
+    Name: Revenge
     Word: REVENGE
     Color: {r: 1, g: 0.25, b: 0.2, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 1
+    Tether: 0
     Description: 
   - Id: revenge_primed
     Name: 
@@ -660,38 +700,43 @@ MonoBehaviour:
     CountsUp: 0
     Hidden: 1
     Important: 0
+    Tether: 0
     Description: 
   - Id: rooted
-    Name: 
+    Name: Rooted
     Word: ROOTED
     Color: {r: 0.65, g: 0.45, b: 0.25, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: Can't move or dash.
   - Id: ruptured
-    Name: ruptured
+    Name: Ruptured
     Word: RUPTURED
     Color: {r: 1, g: 0.45, b: 0.35, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 1
+    Tether: 0
     Description: When this effect expires, suffer a heavy blow
   - Id: sanctity
-    Name: sanctity
+    Name: Sanctity
     Word: SANCTITY
     Color: {r: 1, g: 0.9, b: 0.5, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: Attacks are redirected to Sanctity's caster
   - Id: saviors_guard
-    Name: guarded
+    Name: Guarded
     Word: GUARDED
     Color: {r: 0.95, g: 0.85, b: 0.55, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: Gain Bonus Block
   - Id: see_before_itself
     Name: foreseen
@@ -700,22 +745,25 @@ MonoBehaviour:
     CountsUp: 0
     Hidden: 0
     Important: 1
+    Tether: 0
     Description: 
   - Id: sheltered
-    Name: sheltered
+    Name: Sheltered
     Word: SHELTERED
     Color: {r: 1, g: 0.9, b: 0.5, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: Attacks are redirected to Sanctity's caster
   - Id: shielded
-    Name: shielded
+    Name: Shielded
     Word: SHIELDED
     Color: {r: 0.7, g: 0.9, b: 1, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: 
   - Id: simplicity
     Name: Simplicity
@@ -724,25 +772,19 @@ MonoBehaviour:
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: Faster actions and shedding strain, but only its basic attack can
       be used.
   - Id: skyward
-    Name: skyward
+    Name: Skyward
     Word: SKYWARD
     Color: {r: 0.6, g: 0.9, b: 1, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: Gain temporary flight. The next ability used consumes this effect
       to deal increased damage
-  - Id: slowed
-    Name: 
-    Word: SLOWED
-    Color: {r: 0.45, g: 0.5, b: 0.85, a: 1}
-    CountsUp: 0
-    Hidden: 0
-    Important: 0
-    Description: Its actions are slower.
   - Id: soul_link
     Name: Soul Link
     Word: SOUL LINK
@@ -750,14 +792,16 @@ MonoBehaviour:
     CountsUp: 0
     Hidden: 0
     Important: 1
+    Tether: 0
     Description: Healing over time for as long as the linked Healer lives
   - Id: splinter
-    Name: splinter
+    Name: Splinter
     Word: SPLINTER
     Color: {r: 0.85, g: 0.75, b: 1, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: 
   - Id: splitting
     Name: 
@@ -766,6 +810,7 @@ MonoBehaviour:
     CountsUp: 0
     Hidden: 1
     Important: 0
+    Tether: 0
     Description: 
   - Id: strange_axis
     Name: Strange Axis
@@ -774,102 +819,80 @@ MonoBehaviour:
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: Damage taken is converted to Strain increases instead
-  - Id: strife
-    Name: slowed
-    Word: STRIFE
-    Color: {r: 0.55, g: 1, b: 0.45, a: 1}
-    CountsUp: 0
-    Hidden: 0
-    Important: 0
-    Description: Reduced Movement Speed
-  - Id: stutter_block_disable
-    Name: 
-    Word: 
-    Color: {r: 0, g: 0, b: 0, a: 0}
-    CountsUp: 0
-    Hidden: 0
-    Important: 0
-    Description: Cannot Block
   - Id: take_aim
-    Name: taking aim
+    Name: Taking Aim
     Word: TAKING AIM
     Color: {r: 1, g: 0.3, b: 0.25, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: Snipes the next enemy that acts in sight.
-  - Id: time_slowed
-    Name: time slowed
-    Word: TIME SLOWED
-    Color: {r: 0.55, g: 0.6, b: 1, a: 1}
-    CountsUp: 0
-    Hidden: 0
-    Important: 0
-    Description: Its actions are slower while it stays inside the Chronosphere.
   - Id: trance
-    Name: 
+    Name: Trance
     Word: TRANCE
     Color: {r: 0.75, g: 0.35, b: 1, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 1
-    Description: Final Cut can be used.
+    Tether: 0
+    Description: Gain Increased Action Speed and access to special moves
   - Id: true_inversion
-    Name: true inversion
+    Name: True Inversion
     Word: TRUE INVERSION
     Color: {r: 0.4, g: 1, b: 0.85, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 1
+    Tether: 0
     Description: Strain it would gain, it loses instead.
   - Id: unkillable
-    Name: unkillable
+    Name: Unkillable
     Word: UNKILLABLE
     Color: {r: 1, g: 0.9, b: 0.5, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 1
+    Tether: 0
     Description: Health can't fall below 1.
   - Id: unmake
-    Name: unmake
+    Name: Unmake
     Word: UNMAKE
     Color: {r: 0.75, g: 0.2, b: 0.9, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: 
   - Id: unmaking_harm
-    Name: Unmaking the Harm
+    Name: Unmake The Harm
     Word: MENDING
     Color: {r: 0.5, g: 1, b: 0.65, a: 1}
     CountsUp: 1
     Hidden: 0
     Important: 0
-    Description: Heals when it runs out, more the more health is missing then.
+    Tether: 0
+    Description: When this effect expires, heal the target for a percentage of their
+      missing health
   - Id: unstoppable
-    Name: unstoppable
+    Name: Unstoppable
     Word: UNSTOPPABLE
     Color: {r: 1, g: 0.35, b: 0.35, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 1
+    Tether: 0
     Description: Cannot be Stunned or Displaced, except by Unravel
-  - Id: unstoppable_stride
-    Name: unstoppable
-    Word: UNSTOPPABLE
-    Color: {r: 1, g: 0.35, b: 0.35, a: 1}
-    CountsUp: 0
-    Hidden: 0
-    Important: 1
-    Description: 
   - Id: voided
-    Name: voided
+    Name: Voided
     Word: VOIDED
     Color: {r: 0.6, g: 0.45, b: 1, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 1
+    Tether: 0
     Description: 
   - Id: withdrawal
     Name: Withdrawal
@@ -878,22 +901,25 @@ MonoBehaviour:
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: Reducing Strain over time
   - Id: withering
-    Name: withering
+    Name: Withering
     Word: WITHERING
     Color: {r: 0.55, g: 0.75, b: 0.3, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: Slowed while the decay is channeled into it.
   - Id: wrath
-    Name: 
+    Name: Wrath
     Word: WRATH
     Color: {r: 1, g: 0.2, b: 0.15, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 1
+    Tether: 0
     Description: A wrathful rage that grants bonus damage and reduced Strain costs,
       but disables Block
   - Id: wrathful_reflection
@@ -903,4 +929,127 @@ MonoBehaviour:
     CountsUp: 0
     Hidden: 0
     Important: 0
+    Tether: 0
     Description: Gains a shield that reflects damage and stun taken while it holds
+  - Id: taunted
+    Name: Taunted
+    Word: TAUNTED
+    Color: {r: 0.95, g: 0.45, b: 0.2, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Tether: 0
+    Description: Can only target the unit that taunted them.
+  - Id: fatal_duel
+    Name: Fatal Duel
+    Word: FATAL DUEL
+    Color: {r: 0.85, g: 0.15, b: 0.25, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Tether: 0
+    Description: Deals and takes increased damage to and from the Duelist.
+  - Id: predestined
+    Name: Predestined
+    Word: PREDESTINED
+    Color: {r: 1, g: 0.85, b: 0.85, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Tether: 0
+    Description: The next hit against this unit is deflected, stunning the attacker
+      and casting Closure on them.
+  - Id: density
+    Name: Density
+    Word: DENSITY
+    Color: {r: 0.45, g: 0.8, b: 1, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Tether: 0
+    Description: The next damaging ability is converted to a Heavy Impact, deals
+      50% more damage and has 50% increased windup.
+  - Id: locus
+    Name: Locus
+    Word: LOCUS
+    Color: {r: 0.45, g: 0.8, b: 1, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Tether: 0
+    Description: Allies near the Strategist can dash to this unit.
+  - Id: mass_accumulation
+    Name: Mass Accumulation
+    Word: MASS
+    Color: {r: 0.65, g: 1, b: 0.85, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Tether: 0
+    Description: Collapsing Boundary lasts longer for each stack.
+  - Id: collapsing
+    Name: Collapsing
+    Word: 
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    CountsUp: 0
+    Hidden: 1
+    Important: 0
+    Tether: 0
+    Description: Can't break from strain until Collapsing Boundary ends.
+  - Id: fracture
+    Name: Fracture
+    Word: FRACTURE
+    Color: {r: 0.85, g: 0.7, b: 0.55, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Tether: 0
+    Description: The next Heavy Impact received 10% increased damage per stack and
+      consumes this effect
+  - Id: mindscorched
+    Name: Mindscorched
+    Word: MINDSCORCHED
+    Color: {r: 1, g: 0.35, b: 0.15, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Tether: 0
+    Description: Abilities burned out for the rest of the battle.
+  - Id: ascension
+    Name: Ascension
+    Word: ASCENSION
+    Color: {r: 1, g: 0.85, b: 0.4, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Tether: 0
+    Description: +50% ability range, duration and damage/healing, -50% strain costs
+  - Id: rampant
+    Name: Rampant
+    Word: RAMPANT
+    Color: {r: 1, g: 0.55, b: 0.25, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Tether: 0
+    Description: Strain builds every second. At maximum strain, you are stunned.
+  - Id: peering
+    Name: Cosmic Gaze
+    Word: COSMIC GAZE
+    Color: {r: 0.7, g: 0.55, b: 1, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Tether: 0
+    Description: Channeling powerful artilery blasts across a massive range. Ends
+      early when taking damage.
+  - Id: sparks
+    Name: Sparks
+    Word: SPARKS
+    Color: {r: 0.55, g: 0.9, b: 1, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Tether: 0
+    Description: Homing Sparks that fire at enemies as this unit deals damage. Landing
+      a Heavy Impact fires all Sparks immediately.

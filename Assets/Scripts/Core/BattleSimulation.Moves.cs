@@ -21,7 +21,7 @@ namespace TacticsGame.Core
                 Vector3 p = Vector3.Lerp(u.GlideFrom, u.GlideTo, k);
                 float ground = Terrain.HeightAt(TerrainMap.Level(p, u.Position.y));   // on the floor it is gliding along
                 // A fall keeps its height a while, then drops faster and faster (never below the ground it is over).
-                p.y = u.FallLandAt >= 0f ? Mathf.Max(ground, u.GlideFrom.y + (u.GlideTo.y - u.GlideFrom.y) * k * k) : u.IsFlyer ? Mathf.Max(Terrain.SolidAt(p.x, p.z), u.Position.y) : ground;
+                p.y = u.FallLandAt >= 0f ? Mathf.Max(ground, u.GlideFrom.y + (u.GlideTo.y - u.GlideFrom.y) * k * k) : u.IsFlyer ? Mathf.Max(Terrain.SolidAt(p.x, p.z), Flights.SlideHeight(u, k)) : ground;
                 u.Position = p;
                 if (k < 1f) continue;
                 u.GlideEnd = -1f;
@@ -205,7 +205,7 @@ namespace TacticsGame.Core
 
             // Body On Strings: a Transcend that makes the windup Unstoppable.
             if (!resuming && grant == TranscendGrant.UnstoppableWindup)
-                ApplyStatus(unit, new StatusEffect { Id = StatusIds.Unstoppable, SourceId = unit.Id, ExpiresAt = inst.ResolveAt + TickLength, Flags = StatusFlags.Unstoppable }, unit);
+                ApplyStatus(unit, new StatusEffect { Id = StatusIds.Unstoppable, SourceId = unit.Id, Origin = def, ExpiresAt = inst.ResolveAt + TickLength, Flags = StatusFlags.Unstoppable }, unit);
             // Guarded Approach: a Transcend that shields the user for a while from the cast.
             if (!resuming && grant == TranscendGrant.ShieldOnCast)
                 ApplyStatus(unit, new StatusEffect { Id = StatusIds.Shielded, SourceId = unit.Id, ExpiresAt = Now + Mathf.Max(TickLength, unit.GrantParam(def, "seconds", 1.5f)), Shield = Mathf.Max(0f, unit.GrantParam(def, "shield", 40f)) }, unit);
@@ -262,8 +262,8 @@ namespace TacticsGame.Core
             if (specs == null || on == null) return;
             foreach (var spec in specs)
             {
-                var s = on.GetStatus(spec.Id);
-                if (s != null && s.SourceId == a.Actor.Id && s.ExpiresAt >= UntimedStatus) RemoveStatus(on, spec.Id);
+                var s = on.GetStatus(spec.Id, spec);
+                if (s != null && s.SourceId == a.Actor.Id && s.ExpiresAt >= UntimedStatus) RemoveStatus(on, s);
             }
         }
 

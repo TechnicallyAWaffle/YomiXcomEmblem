@@ -113,7 +113,7 @@ MonoBehaviour:
     KeepsBlock: 0
     Unstoppable: 0
     RedirectsHits: 0
-  - Id: time_slowed
+  - Id: fated
     Duration: 1.5
     Modifiers:
     - Stat: 6

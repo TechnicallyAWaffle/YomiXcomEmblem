@@ -7,7 +7,7 @@ namespace TacticsGame.Presentation
 {
     /// <summary>
     /// The battle HUD (UI Toolkit: Assets/UI/Hud): a nameplate over each unit (HudNameplate: name, activity or windup,
-    /// health, strain and important-status bars, lasting statuses, the order it carries out), the unit under the mouse in
+    /// health, strain and important-status bars, lasting statuses), the unit under the mouse in
     /// detail, the battle log (bottom left, opening upward while the mouse is over it), and the outcome once the battle is
     /// over. Driven only by dispatched timeline events through its model (UnitHudModel), never the simulation, which runs
     /// ahead of playback, so it stays in sync during slow motion and replays. Alt (UiDeclutter) leaves only the bars.
@@ -22,6 +22,7 @@ namespace TacticsGame.Presentation
             Director = s.Director;
             Camera = s.Camera;
             Vfx = s.Vfx;
+            Inspector = s.Inspector;
         }
 
         public BattleController Controller;
@@ -29,6 +30,7 @@ namespace TacticsGame.Presentation
         public Camera Camera;
         [Tooltip("Whose unit is under the mouse (for the details panel).")]
         public CombatVfx Vfx;
+        public EnemyInspector Inspector;
         [Tooltip("The HUD's UI document (Assets/UI/Hud/BattleHud.uxml), on the BattleRoot prefab's UI/Hud.")]
         public UIDocument Document;
         [Tooltip("One unit's nameplate (Assets/UI/Hud/Nameplate.uxml).")]
@@ -66,11 +68,11 @@ namespace TacticsGame.Presentation
 
         // ------------------------------------------------------------------ the document
 
-        private VisualElement root, hud, nameplateLayer, log, logLines, details, detailsRows;
-        private Label banner, logHeader, detailsTitle, detailsWindup, detailsWindupNote, hint;
+        private VisualElement root, hud, nameplateLayer, log, logLines;
+        private Label banner, logHeader, hint;
+        private HudDetails details;
         private readonly Dictionary<string, HudNameplate> nameplates = new Dictionary<string, HudNameplate>();
         private readonly List<Label> logLabels = new List<Label>();
-        private readonly List<VisualElement> detailRows = new List<VisualElement>();
         private readonly Dictionary<string, int> actRank = new Dictionary<string, int>();
         private readonly HashSet<string> seen = new HashSet<string>();
         private bool logExpanded;
@@ -92,17 +94,15 @@ namespace TacticsGame.Presentation
             log = hud.Q("log");
             logHeader = hud.Q<Label>("logHeader");
             logLines = hud.Q("logLines");
-            details = hud.Q("details");
-            detailsTitle = hud.Q<Label>("detailsTitle");
-            detailsWindup = hud.Q<Label>("detailsWindup");
-            detailsWindupNote = hud.Q<Label>("detailsWindupNote");
-            detailsRows = hud.Q("detailsRows");
+            details = new HudDetails(hud.Q("details"));
             hint = hud.Q<Label>("declutterHint");
+            inspect = hud.Q("inspect");
+            inspectName = hud.Q<Label>("inspectName");
+            inspectList = hud.Q<ScrollView>("inspectList");
             // Nothing in the HUD takes the pointer: the battle under it does (hover is read from the cursor).
             hud.Query<VisualElement>().ForEach(e => e.pickingMode = PickingMode.Ignore);
             nameplates.Clear();
             logLabels.Clear();
-            detailRows.Clear();
             return true;
         }
 
@@ -120,7 +120,7 @@ namespace TacticsGame.Presentation
             if (declutter)
             {
                 hint.text = GameText.Format("hud.declutter_hint", "UI hidden. Press {0} to show it again.", GameInput.Display(GameInput.UI.Declutter));
-                details.AddToClassList("hidden");
+                details.Hide();
                 log.AddToClassList("hidden");
                 banner.AddToClassList("hidden");
                 LogRect = new Rect();
@@ -191,93 +191,17 @@ namespace TacticsGame.Presentation
         // ------------------------------------------------------------------ the details panel (hover a unit)
 
         /// <summary>
-        /// The unit under the mouse in detail, beside the cursor: its health and strain, what an enemy is winding up (the
-        /// ability's name, time left and description), and every status on it with what it does and, if timed, how long is
-        /// left. An enemy's passives are always listed, with what they do (PassiveDisplay), and anyone's always-on abilities.
+        /// The unit under the mouse in detail, beside the cursor (HudDetails). Not while an enemy is being looked at
+        /// (EnemyInspector): its abilities are up instead.
         /// </summary>
         private void ShowDetails()
         {
-            var r = Vfx != null ? M.Get(Vfx.HoveredUnitId) : null;
+            var r = Vfx != null && !(Inspector != null && Inspector.Open) ? M.Get(Vfx.HoveredUnitId) : null;
             Vector2 pointer;
-            if (r == null || r.Dead || !PointerInPanel(out pointer)) { details.AddToClassList("hidden"); return; }
-            details.RemoveFromClassList("hidden");
-            details.EnableInClassList("hud__details--player", r.Team == Team.Player);
-            details.EnableInClassList("hud__details--enemy", r.Team != Team.Player);
-
-            detailsTitle.text = GameText.Format("hud.details.title", "{0}   health {1:0}/{2:0}   {5} {3:0}/{4:0}", r.Name, r.Health, r.MaxHealth, r.Strain, r.MaxStrain, string.IsNullOrEmpty(r.StrainName) ? GameText.Get("orders.word.strain", "strain") : r.StrainName.ToLowerInvariant());
-
-            bool windup = r.Team != Team.Player && r.WindupName != null;
-            detailsWindup.EnableInClassList("hidden", !windup);
-            string note = null;
-            if (windup)
-            {
-                ActionDefinition def;
-                M.Defs.TryGetValue(r.WindupId ?? "", out def);
-                float left = Mathf.Max(0f, r.WindupEnd - Director.PlaybackClock);
-                detailsWindup.text = GameText.Format("hud.details.windup", "{0}: {1}  {2:0.00}s", r.Channeling ? GameText.Get("hud.details.channeling", "Channeling") : r.Charging ? GameText.Get("hud.details.charging", "Charging") : GameText.Get("hud.details.winding_up", "Winding up"), r.WindupName, left);
-                detailsWindup.EnableInClassList("windup--heavy", r.WindupHeavy && !r.Charging);
-                detailsWindup.EnableInClassList("windup--channel", r.Channeling && !r.WindupHeavy);
-                detailsWindup.EnableInClassList("windup--charge", r.Charging && !r.Channeling);
-                note = def != null && !string.IsNullOrEmpty(def.Description) ? def.Description : null;
-            }
-            detailsWindupNote.EnableInClassList("hidden", note == null);
-            if (note != null) detailsWindupNote.text = note;
-
-            int n = 0;
-            foreach (var id in r.Statuses)
-            {
-                if (StatusDisplay.IsHidden(id)) continue;
-                StatusTimerInfo t;
-                bool timed = r.Timers.TryGetValue(id, out t);
-                string head = UnitHudModel.StatusLabel(r, id) + (timed ? string.Format("  {0:0.00}s", Mathf.Max(0f, t.ExpiresAt - Director.PlaybackClock)) : "");
-                DetailRow(n++, head, M.StatusEffects(id), StatusDisplay.Get(id).Color);
-            }
-            // An enemy's passives, always: what it will do that no windup warns of.
-            if (r.Team != Team.Player)
-                foreach (var id in r.Passives)
-                {
-                    if (PassiveDisplay.IsHidden(id)) continue;   // a rule of its AI, not something to read off it
-                    DetailRow(n++, GameText.Format("hud.details.passive", "Passive: {0}", PassiveDisplay.NameOf(id)), PassiveDisplay.DescriptionOf(id), PassiveColor);
-                }
-            // Its always-on abilities (a Makina's passives), whatever side it is on: they have no button.
-            foreach (var a in r.AlwaysOn)
-                DetailRow(n++, GameText.Format("hud.details.passive", "Passive: {0}", a.DisplayName), string.IsNullOrEmpty(a.Description) ? null : a.Description, PassiveColor);
-            for (int i = n; i < detailRows.Count; i++) detailRows[i].AddToClassList("hidden");
-            detailsRows.EnableInClassList("hidden", n == 0);
-
-            // Beside the cursor, kept on screen (its size as last laid out).
-            float w = details.resolvedStyle.width, h = details.resolvedStyle.height, W = root.resolvedStyle.width, H = root.resolvedStyle.height;
-            if (float.IsNaN(h)) h = 0f;
-            float x = Mathf.Clamp(pointer.x + 18f, 4f, Mathf.Max(4f, W - w - 4f)), y = Mathf.Clamp(pointer.y + 16f, 4f, Mathf.Max(4f, H - h - 4f));
-            details.style.translate = new Translate(x, y);
+            if (r == null || r.Dead || !PointerInPanel(out pointer)) { details.Hide(); return; }
+            details.Show(M, r, Director.PlaybackClock, Vfx.HoverThreats);
+            details.Place(pointer, UiSpace.Size(root));
         }
-
-        private void DetailRow(int index, string head, string note, Color color)
-        {
-            while (detailRows.Count <= index)
-            {
-                var row = new VisualElement { pickingMode = PickingMode.Ignore };
-                row.AddToClassList("hud__details-row");
-                var h = new Label { pickingMode = PickingMode.Ignore };
-                h.AddToClassList("hud__details-row-head");
-                var nt = new Label { pickingMode = PickingMode.Ignore };
-                nt.AddToClassList("hud__details-note");
-                row.Add(h);
-                row.Add(nt);
-                detailsRows.Add(row);
-                detailRows.Add(row);
-            }
-            var e = detailRows[index];
-            e.RemoveFromClassList("hidden");
-            var headLabel = (Label)e[0];
-            var noteLabel = (Label)e[1];
-            headLabel.text = head;
-            headLabel.style.color = color;   // the status's own colour (status catalog)
-            noteLabel.EnableInClassList("hidden", note == null);
-            if (note != null) noteLabel.text = note;
-        }
-
-        private static readonly Color PassiveColor = new Color(0.85f, 0.75f, 1f);
 
         // ------------------------------------------------------------------ the battle log
 
@@ -324,6 +248,39 @@ namespace TacticsGame.Presentation
 
             var b = log.worldBound;
             LogRect = float.IsNaN(b.height) ? new Rect() : new Rect(b.x / guiToPanel, b.y / guiToPanel, b.width / guiToPanel, b.height / guiToPanel);
+        }
+
+        // ------------------------------------------------------------------ an enemy looked at (EnemyInspector)
+
+        private VisualElement inspect;
+        private Label inspectName;
+        private ScrollView inspectList;
+
+        /// <summary>The share (0..1) of the screen's width the list of abilities takes.</summary>
+        public float InspectShare { get { return Ready() ? (AbilityTipPanel.Width + 28f) / UiSpace.Size(root).x : 0f; } }
+
+        /// <summary>List an enemy's abilities down the right side, each as its popup (null: take the list away).</summary>
+        public void Inspect(string unitName, List<TipContent> abilities)
+        {
+            if (!Ready()) return;
+            UiSpace.Show(inspect, abilities != null);
+            inspectList.Clear();
+            if (abilities == null) return;
+            inspectName.text = unitName;
+            hud.Q<Label>("inspectHint").text = GameText.Get("hud.inspect.hint", "Scroll for more. Any other key or click returns to the battle.");
+            foreach (var a in abilities)
+            {
+                var tip = new AbilityTipElement();
+                tip.Show(a);
+                inspectList.Add(tip);
+            }
+            inspectList.scrollOffset = Vector2.zero;
+        }
+
+        /// <summary>Scroll the list by this much (panel units, down).</summary>
+        public void ScrollInspect(float by)
+        {
+            if (by != 0f && inspectList != null) inspectList.scrollOffset += Vector2.up * by;
         }
 
         // ------------------------------------------------------------------ the outcome

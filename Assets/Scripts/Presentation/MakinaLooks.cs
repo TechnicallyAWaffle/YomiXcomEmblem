@@ -12,7 +12,7 @@ namespace TacticsGame.Presentation
     ///             and through Massacre's windup it points its tip the way it will charge and spins up.
     /// Model space as UnitLooks': the capsule's centre at the origin, 2 tall; feet at y = -1.
     /// </summary>
-    public static class MakinaLooks
+    public static partial class MakinaLooks
     {
         private const string RootName = "LookProps";
         private static readonly Color Stone = new Color(0.36f, 0.38f, 0.43f), Glyph = new Color(0.45f, 0.85f, 1f),
@@ -25,7 +25,7 @@ namespace TacticsGame.Presentation
         public static bool Apply(UnitView view, UnitDefinition def, System.Func<Color, bool, Material> material)
         {
             string name = def.name.Replace("(Clone)", "").Trim();
-            if (name != "Monolith" && name != "Hedron" && name != "Stellation" && name != "Infinite" && name != "Forsaken") return false;
+            if (name != "Monolith" && name != "Hedron" && name != "Stellation" && name != "Infinite" && name != "Forsaken" && name != FractalName) return false;
             var body = view.Model.GetComponent<Renderer>();
             if (body != null) body.forceRenderingOff = true;   // the shape replaces the capsule (forced off: a flash or meld toggling renderers on won't bring it back)
             var root = new GameObject(RootName).transform;
@@ -37,6 +37,7 @@ namespace TacticsGame.Presentation
             if (name == "Monolith") BuildMonolith(root, layer, material);
             else if (name == "Hedron") BuildHedron(view, root, layer, material);
             else if (name == "Stellation") BuildStellation(view, root, layer, material);
+            else if (name == FractalName) BuildFractal(view, root, layer, material);
             else if (name == "Forsaken") { BuildForsaken(view, root, layer, material); root.localPosition += Vector3.up * (ForsakenFloat - view.Model.localPosition.y); }
             else BuildInfinite(view, root, layer, material);
             return true;

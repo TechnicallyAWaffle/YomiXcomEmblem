@@ -1,0 +1,156 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b4d3416328b1ad3438229e3e79cfcc50, type: 3}
+  m_Name: PeerAcrossTheCosmos
+  m_EditorClassIdentifier: Core::TacticsGame.Core.ActionDefinition
+  Id: peer_across_the_cosmos
+  DisplayName: Peer Across The Cosmos
+  BehaviorId: self_buff
+  Roles: 0
+  Description: Focus your gaze outwards, entering a special state where you are able
+    to cast devastating spatial artillery at a massive range.
+  Details: 
+  TipOverrides: []
+  HeadlineStats: []
+  WindupName: 
+  Targeting: 1
+  Range: 0
+  IsRanged: 0
+  CannotTargetSelf: 0
+  DestinationRange: 0
+  Windup: 0.2
+  Recovery: 1
+  Cooldown: 20
+  RequiredStatus: 
+  ConsumesRequiredStatus: 0
+  RequiredStatusOnTarget: 0
+  ConsumeOnResolve: 0
+  Impact: 0
+  WindupDisplay: 2
+  Damage: 0
+  BaseAccuracy: 1
+  StunDuration: 0
+  StrainOnTarget: 0
+  StrainOnSelf: 80
+  HealthCost: 0
+  HysteriaOnUse: 0
+  UnravelsOverMaxStrain: 0
+  PiercesTerrain: 0
+  BlockPierce: 0
+  StunnedDamageMultiplier: 1
+  DivergedVersion: {fileID: 0}
+  Form: 0
+  Shape: 0
+  ConeAngle: 90
+  AreaRadius: 0
+  LineWidth: 1
+  AreaHeight: 0
+  AuraStatuses: []
+  AuraSeconds: 0
+  AuraAtTarget: 0
+  AuraDamagePerSecond: 0
+  AuraStrainPerSecond: 0
+  AuraDamageGrowth: 0
+  InnatePassive: 0
+  SummonUnit: {fileID: 0}
+  SummonUnits: []
+  RandomStatusesOnHit: []
+  SummonCount: 0
+  SummonAIStyle: 
+  GuardBreakSeconds: 0
+  StartsOnCooldown: 0
+  CooldownPerDamageTaken: 0
+  ChannelSeconds: 0
+  LandsAfterChannel: 0
+  MissingHealthDamage: 0
+  ChannelNeedsSight: 0
+  ChannelIgnoresDamage: 0
+  AirRiseSeconds: 0.75
+  AirHoldSeconds: 0.75
+  AirSlamSeconds: 0.5
+  Heal: 0
+  Displace: 0
+  DisplaceDistance: 0
+  SelfStatuses:
+  - Id: peering
+    Duration: 5
+    Modifiers: []
+    ActionModifiers: []
+    Flags: 16777221
+    ForbidsActions: []
+    AppliesTo: 0
+    HealPerSecond: 0
+    StrainPerSecond: 0
+    StrainOnWeakpointBreak: 0
+    BreakStun: 0
+    HealOnExpire: 0
+    HealMissingOnExpire: 0
+    Shield: 0
+    Uses: 1
+    DamageAsStrain: 0
+    ReflectShare: 0
+    ReflectDelay: 0.25
+  SelfStatusesOnWindup: 0
+  TargetStatusesOnHit: []
+  SelfStatusesOnHit: []
+  TargetStatusesDuringWindup: []
+  SelfStatusesDuringWindup: []
+  TrapArmDelay: 1
+  TrapLifetime: 30
+  LinkedAction: {fileID: 0}
+  IsCharge: 0
+  MaxChargeSeconds: 2
+  ChargeStrainPerSecond: 0
+  ChargeHealthPerSecond: 0
+  ChargeDamageMultiplier: 1
+  ChargeStunMultiplier: 1
+  ChargeHealMultiplier: 1
+  WeakpointsOnTarget: 0
+  WeakpointsOnSelfDuringWindup: 0
+  WeakpointsOnSelf: 0
+  WeakpointSeconds: 0
+  BreaksWeakpoints: 0
+  FollowUps:
+  - {fileID: 11400000, guid: 986d94cc67a14befa6636ce66509be8a, type: 2}
+  - {fileID: 11400000, guid: 94965143b2bb4328b9138d7f83df6368, type: 2}
+  - {fileID: 11400000, guid: fdd525296e3a4272ac44ae9ad1989594, type: 2}
+  IsFollowup: 0
+  StageNames: []
+  ChainFollowups: 0
+  ChainCostMultiplier: 1
+  ChainWindow: 1
+  ProjectileSpeed: 7
+  ProjectileAcceleration: 16
+  ProjectileMaxSpeed: 26
+  ProjectileRadius: 0.3
+  ProjectileLifetime: 4
+  ProjectileHoming: 2
+  ProjectileHomingDelay: 0.25
+  ProjectileTurnRate: 200
+  ProjectileTurnGrowth: 500
+  LinkedAbilities: []
+  RequiresLink: 0
+  CanTranscend: 0
+  TranscendStrain: 15
+  TranscendWindupMultiplier: 1
+  TranscendCooldown: -1
+  Icon: {fileID: 0}
+  ExtraCinematic: 0
+  Visuals:
+    Kind: 8
+    Color: {r: 0.7, g: 0.55, b: 1, a: 1}
+    Width: 0.1
+    Pierce: 0
+    Orb: 0
+  InterruptedByDamage: 0
+  InterruptedByStun: 0
+  Params: []

@@ -231,6 +231,7 @@ namespace TacticsGame.Core
         /// old destination (dodging again mid-dodge). Ends a walk in progress.
         /// Elevation: a forced move (shove, pull) that carries the unit off a ledge becomes a fall (StartFall); one that
         /// catches it mid-jump knocks it out of the jump instead; a unit already falling just keeps falling.
+        /// One that flies is moved up or down too (FlightSystem.StartSlide); 'height': to there.
         /// </summary>
         /// <summary>Would shoving 'unit' to 'to' knock it back (away from 'source'), and does it resist that (ResistsKnockback)?
         /// A pull toward the source, or a move it makes itself, still goes.</summary>
@@ -266,7 +267,7 @@ namespace TacticsGame.Core
         /// <summary>Where a shove or pull from 'from' toward 'to' ends: at a wall, the map's edge or the face of a ledge, if one is in the way.</summary>
         public Vector3 ClampShove(Vector3 from, Vector3 to) { return terrainPaths.ClampShove(from, to); }
 
-        private void Relocate(Unit unit, Vector3 to, float duration, bool forced, Unit source = null, Vector3? phaseFrom = null, bool step = false, float arc = 0f)
+        private void Relocate(Unit unit, Vector3 to, float duration, bool forced, Unit source = null, Vector3? phaseFrom = null, bool step = false, float arc = 0f, float? height = null)
         {
             if (forced && unit.Vault != null && CanDisplace(unit, source)) { BreakJump(unit, source); return; }   // shoved off its vault
             if (unit.FallLandAt >= 0f || unit.IsLifted) return;   // falling or held up in the air: nothing moves it
@@ -279,7 +280,7 @@ namespace TacticsGame.Core
                 if (forced) { BreakJump(unit, source); return; }
                 HaltWalk(unit);
             }
-            Vector3 from = unit.Position;
+            Vector3 from = unit.Position, wanted = to;
             unit.GlideFollowId = null;   // a new move: any dash it was following a unit with is over
             to = forced ? ClampShove(phaseFrom ?? from, to) : Paths.ClampDash(phaseFrom ?? from, to);   // a slide or shove stops at the map's edge, whoever picked the spot
             to = Terrain.OnGround(FreeSpotNear(unit, to, phaseFrom ?? from, false));
@@ -290,6 +291,7 @@ namespace TacticsGame.Core
                 StartFall(unit, to, drop, duration, source, false);
                 return;
             }
+            Flights.StartSlide(unit, wanted, forced, source, height);
             unit.GlideFrom = from;
             unit.GlideTo = to;
             unit.GlideStart = Now;

@@ -2,4 +2,4 @@
 basics_s1 2a941c333cf1901e events=908 t=14.600
 basics_s2 a063ebfacb919f91 events=1383 t=20.000
 bosses_s3 3c755d8c89300ac5 events=1420 t=14.425
-deliverance_s4 6944bc0f01a85b94 events=1158 t=20.300
+deliverance_s4 e6cd8f84a1249f14 events=1158 t=20.300

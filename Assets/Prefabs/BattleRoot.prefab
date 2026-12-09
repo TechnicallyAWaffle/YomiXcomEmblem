@@ -151,6 +151,7 @@ MonoBehaviour:
     Tactical: {fileID: 3758137084721126217}
     Prediction: {fileID: 2205186361033407831}
     UnitPanel: {fileID: 239042755583127699}
+    Inspector: {fileID: 4980888749827678180}
     Controls: {fileID: 1453347788682542728}
     NewCampaign: {fileID: 3754601669221695383}
     Context: {fileID: 0}
@@ -313,6 +314,7 @@ MonoBehaviour:
   Director: {fileID: 5487047090263034096}
   Camera: {fileID: 0}
   Vfx: {fileID: 0}
+  Inspector: {fileID: 0}
   Document: {fileID: 3996001504070027899}
   NameplateTemplate: {fileID: 9197481963319205126, guid: 9ddcebebd4bf6b44d992fcc03eded86e, type: 3}
   CollapsedLogLines: 5
@@ -537,9 +539,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Apotheom.Presentation::TacticsGame.Presentation.TemperanceDisplay
   Director: {fileID: 0}
   BannerSeconds: 2
-  WarningBrightness: 0.3
+  WarningBrightness: 0.12
+  FlashBrightness: 0.4
   FlashSeconds: 0.8
-  ArrivedBrightness: 0.08
+  ArrivedBrightness: 0.03
   BarColor: {r: 1, g: 0.82, b: 0.35, a: 1}
   LightColor: {r: 1, g: 0.96, b: 0.85, a: 1}
   RingHeight: 260
@@ -588,7 +591,11 @@ MonoBehaviour:
   Director: {fileID: 0}
   NearFade: 5
   FarFade: 12
-  StormColor: {r: 0.72, g: 0.75, b: 0.85, a: 0.28}
+  SmokeColor: {r: 0.02, g: 0.01, b: 0.015, a: 0.6}
+  EmberColor: {r: 0.75, g: 0.03, b: 0.04, a: 0.5}
+  EmberShare: 0.4
+  EdgeColor: {r: 0.9, g: 0.05, b: 0.05, a: 0.9}
+  EdgeWidth: 0.15
   RatePerMetre: 12
 --- !u!114 &3268398364824531983
 MonoBehaviour:
@@ -701,6 +708,7 @@ GameObject:
   - component: {fileID: 4679930366690455368}
   - component: {fileID: 2205186361033407831}
   - component: {fileID: 239042755583127699}
+  - component: {fileID: 4980888749827678180}
   m_Layer: 0
   m_Name: PlayerInput
   m_TagString: Untagged
@@ -806,6 +814,22 @@ MonoBehaviour:
   Orders: {fileID: 0}
   Context: {fileID: 0}
   Document: {fileID: 8884994852136362794}
+--- !u!114 &4980888749827678180
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2370852862378351362}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ac43bcf6dd8e674991b903fb810a3c6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Apotheom.Presentation::TacticsGame.Presentation.EnemyInspector
+  Distance: 8
+  Dim: 0.78
+  FadeSeconds: 0.35
+  ScrollStep: 90
 --- !u!1 &4057505083233137212
 GameObject:
   m_ObjectHideFlags: 0

@@ -50,11 +50,11 @@ namespace TacticsGame.Core
         public const string Blocking = "blocking";      // universal Block: +block, stun immune, a hit hands the turn back
         public const string Mesmerized = "mesmerized";  // Mesmerize: big dodge bonus; the first attack on you is countered (before any dodge): a blink to the attacker for rapid strikes
         public const string Wrath = "wrath";            // Fighter: abilities cost no strain and hit harder, but no Block (and no Trance)
-        public const string Fated = "fated";            // Fatebreak winding up on this unit: its actions are heavily slowed
+        public const string Fated = "fated";            // slower actions (Fatebreak, Second Mind, Chronosphere...)
+        public const string MovementSlowed = "movement_slowed";   // slower walking (Slash, Quell The Uproar, Dereliction...)
         public const string Quickened = "quickened";    // Second Mind on an ally: faster actions
-        public const string Slowed = "slowed";          // Second Mind on an enemy: slower actions
         public const string Grappling = "grappling";    // Subjugate: holding someone (stun immune; only moving, headbutting or the throw)
-        public const string Grappled = "grappled";      // Subjugate: held and carried
+        public const string Grappled = "grappled";      // held and carried: Subjugate's grab, or Grasp and Impel's grip (it can't act until thrown or let go)
         public const string MentalCurrents = "mental_currents";   // Skirmisher: dodge and move speed
         public const string Flow = "flow";              // Skirmisher: Flowing Death's chain (Stacks = uses in a row)
         public const string RavageReady = "ravage_ready";   // Brutebeast: Ravage landed, its follow-up strike is open
@@ -64,7 +64,6 @@ namespace TacticsGame.Core
         public const string Unstoppable = "unstoppable"; // immune to stuns and interrupts, Unravel aside (Subjugate's windup)
         public const string Sanctity = "sanctity";      // Tank: its dome of protection is up (display; the dome is an aura)
         public const string Sheltered = "sheltered";    // inside an ally's Sanctity dome: hits on it go to the dome's owner (RedirectsHits)
-        public const string TimeSlowed = "time_slowed"; // inside an enemy's Chronosphere: slower actions
         public const string Burdened = "burdened";      // Cognitive Burden: took on an ally's strain (Stacks = how much); an enemy's hit hands it to them
         public const string TrueInversion = "true_inversion";   // True Inversion: strain it would gain, it loses (InvertsStrainGain), for the channel
         public const string RegenerationSeal = "regeneration_seal";   // heals over time; a hit breaks it and stuns the attacker
@@ -94,15 +93,12 @@ namespace TacticsGame.Core
         public const string FlowState = "flow_state";      // Flow State: dodge for a while from a granted Transcend (TranscendGrant.DodgeOnCast)
         public const string Clarity = "clarity";           // Clarity From Aggravation: shedding strain after being hurt
         public const string Ruptured = "ruptured";         // Delayed Crush: a heavy blow lands when it runs out (StatusFlags.StrikesOnExpire)
-        public const string Grasped = "grasped";           // held by Grasp and Impel's grip: it can't act until thrown or let go
         public const string Incessant = "incessant";       // Incessant's recast is open (BattleSimulation.Recasts.cs)
-        public const string Dereliction = "dereliction";   // inside the Stellation's Dereliction: slower movement, wearing down
         public const string Hastened = "hastened";       // a burst of action speed (Scepter Of Tyranny, Supersede)
         public const string BeyondThresholds = "beyond_thresholds";   // Cross Beyond Thresholds: faster, and damage or a dash sends it back
         public const string Parrying = "parrying";       // Unsigned Rebuttal's window: no damage, no stun
         public const string Rebuttal = "rebuttal";       // a parry landed: the next Unsigned Rebuttal has no windup
         public const string Nemesis = "nemesis";         // Karranos Sigil: the Duelist's NEMESIS (SourceId), one at a time
-        public const string Quelled = "quelled";         // Quell The Uproar: a heavy movement slow
         public const string Unkillable = "unkillable";   // health can't go below 1 (Split The Minds)
         public const string Chained = "chained";        // You.: chained to its anchor (TetherState); shown while the chain lasts
         public const string Withering = "withering";    // Withering End: slowed while the decay is channeled into it
@@ -120,5 +116,24 @@ namespace TacticsGame.Core
         public const string Countersign = "countersign";   // Countersign, on an enemy (SourceId: the Duelist): its next hit on the Duelist's ally goes to the Duelist
         public const string WrathfulReflection = "wrathful_reflection";   // a shield that sends half of what its holder takes back at the attacker
         public const string StrangeAxis = "strange_axis";  // inside Strange Axis: damage taken comes as strain instead (DamageAsStrain)
+        public const string Taunted = "taunted";           // Appel: its AI goes after the Duelist (StatusFlags.Taunted)
+        public const string FatalDuel = "fatal_duel";      // Delusion Of Victory: the Duelist and its foe deal each other more damage (TargetId: the other)
+        public const string Predestined = "predestined";   // Predestination's counter stance: the next hit on it stuns the attacker, then Closure
+        public const string Density = "density";           // Compression: its next ability that deals damage is Heavy, hits harder and winds up slower
+        public const string Locus = "locus";               // Locus of Attention's mark: allies near the Strategist may dash to it
+        public const string MassAccumulation = "mass_accumulation";   // The Fractal's Iterate (Stacks): Collapsing Boundary channels longer for each
+        public const string Collapsing = "collapsing";               // The Fractal channeling Collapsing Boundary: it holds at max strain (StatusFlags.HoldsAtMaxStrain)
+        public const string Fracture = "fracture";         // Ruin (Stacks): the next Heavy hit on it deals more damage and spends them all
+        public const string Mindscorched = "mindscorched"; // Mindscorching Kinesion: abilities burned out for the rest of the battle (ForbidsActions)
+        public const string Ascension = "ascension";       // Flawed / Rampant Divinity: longer reach and durations, more damage and healing, cheaper strain
+        public const string Rampant = "rampant";           // Rampant Divinity: strain builds every second; at max strain the user is stunned
+        public const string Peering = "peering";           // Peer Across The Cosmos: its own abilities only (StatusFlags.OwnAbilitiesOnly); damage ends it
+        public const string Sparks = "sparks";             // Scattersparks / Luminous Masses (Stacks): homing sparks that fire as their holder deals damage
+
+        /// <summary>
+        /// Does each ability that puts 'id' on a unit keep its own (its own timer, the effects multiplying)? The same ability
+        /// again refreshes its own. Any other status is on a unit once: whichever ability applies it last replaces it.
+        /// </summary>
+        public static bool StacksAcrossAbilities(string id) { return id == MovementSlowed || id == Fated || id == Unstoppable; }
     }
 }

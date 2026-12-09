@@ -89,7 +89,7 @@ static partial class Program
             float unstoppableAt = -1f;
             sim.Triggers.Subscribe(TriggerType.DamageTaken, ctx => { if (ctx.Subject.Id == "f" && unstoppableAt < 0f && ctx.Subject.IsUnstoppable) unstoppableAt = sim.Now; });
             Run(sim, u => UnitCommand.Wait(u.Id, 0.5f), 20);
-            var applied = Ev(sim, EventType.StatusApplied).Where(x => (x.TargetId ?? x.ActorId) == "f" && (string)x.Payload == EtchingTraits.FracturedStatus).ToList();
+            var applied = Ev(sim, EventType.StatusApplied).Where(x => (x.TargetId ?? x.ActorId) == "f" && (string)x.Payload == StatusIds.Unstoppable).ToList();
             float at = applied.Count > 0 ? applied[0].SimTime : -1f;
             float healed = Ev(sim, EventType.Heal).Where(x => x.TargetId == "f" && x.SimTime >= at && x.SimTime <= at + 3.2f).Sum(x => Convert.ToSingle(x.Payload));
             Check(applied.Count >= 1 && unstoppableAt >= 0f && healed >= 0.3f * f.MaxHealth - 1f && applied.All(x => true),
