@@ -4,9 +4,9 @@ using UnityEngine;
 namespace TacticsGame.Presentation
 {
     /// <summary>
-    /// A few units picked out and the rest of the field greyed out, for one frame (call it every frame it should show): the
-    /// picked ones get a UnitHighlighter highlight in 'color', every other living unit is muted (UnitHighlighter.RequestMuted).
-    /// A dodge (DodgeMoment: the dodger and its attacker) and a prediction (PredictionView: the units it involves) use it.
+    /// A few units outlined, for one frame (call it every frame it should show): each gets a UnitHighlighter highlight in
+    /// 'color'. The rest of the battle is darkened by Focused View (FocusedView), which the caller claims alongside: a
+    /// prediction (PredictionView: the units it involves).
     /// </summary>
     public static class UnitSpotlight
     {
@@ -17,7 +17,6 @@ namespace TacticsGame.Presentation
             {
                 if (view == null || view.IsDead) continue;
                 if (unitIds.Contains(view.UnitId)) UnitHighlighter.Request(view, color);
-                else UnitHighlighter.RequestMuted(view);
             }
         }
     }

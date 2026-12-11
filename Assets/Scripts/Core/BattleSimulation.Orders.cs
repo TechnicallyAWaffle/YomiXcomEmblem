@@ -104,6 +104,7 @@ namespace TacticsGame.Core
                 {
                     cmd = UnitCommand.UseAction(unit.Id, unit.MesmerStrike, unit.MesmerTargetId);   // the AI always keeps striking
                 }
+                else if (cmd == null && !charging && TakeScripted(unit, out cmd)) { }   // an order a scripted battle gave it (the tutorial's)
                 else if (cmd == null)
                 {
                     var ai = unit.AIControlled && unit.Team == Team.Player ? AllyAI : HoldEnemies ? heldAI : EnemyAI;
@@ -132,6 +133,17 @@ namespace TacticsGame.Core
                 }
             }
             return decisions;
+        }
+
+        /// <summary>
+        /// A held enemy's next scripted order (HoldEnemies): one SubmitCommand gave it (a scripted battle directing an
+        /// enemy, the tutorial's), taken ahead of its idling. No other AI-played unit takes queued orders.
+        /// </summary>
+        private bool TakeScripted(Unit unit, out UnitCommand cmd)
+        {
+            Queue<UnitCommand> q;
+            cmd = HoldEnemies && unit.Team == Team.Enemy && queues.TryGetValue(unit.Id, out q) && q.Count > 0 ? q.Dequeue() : null;
+            return cmd != null;
         }
 
         /// <summary>Gone without anyone killing it (a ghost whose cast is over): a death credited to itself.</summary>

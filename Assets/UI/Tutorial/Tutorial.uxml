@@ -1,0 +1,23 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="Tutorial.uss" />
+    <ui:VisualElement name="tutorialLayer" class="tutorial-layer hidden" picking-mode="Ignore">
+        <ui:VisualElement name="tutorialPopup" class="tutorial-popup">
+            <ui:Label name="tutorialTitle" class="tutorial-popup__title" />
+            <ui:Label name="tutorialRetry" class="tutorial-popup__retry hidden" />
+            <ui:Label name="tutorialText" class="tutorial-popup__text" />
+            <ui:Label name="tutorialCount" class="tutorial-popup__count" />
+            <ui:VisualElement class="tutorial-popup__buttons">
+                <ui:Button name="tutorialNext" class="tutorial-popup__button tutorial-popup__button--main" />
+                <ui:Button name="tutorialGotIt" class="tutorial-popup__button" />
+                <ui:Button name="tutorialShow" class="tutorial-popup__button" />
+                <ui:Button name="tutorialSkip" class="tutorial-popup__button" />
+                <ui:VisualElement class="tutorial-popup__spacer" picking-mode="Ignore" />
+                <ui:Button name="tutorialExit" class="tutorial-popup__button tutorial-popup__button--exit" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="tutorialChecklist" class="tutorial-checklist hidden" picking-mode="Ignore">
+            <ui:Label name="tutorialChecklistTitle" class="tutorial-checklist__title" picking-mode="Ignore" />
+            <ui:VisualElement name="tutorialChecklistRows" picking-mode="Ignore" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

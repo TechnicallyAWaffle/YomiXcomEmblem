@@ -645,6 +645,7 @@ namespace TacticsGame.Core
     {
         public override AbilityRole DefaultRoles(ActionDefinition def) { return base.DefaultRoles(def) | AbilityRole.Strike; }
         public override bool RollsToHit(ActionDefinition def) { return true; }
+        public override bool AlwaysConnects(ActionDefinition def) { return true; }
         public override bool ApproachesTarget(ActionDefinition def) { return false; }
 
         public override string Unusable(BattleSimulation sim, Unit actor, ActionDefinition def, string targetId)

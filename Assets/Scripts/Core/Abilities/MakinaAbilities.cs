@@ -147,6 +147,7 @@ namespace TacticsGame.Core
 
         public override bool MovesUser { get { return true; } }
         public override bool RollsToHit(ActionDefinition def) { return true; }
+        public override bool AlwaysConnects(ActionDefinition def) { return true; }
 
         protected override void DescribeMovement(AbilityTip tip)
         {
@@ -220,6 +221,7 @@ namespace TacticsGame.Core
             get { yield return new BehaviorParam("pull_seconds", 0.15f); yield return new BehaviorParam("void_seconds", 1f); }
         }
 
+        public override bool AlwaysConnects(ActionDefinition def) { return true; }
         public override bool RollsToHit(ActionDefinition def) { return true; }   // its toss is a hit (always connecting)
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects) { }   // never cast: always on

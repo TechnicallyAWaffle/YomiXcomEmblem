@@ -64,6 +64,13 @@ namespace TacticsGame.Presentation
         public event System.Action Began;
         /// <summary>An ability was picked Transcended (the view flashes).</summary>
         public event System.Action Transcended;
+        /// <summary>
+        /// An order given for the player as a unit comes up for one (a tutorial waiting out the squad's turns until the moment
+        /// its lesson is about): it is sent at once and the unit's turn skipped. Null, or null back: the player gives it.
+        /// Its string is why the unit's last order was refused (DecisionRequest.Reason; null: it wasn't). Never asked for a
+        /// dodge's dash.
+        /// </summary>
+        public System.Func<Unit, string, UnitCommand> AutoOrder;
 
         private System.Action onComplete;
 
@@ -71,6 +78,14 @@ namespace TacticsGame.Presentation
         public bool Active { get { return onComplete != null && Pending.Count > 0; } }
         /// <summary>The unit giving orders now (null when nobody is).</summary>
         public Unit Current { get { return Active ? Sim.GetUnit(Pending[0].UnitId) : null; } }
+
+        /// <summary>A squad unit looked at with Cycle (Tab) in place of the one giving orders: one still walking or holding a
+        /// Focus, which can be stopped from here (StopViewed). Null: none, the panel is Current's.</summary>
+        public string Viewing { get; private set; }
+        public Unit ViewingUnit { get { return Active && Viewing != null ? Sim.GetUnit(Viewing) : null; } }
+
+        /// <summary>Cycle (Tab) moved the view to this unit, or back: the camera goes to it.</summary>
+        public event System.Action<Unit> Looked;
 
         // ------------------------------------------------------------------ flow
 
@@ -86,6 +101,7 @@ namespace TacticsGame.Presentation
 
         public void Cancel()
         {
+            Viewing = null;
             Pending.Clear();
             Plan.Clear();
             onComplete = null;
@@ -93,11 +109,12 @@ namespace TacticsGame.Presentation
 
         private void BeginCurrent()
         {
+            Viewing = null;
             Plan.Clear();
             while (Pending.Count > 0)
             {
                 var u = Sim.GetUnit(Pending[0].UnitId);
-                if (u != null && u.IsAlive) break;
+                if (u != null && u.IsAlive && !TookAutoOrder(u, Pending[0])) break;
                 Pending.RemoveAt(0);
             }
             if (Pending.Count == 0) { Finish(); return; }
@@ -112,6 +129,92 @@ namespace TacticsGame.Presentation
             SelectedTranscend = false;
             Message = Pending[0].Reason != null ? GameText.Format("orders.notice.order_failed", "Last order failed: {0}", Pending[0].Reason) : null;
             if (Began != null) Began();
+        }
+
+        /// <summary>
+        /// Can AutoOrder give every unit in 'requests' its order (each an Action decision)? Then they are sent now and true;
+        /// otherwise nothing is sent (the player is asked as usual, AutoOrder still taking whom it can).
+        /// </summary>
+        public bool TryAnswerAll(BattleSimulation sim, IReadOnlyList<DecisionRequest> requests)
+        {
+            if (AutoOrder == null || sim == null || requests == null || requests.Count == 0) return false;
+            var orders = new List<UnitCommand>();
+            foreach (var r in requests)
+            {
+                var u = sim.GetUnit(r.UnitId);
+                if (u == null || !u.IsAlive) continue;
+                if (r.Kind != DecisionKind.Action) return false;
+                var cmd = AutoOrder(u, r.Reason);
+                if (cmd == null) return false;
+                orders.Add(cmd);
+            }
+            foreach (var cmd in orders) sim.SubmitCommand(cmd);
+            return true;
+        }
+
+        /// <summary>Did AutoOrder give 'u' its order (sent now)?</summary>
+        private bool TookAutoOrder(Unit u, DecisionRequest request)
+        {
+            if (AutoOrder == null || request.Kind != DecisionKind.Action) return false;
+            var cmd = AutoOrder(u, request.Reason);
+            if (cmd == null) return false;
+            Sim.SubmitCommand(cmd);
+            return true;
+        }
+
+        /// <summary>Ask again for the unit giving orders now (AutoOrder may take it now: a tutorial step just started).</summary>
+        public void Reconsider()
+        {
+            if (Active) BeginCurrent();
+        }
+
+        // ------------------------------------------------------------------ Cycle (Tab): the units that can act or are on their way
+
+        /// <summary>
+        /// The next unit in turn, in the battle's own order: every unit asked for orders now, and every squad unit whose walk
+        /// or held Focus can be stopped. One asked for orders becomes the one giving them (what was being planned for the
+        /// last is dropped); one on its way is looked at (Viewing). Not while a dodge is being picked. Returns who, or null.
+        /// </summary>
+        public Unit CycleNext()
+        {
+            if (!Active || Pending[0].Kind == DecisionKind.DodgeDash) return null;
+            var ids = new List<string>();
+            foreach (var u in Sim.State.Units)
+            {
+                if (u == null || !u.IsAlive) continue;
+                if (Pending.Exists(r => r.UnitId == u.Id) || (u.Team == Team.Player && Sim.CanStopOrder(u.Id))) ids.Add(u.Id);
+            }
+            if (ids.Count < 2) return null;
+            string at = Viewing ?? Pending[0].UnitId;
+            string next = ids[(ids.IndexOf(at) + 1) % ids.Count];
+            int pending = Pending.FindIndex(r => r.UnitId == next);
+            if (pending >= 0)
+            {
+                var request = Pending[pending];
+                Pending.RemoveAt(pending);
+                Pending.Insert(0, request);
+                BeginCurrent();
+            }
+            else
+            {
+                Viewing = next;
+                Plan.Clear();
+                Mode = OrderMode.ChooseAction; Selected = null; SelectedTranscend = false; DestinationFor = null; PickingSecond = false;
+                Message = null;
+            }
+            var unit = Sim.GetUnit(next);
+            if (Looked != null) Looked(unit);
+            return unit;
+        }
+
+        /// <summary>Stop the walk (or held Focus) of the unit looked at, and go back to the one giving orders. It asks for
+        /// orders of its own next.</summary>
+        public void StopViewed()
+        {
+            var u = ViewingUnit;
+            Viewing = null;
+            if (u != null && Sim.StopOrder(u.Id)) Message = GameText.Format("orders.notice.stopped_other", "{0} stopped; it will ask for orders next.", u.DisplayName);
+            if (Looked != null) Looked(Current);
         }
 
         /// <summary>The current unit is done: on to the next one (or finish).</summary>
@@ -223,6 +326,12 @@ namespace TacticsGame.Presentation
 
         public static ActionDefinition DashOf(Unit unit) { return unit.Actions.FirstOrDefault(a => a.BehaviorId == "dash"); }
 
+        /// <summary>The unit's guard: what stands in its Block slot (Block, or a class's own: the Duelist's Unsigned Rebuttal). The Block key uses it.</summary>
+        public static ActionDefinition GuardOf(Unit unit)
+        {
+            return unit.Actions.FirstOrDefault(a => a != null && a.Id != unit.BasicAttackId && ActionBehaviors.Get(a.BehaviorId).TakesBlockSlot);
+        }
+
         /// <summary>Can the unit giving orders Transcend 'def' (its own Transcend, or an Etching's), and for how much?</summary>
         public bool CanTranscendNow(ActionDefinition def) { var u = Current; return u != null ? u.CanTranscend(def) : def.CanTranscend; }
         public float TranscendStrainNow(ActionDefinition def) { var u = Current; return u != null ? u.TranscendStrainOf(def) : def.TranscendStrain; }
@@ -296,6 +405,7 @@ namespace TacticsGame.Presentation
 
         public void Back()
         {
+            if (Viewing != null) { Viewing = null; Message = null; if (Looked != null) Looked(Current); return; }   // from a unit looked at with Tab
             if (Redirecting) { StopRedirect(); return; }
             if (Releasing && Mode == OrderMode.PickMove) { Mode = OrderMode.PickTarget; Message = null; return; }   // back to releasing it
             if (Releasing || Mode == OrderMode.Mesmer || Mode == OrderMode.Grapple) return;   // charges can't be cancelled; a counter or a hold has its own buttons

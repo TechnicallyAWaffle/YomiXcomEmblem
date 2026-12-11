@@ -84,6 +84,11 @@ namespace TacticsGame.Core
         [Tooltip("An objective carried by one of the mission's enemies (Fifth Notion): the mission builder only picks it with an enemy costing at least this many points in the mission, and it costs its own points plus Carrier Cost Share of that enemy's (rounded up). 0: no carrier.")]
         [Min(0)] public int CarrierMinCost;
         [Range(0f, 1f)] public float CarrierCostShare = 0.5f;
+        [Tooltip("A map objective: max health it gains for every mission the squad got through before the one it spawns in (mission 1: +0, mission 2: +1x, mission 3: +2x).")]
+        [Min(0f)] public float HealthPerMission = 10f;
+
+        /// <summary>The max health a map objective spawning in mission 'missionIndex' (0: the first) gains (HealthPerMission).</summary>
+        public float ObjectiveHealthBonus(int missionIndex) { return MapObjective ? HealthPerMission * Mathf.Max(0, missionIndex) : 0f; }
 
         [Tooltip("What its Strain is called on screen (the Forsaken: Entropy). Empty: Strain. It works as Strain whatever its name.")]
         public string StrainName = "";

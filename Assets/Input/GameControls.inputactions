@@ -159,6 +159,15 @@
                     "initialStateCheck": false
                 },
                 {
+                    "name": "Block",
+                    "type": "Button",
+                    "expectedControlType": "Button",
+                    "id": "f6212510-1d4d-4d8c-9b09-cebe302f1e93",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
                     "name": "Move",
                     "type": "Button",
                     "expectedControlType": "Button",
@@ -181,6 +190,15 @@
                     "type": "Button",
                     "expectedControlType": "Button",
                     "id": "b5f1d722-6058-4871-a763-8a081f343c3c",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "CycleUnit",
+                    "type": "Button",
+                    "expectedControlType": "Button",
+                    "id": "dd2883b4-4e6d-4dd6-815d-da3fffe7b983",
                     "processors": "",
                     "interactions": "",
                     "initialStateCheck": false
@@ -538,6 +556,17 @@
                 },
                 {
                     "name": "",
+                    "id": "0a3a85e5-f120-4f30-a177-695005901527",
+                    "path": "<Keyboard>/t",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "Block",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
                     "id": "b1f64a0e-3c58-4d27-9e0b-7a5c82d316f9",
                     "path": "<Keyboard>/v",
                     "interactions": "",
@@ -577,6 +606,17 @@
                     "processors": "",
                     "groups": "Keyboard&Mouse",
                     "action": "Recenter",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "ff6eabd6-f67e-47ea-853c-47011ab55624",
+                    "path": "<Keyboard>/tab",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "CycleUnit",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
@@ -1144,6 +1184,17 @@
                     "name": "",
                     "id": "d6536fe0-1285-4397-a566-120d818ba1a7",
                     "path": "<Keyboard>/home",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "Restart",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "6493a6ce-84c0-46bc-b801-094f30058146",
+                    "path": "<Keyboard>/r",
                     "interactions": "",
                     "processors": "",
                     "groups": "Keyboard&Mouse",

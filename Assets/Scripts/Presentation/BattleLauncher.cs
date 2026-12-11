@@ -149,7 +149,9 @@ namespace TacticsGame.Presentation
                     if (o == null || o.Unit == null || o.Unit.Bodiless) continue;   // a bodiless one (Fifth Notion) is only its conditions
                     var view = Spawn(o.Unit, o.Side, ObjectiveSpawn(objectiveMap, o.SpawnPoint), EnemyMaterial, "Objective_" + o.Unit.DisplayName);
                     if (view == null) continue;
-                    placements.Add(new BattleContext.Placement { View = view, Team = o.Side, Definition = o.Unit });
+                    // Tougher the further the campaign has got (HealthPerMission for each mission before this one).
+                    float extra = o.Unit.ObjectiveHealthBonus(squad != null ? squad.MissionIndex : 0);
+                    placements.Add(new BattleContext.Placement { View = view, Team = o.Side, Definition = o.Unit, ExtraMaxHealth = extra });
                     memberAt.Add(null);
                 }
 
