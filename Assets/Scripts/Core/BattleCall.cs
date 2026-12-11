@@ -9,7 +9,7 @@ namespace TacticsGame.Core
     {
         RunUntilDecision, SubmitCommand, SubmitDodgeDash, SubmitDodgeDashTo, CancelMove, StopWait, CancelMesmer, SetFlag,
         CreepWhileDeciding, UnleashFreedomsEmbrace, ScheduleDrop, SpawnUnitNow, StartReinforcementWaves, StopReinforcementWaves,
-        StartTemperance, StartFifthNotion, DevKillTeam, DevKillUnit, DevRestoreTeam, DevWeakenTeam,
+        StartTemperance, StartFifthNotion, DevKillTeam, DevKillUnit, DevRestoreTeam, DevWeakenTeam, PlaceCover, DevGrantTeamStatus, DevEndRecovery,
     }
 
     /// <summary>Turns the content ids a saved battle names back into assets (BattleRecord's loader; null when every call
@@ -80,21 +80,25 @@ namespace TacticsGame.Core
         public string UnitId;
         public Team Team;
         public int Int, Int2;
-        public float A, B;
+        public float A, B, C;
         public bool Bool;
-        public Vector3 Point;
+        public Vector3 Point, Point2;
         public CommandRecord Command;
         public List<string> UnitDefIds = new List<string>();   // ScheduleDrop / SpawnUnitNow / StartFifthNotion: one; StartReinforcementWaves: the pool
-        public string ActionId;                                 // StartFifthNotion's ascension ability
+        public string ActionId;                                 // StartFifthNotion's ascension ability; DevGrantTeamStatus's status id
+        public List<string> ActionIds = new List<string>();     // SpawnUnitNow: the loadout it comes with, if HasLoadout
+        public bool HasLoadout;                                 // SpawnUnitNow: ActionIds is its loadout (else its definition's abilities)
 
         [System.NonSerialized] public List<UnitDefinition> UnitDefs;
         [System.NonSerialized] public ActionDefinition ActionDef;
+        [System.NonSerialized] public List<ActionDefinition> ActionDefs;
 
         /// <summary>Write the ids of the assets it holds (before saving it).</summary>
         public void FillIds()
         {
             if (UnitDefs != null) { UnitDefIds = new List<string>(); foreach (var d in UnitDefs) UnitDefIds.Add(ContentCatalog.IdOf(d)); }
             if (ActionDef != null) ActionId = ActionDef.Id;
+            if (ActionDefs != null) { ActionIds = new List<string>(); foreach (var a in ActionDefs) if (a != null) ActionIds.Add(a.Id); }
             if (Command != null && Command.Action != null) Command.ActionId = Command.Action.Id;
         }
 
@@ -110,6 +114,17 @@ namespace TacticsGame.Core
             if (UnitDefs != null) return new List<UnitDefinition>(UnitDefs);
             var list = new List<UnitDefinition>();
             for (int i = 0; i < UnitDefIds.Count; i++) list.Add(Def(i, resolver));
+            return list;
+        }
+
+        /// <summary>The loadout a SpawnUnitNow names (null: none named), for 'owner'.</summary>
+        private List<ActionDefinition> Loadout(BattleSimulation sim, UnitDefinition owner, IContentResolver resolver)
+        {
+            if (ActionDefs != null) return new List<ActionDefinition>(ActionDefs);
+            if (!HasLoadout) return null;
+            if (resolver == null) throw new System.InvalidOperationException("A saved call names a loadout and no resolver was given");
+            var list = new List<ActionDefinition>();
+            foreach (var id in ActionIds) if (!string.IsNullOrEmpty(id)) list.Add(resolver.Action(sim, null, id, owner));
             return list;
         }
 
@@ -129,7 +144,7 @@ namespace TacticsGame.Core
                 case BattleCallKind.CreepWhileDeciding: sim.CreepWhileDeciding(A); break;
                 case BattleCallKind.UnleashFreedomsEmbrace: DeliverancePassives.UnleashFreedomsEmbrace(sim, sim.GetUnit(UnitId)); break;
                 case BattleCallKind.ScheduleDrop: sim.Reinforcements.ScheduleDrop(Def(0, resolver), Team, A, Bool); break;
-                case BattleCallKind.SpawnUnitNow: sim.SpawnUnitNow(Def(0, resolver), Team, Point); break;
+                case BattleCallKind.SpawnUnitNow: { var def = Def(0, resolver); sim.SpawnUnitNow(def, Team, Point, Loadout(sim, def, resolver)); break; }
                 case BattleCallKind.StartReinforcementWaves: sim.Reinforcements.StartWaves(Defs(resolver), Team, A, B, Int, Int2); break;
                 case BattleCallKind.StopReinforcementWaves: sim.Reinforcements.StopWaves(Bool); break;
                 case BattleCallKind.StartTemperance: sim.Temperance.Start(A); break;
@@ -148,6 +163,9 @@ namespace TacticsGame.Core
                 case BattleCallKind.DevKillUnit: sim.DevKillUnit(sim.GetUnit(UnitId)); break;
                 case BattleCallKind.DevRestoreTeam: sim.DevRestoreTeam(Team); break;
                 case BattleCallKind.DevWeakenTeam: sim.DevWeakenTeam(Team); break;
+                case BattleCallKind.PlaceCover: sim.Walls.PlaceCover(Point, Point2, A, B, C); break;
+                case BattleCallKind.DevGrantTeamStatus: sim.DevGrantTeamStatus(Team, ActionId, (StatusFlags)Int); break;
+                case BattleCallKind.DevEndRecovery: sim.DevEndRecovery(UnitId); break;
                 default: throw new System.InvalidOperationException("Unknown battle call " + Kind);
             }
         }
@@ -162,8 +180,13 @@ namespace TacticsGame.Core
         public static BattleCall ForTeam(BattleCallKind kind, Team team) { return new BattleCall { Kind = kind, Team = team }; }
         public static BattleCall Drop(UnitDefinition def, Team team, float at, bool anywhere)
         { return new BattleCall { Kind = BattleCallKind.ScheduleDrop, UnitDefs = new List<UnitDefinition> { def }, Team = team, A = at, Bool = anywhere }; }
-        public static BattleCall Spawn(UnitDefinition def, Team team, Vector3 at)
-        { return new BattleCall { Kind = BattleCallKind.SpawnUnitNow, UnitDefs = new List<UnitDefinition> { def }, Team = team, Point = at }; }
+        public static BattleCall Spawn(UnitDefinition def, Team team, Vector3 at, IList<ActionDefinition> loadout = null)
+        {
+            return new BattleCall { Kind = BattleCallKind.SpawnUnitNow, UnitDefs = new List<UnitDefinition> { def }, Team = team, Point = at,
+                                    ActionDefs = loadout != null ? new List<ActionDefinition>(loadout) : null, HasLoadout = loadout != null };
+        }
+        public static BattleCall Cover(Vector3 center, Vector3 dir, float length, float height, float thickness)
+        { return new BattleCall { Kind = BattleCallKind.PlaceCover, Point = center, Point2 = dir, A = length, B = height, C = thickness }; }
         public static BattleCall Waves(IList<UnitDefinition> pool, Team team, float firstAt, float every, int count, int cap)
         { return new BattleCall { Kind = BattleCallKind.StartReinforcementWaves, UnitDefs = pool != null ? new List<UnitDefinition>(pool) : new List<UnitDefinition>(), Team = team, A = firstAt, B = every, Int = count, Int2 = cap }; }
         public static BattleCall FifthNotion(UnitDefinition carrier, ActionDefinition ascension, float strikeAfter, float hastenSeconds)

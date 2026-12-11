@@ -4,8 +4,9 @@ using TacticsGame.Core;
 namespace TacticsGame.Presentation
 {
     /// <summary>
-    /// A prediction on screen (the order panel's hold-right-click preview: BattleSimulation.Predict): the screen darkens, the
-    /// units it involves are picked out and the rest greyed out (UnitSpotlight), and the branch plays on the battle's own
+    /// A prediction on screen (the order panel's hold-right-click preview: BattleSimulation.Predict): Focused View
+    /// (FocusedView) keeps the units its order would touch bright and outlined (UnitSpotlight) while the rest of the battle
+    /// darkens toward a vignette, and the branch plays on the battle's own
     /// views (PlaybackDirector.BeginBranch): from StartSpeed, speeding up toward PeakSpeed until the order's impact, then
     /// easing quickly (SettleSeconds) down to SlowSpeed for as long as it is held. Let go (End), the screen fades out and back
     /// in on the battle as it stands (PlaybackDirector.EndBranch).
@@ -16,7 +17,10 @@ namespace TacticsGame.Presentation
         public void Bind(BattleServices s)
         {
             Director = s.Director;
+            focus = s.Focus;
         }
+
+        private FocusedView focus;
 
         public PlaybackDirector Director;
         [Tooltip("The clock's speed as the prediction starts...")]
@@ -27,8 +31,8 @@ namespace TacticsGame.Presentation
         public float SlowSpeed = 0.1f;
         [Tooltip("Real seconds the ease down to Slow Speed takes after the impact.")]
         [Min(0.01f)] public float SettleSeconds = 0.25f;
-        [Tooltip("How dark the screen gets while predicting (0..1).")]
-        [Range(0f, 1f)] public float Dim = 0.45f;
+        [Tooltip("How dark the vignette at the screen's edges gets while predicting (0..1).")]
+        [Range(0f, 1f)] public float Dim = 0.8f;
         [Tooltip("Real seconds of each half of the fade back to the battle as it stands.")]
         [Min(0.01f)] public float FadeSeconds = 0.15f;
         public Color HighlightColor = new Color(1f, 0.85f, 0.4f, 1f);
@@ -97,10 +101,14 @@ namespace TacticsGame.Presentation
         private void LateUpdate()
         {
             if (state == State.Playing && prediction != null) UnitSpotlight.Show(Director, prediction.Involved, HighlightColor);
+            if (focus == null) return;
+            if (prediction != null && dim > 0.001f) focus.Show(this, Director, prediction.Involved, dim);
+            else focus.Release(this);
         }
 
         private void OnDisable()
         {
+            if (focus != null) focus.Release(this);
             if (Director != null && Director.InBranch) Director.EndBranch();
             state = State.Off; prediction = null; blackout = 0f;
         }
@@ -114,9 +122,7 @@ namespace TacticsGame.Presentation
             var old = GUI.color;
             if (dim > 0.001f)
             {
-                GUI.color = new Color(0f, 0f, 0.03f, Dim * dim);
-                GUI.DrawTexture(screen, Texture2D.whiteTexture);
-                GUI.color = new Color(1f, 1f, 1f, 0.8f * dim);
+                GUI.color = new Color(1f, 1f, 1f, Dim * dim);   // the battle itself is darkened by Focused View; this is its edges
                 GUI.DrawTexture(screen, TacticalView.Vignette(), ScaleMode.StretchToFill);
             }
             if (blackout > 0.001f)

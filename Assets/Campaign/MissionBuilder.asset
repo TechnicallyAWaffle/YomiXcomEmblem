@@ -23,7 +23,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 8f661bc0c47a09548b452dd09c648d9e, type: 2}
   - {fileID: 11400000, guid: 97df434dce3955646b88e3dc75e024f6, type: 2}
   Settings:
-    StartingPoints: 10
+    StartingPoints: 7
     PointsPerMission: 7
     ObjectivesMin: 1
     ObjectivesMax: 2
@@ -208,7 +208,7 @@ MonoBehaviour:
       MinCount: 1
       MaxCount: 1
       MissionCooldown: 1
-      MinimumMissionLevel: 2
+      MinimumMissionLevel: 4
       NeedsObjective: 1
       Together: 0
       Rules: []

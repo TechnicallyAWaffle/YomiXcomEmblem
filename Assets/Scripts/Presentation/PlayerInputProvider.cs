@@ -14,6 +14,13 @@ namespace TacticsGame.Presentation
     {
         public abstract void RequestDecisions(BattleSimulation sim, IReadOnlyList<DecisionRequest> requests, System.Action onComplete);
 
+        /// <summary>
+        /// Answer every one of 'requests' without the player (a tutorial waiting out the squad's turns), sending the orders:
+        /// true if all were answered (none is sent unless all are). The battle then plays on without holding for them, so
+        /// the clock doesn't stop at each one.
+        /// </summary>
+        public virtual bool TryAnswerAll(BattleSimulation sim, IReadOnlyList<DecisionRequest> requests) { return false; }
+
         /// <summary>The battle ended while orders were being given (the dev menu's win or lose): drop them without calling back.</summary>
         public virtual void CancelDecisions() { }
     }

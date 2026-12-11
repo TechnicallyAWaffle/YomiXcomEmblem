@@ -1,5 +1,6 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:tg="TacticsGame.Presentation">
     <ui:Template name="UnitPanel" src="UnitPanel.uxml" />
+    <ui:Template name="Tutorial" src="../Tutorial/Tutorial.uxml" />
     <ui:Style src="Orders.uss" />
     <ui:Style src="Timeline.uss" />
     <ui:VisualElement name="battleOrders" class="battle-orders" picking-mode="Ignore">
@@ -25,12 +26,12 @@
                 </ui:VisualElement>
                 <ui:Label name="plan" class="orders__plan hidden" />
                 <ui:VisualElement name="planButtons" class="orders__row orders__plans hidden" />
-                <ui:VisualElement name="stopButtons" class="orders__row orders__stops hidden" />
             </ui:VisualElement>
             <tg:AbilityTipElement name="tip" class="hidden" />
             <ui:Label name="cursorBox" class="orders__cursor-box hidden" />
             <tg:TargetPopup name="targetPopup" class="hidden" />
         </ui:VisualElement>
         <ui:VisualElement name="timeline" class="timeline" picking-mode="Ignore" />
+        <ui:Instance template="Tutorial" name="tutorialInstance" class="battle-orders__fill" picking-mode="Ignore" />
     </ui:VisualElement>
 </ui:UXML>

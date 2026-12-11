@@ -16,7 +16,7 @@ namespace TacticsGame.Core
     {
         // ------------------------------------------------------------------ summons
 
-        private struct PendingSpawn { public UnitDefinition Definition; public Team Team; public Vector3 At; public string SummonerId; public string AIStyle; public System.Action<Unit> Arrived, Setup; }
+        private struct PendingSpawn { public UnitDefinition Definition; public Team Team; public Vector3 At; public string SummonerId; public string AIStyle; public System.Action<Unit> Arrived, Setup; public IList<ActionDefinition> Loadout; }
 
         private readonly List<PendingSpawn> spawns = new List<PendingSpawn>();
         private int spawnCounter;
@@ -34,12 +34,15 @@ namespace TacticsGame.Core
 
         /// <summary>Bring a 'def' unit onto 'team' at 'at' right away, between ticks (a scripted battle placing enemies while it
         /// waits for orders): its UnitSpawned event is at the current time.</summary>
-        public void SpawnUnitNow(UnitDefinition def, Team team, Vector3 at)
+        /// <param name="loadout">The abilities it comes with, as a squad member's loadout (Unit.FromDefinition: its basic
+        /// attack, Block and Dash come anyway). Null: every ability its definition has.</param>
+        public void SpawnUnitNow(UnitDefinition def, Team team, Vector3 at, IList<ActionDefinition> loadout = null)
         {
-            Recording(BattleCall.Spawn(def, team, at));
+            Recording(BattleCall.Spawn(def, team, at, loadout));
             try
             {
-            SpawnUnit(def, team, at, null);
+            if (def == null) return;
+            spawns.Add(new PendingSpawn { Definition = def, Team = team, At = at, Loadout = loadout != null ? new List<ActionDefinition>(loadout) : null });
             AddSpawns();
             }
             finally { EndRecording(); }
@@ -59,7 +62,7 @@ namespace TacticsGame.Core
             foreach (var s in spawns)
             {
                 string id = (!string.IsNullOrEmpty(s.Definition.Id) ? s.Definition.Id : !string.IsNullOrEmpty(s.Definition.DisplayName) ? s.Definition.DisplayName : "Summon") + "_summon_" + (++spawnCounter);
-                var u = Unit.FromDefinition(s.Definition, id, s.Team, Terrain.OnGround(WalkablePointNear(s.At, SummonerSpot(s))), null);
+                var u = Unit.FromDefinition(s.Definition, id, s.Team, Terrain.OnGround(WalkablePointNear(s.At, SummonerSpot(s))), s.Loadout);
                 u.Position = Flights.Place(u, FreeSpotNear(u, u.Position, u.Position, false));
                 if (!string.IsNullOrEmpty(s.AIStyle)) { u.AIControlled = true; u.AIProfile = s.AIStyle; }
                 if (s.Setup != null) s.Setup(u);
@@ -179,9 +182,14 @@ namespace TacticsGame.Core
         private void TickBlasts()
         {
             TickDelayedStrikes();
-            for (int i = blasts.Count - 1; i >= 0; i--)
+            if (blasts.Count == 0) return;
+            // Walk a snapshot, last first: a blast's hits can take others out of the list (a stun breaks Seek's channel:
+            // CancelBlasts) or add new ones (those wait for the next tick, as they always have).
+            var pending = blasts.ToArray();
+            for (int i = pending.Length - 1; i >= 0; i--)
             {
-                var b = blasts[i];
+                var b = pending[i];
+                if (!blasts.Contains(b)) continue;   // cancelled by an earlier blast this tick
                 if (b.FollowId != null) FollowWithBlast(b);
                 if (!b.DodgesRolled && (b.Source != null || b.World) && b.At - Now <= Rules.DodgeLead + 1e-4f)
                 {
@@ -195,7 +203,7 @@ namespace TacticsGame.Core
                     }
                 }
                 if (Now + 1e-4f < b.At) continue;
-                blasts.RemoveAt(i);
+                blasts.Remove(b);
                 Emit(EventType.BlastDetonated, b.Source != null ? b.Source.Id : null, null, new BlastInfo { Id = b.Id, ActionId = b.ActionId ?? b.Definition.Id, Center = b.Center, Radius = b.Radius, At = b.At });
                 if (b.Source == null && !b.World) continue;
                 foreach (var u in State.Units.ToArray())

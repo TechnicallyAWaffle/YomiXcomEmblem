@@ -5,9 +5,10 @@ using UnityEngine.Rendering;
 namespace TacticsGame.Presentation
 {
     /// <summary>
-    /// Darkens the battle itself, all but one unit: a black sheet drawn in the scene after everything in it, and the unit
-    /// drawn again over that (its materials swapped for copies in a later render queue, still hidden by what stands in front
-    /// of it). It is part of the scene, so the interface, drawn over the camera's picture, stays as bright as ever.
+    /// Darkens the battle itself, all but a few units: a black sheet drawn in the scene after everything in it, and those
+    /// units drawn again over that (their materials swapped for copies in a later render queue, still hidden by what stands in
+    /// front of them). It is part of the scene, so the interface, drawn over the camera's picture, stays as bright as ever.
+    /// FocusedView is its one user.
     /// </summary>
     public class SceneDim
     {
@@ -16,38 +17,59 @@ namespace TacticsGame.Presentation
         /// <summary>Between the sheet and the spared unit: what is drawn here sees the scenery's depth, not the unit's own.</summary>
         public const int SilhouetteQueue = 3905;
 
-        private class Lit { public Renderer Renderer; public Material[] Original, Copies; }
-
-        private readonly List<Lit> lit = new List<Lit>();
+        // Each material a spared unit wears has one copy in the later queue, made the first time it is needed and kept until
+        // Clear: whatever still holds a copy (another look that saved the unit's materials meanwhile, a renderer two spared
+        // units share) keeps a working material, never a destroyed one (Unity's pink error texture).
+        private readonly Dictionary<Material, Material> copyOf = new Dictionary<Material, Material>();
+        private readonly Dictionary<Material, Material> originalOf = new Dictionary<Material, Material>();
+        private readonly HashSet<Renderer> lit = new HashSet<Renderer>();
         private GameObject sheet;
         private Material material;
         private Mesh mesh;
 
-        /// <summary>Leave this unit bright (null: none) from now on.</summary>
-        public void Spare(UnitView view)
+        /// <summary>Leave these units bright (null or empty: none) from now on.</summary>
+        public void Spare(IEnumerable<UnitView> views)
         {
-            foreach (var l in lit)
-            {
-                // Only if it still wears the copies: something else may have dressed it meanwhile (the tactical view).
-                if (l.Renderer != null && System.Array.IndexOf(l.Copies, l.Renderer.sharedMaterial) >= 0) l.Renderer.sharedMaterials = l.Original;
-                foreach (var m in l.Copies) if (m != null) Object.Destroy(m);
-            }
+            // Back to the originals, slot by slot: only what is one of the copies (something else may have dressed it
+            // meanwhile, the tactical view, and that is left as it is).
+            foreach (var r in lit) if (r != null) Swap(r, originalOf);
             lit.Clear();
-            if (view == null) return;
-            foreach (var r in view.GetComponentsInChildren<Renderer>())
+            if (views == null) return;
+            foreach (var view in views)
             {
-                if (r.name == "HighlightShell") continue;   // UnitHighlighter's: already over everything
-                var l = new Lit { Renderer = r, Original = r.sharedMaterials };
-                l.Copies = new Material[l.Original.Length];
-                for (int i = 0; i < l.Copies.Length; i++)
+                if (view == null) continue;
+                foreach (var r in view.GetComponentsInChildren<Renderer>())
                 {
-                    if (l.Original[i] == null) continue;
-                    l.Copies[i] = new Material(l.Original[i]) { hideFlags = HideFlags.HideAndDontSave };
-                    l.Copies[i].renderQueue = l.Original[i].renderQueue <= (int)RenderQueue.GeometryLast ? OpaqueQueue : TransparentQueue;
+                    if (r.name == "HighlightShell" || !lit.Add(r)) continue;   // UnitHighlighter's: already over everything
+                    var mats = r.sharedMaterials;
+                    for (int i = 0; i < mats.Length; i++) if (mats[i] != null && !originalOf.ContainsKey(mats[i])) CopyOf(mats[i]);
+                    Swap(r, copyOf);
                 }
-                r.sharedMaterials = l.Copies;
-                lit.Add(l);
             }
+        }
+
+        private Material CopyOf(Material original)
+        {
+            Material copy;
+            if (copyOf.TryGetValue(original, out copy) && copy != null) return copy;
+            copy = new Material(original) { hideFlags = HideFlags.HideAndDontSave, name = original.name + " (spared)" };
+            copy.renderQueue = original.renderQueue <= (int)RenderQueue.GeometryLast ? OpaqueQueue : TransparentQueue;
+            copyOf[original] = copy;
+            originalOf[copy] = original;
+            return copy;
+        }
+
+        /// <summary>Each of 'r''s materials that 'map' has another for, swapped for it.</summary>
+        private static void Swap(Renderer r, Dictionary<Material, Material> map)
+        {
+            var mats = r.sharedMaterials;
+            bool changed = false;
+            for (int i = 0; i < mats.Length; i++)
+            {
+                Material other;
+                if (mats[i] != null && map.TryGetValue(mats[i], out other) && other != null) { mats[i] = other; changed = true; }
+            }
+            if (changed) r.sharedMaterials = mats;
         }
 
         /// <summary>How dark the scene is (0: as it was, 1: black), seen through 'cam'.</summary>
@@ -73,6 +95,9 @@ namespace TacticsGame.Presentation
         public void Clear()
         {
             Spare(null);
+            foreach (var m in originalOf.Keys) if (m != null) Object.Destroy(m);
+            copyOf.Clear();
+            originalOf.Clear();
             if (sheet != null) Object.Destroy(sheet);
             if (material != null) Object.Destroy(material);
             if (mesh != null) Object.Destroy(mesh);

@@ -131,6 +131,30 @@ namespace TacticsGame.Presentation
         }
 
         /// <summary>
+        /// The look of cover the battle put down (WallSystem.PlaceCover: the tutorial's): a box from 'from' to 'to' along the
+        /// ground, 'height' tall and 'thickness' deep, in the cover material, that walks are routed around (a carving
+        /// NavMeshObstacle). Not on the Environment layer: the simulation's own wall already blocks sight and shots.
+        /// </summary>
+        public GameObject CreatePlacedCover(Vector3 from, Vector3 to, float height, float thickness)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = "Placed cover";
+            Destroy(go.GetComponent<Collider>());
+            Vector3 along = to - from; along.y = 0f;
+            float length = Mathf.Max(0.1f, along.magnitude);
+            go.transform.position = (from + to) / 2f + Vector3.up * (height / 2f);
+            go.transform.rotation = along.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(Vector3.Cross(along.normalized, Vector3.up)) : Quaternion.identity;
+            go.transform.localScale = new Vector3(length, height, Mathf.Max(0.1f, thickness));
+            if (CoverMaterial != null) go.GetComponent<Renderer>().sharedMaterial = CoverMaterial;
+            var obstacle = go.AddComponent<NavMeshObstacle>();
+            obstacle.shape = NavMeshObstacleShape.Box;
+            obstacle.size = Vector3.one;   // the cube's own size, scaled with it
+            obstacle.carving = true;
+            obstacle.carveOnlyStationary = false;
+            return go;
+        }
+
+        /// <summary>
         /// A map's blockout, as it was built: on the Environment layer (it blocks sight, and dashes and shoves stop at it);
         /// its cover parts (BlockoutCover) are cut out of the navmesh, while its climbable parts are left out of the bake like
         /// raised ground, the simulation taking their height from the map's Heights.

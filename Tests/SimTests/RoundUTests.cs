@@ -46,6 +46,65 @@ static partial class Program
                 "SpawnUnitNow: an enemy stands at the spot right away, UnitSpawned at " + (spawned.Count > 0 ? spawned[0].SimTime.ToString("0.00") : "-") + "s");
         }
 
+        // --- SpawnUnitNow with a loadout: a squad member joins mid-battle with only those abilities (and its basic attack,
+        //     Block and Dash), and a fork made from the journal brings it in the same way.
+        {
+            var st = new BattleState(); st.Units.Add(U(squad.Melee, "f", Team.Player, 0, 0));
+            var sim = new BattleSimulation(st, 3, enemyAI: new WaitAI()) { HoldVictory = true };
+            sim.RunUntilDecision(2f);
+            var keep = squad.Melee.Actions.First(a => a != null && a.Id != squad.Melee.BasicAttack.Id && a.BehaviorId != "dash" && a.BehaviorId != "block");
+            sim.SpawnUnitNow(squad.Melee, Team.Player, new Vector3(4, 0, 0), new[] { keep });
+            var id = Ev(sim, EventType.UnitSpawned).Last().TargetId;
+            var u = sim.GetUnit(id);
+            var fork = sim.Fork();
+            var forked = fork.GetUnit(id);
+            bool kit = u != null && u.Actions.Contains(keep) && u.Actions.Contains(squad.Melee.BasicAttack)
+                       && !u.Actions.Any(a => a != keep && squad.Melee.Actions.Contains(a) && a != squad.Melee.BasicAttack && a.BehaviorId != "dash" && a.BehaviorId != "block" && a.BehaviorId != "vault");
+            Check(kit && u.PlayerOrdered && forked != null && forked.Actions.Count == u.Actions.Count,
+                "SpawnUnitNow with a loadout: " + (u != null ? u.Actions.Count : 0) + " abilities, ordered by the player, the same in a fork");
+        }
+
+        // --- Scripted orders: a held enemy (HoldEnemies) takes the orders submitted for it, in order, then idles again.
+        {
+            var e = U(gunner, "e", Team.Enemy, 0, 6);
+            var st = new BattleState(); st.Units.AddRange(new[] { U(squad.Melee, "f", Team.Player, 0, 0), e });
+            var sim = new BattleSimulation(st, 3) { HoldEnemies = true, HoldVictory = true, PlayerHealthFloor = 0.5f };
+            sim.RunUntilDecision(1f);
+            sim.SubmitCommand(UnitCommand.UseAction("e", rifle, "f"));
+            sim.SubmitCommand(UnitCommand.UseAction("e", rifle, "f"));
+            Run(sim, u => UnitCommand.Wait(u.Id, 0.5f), 30);
+            int shots = Ev(sim, EventType.ActionStarted).Count(x => x.ActorId == "e" && ((ActionStartedInfo)x.Payload).ActionId == "rifle_shot");
+            Check(shots == 2, "Scripted orders: a held enemy fires the 2 shots it was given (" + shots + "), and nothing more");
+        }
+
+        // --- PlaceCover: a low wall between a shooter and its target lowers the target's exposure, for the rest of the battle,
+        //     and a fork made from the journal has it too.
+        {
+            var st = new BattleState(); st.Units.AddRange(new[] { U(squad.Melee, "f", Team.Player, 0, 0), U(gunner, "e", Team.Enemy, 0, 10) });
+            var sim = new BattleSimulation(st, 3, enemyAI: new WaitAI()) { HoldVictory = true };
+            float before = sim.Visibility.GetExposure(sim.GetUnit("e"), sim.GetUnit("f"), false);
+            sim.Walls.PlaceCover(new Vector3(0, 0, 1f), Vector3.right, 3f, 1.4f, 0.5f);
+            Run(sim, u => UnitCommand.Wait(u.Id, 1f), 30);
+            float after = sim.Visibility.GetExposure(sim.GetUnit("e"), sim.GetUnit("f"), false);
+            var fork = sim.Fork();
+            float forked = fork.Visibility.GetExposure(fork.GetUnit("e"), fork.GetUnit("f"), false);
+            var raised = Ev(sim, EventType.WallRaised).ToList();
+            Check(before > 0.99f && after < 0.5f && after > 0f && Math.Abs(forked - after) < 1e-4f && sim.Now > 10f && raised.Count == 1 && ((WallInfo)raised[0].Payload).ActionId == null,
+                "PlaceCover: exposure " + before.ToString("0.00") + " -> " + after.ToString("0.00") + " behind it after " + sim.Now.ToString("0") + "s (fork " + forked.ToString("0.00") + ")");
+        }
+
+        // --- DevRestoreTeam ends a stun as well.
+        {
+            var st = new BattleState(); st.Units.AddRange(new[] { U(squad.Melee, "f", Team.Player, 0, 0), Dummy("e", Team.Enemy, 0, 30) });
+            var sim = new BattleSimulation(st, 3, enemyAI: new WaitAI()) { HoldVictory = true };
+            sim.RunUntilDecision(1f);
+            sim.ApplyStun(sim.GetUnit("f"), 30f, null);
+            float stunnedAt = sim.Now;
+            sim.DevRestoreTeam(Team.Player);
+            var seg = sim.RunUntilDecision(5f);
+            Check(seg.End == SegmentEnd.DecisionNeeded && sim.Now - stunnedAt < 1f, "DevRestoreTeam: a 30s stun ends at once (orders again after " + (sim.Now - stunnedAt).ToString("0.00") + "s)");
+        }
+
         // --- The idle style: an "idle" enemy (the training dummy) never acts or moves, even next to a player unit.
         {
             Check(UnitAIs.Create(IdleAI.Style) is IdleAI, "AI style \"idle\" is IdleAI");
@@ -140,6 +199,40 @@ static partial class Program
             float taken = Ev(sim, EventType.Damage).Where(x => x.TargetId == "f").Sum(x => ((DamageInfo)x.Payload).Amount);
             Check(f.IsAlive && Math.Abs(f.Health - 0.5f * f.MaxHealth) < 0.01f && taken > 0f && sim.Outcome == BattleOutcome.InProgress,
                 "Health floor 50%: the Fighter is held at " + f.Health.ToString("0.0") + " / " + f.MaxHealth.ToString("0") + " after " + taken.ToString("0") + " damage");
+        }
+
+        // --- DevGrantTeamStatus: an UNKILLABLE squad stays on 1 health against three Wraiths, and a fork made from the journal agrees.
+        {
+            var p = U(squad.Melee, "f", Team.Player, 0, 0); p.BaseDodge = 0f;
+            var st = new BattleState(); st.Units.AddRange(new[] { p, U(enemies.Wraith, "w1", Team.Enemy, 0, 3), U(enemies.Wraith, "w2", Team.Enemy, 2, 3), U(enemies.Wraith, "w3", Team.Enemy, -2, 3) });
+            var sim = new BattleSimulation(st, 3) { HoldVictory = true };
+            sim.RunUntilDecision(0.1f);
+            sim.DevGrantTeamStatus(Team.Player, StatusIds.Unkillable, StatusFlags.Unkillable);
+            Run(sim, u => UnitCommand.Wait(u.Id, 0.5f), 120);
+            var f = sim.GetUnit("f");
+            var fork = sim.Fork();
+            bool shown = f.Statuses.Any(x => x.Id == StatusIds.Unkillable);
+            Check(f.IsAlive && f.Health <= 1.01f && shown && fork.GetUnit("f").IsAlive && Math.Abs(fork.GetUnit("f").Health - f.Health) < 1e-4f,
+                "Unkillable squad: the Fighter is held at " + f.Health.ToString("0.0") + " health after " + sim.Now.ToString("0") + "s of three Wraiths (fork agrees)");
+        }
+
+        // --- DevEndRecovery: a unit recovering from an attack is ready at once.
+        {
+            var st = new BattleState(); st.Units.AddRange(new[] { U(squad.Melee, "f", Team.Player, 0, 0), Dummy("e", Team.Enemy, 0, 1.5f) });
+            var sim = new BattleSimulation(st, 3, enemyAI: new WaitAI()) { HoldVictory = true };
+            var f = sim.GetUnit("f");
+            float recovering = -1f;
+            for (int i = 0; i < 40 && recovering < 0f; i++)
+            {
+                var seg = sim.RunUntilDecision(0.1f);
+                if (f.Phase == UnitPhase.Recovery) { recovering = sim.Now; break; }
+                if (seg.End == SegmentEnd.DecisionNeeded) foreach (var d in seg.Decisions) sim.SubmitCommand(d.UnitId == "f" && f.ActiveAction == null ? UnitCommand.UseActionWhenInRange("f", f.Actions.First(a => a != null && a.Id == f.BasicAttackId), "e") : UnitCommand.Wait(d.UnitId, 0.1f));
+            }
+            float endsWas = f.PhaseEndsAt;
+            sim.DevEndRecovery("f");
+            var next = sim.RunUntilDecision(5f);
+            Check(recovering >= 0f && endsWas - recovering > 0.1f && next.End == SegmentEnd.DecisionNeeded && sim.Now - recovering < 0.1f,
+                "DevEndRecovery: orders again " + (sim.Now - recovering).ToString("0.00") + "s into a recovery that had " + (endsWas - recovering).ToString("0.00") + "s left");
         }
     }
 }

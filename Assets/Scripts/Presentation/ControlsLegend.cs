@@ -69,6 +69,8 @@ namespace TacticsGame.Presentation
             {
                 R("controls.orders.ability", "{0}", () => null, "Use ability (again: repeat a follow-up)"),
                 R("controls.orders.move", "{0}", () => o.Move, "Move"),
+                R("controls.orders.dash", "{0}", () => o.Dash, "Dash"),
+                R("controls.orders.block", "{0}", () => o.Block, "Block (or your class's own guard)"),
                 R("controls.orders.vault", "{0}", () => o.Vault, "Vault (leap onto ledges)"),
                 R("controls.orders.focus", "Hold {0}", () => o.Focus, "Focus or keep charging (time slows)"),
                 R("controls.orders.pick", "{0}", () => o.Select, "Pick target / point / dash spot"),
@@ -76,6 +78,7 @@ namespace TacticsGame.Presentation
                 R("controls.orders.queue", "{0} + order", () => o.Queue, "Queue several orders"),
                 R("controls.orders.confirm", "{0}", () => o.Confirm, "Confirm the queued plan"),
                 R("controls.orders.undo", "{0}", () => o.Undo, "Undo last queued order"),
+                R("controls.orders.cycle", "{0}", () => o.CycleUnit, "Next unit that can act or is on its way (cancel its move)"),
                 R("controls.orders.back", "{0} / {1}", () => o.Context, "Back", () => o.Back),
                 R("controls.orders.replay", "{0}", () => r.Watch, "Replay (after the battle)"),
                 R("controls.orders.replay_play", "{0} / {1}", () => r.PlayPause, "Replay: pause or play / back to the start", () => r.Restart),

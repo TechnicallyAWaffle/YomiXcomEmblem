@@ -50,6 +50,8 @@ namespace TacticsGame.Presentation
 
         [Tooltip("A dodge: battle seconds before the strike over which time slows gradually to a stop (0: it stops at once).")]
         [Min(0f)] public float DodgeEaseSeconds = 0.5f;
+        [Tooltip("Decisions answered without the player (a tutorial waiting out the squad's turns) don't stop the clock: the battle runs at most this many seconds ahead of what is shown, so playback never eases down for them.")]
+        [Min(0.05f)] public float AutoAnswerLead = 0.5f;
 
         /// <summary>The unit about to dodge (the stretch now playing ends in its dodge, or its dodge is being ordered), or
         /// null. DodgeMoment darkens the screen and holds the camera on it.</summary>
@@ -137,6 +139,14 @@ namespace TacticsGame.Presentation
                 var dodge = seg.End == SegmentEnd.DecisionNeeded && seg.Decisions != null ? seg.Decisions.Find(d => d.Kind == DecisionKind.DodgeDash) : null;
                 DodgingUnitId = dodge != null ? dodge.UnitId : null;
                 DodgeAttackerId = dodge != null ? dodge.AttackerId : null;
+                // Every decision answered without the player (a tutorial waiting out the squad's turns): the clock plays on
+                // through it, at full speed, the battle kept AutoAnswerLead ahead of what is shown instead of stopping there.
+                if (dodge == null && seg.End == SegmentEnd.DecisionNeeded && Input != null && Input.TryAnswerAll(Sim, seg.Decisions))
+                {
+                    Director.PlayUntil(seg.Time);
+                    yield return new WaitUntil(() => Director.ReachedTarget || Director.PlaybackClock >= seg.Time - AutoAnswerLead);
+                    continue;
+                }
                 Director.PlayUntil(seg.Time, dodge != null ? DodgeEaseSeconds : 0f);   // present that stretch at playbackSpeed
                 yield return new WaitUntil(() => Director.ReachedTarget);
 

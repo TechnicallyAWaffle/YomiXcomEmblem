@@ -43,6 +43,22 @@ namespace TacticsGame.Core
             sim.Emit(EventType.WallRaised, source != null ? source.Id : null, null, new WallInfo { Id = w.Id, ActionId = def != null ? def.Id : null, From = w.A, To = w.B, Height = height, Thickness = thickness, EndsAt = w.EndsAt });
         }
 
+        /// <summary>
+        /// Put a piece of cover on the field from outside the battle (a scripted battle's: the tutorial), for the rest of it:
+        /// a wall of nobody's, 'length' long along 'dir', 'height' tall, that blocks sight and shots like any other (it is
+        /// partial cover when lower than a unit). Its WallRaised has no ability (WallInfo.ActionId null): views draw it solid.
+        /// </summary>
+        public void PlaceCover(Vector3 center, Vector3 dir, float length, float height, float thickness)
+        {
+            sim.Recording(BattleCall.Cover(center, dir, length, height, thickness));
+            try
+            {
+                if (sim.Outcome != BattleOutcome.InProgress || length <= 0f || height <= 0f) return;
+                Raise(null, null, center, dir, length, height, Mathf.Max(0.1f, thickness), float.MaxValue);
+            }
+            finally { sim.EndRecording(); }
+        }
+
         /// <summary>Every tick, after movement: walls running out, and enemies inside them (Obstruction's CRIPPLE as they enter, kept up while they stay).</summary>
         internal void Tick()
         {

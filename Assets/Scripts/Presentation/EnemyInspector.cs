@@ -6,9 +6,10 @@ namespace TacticsGame.Presentation
 {
     /// <summary>
     /// A close look at one enemy: clicked while orders are being given and nothing is being aimed (PlayerOrdersUI), the camera
-    /// glides in on it, the scene darkens around it (SceneDim) and all its abilities are listed down the right side
-    /// (BattleHUD.Inspect). Any press (GameInput.Inspect.Close) ends it, and does nothing else: the camera glides back
-    /// to where it was. The wheel scrolls the list.
+    /// glides in on it, the scene darkens around it (FocusedView) and its abilities are listed down the right side
+    /// (BattleHUD.Inspect): its own first, the ones every unit has (Block, Dash, Vault) folded away under them. Any press
+    /// (GameInput.Inspect.Close) ends it, and does nothing else: the camera glides back to where it was. The wheel scrolls
+    /// the list.
     /// </summary>
     public class EnemyInspector : MonoBehaviour, IBattleBound
     {
@@ -20,13 +21,12 @@ namespace TacticsGame.Presentation
             rig = s.CameraRig;
             cam = s.Camera;
             hud = s.Hud;
+            focus = s.Focus;
         }
 
         [Tooltip("How far the camera is from the enemy (metres).")]
         [Min(2f)] public float Distance = 8f;
-        [Tooltip("How dark the scene around the enemy gets (0..1).")]
-        [Range(0f, 1f)] public float Dim = 0.78f;
-        [Tooltip("Real seconds the darkening takes, in and out.")]
+        [Tooltip("Real seconds the darkening (Focused View) takes, in and out.")]
         [Min(0.01f)] public float FadeSeconds = 0.35f;
         [Tooltip("Panel units the list scrolls per notch of the wheel.")]
         public float ScrollStep = 90f;
@@ -36,8 +36,8 @@ namespace TacticsGame.Presentation
         private TacticsCamera rig;
         private Camera cam;
         private BattleHUD hud;
+        private FocusedView focus;
 
-        private readonly SceneDim dim = new SceneDim();
         private TacticsCamera.Pose before;
         private Unit orderer;      // who was being ordered: the look ends if that changes
         private UnitView view;     // the enemy (until the scene is bright again)
@@ -57,8 +57,9 @@ namespace TacticsGame.Presentation
             orderer = orders.OrderingUnit;
             UiModal.InputHeld = true;
             view = v;
-            dim.Spare(v);
-            hud.Inspect(enemy.DisplayName, Abilities(enemy, sim));
+            List<TipContent> universal;
+            var own = Abilities(enemy, sim, out universal);
+            hud.Inspect(enemy.DisplayName, own, universal);
 
             before = rig.Target;
             var to = before;
@@ -74,7 +75,7 @@ namespace TacticsGame.Presentation
             if (!Open) return;
             Open = false;
             UiModal.InputHeld = false;
-            if (hud != null) hud.Inspect(null, null);
+            if (hud != null) hud.Inspect(null, null, null);
             if (rig != null) rig.GlideTo(before);
         }
 
@@ -90,8 +91,8 @@ namespace TacticsGame.Presentation
             if (Open || dark > 0f)
             {
                 dark = Mathf.MoveTowards(dark, Open ? 1f : 0f, Time.unscaledDeltaTime / FadeSeconds);
-                dim.Set(cam, Dim * Mathf.SmoothStep(0f, 1f, dark));
-                if (!Open && dark <= 0f) { dim.Spare(null); view = null; }
+                if (focus != null) focus.Show(this, new[] { view }, dark);
+                if (!Open && dark <= 0f) view = null;
             }
         }
 
@@ -104,22 +105,26 @@ namespace TacticsGame.Presentation
         {
             Close();
             dark = 0f;
-            dim.Clear();
+            if (focus != null) focus.Release(this);
         }
 
-        /// <summary>Everything the unit can do, as the orders' ability popups show it: its abilities (the basic attack first,
-        /// its moves last), then its passives.</summary>
-        public static List<TipContent> Abilities(Unit unit, BattleSimulation sim)
+        /// <summary>Everything the unit can do, as the orders' ability popups show it: its own abilities (the basic attack
+        /// first, its moves last), then its passives. 'universal': the ones every unit has (its definition's Universal guard,
+        /// Dash and Vault), listed apart.</summary>
+        public static List<TipContent> Abilities(Unit unit, BattleSimulation sim, out List<TipContent> universal)
         {
             string passive = GameText.Get("hud.inspect.passive", "passive");
             var list = new List<TipContent>();
             var moves = new List<TipContent>();
             var passives = new List<TipContent>();
+            universal = new List<TipContent>();
+            var d = unit.Definition;
             foreach (var a in unit.Actions)
             {
                 if (a == null) continue;
                 var tip = TipContent.For(a, unit, sim, a.InnatePassive ? passive : null);
                 if (a.InnatePassive) passives.Add(tip);
+                else if (d != null && (a == d.Universal || a == d.Dash || a == d.Vault)) universal.Add(tip);
                 else if (OrderInputState.IsMove(a)) moves.Add(tip);
                 else if (a.Id == unit.BasicAttackId) list.Insert(0, tip);
                 else list.Add(tip);

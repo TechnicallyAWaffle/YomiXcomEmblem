@@ -14,14 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.UnitDefinition
   Id: 
   DisplayName: Assassin
-  MaxHealth: 80
+  MaxHealth: 60
   BaseDodge: 0.2
   BaseBlock: 0
   MaxStrain: 60
   StrainRecoveryPerSecond: 6
   StrainRecoveryDelay: 1
-  MaxEnergy: 0
-  StartingEnergy: 0
   ActionSpeed: 1
   MoveSpeed: 10
   DashDistance: 4
@@ -38,6 +36,23 @@ MonoBehaviour:
   CannotDodge: 0
   MapObjective: 0
   StrainPerSecond: 0
+  MakinaWalks: 0
+  AtMaxStrain: 0
+  ProximityAction: {fileID: 0}
+  ProximityRadius: 5
+  LastStandAction: {fileID: 0}
+  LowHealthAction: {fileID: 0}
+  PointCost: 3
+  StormRadius: 0
+  ReviveAs: {fileID: 0}
+  ReviveShare: 0.5
+  CannotBeRevived: 0
+  WanderRadius: 30
+  StartingStatuses: []
+  NeutralObjective: 0
+  Bodiless: 0
+  CarrierMinCost: 0
+  CarrierCostShare: 0.5
   StrainName: 
   ExcludedEtchings: []
   DivergeAction: {fileID: 0}
@@ -47,12 +62,15 @@ MonoBehaviour:
   Universal: {fileID: 11400000, guid: 8d752144b2c92e640a8570bb313d0a88, type: 2}
   Dash: {fileID: 11400000, guid: af957ff18056eb34eb52cf0373026d02, type: 2}
   Vault: {fileID: 11400000, guid: 7c1e5b0a94d84f2e9b63a1f0d25c8e47, type: 2}
+  Flies: 0
+  FlightHeight: 4
+  MaxFlightHeight: 10
+  MinGroundClearance: 2
   Actions:
   - {fileID: 11400000, guid: 3acb57cd2a63c1e4f9ffb9e3329b7d68, type: 2}
   - {fileID: 11400000, guid: e940fbb8daad8ab4eadc7877e0d9d9c7, type: 2}
   Passives: []
   AIProfile: assassin
-  AI: {fileID: 0}
   Boss: 0
   ViewPrefab: {fileID: 2525647911054256709, guid: b57f9a915ba94bb468bedf8d04e76ee2, type: 3}
   Model: {fileID: 919132149155446097, guid: 8745d607192b0f84faec02fdf91760c0, type: 3}
@@ -61,6 +79,3 @@ MonoBehaviour:
   DivergedModel: {fileID: 0}
   DivergedAnimations: {fileID: 0}
   Icon: {fileID: 0}
-  GrantedActions: []
-  PointCost: 3
-  DataVersion: 16

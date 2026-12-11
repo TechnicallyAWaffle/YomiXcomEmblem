@@ -30,8 +30,6 @@ MonoBehaviour:
   Windup: 2
   Recovery: 0
   Cooldown: 5
-  EnergyCost: 0
-  EnergyGain: 0
   RequiredStatus: 
   ConsumesRequiredStatus: 0
   RequiredStatusOnTarget: 0
@@ -70,7 +68,9 @@ MonoBehaviour:
   SummonAIStyle: 
   GuardBreakSeconds: 0
   StartsOnCooldown: 0
+  CooldownPerDamageTaken: 0
   ChannelSeconds: 0
+  LandsAfterChannel: 0
   MissingHealthDamage: 0
   ChannelNeedsSight: 0
   ChannelIgnoresDamage: 0
@@ -134,11 +134,10 @@ MonoBehaviour:
   InterruptedByStun: 0
   Params:
   - Key: min_stun
-    Value: 1
+    Value: 1.5
   - Key: max_stun
     Value: 3
   - Key: near
     Value: 5
   - Key: far
     Value: 30
-  DataVersion: 16

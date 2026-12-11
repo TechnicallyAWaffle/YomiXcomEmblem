@@ -20,7 +20,7 @@ namespace TacticsGame.Presentation
         public string Note, Plan;
 
         public readonly List<OrderTileSpec> Tiles = new List<OrderTileSpec>();
-        public readonly List<OrderButtonSpec> Actions = new List<OrderButtonSpec>(), PlanButtons = new List<OrderButtonSpec>(), StopButtons = new List<OrderButtonSpec>();
+        public readonly List<OrderButtonSpec> Actions = new List<OrderButtonSpec>(), PlanButtons = new List<OrderButtonSpec>();
 
         /// <summary>The Transcend veil's strength (0..1), its flash (0..1), and its banner (null: none) at BannerAlpha.</summary>
         public float Veil, Flash, BannerAlpha;
@@ -44,7 +44,7 @@ namespace TacticsGame.Presentation
         public void Clear()
         {
             Panel = false; Header = Hint = Note = Plan = null; HintIsMessage = false; TilesHeight = 0f;
-            Tiles.Clear(); Actions.Clear(); PlanButtons.Clear(); StopButtons.Clear(); buttonsUsed = 0;
+            Tiles.Clear(); Actions.Clear(); PlanButtons.Clear(); buttonsUsed = 0;
             Veil = Flash = BannerAlpha = 0f; Banner = null; HoldTimer = null;
             Marker = null; Combos.Clear(); MoveLabelAt = null; MoveLabel = null; CursorText = null; Target = null;
         }
@@ -59,7 +59,7 @@ namespace TacticsGame.Presentation
             return t;
         }
 
-        /// <summary>The next button (reset), added to 'into' (Actions, PlanButtons or StopButtons).</summary>
+        /// <summary>The next button (reset), added to 'into' (Actions or PlanButtons).</summary>
         public OrderButtonSpec Button(List<OrderButtonSpec> into, string text, float width, System.Action click, bool enabled = true)
         {
             if (buttonPool.Count <= buttonsUsed) buttonPool.Add(new OrderButtonSpec());
@@ -79,7 +79,7 @@ namespace TacticsGame.Presentation
     public class OrdersView
     {
         private readonly UIDocument document;
-        private VisualElement root, orders, panel, tiles, actions, planButtons, stopButtons, labels, veil, vignette, flash;
+        private VisualElement root, orders, panel, tiles, actions, planButtons, labels, veil, vignette, flash;
         private Label header, hint, note, plan, banner, holdTimer, marker, moveLabel, cursorBox, measure;
         private AbilityTipElement tip;
         private TargetPopup targetPopup;
@@ -109,7 +109,6 @@ namespace TacticsGame.Presentation
             note = orders.Q<Label>("note");
             plan = orders.Q<Label>("plan");
             planButtons = orders.Q("planButtons");
-            stopButtons = orders.Q("stopButtons");
             labels = orders.Q("labels");
             veil = orders.Q("veil");
             vignette = orders.Q("vignette");
@@ -235,7 +234,6 @@ namespace TacticsGame.Presentation
                 actions.EnableInClassList("hidden", f.Actions.Count == 0 && f.Note == null);
                 SetText(plan, f.Plan);
                 Buttons(planButtons, f.PlanButtons);
-                Buttons(stopButtons, f.StopButtons);
             }
 
             // By the cursor.
