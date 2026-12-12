@@ -13,8 +13,9 @@ MonoBehaviour:
   m_Name: Weights
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: weights
-  Name: Weights
-  Description: 'Damage you deal slows enemies'' movement by 30% for 1 second. A flying enemy is held 60% lower for that time.'
+  Name: Tonnage
+  Description: Damage you deal SLOWS enemies by 30% for 1 second. Flying enemies
+    also ascend 60% slower under this effect.
   Weight: 1
   Scope: 0
   UnitModifiers: []
@@ -36,7 +37,7 @@ MonoBehaviour:
   OfferedOnce: 0
   Slot: 0
   SlotReplacement: {fileID: 0}
-  RequiresStats: []
+  RequiresStats: 
   When: 0
   WhenModifiers: []
   WhenEmpowered: 1

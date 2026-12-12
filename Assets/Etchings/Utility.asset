@@ -13,8 +13,9 @@ MonoBehaviour:
   m_Name: Utility
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: utility
-  Name: Utility
-  Description: 'One ability deals 75% less damage, but gains 75% Cooldown Reduction. Can go on abilities that deal no damage.'
+  Name: Compulsion
+  Description: Etch onto an ability to cause it to deal 75% less damage, but gain
+    75% Cooldown Reduction.
   Weight: 1
   Scope: 1
   UnitModifiers: []
@@ -38,7 +39,7 @@ MonoBehaviour:
   OfferedOnce: 0
   Slot: 0
   SlotReplacement: {fileID: 0}
-  RequiresStats: []
+  RequiresStats: 
   When: 0
   WhenModifiers: []
   WhenEmpowered: 1

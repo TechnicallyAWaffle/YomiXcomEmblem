@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: RedHaze
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: red_haze
-  Name: Red Haze
-  Description: 'Gain 1% HASTE for every 1% of health you are missing.'
+  Name: Splinters of Stress
+  Description: Gain 1% HASTE for every 1% missing health.
   Weight: 1
   Scope: 0
   UnitModifiers: []
@@ -32,7 +32,7 @@ MonoBehaviour:
   OfferedOnce: 0
   Slot: 0
   SlotReplacement: {fileID: 0}
-  RequiresStats: []
+  RequiresStats: 
   When: 0
   WhenModifiers: []
   WhenEmpowered: 1

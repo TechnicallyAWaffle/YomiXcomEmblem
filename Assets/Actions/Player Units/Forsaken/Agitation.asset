@@ -30,8 +30,6 @@ MonoBehaviour:
   Windup: 0.7
   Recovery: 0.5
   Cooldown: 13
-  EnergyCost: 0
-  EnergyGain: 0
   RequiredStatus: 
   ConsumesRequiredStatus: 0
   RequiredStatusOnTarget: 0
@@ -42,7 +40,7 @@ MonoBehaviour:
   BaseAccuracy: 1
   StunDuration: 0.5
   StrainOnTarget: 3
-  StrainOnSelf: 0
+  StrainOnSelf: 40
   HealthCost: 0
   HysteriaOnUse: 0
   UnravelsOverMaxStrain: 0
@@ -70,7 +68,9 @@ MonoBehaviour:
   SummonAIStyle: 
   GuardBreakSeconds: 0
   StartsOnCooldown: 0
+  CooldownPerDamageTaken: 0
   ChannelSeconds: 2.5
+  LandsAfterChannel: 0
   MissingHealthDamage: 0
   ChannelNeedsSight: 0
   ChannelIgnoresDamage: 0
@@ -141,4 +141,3 @@ MonoBehaviour:
     Value: 0.2
   - Key: aim
     Value: 1
-  DataVersion: 16

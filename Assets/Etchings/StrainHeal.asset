@@ -13,8 +13,9 @@ MonoBehaviour:
   m_Name: StrainHeal
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: strain_heal
-  Name: Strain Heal
-  Description: 'One ability reduces your Strain by 20% of the damage it deals.'
+  Name: Harmonic Algorithims
+  Description: Etch onto an ability. It reduces your Strain by 20% of the damage
+    it deals.
   Weight: 1
   Scope: 1
   UnitModifiers: []
@@ -34,7 +35,7 @@ MonoBehaviour:
   OfferedOnce: 0
   Slot: 0
   SlotReplacement: {fileID: 0}
-  RequiresStats: []
+  RequiresStats: 
   When: 0
   WhenModifiers: []
   WhenEmpowered: 1

@@ -13,8 +13,9 @@ MonoBehaviour:
   m_Name: VoidMove
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: void_move
-  Name: Void Move
-  Description: 'Your basic movement can be Transcended (hold Move) for 5 Strain per second: you are VOIDED while you move.'
+  Name: Voidstep
+  Description: Movement can be Transcended for +5 Strain per second and VOIDING you
+    while moving.
   Weight: 1
   Scope: 0
   UnitModifiers: []
@@ -32,7 +33,7 @@ MonoBehaviour:
   OfferedOnce: 1
   Slot: 0
   SlotReplacement: {fileID: 0}
-  RequiresStats: []
+  RequiresStats: 
   When: 0
   WhenModifiers: []
   WhenEmpowered: 1

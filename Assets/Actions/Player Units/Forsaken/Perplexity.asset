@@ -19,6 +19,7 @@ MonoBehaviour:
   Description: Fire a slow, large projectile that damages and stuns.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 4
   Range: 12
@@ -28,8 +29,6 @@ MonoBehaviour:
   Windup: 0.7
   Recovery: 0.3
   Cooldown: 5
-  EnergyCost: 0
-  EnergyGain: 0
   RequiredStatus: 
   ConsumesRequiredStatus: 0
   RequiredStatusOnTarget: 0
@@ -40,7 +39,7 @@ MonoBehaviour:
   BaseAccuracy: 1
   StunDuration: 2
   StrainOnTarget: 5
-  StrainOnSelf: 0
+  StrainOnSelf: 30
   HealthCost: 0
   HysteriaOnUse: 0
   UnravelsOverMaxStrain: 0
@@ -68,7 +67,9 @@ MonoBehaviour:
   SummonAIStyle: 
   GuardBreakSeconds: 0
   StartsOnCooldown: 0
+  CooldownPerDamageTaken: 0
   ChannelSeconds: 0
+  LandsAfterChannel: 0
   MissingHealthDamage: 0
   ChannelNeedsSight: 0
   ChannelIgnoresDamage: 0
@@ -135,4 +136,3 @@ MonoBehaviour:
     Value: 0
   - Key: launch_min_pitch
     Value: -89
-  DataVersion: 16

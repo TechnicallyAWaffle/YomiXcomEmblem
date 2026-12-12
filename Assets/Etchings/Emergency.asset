@@ -13,8 +13,9 @@ MonoBehaviour:
   m_Name: Emergency
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: emergency
-  Name: Emergency
-  Description: 'While you are under 30% health, one ability is EMPOWERED: it gains 30% HASTE and 20% LIFESTEAL.'
+  Name: Seal of Necessity
+  Description: Etch onto an ability. It is empowered while you are under 30% Health,
+    gaining 30% HASTE and 20% LIFESTEAL.
   Weight: 1
   Scope: 1
   UnitModifiers: []
@@ -32,7 +33,7 @@ MonoBehaviour:
   OfferedOnce: 0
   Slot: 0
   SlotReplacement: {fileID: 0}
-  RequiresStats: []
+  RequiresStats: 
   When: 1
   WhenModifiers:
   - ActionId: 

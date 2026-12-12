@@ -13,8 +13,9 @@ MonoBehaviour:
   m_Name: Go
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: go
-  Name: Go
-  Description: 'One ability is EMPOWERED for the first second after it comes off cooldown, gaining 40% HASTE. Can''t go on abilities without a cooldown.'
+  Name: Binding of Recalcitrance
+  Description: Etch onto an ability to EMPOWER it for the first second after it comes
+    off cooldown, granting it 40% HASTE.
   Weight: 1
   Scope: 1
   UnitModifiers: []
@@ -32,8 +33,7 @@ MonoBehaviour:
   OfferedOnce: 0
   Slot: 0
   SlotReplacement: {fileID: 0}
-  RequiresStats:
-  - 3
+  RequiresStats: 03000000
   When: 3
   WhenModifiers:
   - ActionId: 

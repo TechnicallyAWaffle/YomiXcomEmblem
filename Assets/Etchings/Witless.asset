@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: witless
   Name: Witless
-  Description: Gain 60% maximum health. You can no longer {block}.
+  Description: Gain 60% maximum health. You can no longer use {block}.
   Weight: 1
   Scope: 0
   UnitModifiers:
@@ -31,3 +31,10 @@ MonoBehaviour:
   FallbackActionModifiers: []
   RemovesBehaviors:
   - block
+  OfferedOnce: 1
+  Slot: 0
+  SlotReplacement: {fileID: 0}
+  RequiresStats: 
+  When: 0
+  WhenModifiers: []
+  WhenEmpowered: 1

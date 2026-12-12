@@ -13,8 +13,9 @@ MonoBehaviour:
   m_Name: BufferOverflow
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: buffer_overflow
-  Name: Buffer Overflow
-  Description: 'Once per combat, reaching maximum Strain releases a 15m wave that reduces your Strain by 50% of its maximum. The Strain shed is split evenly among the enemies it hits. More copies: more uses per combat.'
+  Name: Superabundance
+  Description: Once per combat, reaching maximum Strain releases 50% of your Strain
+    evenly split among nearby enemies.
   Weight: 1
   Scope: 0
   UnitModifiers: []
@@ -34,7 +35,7 @@ MonoBehaviour:
   OfferedOnce: 0
   Slot: 0
   SlotReplacement: {fileID: 0}
-  RequiresStats: []
+  RequiresStats: 
   When: 0
   WhenModifiers: []
   WhenEmpowered: 1

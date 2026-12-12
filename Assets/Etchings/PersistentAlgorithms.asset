@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: persistent_algorithms
   Name: Persistent Algorithms
-  Description: Using strain grants a stack of Compiled for 1 second, up to 5. Each
-    stack reduces your strain costs by 10%, up to 50%.
+  Description: Using strain grants a stack of Compiled for 3s, up to 5. Each stack
+    reduces your strain costs by 10%.
   Weight: 1
   Scope: 0
   UnitModifiers: []
@@ -23,7 +23,7 @@ MonoBehaviour:
   Trait: compiled
   Params:
   - Key: seconds
-    Value: 1
+    Value: 3
   - Key: max_stacks
     Value: 5
   - Key: per_stack
@@ -36,3 +36,10 @@ MonoBehaviour:
   FollowupStrain: 25
   FallbackActionModifiers: []
   RemovesBehaviors: []
+  OfferedOnce: 0
+  Slot: 0
+  SlotReplacement: {fileID: 0}
+  RequiresStats: 
+  When: 0
+  WhenModifiers: []
+  WhenEmpowered: 1

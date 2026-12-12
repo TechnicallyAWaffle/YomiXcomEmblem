@@ -13,8 +13,9 @@ MonoBehaviour:
   m_Name: TranscendVault
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: transcend_vault
-  Name: Transcend Vault
-  Description: 'Your Vault can be Transcended for 30 Strain into Warp: a 1 second windup, no recovery, and you teleport to a point up to 20m away.'
+  Name: Journey
+  Description: Gain the ability to Transcend Vault into Warp for +30 Strain, a long
+    range teleport.
   Weight: 1
   Scope: 0
   UnitModifiers: []
@@ -34,7 +35,7 @@ MonoBehaviour:
   OfferedOnce: 0
   Slot: 4
   SlotReplacement: {fileID: 0}
-  RequiresStats: []
+  RequiresStats: 
   When: 0
   WhenModifiers: []
   WhenEmpowered: 1

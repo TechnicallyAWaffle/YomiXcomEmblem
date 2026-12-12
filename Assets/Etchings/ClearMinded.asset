@@ -13,8 +13,9 @@ MonoBehaviour:
   m_Name: ClearMinded
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: clear_minded
-  Name: Clear Minded
-  Description: 'Gain HASTE the lower your Strain is (50% at no Strain), and up to 50% FORCE the higher your Strain is.'
+  Name: Dual Hemispheres
+  Description: Gain up to 50% HASTE the lower your Strain is. Gain up to 50% FORCE
+    the higher your Strain is.
   Weight: 1
   Scope: 0
   UnitModifiers: []
@@ -34,7 +35,7 @@ MonoBehaviour:
   OfferedOnce: 0
   Slot: 0
   SlotReplacement: {fileID: 0}
-  RequiresStats: []
+  RequiresStats: 
   When: 0
   WhenModifiers: []
   WhenEmpowered: 1

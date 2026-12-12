@@ -14,7 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: suppress
   Name: Suppress
-  Description: 'Replace {block} with Suppress: no windup or recovery, 15m range, the same Strain cost. It afflicts an enemy with FATED (90% slower actions) and pulls it toward you at 8m/s for 0.5 seconds; a flying enemy is pulled straight down.'
+  Description: Replace {block} with Suppress, a single target ability that afflicts
+    an enemy with FATED. Flying enemies are also pulled directly downwards.
   Weight: 1
   Scope: 0
   UnitModifiers: []
@@ -30,7 +31,7 @@ MonoBehaviour:
   OfferedOnce: 1
   Slot: 2
   SlotReplacement: {fileID: 11400000, guid: 3ad62858d3c74463a6b64dd56e9c6a4a, type: 2}
-  RequiresStats: []
+  RequiresStats: 
   When: 0
   WhenModifiers: []
   WhenEmpowered: 1

@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: VoidDash
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: void_dash
-  Name: Void Dash
-  Description: 'You are VOIDED while you Dash.'
+  Name: Edge of Existence
+  Description: You are VOIDED while you Dash.
   Weight: 1
   Scope: 0
   UnitModifiers: []
@@ -30,7 +30,7 @@ MonoBehaviour:
   OfferedOnce: 1
   Slot: 3
   SlotReplacement: {fileID: 0}
-  RequiresStats: []
+  RequiresStats: 
   When: 0
   WhenModifiers: []
   WhenEmpowered: 1

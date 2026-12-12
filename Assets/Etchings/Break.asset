@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Break
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: break
-  Name: Break
-  Description: 'Your Heavy Impacts stun 40% longer, but deal damage with 20% less FORCE.'
+  Name: Brute Complexity
+  Description: Your Heavy Impacts stun 40% longer, but lose 20% FORCE.
   Weight: 1
   Scope: 0
   UnitModifiers: []
@@ -34,7 +34,7 @@ MonoBehaviour:
   OfferedOnce: 0
   Slot: 0
   SlotReplacement: {fileID: 0}
-  RequiresStats: []
+  RequiresStats: 
   When: 0
   WhenModifiers: []
   WhenEmpowered: 1

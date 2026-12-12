@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Commitment
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: commitment
-  Name: Commitment
-  Description: 'Queueing 3 or more abilities in one plan gives them all 50% HASTE. Basic movement doesn''t count.'
+  Name: Predetermination
+  Description: 'Queueing up 3+ abilities gives them all 50% HASTE. '
   Weight: 1
   Scope: 0
   UnitModifiers: []
@@ -34,7 +34,7 @@ MonoBehaviour:
   OfferedOnce: 0
   Slot: 0
   SlotReplacement: {fileID: 0}
-  RequiresStats: []
+  RequiresStats: 
   When: 0
   WhenModifiers: []
   WhenEmpowered: 1

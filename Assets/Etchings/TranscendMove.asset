@@ -13,8 +13,9 @@ MonoBehaviour:
   m_Name: TranscendMove
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: transcend_move
-  Name: Transcend Move
-  Description: 'Your basic movement can be Transcended (hold Move): +100% move speed, but the move can''t be cancelled.'
+  Name: Path
+  Description: Your movement can be Transcended for +5 Strain/second, granting +100%
+    move speed but causing it to become uncancellable.
   Weight: 1
   Scope: 0
   UnitModifiers: []
@@ -23,6 +24,8 @@ MonoBehaviour:
   Params:
   - Key: speed
     Value: 1
+  - Key: strain_per_second
+    Value: 5
   Grant: 0
   GrantStrain: 15
   GrantsFollowup: 0
@@ -32,7 +35,7 @@ MonoBehaviour:
   OfferedOnce: 0
   Slot: 0
   SlotReplacement: {fileID: 0}
-  RequiresStats: []
+  RequiresStats: 
   When: 0
   WhenModifiers: []
   WhenEmpowered: 1

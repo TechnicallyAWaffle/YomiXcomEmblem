@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: VaultEtching
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: vault
-  Name: Vault
-  Description: 'Your Vault gains 50% HASTE and 50% Range.'
+  Name: Surge
+  Description: Vault gains 50% HASTE and 50% Range.
   Weight: 1
   Scope: 0
   UnitModifiers: []
@@ -38,7 +38,7 @@ MonoBehaviour:
   OfferedOnce: 0
   Slot: 4
   SlotReplacement: {fileID: 0}
-  RequiresStats: []
+  RequiresStats: 
   When: 0
   WhenModifiers: []
   WhenEmpowered: 1

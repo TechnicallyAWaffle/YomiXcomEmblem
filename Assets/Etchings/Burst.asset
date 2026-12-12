@@ -13,8 +13,9 @@ MonoBehaviour:
   m_Name: Burst
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: burst
-  Name: Burst
-  Description: 'One ability gains 50% HASTE for its first 2 uses in each combat.'
+  Name: Brittle Expressions
+  Description: Etch onto an ability to grant it 50% HASTE for its first 2 uses in
+    each combat.
   Weight: 1
   Scope: 1
   UnitModifiers: []
@@ -32,7 +33,7 @@ MonoBehaviour:
   OfferedOnce: 0
   Slot: 0
   SlotReplacement: {fileID: 0}
-  RequiresStats: []
+  RequiresStats: 
   When: 4
   WhenModifiers:
   - ActionId: 

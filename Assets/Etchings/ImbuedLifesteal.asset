@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: ImbuedLifesteal
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: imbued_lifesteal
-  Name: Imbued Lifesteal
-  Description: 'One ability heals you for 30% of the damage it deals.'
+  Name: Cognitive Leech
+  Description: Etch onto an ability. It heals you for 30% of the damage it deals.
   Weight: 1
   Scope: 1
   UnitModifiers: []
@@ -34,7 +34,7 @@ MonoBehaviour:
   OfferedOnce: 0
   Slot: 0
   SlotReplacement: {fileID: 0}
-  RequiresStats: []
+  RequiresStats: 
   When: 0
   WhenModifiers: []
   WhenEmpowered: 1

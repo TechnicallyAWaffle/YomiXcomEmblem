@@ -13,8 +13,9 @@ MonoBehaviour:
   m_Name: Basic
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: basic
-  Name: Basic
-  Description: 'Your Basic Attack gains 50% HASTE and 50% FORCE, but its cooldown is 3 seconds longer.'
+  Name: Practiced Equations
+  Description: Your Basic Attack gains 50% HASTE and 50% FORCE, but its cooldown
+    is 3 seconds longer.
   Weight: 1
   Scope: 0
   UnitModifiers: []
@@ -42,7 +43,7 @@ MonoBehaviour:
   OfferedOnce: 0
   Slot: 1
   SlotReplacement: {fileID: 0}
-  RequiresStats: []
+  RequiresStats: 
   When: 0
   WhenModifiers: []
   WhenEmpowered: 1

@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Lifesteal
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: lifesteal
-  Name: Lifesteal
-  Description: 'Lose 15% maximum health. Gain 20% LIFESTEAL: damage you deal heals you for 20% of it.'
+  Name: Parasitical
+  Description: Lose 15% maximum health. Damage you deal heals you for 20% of it.
   Weight: 1
   Scope: 0
   UnitModifiers:
@@ -35,7 +35,7 @@ MonoBehaviour:
   OfferedOnce: 0
   Slot: 0
   SlotReplacement: {fileID: 0}
-  RequiresStats: []
+  RequiresStats: 
   When: 0
   WhenModifiers: []
   WhenEmpowered: 1

@@ -14,8 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: mantra_of_focus
   Name: Mantra of Focus
-  Description: Reach Clear Mind 50% faster (stacks multiplicatively) and shed 5 more
-    strain per second while in Clear Mind.
+  Description: Reach Clear Mind 50% faster and shed 5 more strain per second.
   Weight: 1
   Scope: 0
   UnitModifiers:
@@ -34,3 +33,10 @@ MonoBehaviour:
   FollowupStrain: 25
   FallbackActionModifiers: []
   RemovesBehaviors: []
+  OfferedOnce: 0
+  Slot: 0
+  SlotReplacement: {fileID: 0}
+  RequiresStats: 
+  When: 0
+  WhenModifiers: []
+  WhenEmpowered: 1

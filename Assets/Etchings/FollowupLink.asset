@@ -13,8 +13,9 @@ MonoBehaviour:
   m_Name: FollowupLink
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: followup_link
-  Name: Followup Link
-  Description: 'Two abilities gain 50% HASTE, and each is used automatically as a follow-up to the other, if its target is still valid and it can be used.'
+  Name: Immutable Tether
+  Description: Etch onto 2 abilities, granting them 50% HASTE and causing them to
+    automatically follow-up from each other.
   Weight: 1
   Scope: 2
   UnitModifiers: []
@@ -34,7 +35,7 @@ MonoBehaviour:
   OfferedOnce: 0
   Slot: 0
   SlotReplacement: {fileID: 0}
-  RequiresStats: []
+  RequiresStats: 
   When: 0
   WhenModifiers: []
   WhenEmpowered: 1

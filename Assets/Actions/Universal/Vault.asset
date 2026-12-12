@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Vault
   m_EditorClassIdentifier: Core::TacticsGame.Core.ActionDefinition
   Id: vault
-  DisplayName: Vault
+  DisplayName: Skyward Affinity
   BehaviorId: vault
   Roles: 0
   Description: Leap to a location. Taking damage in the air knocks you down.
@@ -69,6 +69,7 @@ MonoBehaviour:
   StartsOnCooldown: 0
   CooldownPerDamageTaken: 0
   ChannelSeconds: 0
+  LandsAfterChannel: 0
   MissingHealthDamage: 0
   ChannelNeedsSight: 0
   ChannelIgnoresDamage: 0
