@@ -579,7 +579,7 @@ namespace TacticsGame.Core
                 if (pick != null && pick.AppliesToUnit(src, target)) ApplyStatus(target, pick.Create(Now, src.Id, null, src.DurationScale(def)), src);
             }
             if (!steady && (def.Displace == DisplaceMode.TowardSource || def.Displace == DisplaceMode.AwayFromSource)) DisplaceUnit(target, src, def);
-            hit.StunFor = (atk.FlatStun >= 0f ? atk.FlatStun : src.ActionStat(def, ActionStat.StunDuration)) * atk.StunMultiplier * Weakpoints.BonusOf(hit);
+            hit.StunFor = (atk.FlatStun >= 0f ? atk.FlatStun : src.ActionStat(def, ActionStat.StunDuration)) * atk.StunMultiplier * Weakpoints.BonusOf(hit) * hit.StunScale;
             // A unit winding up or channeling whose shields soaked the hit whole carries on: the shield takes its stun too.
             bool guarded = hit.Soaked && (target.Phase == UnitPhase.Windup || target.Phase == UnitPhase.Channeling);
             if (steady || guarded) hit.StunFor = 0f;

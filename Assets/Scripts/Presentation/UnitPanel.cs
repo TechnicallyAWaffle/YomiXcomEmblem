@@ -184,7 +184,7 @@ namespace TacticsGame.Presentation
                     var n = s.Key;
                     string on = null;
                     if (!string.IsNullOrEmpty(n.ActionId)) { var a = unit.KnownActions().FirstOrDefault(x => x.Id == n.ActionId); on = a != null ? CampaignScreens.PairName(a) : n.ActionId; }
-                    rows.Add(new KeyValuePair<string, string>(n.Name + EtchingStacks.Times(s.Value) + (on != null ? "  on " + on : ""), n.Description));
+                    rows.Add(new KeyValuePair<string, string>(n.Name + EtchingStacks.Times(s.Value) + (on != null ? "  on " + on : ""), EtchingRichText.Of(n.Description, unit)));
                     scorched.Add(n.Scorched);
                 }
             string stamp = unit.Id + "|" + string.Join("|", rows.Select((r, i) => r.Key + (scorched[i] ? "#" : "")).ToArray());

@@ -28,6 +28,7 @@ namespace TacticsGame.Core
         StunTaken,          // multiplier on how long stuns that land on it last (Block: x0.5), base 1; Unravel and falls ignore it
         VaultSpeed,         // how fast it vaults, in m/s; base VaultRules.Speed
         FlightHeight,       // how high it hovers while it flies, in m; base UnitDefinition.FlightHeight (Carapace: Add -4)
+        Lifesteal,          // LIFESTEAL: the share of the damage it deals (after block and shields) that heals it, base 0 (Add)
     }
 
     /// <summary>
@@ -45,6 +46,9 @@ namespace TacticsGame.Core
         CritChance,        // its chance (0..1) to strike critically; 0 on every ability until something adds to it (Eye For Weakness)
         CritDamage,        // how much more a critical strike deals (0.75: +75%)
         Weakpoints,        // weakpoints its hits open on enemies (the ability's WeakpointsOnTarget, plus what Etchings add: Gaps In Their Mind)
+        Haste,             // HASTE on this ability: its windup and recovery are divided by (1 + Haste); base 0, give it Add modifiers (0.5: +50%)
+        Lifesteal,         // the share of this ability's damage (after block and shields) that heals its user, on top of the unit's LIFESTEAL; base 0
+        StrainHeal,        // the share of this ability's damage (after block and shields) its user sheds as strain (Strain Heal); base 0
     }
 
     public enum ModOp { Add, Multiply }
@@ -203,6 +207,8 @@ namespace TacticsGame.Core
         {
             if (stat == ActionStat.Damage) return DealsOwnDamage(def);   // a hit, or a dome that hurts (Baneful Domain)
             if (stat == ActionStat.Weakpoints) return def.Damage > 0f;   // any ability that hits for damage can be made to open them
+            if (stat == ActionStat.Haste) return def.Windup > 0f || def.Recovery > 0f;   // something to speed up
+            if (stat == ActionStat.Lifesteal || stat == ActionStat.StrainHeal) return DealsOwnDamage(def);   // damage to draw on
             if (Base(def, stat) <= 0f) return false;
             switch (stat)
             {

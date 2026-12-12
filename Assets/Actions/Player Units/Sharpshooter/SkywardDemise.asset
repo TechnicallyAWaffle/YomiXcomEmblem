@@ -82,10 +82,7 @@ MonoBehaviour:
   SelfStatuses:
   - Id: skyward
     Duration: 2.5
-    Modifiers:
-    - Stat: 10
-      Op: 1
-      Value: 1.75
+    Modifiers: []
     ActionModifiers: []
     Flags: 0
     ForbidsActions: []
@@ -109,6 +106,7 @@ MonoBehaviour:
     DamageAsStrain: 0
     ReflectShare: 0
     ReflectDelay: 0.25
+    Force: 0.75
     DodgeBonus: 0
     BlockBonus: 0
     IncomingAccuracyBonus: 0

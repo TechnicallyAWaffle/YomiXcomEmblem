@@ -32,6 +32,8 @@ namespace TacticsGame.Core
         public int UsesLeft;                // SpentOnAbility: abilities left to spend it (1 or less: the next one ends it)
         public float DamageAsStrain;        // damage on its holder takes no health, and gives this share of it as strain instead (Strange Axis)
         public float ReflectShare, ReflectDelay;   // this share of the damage and stun its holder takes goes back at the attacker, ReflectDelay later (Wrathful Reflection)
+        public float Force;                 // FORCE it gives its holder while it lasts (0.3: +30% damage dealt): a StatusIds.Force status tied to it (ForceSystem)
+        public string TiedTo;               // lasts exactly as long as its holder has a status of this id from the same Origin (a FORCE from Wrath; ForceSystem.DropUntied)
 
         public bool Has(StatusFlags flag) { return (Flags & flag) != 0; }
 
@@ -84,11 +86,15 @@ namespace TacticsGame.Core
         [Min(0f)] public float ReflectShare;
         [Tooltip("Seconds after the hit the reflected share lands.")]
         [Min(0f)] public float ReflectDelay = 0.25f;
+        [Tooltip("FORCE its holder gets while it lasts (0.3: +30% damage dealt). Every percentage boost to damage dealt is FORCE: " +
+                 "a FORCE status of its own, which lasts as long as this one (and a Strategist passes on to its Makina).")]
+        public float Force;
 
         // ---- authoring helpers: new StatusSpec { Id = ..., Duration = 3f }.Add(StatId.Dodge, 0.3f).With(StatusFlags.StunImmune)
         public StatusSpec Add(StatId stat, float value) { Modifiers.Add(Modifier.Add(stat, value)); return this; }
         public StatusSpec Mult(StatId stat, float value) { Modifiers.Add(Modifier.Mult(stat, value)); return this; }
         public StatusSpec With(StatusFlags flags) { Flags |= flags; return this; }
+        public StatusSpec WithForce(float force) { Force = force; return this; }
         public StatusSpec Forbids(params string[] actionIds) { ForbidsActions.AddRange(actionIds); return this; }
         public bool Has(StatusFlags flag) { return (Flags & flag) != 0; }
 
@@ -112,6 +118,7 @@ namespace TacticsGame.Core
                 HealPerSecond = HealPerSecond, BreakStun = BreakStun * durationScale, HealOnExpire = HealOnExpire, HealMissingOnExpire = HealMissingOnExpire,
                 StrainPerSecond = StrainPerSecond, StrainOnWeakpointBreak = StrainOnWeakpointBreak, Shield = Shield,
                 UsesLeft = Mathf.Max(1, Uses), DamageAsStrain = DamageAsStrain, ReflectShare = ReflectShare, ReflectDelay = ReflectDelay,
+                Force = Force,
             };
         }
 
@@ -386,6 +393,12 @@ namespace TacticsGame.Core
                 if (carried != null) f.TakeMultiplies(carried, def, Core.ActionStat.Range);
             }
             float v = f.Of(baseValue);
+            // HASTE on the ability (ActionStat.Haste): its windup and recovery go (1 + Haste) times as fast.
+            if (stat == Core.ActionStat.Windup || stat == Core.ActionStat.Recovery)
+            {
+                float haste = ActionStat(def, Core.ActionStat.Haste, 0f, carried);
+                if (haste > 0f) v /= 1f + haste;
+            }
             return Stats.AllowsNegative(stat) ? v : Mathf.Max(0f, v);
         }
 
@@ -408,6 +421,9 @@ namespace TacticsGame.Core
 
         /// <summary>Follow-ups its Etchings gave abilities that have none of their own (Incessant), by ability id.</summary>
         public Dictionary<string, GrantedFollowup> GrantedFollowups = new Dictionary<string, GrantedFollowup>();
+
+        /// <summary>One Ability Etchings' conditional changes (EMPOWERED: Wait, Go, Emergency; Burst), read by Empowerment.</summary>
+        public List<GrantedCondition> GrantedConditions = new List<GrantedCondition>();
 
         /// <summary>Incessant: the recast it will be offered once the ability now running is over (Pending), and the one open
         /// now (Open, while StatusIds.Incessant lasts). See BattleSimulation.Recasts.cs.</summary>
@@ -544,7 +560,18 @@ namespace TacticsGame.Core
                     foreach (var f in actions[i].LinkedAbilities) if (f != null && !actions.Contains(f)) actions.Add(f);
             }
             actions.RemoveAll(a => a == null);
-            if (growth != null && growth.RemovedBehaviors.Count > 0) actions.RemoveAll(a => growth.RemovedBehaviors.Contains(a.BehaviorId));   // Witless: no Block
+            if (growth != null && growth.Replacements.Count > 0)   // an Etching put another ability in a slot (Suppress for Block): its changes follow it
+                for (int i = 0; i < actions.Count; i++)
+                {
+                    ActionDefinition rep;
+                    if (!growth.Replacements.TryGetValue(actions[i].Id, out rep) || rep == null) continue;
+                    string was = actions[i].Id;
+                    actions[i] = rep;
+                    for (int k = 0; k < actionMods.Count; k++)
+                        if (actionMods[k].ActionId == was) actionMods[k] = new ActionModifier(rep.Id, actionMods[k].Stat, actionMods[k].Op, actionMods[k].Value);
+                }
+            if (growth != null && growth.RemovedBehaviors.Count > 0)   // Witless: no Block (nor what took its slot)
+                actions.RemoveAll(a => growth.RemovedBehaviors.Contains(a.BehaviorId) || (growth.RemovedBehaviors.Contains("block") && ActionBehaviors.Get(a.BehaviorId).TakesBlockSlot));
             var transcends = growth != null ? new Dictionary<string, GrantedTranscend>(growth.Transcends) : new Dictionary<string, GrantedTranscend>();
             var followups = growth != null ? new Dictionary<string, GrantedFollowup>(growth.Followups) : new Dictionary<string, GrantedFollowup>();
             var notes = growth != null ? new List<EtchingNote>(growth.Notes) : new List<EtchingNote>();
@@ -581,6 +608,7 @@ namespace TacticsGame.Core
                 Etchings = notes,
                 GrantedTranscends = transcends,
                 GrantedFollowups = followups,
+                GrantedConditions = growth != null ? new List<GrantedCondition>(growth.Conditions) : new List<GrantedCondition>(),
             };
         }
 
@@ -635,6 +663,7 @@ namespace TacticsGame.Core
                 GrowthModifiers = CopyOf(GrowthModifiers), GrowthActionModifiers = CopyOf(GrowthActionModifiers), Traits = CopyOf(Traits), Etchings = CopyOf(Etchings),
                 GrantedTranscends = GrantedTranscends != null ? new Dictionary<string, GrantedTranscend>(GrantedTranscends) : null,
                 GrantedFollowups = GrantedFollowups != null ? new Dictionary<string, GrantedFollowup>(GrantedFollowups) : null,
+                GrantedConditions = CopyOf(GrantedConditions),
             };
         }
 

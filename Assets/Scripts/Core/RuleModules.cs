@@ -53,6 +53,7 @@ namespace TacticsGame.Core
         public override void Attach(BattleSimulation sim)
         {
             EtchingTraits.Attach(sim);
+            EtchingCombat.Attach(sim);   // the content pass's (LIFESTEAL, EMPOWERED, Break, Commitment, Transcended walks...)
             var h = sim.Hooks;
             h.WindupScale.Add((s, c) =>
             {
@@ -83,6 +84,7 @@ namespace TacticsGame.Core
             h.WalkStarting.Add((s, u) => EtchingTraits.BeginMarch(s, u));   // Avidous March's burst
             h.TranscendedGuardRaised.Add((s, u) => EtchingTraits.PrimeRevenge(s, u));   // Revenge Maxim
             h.Tick.Add((s, _) => EtchingTraits.Tick(s));
+            h.Tick.Add((s, _) => EtchingCombat.Tick(s));
         }
     }
 
@@ -141,6 +143,7 @@ namespace TacticsGame.Core
         public override void Attach(BattleSimulation sim)
         {
             sim.Hooks.CooldownScale.Add((s, c) => c.Scale *= StrategistPassives.CooldownScale(c.Unit, c.Target));
+            sim.Hooks.PassivesTick.Add((s, _) => ForceSystem.ShareWithSummons(s));   // Shared Force
         }
     }
 

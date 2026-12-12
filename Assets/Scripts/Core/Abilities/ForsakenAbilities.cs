@@ -140,7 +140,7 @@ namespace TacticsGame.Core
             sim.ApplyStatus(u, new StatusEffect
             {
                 Id = StatusIds.Insanity, SourceId = u.Id, ExpiresAt = float.MaxValue, Flags = StatusFlags.Maddened,
-                Modifiers = new List<Modifier> { Modifier.Mult(StatId.DamageDealt, 1.5f), Modifier.Mult(StatId.ActionSpeed, 1.75f), Modifier.Mult(StatId.MoveSpeed, 1.5f) },
+                Modifiers = new List<Modifier> { Modifier.Mult(StatId.ActionSpeed, 1.75f), Modifier.Mult(StatId.MoveSpeed, 1.5f) }, Force = 0.5f,   // MADNESS's FORCE
             }, u);
             sim.Emit(EventType.TeamChanged, u.Id, null, u.Team);
         }

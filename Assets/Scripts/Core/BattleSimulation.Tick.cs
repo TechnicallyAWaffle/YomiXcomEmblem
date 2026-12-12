@@ -427,6 +427,7 @@ namespace TacticsGame.Core
                     }
                     if (expired.HealOnExpire > 0f || expired.HealMissingOnExpire > 0f) HealOnExpiry(u, expired);
                 }
+                ForceSystem.DropUntied(this, u);   // statuses tied to one that ran out go too (and the rest keep its timer)
                 bool locked = u.Phase == UnitPhase.Recovery || u.Phase == UnitPhase.Stunned;
                 if (locked && Now + 1e-4f >= u.PhaseEndsAt)
                 {

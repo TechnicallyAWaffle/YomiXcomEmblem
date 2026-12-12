@@ -37,6 +37,9 @@ namespace TacticsGame.Presentation
         public static readonly Color Dust = new Color(0.62f, 0.56f, 0.46f, 0.6f);   // kicked-up earth
         public static readonly Color Mote = new Color(1f, 0.92f, 0.78f, 0.35f);     // dust in the sunlight
 
+        // ---- text
+        public static readonly Color Guard = Hex(0x8CC8FF);       // a unit's own guard named in Etching text ({block}: Parry, Block, Suppress)
+
         public static Color Hex(int rgb, float alpha = 1f)
         {
             return new Color(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f, alpha);

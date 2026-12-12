@@ -14,7 +14,7 @@ namespace TacticsGame.Core
         {
             Core.Passives.StrainReliefOnDodge, Core.Passives.Ascension, Core.Passives.KarranosSigil, TerritoryRules.Territorial,
             ForsakenRules.EntropyBeast,
-            StrategistPassives.ConscienceFlows,
+            StrategistPassives.ConscienceFlows, StrategistPassives.SharedForce,
             DeliverancePassives.UnravelResistance, DeliverancePassives.FreedomsEmbrace, DeliverancePassives.SplitTheMinds,
             DeliverancePassives.UnboundTime, DeliverancePassives.HuntsTheSquad,
             DeliveranceParts.PathToVictory, DeliveranceParts.PlightUponStructure, DeliveranceParts.SingleMindedPerfection,
@@ -30,6 +30,9 @@ namespace TacticsGame.Core
             EtchingTraits.SufferBeyond, EtchingTraits.PerceptionForViolence, EtchingTraits.CannibalizeCognition,
             EtchingTraits.ImperceptibleSteps, EtchingTraits.RepetitionIsStrength, EtchingTraits.FracturesOfStress,
             EtchingTraits.Overburdened,
+            EtchingCombat.Lifesteal, EtchingCombat.ClearMinded, EtchingCombat.RedHaze, EtchingCombat.BufferOverflow,
+            EtchingCombat.Weights, EtchingCombat.Break, EtchingCombat.Commitment, EtchingCombat.TranscendMove,
+            EtchingCombat.VoidMove, EtchingCombat.VoidDash, EtchingCombat.HeavyDash,
         };
     }
 

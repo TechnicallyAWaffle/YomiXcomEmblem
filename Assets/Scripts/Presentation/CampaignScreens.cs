@@ -694,8 +694,8 @@ namespace TacticsGame.Presentation
                 }, "campaign-form__ritual");
                 b.EnableInClassList("campaign__button--over", over);
                 b.SetEnabled(can);
-                Tip(b, RitualTip(r, def, f, config));
-                string effect = RitualEffect(r, def, f, config) + (over ? GameText.Get("upgrades.ritual_overburdens", "   <color=#FF7A6A>(overburdens)</color>") : "");
+                Tip(b, RitualTip(r, m, def, f, config));
+                string effect = RitualEffect(r, m, def, f, config) + (over ? GameText.Get("upgrades.ritual_overburdens", "   <color=#FF7A6A>(overburdens)</color>") : "");
                 Text(row, effect, "campaign__text", "campaign-form__effect");
             }
             Space(into);
@@ -725,7 +725,7 @@ namespace TacticsGame.Presentation
                                         : GameText.Format("upgrades.card_grasp", "<color=#BBBBBB>{0} Grasp</color>", price);
             string pick = e.Scope == EtchingScope.TwoAbilities ? GameText.Get("upgrades.card_pick_two", "<i><color=#7FE6D9>Click, then pick the two abilities</color></i>\n")
                         : one ? GameText.Get("upgrades.card_pick_one", "<i><color=#7FE6D9>Click, then pick the ability</color></i>\n") : "";
-            string text = GameText.Format("upgrades.card", "<b><size=15>{0}</size></b>\n{1}\n{2}{3}", e.Name, e.Description, pick, grasp);
+            string text = GameText.Format("upgrades.card", "<b><size=15>{0}</size></b>\n{1}\n{2}{3}", e.Name, EtchingRichText.Of(e.Description, m, def, Config), pick, grasp);
             var b = Act(into, text, () =>
             {
                 if (one) { F.EtchingId = e.Id; F.FirstAbilityId = null; F.Message = null; resetScroll = true; }
@@ -792,7 +792,7 @@ namespace TacticsGame.Presentation
             {
                 var p = m.Etchings[i];
                 var e = config.Etching(p.Id);
-                var on = string.IsNullOrEmpty(p.ActionId) ? null : abilities.Find(a => a.Id == p.ActionId);
+                var on = string.IsNullOrEmpty(p.ActionId) ? (e != null ? e.SlotReplacement ?? e.SlotAbility(def) : null) : abilities.Find(a => a.Id == p.ActionId);   // a slot's: that ability
                 var also = string.IsNullOrEmpty(p.SecondActionId) ? null : abilities.Find(a => a.Id == p.SecondActionId);
                 string where = on == null ? "" : also != null ? GameText.Format("upgrades.etched_on_two", "  on {0} and {1}", PairName(on), PairName(also)) : GameText.Format("upgrades.etched_on", "  on {0}", PairName(on));
                 string text = GameText.Format("upgrades.held_etching", "{0}{1}  <color=#BBBBBB>{2}</color>", e != null ? e.Name : p.Id, where, p.Grasp);
@@ -810,7 +810,10 @@ namespace TacticsGame.Presentation
                 {
                     var rd = config.Ritual(r.Ritual);
                     var f = config.Form(r.Stat);
-                    string what = r.Locks ? GameText.Get("upgrades.ritual_locked", "locked") : string.Format("{0:+0;-0}%", r.Share * Progression.Effectiveness(r.Stat, config) * 100f);
+                    float eff = Progression.Effectiveness(r.Stat, config);
+                    string what = r.Locks ? GameText.Get("upgrades.ritual_locked", "locked")
+                                : r.BattlesLeft > 0 ? GameText.Format("upgrades.ritual_bound", "{0:+0;-0}% for {1} battle(s), then {2:+0;-0}%", r.FirstShare * eff * 100f, r.BattlesLeft, r.Share * eff * 100f)   // Bind
+                                : string.Format("{0:+0;-0}%", r.Share * eff * 100f);
                     string name = rd != null ? rd.Name : r.Ritual, stat = f != null ? f.Name : r.Stat.ToString();
                     Text(into, r.GraspBonus > 0 ? GameText.Format("upgrades.held_ritual_bonus", "{0} {1}  {2}  <color=#BBBBBB>{3}, +{4} max</color>", name, stat, what, r.Grasp, r.GraspBonus)
                                                 : GameText.Format("upgrades.held_ritual", "{0} {1}  {2}  <color=#BBBBBB>{3}</color>", name, stat, what, r.Grasp), "campaign__text");
@@ -902,7 +905,7 @@ namespace TacticsGame.Presentation
             if (e == null) { F.EtchingId = null; dirty = true; return; }
             var preview = PreviewUnit(m, def);
             Text(p, e.Name, "campaign__head");
-            Text(p, e.Description, "campaign__small");
+            Text(p, EtchingRichText.Of(e.Description, m, def, Config), "campaign__small");
             Space(p, true);
             // A pair (Related Concepts): the first ability, then the one it links to.
             bool pair = e.Scope == EtchingScope.TwoAbilities;
@@ -934,18 +937,22 @@ namespace TacticsGame.Presentation
         // ------------------------------------------------------------------ the words
 
         /// <summary>A ritual's effect on a stat in a line: "+1.5 to +4.5 m/s", "-30%, +20 max Grasp", "back to base, locked".</summary>
-        private static string RitualEffect(RitualDefinition r, UnitDefinition def, FormStat f, ProgressionConfig config)
+        private static string RitualEffect(RitualDefinition r, RosterMember m, UnitDefinition def, FormStat f, ProgressionConfig config)
         {
             if (r.Kind == RitualKind.Perpetuate) return GameText.Get("upgrades.ritual_effect_lock", "back to its base value, locked for good");
             float b = Progression.RitualStep(def, f.Stat, config);
-            float lo = r.MinShare * b, hi = r.MaxShare * b;
+            float grown = r.GrowthPerUse * Progression.TimesThisPhase(m, r.Id);   // Amass: what this phase's earlier uses add
+            float lo = (r.MinShare + grown) * b, hi = (r.MaxShare + grown) * b;
             string sign = r.Kind == RitualKind.Lower ? "-" : "+";
             string range = Mathf.Abs(hi - lo) > 1e-4f ? sign + FormValue(f.Stat, lo, true) + GameText.Get("upgrades.ritual_tip_to", " to ") + sign + FormValue(f.Stat, hi, true)
                                                       : sign + FormValue(f.Stat, lo, true);
+            if (r.FirstBattles > 0)   // Bind: something else first
+                range = GameText.Format("upgrades.ritual_effect_first", "{0}{1} for {2} battle(s), then {3}", r.FirstBattlesShare >= 0f ? "+" : "-",
+                                        FormValue(f.Stat, Mathf.Abs(r.FirstBattlesShare) * b, true), r.FirstBattles, range);
             return r.GraspBonus > 0 ? GameText.Format("upgrades.ritual_effect_bonus", "{0}, +{1} max Grasp", range, r.GraspBonus) : range;
         }
 
-        private string RitualTip(RitualDefinition r, UnitDefinition def, FormStat f, ProgressionConfig config)
+        private string RitualTip(RitualDefinition r, RosterMember m, UnitDefinition def, FormStat f, ProgressionConfig config)
         {
             var sb = new System.Text.StringBuilder();
             sb.Append(GameText.Format("upgrades.ritual_tip_title", "<b>{0}</b> on {1}", r.Name, f.Name));
@@ -953,7 +960,8 @@ namespace TacticsGame.Presentation
             float b = Progression.RitualStep(def, f.Stat, config);
             if (r.Kind != RitualKind.Perpetuate)
             {
-                float lo = r.MinShare * b, hi = r.MaxShare * b;
+                float grown = r.GrowthPerUse * Progression.TimesThisPhase(m, r.Id);   // Amass
+                float lo = (r.MinShare + grown) * b, hi = (r.MaxShare + grown) * b;
                 string sign = r.Kind == RitualKind.Lower ? "-" : "+";
                 sb.Append("\n").Append(sign).Append(FormValue(f.Stat, lo, true));
                 if (Mathf.Abs(hi - lo) > 1e-4f) sb.Append(GameText.Get("upgrades.ritual_tip_to", " to ")).Append(sign).Append(FormValue(f.Stat, hi, true));
@@ -1045,6 +1053,9 @@ namespace TacticsGame.Presentation
                 case TranscendGrant.ShieldOnCast:
                     what = GameText.Format("etch.grant.shield_on_cast", "a {0:0} health shield for {1}", g.Param("shield", 40f), Number(ActionStat.Duration, g.Param("seconds", 1.5f)));
                     break;
+                case TranscendGrant.Warp:
+                    what = GameText.Format("etch.grant.warp", "Warp: a {0} windup, no recovery, teleports up to {1:0}m", Number(ActionStat.Windup, g.Param("windup", 1f)), g.Param("range", 20f));
+                    break;
                 case TranscendGrant.NoCooldown:
                     what = GameText.Format("etch.grant.no_cooldown", "Cooldown {0} -> 0s", Number(ActionStat.Cooldown, u != null ? u.ActionStat(a, ActionStat.Cooldown) : Stats.Base(a, ActionStat.Cooldown)));
                     break;
@@ -1062,10 +1073,10 @@ namespace TacticsGame.Presentation
             var sb = new System.Text.StringBuilder();
             sb.Append("<b>").Append(e.Name).Append("</b>");
             if (on != null) sb.Append("  <color=#7FE6D9>on ").Append(PairName(on)).Append("</color>");
-            if (!string.IsNullOrEmpty(e.Description)) sb.Append("\n").Append(e.Description);
+            var m = F.Roster != null && F.MemberIndex >= 0 && F.MemberIndex < F.Roster.Members.Count ? F.Roster.Members[F.MemberIndex] : null;
+            if (!string.IsNullOrEmpty(e.Description)) sb.Append("\n").Append(m != null ? EtchingRichText.Of(e.Description, m, Catalog.Unit(m.Class), Config) : e.Description);
             if (on != null && e.Grant != TranscendGrant.None)
             {
-                var m = F.Roster != null && F.MemberIndex >= 0 && F.MemberIndex < F.Roster.Members.Count ? F.Roster.Members[F.MemberIndex] : null;
                 sb.Append("\n").Append(GrantText(e.GrantFor(), on, m != null ? PreviewFor(m) : null));
             }
             return sb.ToString();

@@ -85,9 +85,6 @@ MonoBehaviour:
   - Id: wrath
     Duration: 6
     Modifiers:
-    - Stat: 10
-      Op: 1
-      Value: 1.3
     - Stat: 11
       Op: 1
       Value: 0.5
@@ -116,6 +113,7 @@ MonoBehaviour:
     DamageAsStrain: 0
     ReflectShare: 0
     ReflectDelay: 0.25
+    Force: 0.3
     DodgeBonus: 0
     BlockBonus: 0
     IncomingAccuracyBonus: 0

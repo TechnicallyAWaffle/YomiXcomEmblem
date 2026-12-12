@@ -22,6 +22,9 @@ namespace TacticsGame.Core
     /// A Form ritual: Raise or Lower a stat by a share of its base (rolled between MinShare and MaxShare), or Perpetuate it
     /// (back to its base and locked there: no ritual, Etching or upgrade changes it again). It uses GraspCost and raises the
     /// member's max Grasp by GraspBonus.
+    /// GrowthPerUse: each earlier use of it in the same upgrade phase adds this much to the share (Amass: +5% more each time).
+    /// FirstBattles: for the member's next this-many battles the stat is moved by FirstBattlesShare instead (signed), then by
+    /// its share for good (Bind: -25% for the next battle, then +50%).
     /// </summary>
     [System.Serializable]
     public class RitualDefinition
@@ -29,12 +32,19 @@ namespace TacticsGame.Core
         public string Id = "";
         public string Name = "";
         [Tooltip("{min} and {max}: its smallest and largest change, as a percent of the stat's base (the stat's Effectiveness " +
-                 "in); {bonus}: the max Grasp it gives; {cost}: the Grasp it uses.")]
+                 "in); {bonus}: the max Grasp it gives; {cost}: the Grasp it uses; {growth}: GrowthPerUse as a percent; " +
+                 "{first}: FirstBattlesShare as a percent (signed); {battles}: FirstBattles.")]
         [TextArea] public string Description = "";
         public RitualKind Kind = RitualKind.Raise;
         [Min(0f)] public float MinShare = 0.1f, MaxShare = 0.3f;
         [Min(0)] public int GraspCost = 20;
         [Min(0)] public int GraspBonus = 0;
+        [Tooltip("Raise/Lower: added to the share for each time this ritual was already done in the same upgrade phase (Amass: 0.05).")]
+        [Min(0f)] public float GrowthPerUse = 0f;
+        [Tooltip("Raise/Lower: for this many of the member's next battles the stat moves by First Battles Share instead (Bind: 1).")]
+        [Min(0)] public int FirstBattles = 0;
+        [Tooltip("The share (signed: -0.25 lowers it by 25%) the stat moves by during First Battles.")]
+        public float FirstBattlesShare = 0f;
 
         /// <summary>Its Description with the numbers filled in for a stat of 'effectiveness' (FormStat.Effectiveness).</summary>
         public string DescriptionFor(float effectiveness)
@@ -43,7 +53,10 @@ namespace TacticsGame.Core
             return Description.Replace("{min}", Percent(Mathf.Min(MinShare, MaxShare) * effectiveness))
                               .Replace("{max}", Percent(Mathf.Max(MinShare, MaxShare) * effectiveness))
                               .Replace("{bonus}", GraspBonus.ToString())
-                              .Replace("{cost}", GraspCost.ToString());
+                              .Replace("{cost}", GraspCost.ToString())
+                              .Replace("{growth}", Percent(GrowthPerUse * effectiveness))
+                              .Replace("{first}", (FirstBattlesShare >= 0f ? "+" : "-") + Percent(Mathf.Abs(FirstBattlesShare) * effectiveness))
+                              .Replace("{battles}", FirstBattles.ToString());
         }
 
         private static string Percent(float share) { return (Mathf.Round(share * 1000f) / 10f).ToString("0.#"); }
@@ -138,6 +151,12 @@ namespace TacticsGame.Core
                                        Description = "Lowers the stat by {min}% of its base value. Raises maximum Grasp by {bonus}." },
                 new RitualDefinition { Id = "perpetuate", Name = "Perpetuate", Kind = RitualKind.Perpetuate, GraspCost = 100,
                                        Description = "Resets the stat to its base value and locks it there permanently. No other effect can override this." },
+                new RitualDefinition { Id = "bind", Name = "Bind", Kind = RitualKind.Raise, MinShare = 0.5f, MaxShare = 0.5f, GraspCost = 50,
+                                       FirstBattles = 1, FirstBattlesShare = -0.25f,
+                                       Description = "Changes the stat by {first}% of its base value for the next combat, then raises it by {min}%." },
+                new RitualDefinition { Id = "amass", Name = "Amass", Kind = RitualKind.Raise, MinShare = 0.05f, MaxShare = 0.05f, GraspCost = 25,
+                                       GrowthPerUse = 0.05f,
+                                       Description = "Raises the stat by {min}% of its base value. Grows {growth}% stronger each time it is used in the same upgrade phase." },
             };
         }
 

@@ -18,6 +18,7 @@
     --orders-followup: rgb(255, 204, 64);
     --orders-linked: rgb(77, 217, 255);
     --orders-scorched: rgb(255, 64, 48);
+    --orders-empowered: rgb(255, 179, 71);
     --orders-pulse: rgb(255, 236, 150);
     --orders-combo: rgba(255, 191, 38, 0.95);
     --orders-impact-light: rgb(89, 153, 255);
@@ -394,6 +395,23 @@
 
 .order-tile--linked .order-tile__body {
     background-color: rgb(36, 76, 92);
+}
+
+/* EMPOWERED (Empowerment): an outline that slowly pulses (OrderTile sets its opacity each frame). */
+.order-tile__empower {
+    position: absolute;
+    left: -4px;
+    top: -4px;
+    right: -4px;
+    bottom: -4px;
+    display: none;
+    border-width: 2px;
+    border-color: var(--orders-empowered);
+    border-radius: 4px;
+}
+
+.order-tile--empowered .order-tile__empower {
+    display: flex;
 }
 
 /* Burned out by Mindscorching Kinesion: kept on the bar, framed and filled red. */

@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 58818de1a28ff864da5c7c6800353b4e, type: 3}
+  m_Name: RedHaze
+  m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
+  Id: red_haze
+  Name: Red Haze
+  Description: 'Gain 1% HASTE for every 1% of health you are missing.'
+  Weight: 1
+  Scope: 0
+  UnitModifiers: []
+  ActionModifiers: []
+  Trait: red_haze
+  Params:
+  - Key: per_missing
+    Value: 1
+  Grant: 0
+  GrantStrain: 15
+  GrantsFollowup: 0
+  FollowupStrain: 25
+  FallbackActionModifiers: []
+  RemovesBehaviors: []
+  OfferedOnce: 0
+  Slot: 0
+  SlotReplacement: {fileID: 0}
+  RequiresStats: []
+  When: 0
+  WhenModifiers: []
+  WhenEmpowered: 1

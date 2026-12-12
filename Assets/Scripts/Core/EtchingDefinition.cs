@@ -38,6 +38,29 @@ namespace TacticsGame.Core
         [Tooltip("Abilities the unit loses, by behavior id (Witless: block; Dance Between Their Rage: dash).")]
         [BehaviorId] public List<string> RemovesBehaviors = new List<string>();
 
+        [Header("Offers")]
+        [Tooltip("Once a member has it, it is never offered to that member again. Off: it can be offered (and taken) any number of times.")]
+        public bool OfferedOnce = false;
+
+        [Header("A slot every unit has")]
+        [Tooltip("Unit scope: aims it at the unit's ability in this slot, with no picking: its Action Modifiers with no Action Id, its " +
+                 "granted Transcend and its Slot Replacement go on that ability (Basic: Basic Attack; Vault; Suppress: Block).")]
+        public EtchingSlot Slot = EtchingSlot.None;
+        [Tooltip("With a Slot: the ability that takes the place of the one in it (Suppress replaces the Block slot's guard).")]
+        public ActionDefinition SlotReplacement;
+
+        [Header("One Ability: what it can go on")]
+        [Tooltip("The ability must have every one of these numbers (Go: Cooldown), as well as one its changes use.")]
+        public List<ActionStat> RequiresStats = new List<ActionStat>();
+
+        [Header("One Ability: conditional changes")]
+        [Tooltip("When the When Modifiers are on its ability (AbilityCondition; numbers in Params: health_below, ready_share, seconds, uses).")]
+        public AbilityCondition When = AbilityCondition.None;
+        [Tooltip("Changes to its ability while the condition holds (an empty Action Id: that ability).")]
+        public List<ActionModifier> WhenModifiers = new List<ActionModifier>();
+        [Tooltip("While the condition holds the ability is EMPOWERED (its tile pulses). Off: the changes are just there (Burst).")]
+        public bool WhenEmpowered = true;
+
         // ---- making one in code (the sim tests' fixtures: Tests/SimTests/Fixtures/TestEtchings.cs)
 
         /// <summary>How a new instance is made: ScriptableObject.CreateInstance in Unity. Code run outside Unity (tests) swaps it.</summary>
@@ -59,13 +82,16 @@ namespace TacticsGame.Core
             UnitModifiers = new List<Modifier>(); ActionModifiers = new List<ActionModifier>(); Trait = ""; Params = new List<BehaviorParam>();
             Grant = TranscendGrant.None; GrantStrain = 15f; GrantsFollowup = FollowupGrant.None; FollowupStrain = 25f;
             FallbackActionModifiers = new List<ActionModifier>(); RemovesBehaviors = new List<string>();
+            OfferedOnce = false; Slot = EtchingSlot.None; SlotReplacement = null; RequiresStats = new List<ActionStat>();
+            When = AbilityCondition.None; WhenModifiers = new List<ActionModifier>(); WhenEmpowered = true;
         }
 
         /// <summary>One Ability: can it go on 'a'? (The ability has at least one of the numbers it changes.)</summary>
         public bool CanEtch(ActionDefinition a)
         {
             if (Scope == EtchingScope.Unit || a == null) return false;
-            if (GrantsFollowup == FollowupGrant.Linked) return CanLink(a);
+            if (RequiresStats != null) foreach (var s in RequiresStats) if (!Stats.Has(a, s)) return false;   // Go: only on one with a cooldown
+            if (GrantsFollowup == FollowupGrant.Linked || GrantsFollowup == FollowupGrant.Auto) return CanLink(a);
             if (GrantsFollowup != FollowupGrant.None)
             {
                 if (!CanGetFollowup(a)) return false;
@@ -87,8 +113,36 @@ namespace TacticsGame.Core
             }
             if (FallbackActionModifiers != null && FallbackActionModifiers.Count > 0) return true;   // something for any ability
             foreach (var m in ActionModifiers) if (Stats.Has(a, m.Stat)) return true;
+            if (When != AbilityCondition.None && WhenModifiers != null)
+                foreach (var m in WhenModifiers) if (Stats.Has(a, m.Stat)) return true;   // only changes while EMPOWERED (Wait, Go, Emergency)
             return false;
         }
+
+        /// <summary>The ability 'def' has in this Etching's Slot (null: no Slot, or it has none there).</summary>
+        public ActionDefinition SlotAbility(UnitDefinition def)
+        {
+            if (def == null) return null;
+            switch (Slot)
+            {
+                case EtchingSlot.BasicAttack: return def.BasicAttack;
+                case EtchingSlot.Block: return def.Makina || def.CannotBlock ? null : def.Universal;
+                case EtchingSlot.Dash: return def.Makina || def.CannotDash ? null : def.Dash;
+                case EtchingSlot.Vault: return def.Makina || def.CannotMove || def.Flies ? null : def.Vault;
+            }
+            return null;
+        }
+
+        /// <summary>The conditional changes it gives ability 'actionId' (When, WhenModifiers, Params), as a unit carries them.</summary>
+        public GrantedCondition ConditionFor(string actionId, int slot)
+        {
+            var mods = new List<ActionModifier>();
+            if (WhenModifiers != null) foreach (var m in WhenModifiers) mods.Add(new ActionModifier(actionId, m.Stat, m.Op, m.Value));
+            return new GrantedCondition { ActionId = actionId, When = When, Modifiers = mods, Params = Params, Empowered = WhenEmpowered, Slot = slot };
+        }
+
+        /// <summary>Its Description for a unit whose Block slot holds 'blockName' (its guard: Parry, Suppress...): every {block}
+        /// reads as that name, wrapped in 'format' ("{0}": the plain name).</summary>
+        public string DescriptionFor(string blockName, string format = "{0}") { return EtchingText.Resolve(Description, blockName, format); }
 
         /// <summary>
         /// Can 'a' be given a follow-up: it has none of its own (it opens no chain, isn't re-cast by Space, doesn't chain, isn't
@@ -139,6 +193,45 @@ namespace TacticsGame.Core
         /// <summary>The follow-up it gives the ability it is on (GrantsFollowup, FollowupStrain, and its Params).</summary>
         /// <param name="partnerId">Linked: the other ability of the pair.</param>
         public GrantedFollowup FollowupFor(string partnerId = null) { return new GrantedFollowup { Kind = GrantsFollowup, Strain = FollowupStrain, Params = Params, PartnerId = partnerId }; }
+    }
+
+    /// <summary>
+    /// Etching text that names a unit's own abilities: {block} is the ability in its Block slot (the Duelist's Parry, a
+    /// Suppress that replaced it), so one Etching reads right on every class. The screens wrap the name in rich text.
+    /// </summary>
+    public static class EtchingText
+    {
+        public const string BlockToken = "{block}";
+
+        /// <summary>'text' with every {block} as 'blockName' in 'format' ("{0}": the plain name). Null or empty name: "Block".</summary>
+        public static string Resolve(string text, string blockName, string format = "{0}")
+        {
+            if (string.IsNullOrEmpty(text) || text.IndexOf(BlockToken, System.StringComparison.Ordinal) < 0) return text ?? "";
+            string name = string.IsNullOrEmpty(blockName) ? "Block" : blockName;
+            return text.Replace(BlockToken, string.IsNullOrEmpty(format) ? name : string.Format(format, name));
+        }
+
+        /// <summary>The name of the ability in 'def''s Block slot: what an Etching of the member's replaced it with (Suppress),
+        /// else the class's own guard (UnitDefinition.Universal).</summary>
+        public static string BlockNameOf(RosterMember m, UnitDefinition def, ProgressionConfig config)
+        {
+            if (m != null && config != null)
+                foreach (var p in m.Etchings)
+                {
+                    var e = config.Etching(p.Id);
+                    if (e != null && e.Slot == EtchingSlot.Block && e.SlotReplacement != null) return e.SlotReplacement.DisplayName;
+                }
+            return def != null && def.Universal != null ? def.Universal.DisplayName : null;
+        }
+
+        /// <summary>The name of the ability in a battle unit's Block slot (its guard as it fights; the class's if it lost it).</summary>
+        public static string BlockNameOf(Unit u)
+        {
+            if (u == null) return null;
+            foreach (var a in u.Actions)
+                if (a != null && (a.BehaviorId == "block" || ActionBehaviors.Get(a.BehaviorId).TakesBlockSlot)) return a.DisplayName;
+            return u.Definition != null && u.Definition.Universal != null ? u.Definition.Universal.DisplayName : null;
+        }
     }
 
 }

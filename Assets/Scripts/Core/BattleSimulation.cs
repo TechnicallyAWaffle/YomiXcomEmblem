@@ -304,6 +304,27 @@ namespace TacticsGame.Core
             return queues.TryGetValue(unitId, out q) ? q.Count : 0;
         }
 
+        /// <summary>The abilities in 'u''s queue, not counting walks and moves like a dash (a plan's length: Commitment).</summary>
+        public int QueuedAbilities(Unit u)
+        {
+            Queue<UnitCommand> q;
+            if (u == null || !queues.TryGetValue(u.Id, out q)) return 0;
+            int n = 0;
+            foreach (var c in q) if (c.Type == CommandType.Action && c.Action != null && !ActionBehaviors.Get(c.Action.BehaviorId).CountsAsMove) n++;
+            return n;
+        }
+
+        /// <summary>Put 'cmd' at the front of its unit's queue: the next thing it does once ready (an automatic follow-up).</summary>
+        internal void QueueFirst(UnitCommand cmd)
+        {
+            Queue<UnitCommand> q;
+            var rest = queues.TryGetValue(cmd.UnitId, out q) ? q.ToArray() : new UnitCommand[0];
+            q = new Queue<UnitCommand>();
+            q.Enqueue(cmd);
+            foreach (var c in rest) q.Enqueue(c);
+            queues[cmd.UnitId] = q;
+        }
+
         /// <summary>
         /// Can this player unit's walk be cancelled right now? Allowed only while the sim is paused on a friendly unit's turn.
         /// It costs nothing.
@@ -315,6 +336,7 @@ namespace TacticsGame.Core
             if (u == null || !u.IsAlive || u.Team != Team.Player || u.AIControlled) { reason = "invalid unit"; return false; }   // AI-played summons aren't the player's to stop
             if (u.Phase != UnitPhase.Moving || u.Move == null) { reason = "not moving"; return false; }
             if (u.IsJumping) { reason = "mid-jump"; return false; }
+            if (u.GetState<TranscendedWalkState>() != null) { reason = "a Transcended walk can't be stopped"; return false; }
             if (!playerTurnOpen) { reason = "only on a friendly unit's turn"; return false; }
             return true;
         }
@@ -422,8 +444,14 @@ namespace TacticsGame.Core
             if ((to - unit.Position).sqrMagnitude <= 1e-4f) return;
             var dash = Hooks.Dashing.Run(this, new Dashing { Unit = unit, To = to, Transcended = transcended });
             if (dash.Blink) { TeleportUnit(unit, to, unit); return; }   // a blink (Acceleration Bypass)
-            Relocate(unit, to, (transcended ? Rules.TranscendDashSeconds : DashDuration) / dash.Speedup, false);
+            Relocate(unit, to, DashSeconds(transcended, dash.Speedup), false);
         }
+
+        /// <summary>Can 'u''s walks be Transcended now (Transcend Move, Void Move: BattleHooks.WalkTranscends)?</summary>
+        public bool CanTranscendWalk(Unit u) { return u != null && u.IsAlive && !u.CanFly && Hooks.WalkTranscends.Run(this, new UnitCheck { Unit = u }).Result; }
+
+        /// <summary>How long a dash takes: DashDuration (Transcended: the rules' TranscendDashSeconds), divided by its speedup.</summary>
+        public float DashSeconds(bool transcended, float speedup = 1f) { return (transcended ? Rules.TranscendDashSeconds : DashDuration) / Mathf.Max(1e-3f, speedup); }
 
         /// <summary>How far the unit's Dash (and its dodge dashes) reach: its dash distance, with the Dash ability's Range
         /// modifiers on it (Unit.RangeOf), further Transcended.</summary>

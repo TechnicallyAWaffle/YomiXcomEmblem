@@ -112,13 +112,33 @@ namespace TacticsGame.Core
         public override bool CanStart(BattleSimulation sim, Unit actor, UnitCommand cmd, out string reason)
         {
             reason = actor.IsRooted ? "immobilized" : actor.CannotMove || actor.IsFlyer ? "it can't vault" : null;
+            if (reason == null && Warps(actor, cmd))   // Transcend Vault: a blink, over anything
+            {
+                Vector3 d = cmd.TargetPos - actor.Position; d.y = 0f;
+                if (d.magnitude > actor.GrantParam(cmd.Action, "range", 20f) + 1e-3f) reason = "out of range";
+                return reason == null;
+            }
             if (reason == null && cmd.TargetUnitId == null && !sim.Vaults.IsClear(actor, sim.Vaults.Plan(actor, actor.Position, cmd.TargetPos))) reason = "something in the way";
             return reason == null;
         }
 
+        /// <summary>Is this use a Warp (TranscendGrant.Warp, Transcended): a blink to the point instead of a leap?</summary>
+        private static bool Warps(Unit actor, UnitCommand cmd) { return cmd.Transcend && cmd.Action != null && actor.CanTranscend(cmd.Action) && actor.GrantOf(cmd.Action) == TranscendGrant.Warp; }
+
         public override void OnWindupStart(BattleSimulation sim, ActionInstance a) { a.NoRecovery = true; }   // it recovers when it lands
 
-        public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects) { sim.Vaults.Start(a); }
+        public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
+        {
+            if (a.Transcended && a.Actor.GrantOf(a.Definition) == TranscendGrant.Warp)
+            {
+                Vector3 d = a.TargetPos - a.Actor.Position; d.y = 0f;
+                float reach = a.Actor.GrantParam(a.Definition, "range", 20f);
+                if (d.magnitude > reach) d = d.normalized * reach;
+                sim.TeleportUnit(a.Actor, sim.WalkablePointNear(a.Actor.Position + d, a.Actor.Position), a.Actor);   // no recovery: it is there, ready
+                return;
+            }
+            sim.Vaults.Start(a);
+        }
 
         public override void OnInterrupted(BattleSimulation sim, ActionInstance a) { if (a.Then != null) sim.Vaults.Forget(a.Actor); }
     }

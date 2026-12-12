@@ -100,6 +100,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: d512eb39ca7a93b4eaba0d19cdd458af, type: 2}
   Passives:
   - conscience_flows_into_a_shell
+  - shared_force
   AIProfile: 
   Boss: 0
   ViewPrefab: {fileID: 2525647911054256709, guid: b57f9a915ba94bb468bedf8d04e76ee2, type: 3}

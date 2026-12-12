@@ -311,6 +311,10 @@ namespace TacticsGame.Core
                     if (unit.CanFly) { StartFlight(unit, cmd.TargetPos); return true; }
                     var path = new List<Vector3>();
                     if (!PlanMove(unit, cmd, path)) { reason = "no path"; return false; }
+                    bool transcendWalk = cmd.Transcend && Hooks.WalkTranscends.Run(this, new UnitCheck { Unit = unit }).Result;
+                    var walk = unit.GetState<TranscendedWalkState>();   // one from the walk before (its rules end it on WalkStarting, unless this one goes on Transcended)
+                    if (walk != null) walk.Ending = !transcendWalk;
+                    else if (transcendWalk) unit.AddState(new TranscendedWalkState());
                     Hooks.WalkStarting.Run(this, unit);   // a new walk (before it starts, so a burst of speed from it counts: Avidous March)
                     StartMove(unit, path);
                     return true;

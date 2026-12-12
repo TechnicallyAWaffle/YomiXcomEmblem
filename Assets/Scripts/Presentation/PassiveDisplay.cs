@@ -20,6 +20,7 @@ namespace TacticsGame.Presentation
             { DeliverancePassives.FreedomsEmbrace, P("Freedom's Embrace", "While it lives, orders must be given within 20 seconds. When the time runs out it stuns every other unit on the map, drops the squad's orders and acts at once, Unstoppable.") },
             { DeliverancePassives.SplitTheMinds, P("Split The Minds", "The blow that would kill it leaves it at 1 health: it rises into the air, stunning every other unit, and splits into its four parts. Every other enemy on the field loses 75% of its maximum health, and every unit is pushed 9m away.") },
             { StrategistPassives.ConscienceFlows, P("Conscience Flows Into A Shell", "Targeted abilities used on a Makina go on half their cooldown.") },
+            { StrategistPassives.SharedForce, P("Shared Force", "Any FORCE it gains is also granted to the Makina it summoned, for as long as it lasts.") },
             { DeliverancePassives.HuntsTheSquad, P("Hunts The Squad", "Hidden: counts a squad unit as 25% nearer when it picks whom to fight.") },
             { DeliverancePassives.UnboundTime, P("Unbound Time", "While it lives, time doesn't stop for orders: it creeps on, faster the longer they take.") },
             { DeliveranceParts.PathToVictory, P("Path To Victory", "Copied abilities have 75% more range. A stack of SEE BEFORE ITSELF every 5s (up to 3): while it has one it has 100% Dodge, and each dodge spends one.") },

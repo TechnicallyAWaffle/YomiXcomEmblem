@@ -58,6 +58,7 @@ namespace TacticsGame.Core
             HandleSpeedChange(target, oldAction, oldMove);
             if (status.Has(StatusFlags.Rooted) && target.Phase == UnitPhase.Moving) EndMove(target);
             if (status.Has(StatusFlags.Maddened)) TakeOver(target);
+            if (Mathf.Abs(status.Force) > 1e-5f) ApplyStatus(target, ForceSystem.TiedTo(status), source);   // its FORCE, for as long as it lasts
         }
 
         /// <summary>
@@ -159,6 +160,7 @@ namespace TacticsGame.Core
             u.Statuses.RemoveAt(idx);
             EmitStatusGone(u, status);
             HandleSpeedChange(u, oldAction, oldMove);
+            ForceSystem.DropUntied(this, u);   // a FORCE it gave goes with it
             return true;
         }
 
@@ -179,6 +181,29 @@ namespace TacticsGame.Core
                 removed++;
             }
             return removed;
+        }
+
+        /// <summary>Pull 'target' 'distance' metres over 'seconds' toward 'source' (stopping at arm's length), or, if it flies,
+        /// straight down toward the ground (Suppress).</summary>
+        public void Pull(Unit target, Unit source, float distance, float seconds)
+        {
+            if (target == null || !target.IsAlive || source == null || distance <= 0f) return;
+            Vector3 from = target.Position, to;
+            float? height = null;
+            if (target.IsFlyer)
+            {
+                float ground = Terrain.OnGround(from).y;
+                to = from; height = Mathf.Max(ground, from.y - distance);
+            }
+            else
+            {
+                Vector3 d = from - source.Position; d.y = 0f;
+                float stop = source.BodyRadius + target.BodyRadius + 0.5f;
+                if (d.magnitude <= stop) return;
+                to = source.Position + d.normalized * Mathf.Max(stop, d.magnitude - distance);
+                to.y = from.y;
+            }
+            Relocate(target, ClampShove(from, to), seconds, true, source, null, false, 0f, height);
         }
 
         public void DisplaceUnit(Unit target, Unit source, ActionDefinition def)

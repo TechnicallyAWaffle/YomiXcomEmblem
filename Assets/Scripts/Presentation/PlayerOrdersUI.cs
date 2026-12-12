@@ -114,6 +114,9 @@ namespace TacticsGame.Presentation
         private InputAction holdKey;   // the key an ability is held on (null: the mouse)
         private float holdStart, transcendFlashUntil;
         private bool holdFired;
+        // Move held toward a Transcended walk (Transcend Move, Void Move): since when (below 0: not held), on which key (null: the mouse).
+        private float moveHoldStart = -1f;
+        private InputAction moveHoldKey;
         private WorldMarkers markers;
         private Unit hovered;
         private bool hoverOnGround;
@@ -234,7 +237,9 @@ namespace TacticsGame.Presentation
                     if (unit.IsMakina) { S.Message = GameText.Get("orders.notice.makina_cant_move", "A Makina can't move."); return true; }
                     string cantMove = S.CantMove(unit);
                     if (cantMove != null) { S.Message = cantMove; return true; }
-                    S.Mode = Mode.PickMove; S.Selected = null; S.Message = null;
+                    if (moveHoldStart >= 0f) return true;   // the key repeating while it is held
+                    if (sim.CanTranscendWalk(unit)) { moveHoldStart = Time.unscaledTime; moveHoldKey = key; return true; }   // walks on release, Transcended if held
+                    S.Mode = Mode.PickMove; S.Selected = null; S.Message = null; S.MoveTranscend = false;
                     return true;
             }
             if (key == keys.Undo) return S.Undo();
@@ -252,6 +257,21 @@ namespace TacticsGame.Presentation
         }
 
         private float HoldProgress { get { return holdDef != null && !holdFired ? Mathf.Clamp01((Time.unscaledTime - holdStart) / Mathf.Max(0.05f, TranscendHoldSeconds)) : 0f; } }
+        private float MoveHoldProgress { get { return moveHoldStart >= 0f ? Mathf.Clamp01((Time.unscaledTime - moveHoldStart) / Mathf.Max(0.05f, TranscendHoldSeconds)) : -1f; } }
+
+        /// <summary>Every frame while Move is held: held long enough, the walk to pick is Transcended; let go before, a plain one.</summary>
+        private void UpdateMoveHold(Unit unit)
+        {
+            if (moveHoldStart < 0f) return;
+            bool down = moveHoldKey != null ? moveHoldKey.IsPressed() : GameInput.Orders.Select.IsPressed();
+            bool full = MoveHoldProgress >= 1f;
+            if (!full && down) return;
+            moveHoldStart = -1f;
+            if (unit == null) return;
+            S.Mode = Mode.PickMove; S.Selected = null; S.Message = null;
+            S.MoveTranscend = full;
+            if (full) transcendFlashUntil = Time.unscaledTime + 0.4f;
+        }
 
         /// <summary>
         /// Every frame while an ability is held: held long enough, it is Transcended; let go before that, it is a normal
@@ -688,7 +708,7 @@ namespace TacticsGame.Presentation
             var unit = Current;
             UpdateKeys();
             unit = Current;   // a key may have moved orders on to the next unit
-            if (!Suspended) UpdateHold(unit);
+            if (!Suspended) { UpdateHold(unit); UpdateMoveHold(unit); }
             if (!Suspended) UpdateFocusHold(unit);
             UpdatePrediction(unit);
             UpdatePointer(unit);
@@ -1513,6 +1533,7 @@ namespace TacticsGame.Presentation
             if (!followupLeft && S.Plan.Count == 0) t.Cooldown = CooldownLeft(unit, def);
             if (unit.ActionStat(def, ActionStat.Damage) > 0f) t.Impact = sim.ImpactOf(unit, def);   // DENSITY shows them Heavy
             if (def == holdDef) t.Hold = HoldProgress;
+            t.Empowered = Empowerment.IsEmpowered(unit, def.Id);   // its outline pulses
             if (S.CanTranscendNow(def))
             {
                 t.Transcendable = true;
@@ -1576,7 +1597,13 @@ namespace TacticsGame.Presentation
                 t.TipBody = GameText.Get("orders.button.move_tip", "Walk to any point on the navmesh. Hold Shift to click waypoints to walk through on the way.");
                 t.TipStats = GameText.Format("orders.button.move_speed", "speed {0:0.#} m/s", unit.EffectiveMoveSpeed());
                 t.TipWarning = cantMove;
-                t.Click = () => { S.Mode = Mode.PickMove; S.Message = null; };
+                if (cantMove == null && sim.CanTranscendWalk(unit))   // hold it for a Transcended walk
+                {
+                    t.Transcendable = true;
+                    t.Hold = MoveHoldProgress;
+                    t.Down = () => { moveHoldStart = Time.unscaledTime; moveHoldKey = null; };
+                }
+                else t.Click = () => { S.Mode = Mode.PickMove; S.Message = null; S.MoveTranscend = false; };
                 Filtered(t, unit, MoveTile);
             }
             var dash = swappedSet ? null : OrderInputState.DashOf(unit);

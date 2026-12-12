@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 58818de1a28ff864da5c7c6800353b4e, type: 3}
+  m_Name: TranscendVault
+  m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
+  Id: transcend_vault
+  Name: Transcend Vault
+  Description: 'Your Vault can be Transcended for 30 Strain into Warp: a 1 second windup, no recovery, and you teleport to a point up to 20m away.'
+  Weight: 1
+  Scope: 0
+  UnitModifiers: []
+  ActionModifiers: []
+  Trait: 
+  Params:
+  - Key: windup
+    Value: 1
+  - Key: range
+    Value: 20
+  Grant: 10
+  GrantStrain: 30
+  GrantsFollowup: 0
+  FollowupStrain: 25
+  FallbackActionModifiers: []
+  RemovesBehaviors: []
+  OfferedOnce: 0
+  Slot: 4
+  SlotReplacement: {fileID: 0}
+  RequiresStats: []
+  When: 0
+  WhenModifiers: []
+  WhenEmpowered: 1

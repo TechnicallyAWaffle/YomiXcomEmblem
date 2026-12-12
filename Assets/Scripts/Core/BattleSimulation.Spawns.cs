@@ -66,6 +66,7 @@ namespace TacticsGame.Core
                 u.Position = Flights.Place(u, FreeSpotNear(u, u.Position, u.Position, false));
                 if (!string.IsNullOrEmpty(s.AIStyle)) { u.AIControlled = true; u.AIProfile = s.AIStyle; }
                 if (s.Setup != null) s.Setup(u);
+                if (s.SummonerId != null) u.AddState(new SummonedState { SummonerId = s.SummonerId });   // whose it is (Shared Force)
                 EnterField(u, s.SummonerId, s.Definition);
                 if (s.Arrived != null) arrivals.Add(new KeyValuePair<Unit, System.Action<Unit>>(u, s.Arrived));
             }

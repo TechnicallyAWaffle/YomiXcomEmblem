@@ -118,6 +118,29 @@ MonoBehaviour:
   - {fileID: 11400000, guid: fec55e3e67b958e4881ca09d19399aad, type: 2}
   - {fileID: 11400000, guid: 5e782b6fdc1b1be47a435b8b100c1754, type: 2}
   - {fileID: 11400000, guid: 9aab4dbd044b0514ba220c09a40ab46b, type: 2}
+  - {fileID: 11400000, guid: dba165c7b8454e4991142dffeefdd43b, type: 2}
+  - {fileID: 11400000, guid: 3e672a85ffc14a38b57b1677891b53db, type: 2}
+  - {fileID: 11400000, guid: 85cf2b6e19754e89bebf878fe991f462, type: 2}
+  - {fileID: 11400000, guid: 786e56230ffe4c6688c74b4b52ba1403, type: 2}
+  - {fileID: 11400000, guid: cff144b30f2049d589a2b41776ed9ef5, type: 2}
+  - {fileID: 11400000, guid: 5f0bb19f112b4eabb25547060c4b18e1, type: 2}
+  - {fileID: 11400000, guid: 11636a57010a4863bc24bfaccc93e519, type: 2}
+  - {fileID: 11400000, guid: 1e53c48ba8a0446a8c4e336975c39386, type: 2}
+  - {fileID: 11400000, guid: 1e7e89527a0943a6a0fcc74fa0c15070, type: 2}
+  - {fileID: 11400000, guid: 91e79d819d66490489df3ca4111e4087, type: 2}
+  - {fileID: 11400000, guid: 3483957cecfd47cf86f6a291c69b0766, type: 2}
+  - {fileID: 11400000, guid: 65d1cefd6c564149b5203b1d5818a5d6, type: 2}
+  - {fileID: 11400000, guid: a20ec307381945f9a32e8e7b69a8edd7, type: 2}
+  - {fileID: 11400000, guid: 0a41ff52446f4984bb3f79603ccfd58c, type: 2}
+  - {fileID: 11400000, guid: d8290a3d8c984045875b306bff617008, type: 2}
+  - {fileID: 11400000, guid: cc70e3756ce84041b6ced850a156bf02, type: 2}
+  - {fileID: 11400000, guid: a4acb45fb72a4bd48ffff162c12fd5eb, type: 2}
+  - {fileID: 11400000, guid: 6999b804ed624beea0d4fe54504f62d3, type: 2}
+  - {fileID: 11400000, guid: 011c0913cfd84603bd86e7cdb5601950, type: 2}
+  - {fileID: 11400000, guid: 873cbdedfb6b457db09a98f9b347cc0d, type: 2}
+  - {fileID: 11400000, guid: 300a11b6296b48fd9d38ba407a6fd354, type: 2}
+  - {fileID: 11400000, guid: de79cb37751a47beba66c51d7b9b2e64, type: 2}
+  - {fileID: 11400000, guid: 98065c0a21224b4f803d12c677f885c0, type: 2}
   EtchingsOffered: 3
   EtchingGrasp: 10
   EtchingGraspStep: 10
@@ -181,3 +204,27 @@ MonoBehaviour:
     MaxShare: 0.3
     GraspCost: 100
     GraspBonus: 0
+  - Id: bind
+    Name: Bind
+    Description: Changes the stat by {first}% of its base value for the next combat,
+      then raises it by {min}%.
+    Kind: 0
+    MinShare: 0.5
+    MaxShare: 0.5
+    GraspCost: 50
+    GraspBonus: 0
+    GrowthPerUse: 0
+    FirstBattles: 1
+    FirstBattlesShare: -0.25
+  - Id: amass
+    Name: Amass
+    Description: Raises the stat by {min}% of its base value. Grows {growth}% stronger
+      each time it is used in the same upgrade phase.
+    Kind: 0
+    MinShare: 0.05
+    MaxShare: 0.05
+    GraspCost: 25
+    GraspBonus: 0
+    GrowthPerUse: 0.05
+    FirstBattles: 0
+    FirstBattlesShare: 0

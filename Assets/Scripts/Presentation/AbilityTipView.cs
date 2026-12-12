@@ -142,7 +142,7 @@ namespace TacticsGame.Presentation
                 var etched = new TipSection { Title = GameText.Get("tip.section.etched", "ETCHED"), Kind = TipSectionKind.Text };
                 var composed = who.KnownActions().FirstOrDefault(a => a.DivergedVersion == def);   // the Forsaken: a Diverged form's Etchings are its Composed one's
                 foreach (var n in EtchingStacks.Of(who.Etchings))
-                    if (n.Key.ActionId == def.Id || (composed != null && n.Key.ActionId == composed.Id)) etched.Notes.Add(n.Key.Name + EtchingStacks.Times(n.Value) + (n.Key.Scorched ? " " + GameText.Get("tip.etching_scorched", "(mindscorched: no effect)") : "") + ": " + n.Key.Description);
+                    if (n.Key.ActionId == def.Id || (composed != null && n.Key.ActionId == composed.Id)) etched.Notes.Add(n.Key.Name + EtchingStacks.Times(n.Value) + (n.Key.Scorched ? " " + GameText.Get("tip.etching_scorched", "(mindscorched: no effect)") : "") + ": " + EtchingRichText.Of(n.Key.Description, who));
                 if (etched.Notes.Count > 0) sections.Add(etched);
             }
             return sections;

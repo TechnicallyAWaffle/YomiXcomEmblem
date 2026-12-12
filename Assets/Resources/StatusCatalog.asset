@@ -1053,3 +1053,84 @@ MonoBehaviour:
     Tether: 0
     Description: Homing Sparks that fire at enemies as this unit deals damage. Landing
       a Heavy Impact fires all Sparks immediately.
+  - Id: force
+    Name: Force
+    Word: FORCE
+    Color: {r: 1, g: 0.45, b: 0.3, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Tether: 0
+    Description: Deals more damage. Every source of FORCE multiplies.
+  - Id: lifesteal
+    Name: Lifesteal
+    Word: LIFESTEAL
+    Color: {r: 0.85, g: 0.2, b: 0.35, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Tether: 0
+    Description: Damage dealt heals this unit for a share of it.
+  - Id: empowered
+    Name: Empowered
+    Word: EMPOWERED
+    Color: {r: 1, g: 0.7, b: 0.28, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Tether: 0
+    Description: An ability is EMPOWERED and gains its special effects.
+  - Id: primed
+    Name: Primed
+    Word: PRIMED
+    Color: {r: 1, g: 1, b: 1, a: 1}
+    CountsUp: 0
+    Hidden: 1
+    Important: 0
+    Tether: 0
+    Description: An Etching's boost to one ability.
+  - Id: weighted
+    Name: Weighted
+    Word: WEIGHTED
+    Color: {r: 0.55, g: 0.5, b: 0.45, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Tether: 0
+    Description: Slower movement. A flying unit is held lower.
+  - Id: committed
+    Name: Committed
+    Word: COMMITTED
+    Color: {r: 0.6, g: 0.85, b: 1, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Tether: 0
+    Description: The abilities of a long plan wind up and recover faster.
+  - Id: clear_minded
+    Name: Clear Minded
+    Word: CLEAR MINDED
+    Color: {r: 0.6, g: 0.9, b: 1, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Tether: 0
+    Description: Faster the lower its Strain is.
+  - Id: red_haze
+    Name: Red Haze
+    Word: RED HAZE
+    Color: {r: 0.9, g: 0.25, b: 0.25, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Tether: 0
+    Description: Faster the more health it is missing.
+  - Id: transcended_walk
+    Name: Transcended Move
+    Word: TRANSCENDED
+    Color: {r: 0.75, g: 0.5, b: 1, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Tether: 0
+    Description: Moving faster. The move can't be cancelled.
