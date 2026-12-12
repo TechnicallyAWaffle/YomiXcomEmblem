@@ -19,6 +19,7 @@
     --orders-linked: rgb(77, 217, 255);
     --orders-scorched: rgb(255, 64, 48);
     --orders-empowered: rgb(255, 179, 71);
+    --orders-pulse: rgb(255, 236, 150);
     --orders-combo: rgba(255, 191, 38, 0.95);
     --orders-impact-light: rgb(89, 153, 255);
     --orders-impact-heavy: rgb(255, 77, 64);
@@ -325,11 +326,6 @@
     margin-right: 6px;
 }
 
-.orders__stops .orders__button {
-    height: 22px;
-    margin-right: 6px;
-}
-
 /* ------------------------------------------------------------------ tiles (OrderTile) */
 
 .order-tile {
@@ -354,6 +350,26 @@
 .order-tile--linked .order-tile__frame {
     display: flex;
     background-color: var(--orders-linked);
+}
+
+/* A tile the tutorial just added (or wants looked at): an outline that pulses (order-tile--pulse-on flips every half second). */
+.order-tile--pulse .order-tile__frame {
+    display: flex;
+    left: -5px;
+    top: -5px;
+    right: -5px;
+    bottom: -5px;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 3px;
+    border-radius: 6px;
+    border-color: rgba(255, 236, 150, 0.15);
+    transition-property: border-color;
+    transition-duration: 0.45s;
+    transition-timing-function: ease-in-out;
+}
+
+.order-tile--pulse-on .order-tile__frame {
+    border-color: var(--orders-pulse);
 }
 
 .order-tile__body {

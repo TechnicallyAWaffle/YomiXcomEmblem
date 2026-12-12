@@ -30,6 +30,10 @@ namespace TacticsGame.Presentation
         public PredictionView Prediction;
         public UnitPanel UnitPanel;
         public EnemyInspector Inspector;
+        public DownedMoment Downed;
+
+        /// <summary>Focused View: the battle darkened around the units something picks out (made here, not on the prefab).</summary>
+        [System.NonSerialized] public readonly FocusedView Focus = new FocusedView();
 
         [Header("UI Toolkit screens (on the BattleRoot prefab)")]
         public ControlsScreen Controls;
@@ -67,6 +71,7 @@ namespace TacticsGame.Presentation
             var s = Services;
             if (s.Controller == null || s.Director == null || s.Context == null || s.Camera == null)
                 Debug.LogError("BattleScene: the battle root is missing its Controller, Director, Context or Camera (Tools > Combat Test > Build Scene sets them).", this);
+            s.Focus.Camera = s.Camera;
             foreach (var b in GetComponentsInChildren<IBattleBound>(true)) b.Bind(s);
             // The scene's own pieces (not under the root).
             BindOutside(s.Context, s);
@@ -74,6 +79,8 @@ namespace TacticsGame.Presentation
             BindOutside(s.CameraRig, s);
             BindOutside(s.Interaction, s);
         }
+
+        private void OnDestroy() { Services.Focus.Clear(); }
 
         private void BindOutside(Component c, BattleServices s)
         {

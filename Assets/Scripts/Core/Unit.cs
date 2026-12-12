@@ -384,6 +384,14 @@ namespace TacticsGame.Core
             f.Take(GrowthActionModifiers, def, stat);
             foreach (var s in Statuses) if (carried == null || !s.Has(StatusFlags.SpentOnAbility)) f.Take(s.ActionModifiers, def, stat);
             if (carried != null) f.Take(carried, def, stat);
+            // An area grows with its ability's reach: AreaRadius also takes the Multiply modifiers on Range (Ascension's +50%
+            // range widens Trammels' circle too). Flat metres of range leave it alone.
+            if (stat == Core.ActionStat.AreaRadius)
+            {
+                f.TakeMultiplies(GrowthActionModifiers, def, Core.ActionStat.Range);
+                foreach (var s in Statuses) if (carried == null || !s.Has(StatusFlags.SpentOnAbility)) f.TakeMultiplies(s.ActionModifiers, def, Core.ActionStat.Range);
+                if (carried != null) f.TakeMultiplies(carried, def, Core.ActionStat.Range);
+            }
             float v = f.Of(baseValue);
             // HASTE on the ability (ActionStat.Haste): its windup and recovery go (1 + Haste) times as fast.
             if (stat == Core.ActionStat.Windup || stat == Core.ActionStat.Recovery)

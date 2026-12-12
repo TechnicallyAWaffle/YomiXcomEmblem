@@ -22,9 +22,13 @@ namespace TacticsGame.Presentation
             Director = s.Director;
             Camera = s.Camera;
             controller = s.Controller;
+            maps = s.Maps;
         }
 
         private BattleController controller;
+        private MapLoader maps;
+        /// <summary>Solid cover the battle put down (a wall of nobody's: WallSystem.PlaceCover), by wall id.</summary>
+        private readonly Dictionary<string, GameObject> placedCover = new Dictionary<string, GameObject>();
 
         public PlaybackDirector Director;
         public Camera Camera;
@@ -191,6 +195,8 @@ namespace TacticsGame.Presentation
             meldHidden.Clear();
             bullets.Clear(); chains.Clear(); splinters.Clear(); sparkClouds.Clear(); glimpses.Clear(); windups.Clear(); lines.Clear(); rings.Clear(); texts.Clear(); lastAim.Clear(); lastReach.Clear(); slashRun.Clear(); slashAt.Clear();
             statuses.Clear(); stunned.Clear(); flashes.Clear(); orders.Clear(); charges.Clear(); vaults.Clear(); domes.Clear(); blasts.Clear(); links.Clear(); territories.Clear(); beams.Clear(); summoned.Clear(); walls.Clear(); teamNow.Clear();
+            foreach (var c in placedCover.Values) if (c != null) Destroy(c);
+            placedCover.Clear();
             sparks.Clear(); puffs.Clear();
             ResetAccents();
             ResetInk();
@@ -540,6 +546,15 @@ namespace TacticsGame.Presentation
                 case TacticsGame.Core.EventType.WallRaised:
                 {
                     var w = (WallInfo)evt.Payload;
+                    if (w.ActionId == null && maps != null)
+                    {
+                        // Cover put down from outside the battle (the tutorial's): a solid block, not Obstruction's smoke.
+                        GameObject old;
+                        if (placedCover.TryGetValue(w.Id, out old) && old != null) Destroy(old);
+                        placedCover[w.Id] = maps.CreatePlacedCover(w.From, w.To, w.Height, w.Thickness);
+                        for (int i = 0; i <= 6; i++) Burst(puffs, Vector3.Lerp(w.From, w.To, i / 6f) + Vector3.up * 0.2f, 2, WallSmoke, 1f, 0.6f, 0.6f, Vector3.up);
+                        break;
+                    }
                     walls[w.Id] = w;
                     // Smoke rolling up along its length as it rises.
                     for (int i = 0; i <= 8; i++) Burst(puffs, Vector3.Lerp(w.From, w.To, i / 8f) + Vector3.up * 0.3f, 3, WallSmoke, 1.2f, 0.9f, 0.8f, Vector3.up * 1.5f);
@@ -548,6 +563,8 @@ namespace TacticsGame.Presentation
                 case TacticsGame.Core.EventType.WallEnded:
                 {
                     WallInfo w;
+                    GameObject cover;
+                    if (placedCover.TryGetValue(((WallInfo)evt.Payload).Id ?? "", out cover)) { if (cover != null) Destroy(cover); placedCover.Remove(((WallInfo)evt.Payload).Id); break; }
                     if (!walls.TryGetValue(((WallInfo)evt.Payload).Id ?? "", out w)) break;
                     walls.Remove(w.Id);
                     for (int i = 0; i <= 8; i++) Burst(puffs, Vector3.Lerp(w.From, w.To, i / 8f) + Vector3.up * 1.5f, 3, WithAlpha(WallSmoke, 0.35f), 1.6f, 1f, 0.7f, Vector3.up);

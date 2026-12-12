@@ -14,14 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.UnitDefinition
   Id: 
   DisplayName: Obliterator
-  MaxHealth: 300
+  MaxHealth: 225
   BaseDodge: 0
   BaseBlock: 0
   MaxStrain: 150
   StrainRecoveryPerSecond: 0
   StrainRecoveryDelay: 1
-  MaxEnergy: 0
-  StartingEnergy: 0
   ActionSpeed: 1
   MoveSpeed: 0
   DashDistance: 3
@@ -43,6 +41,8 @@ MonoBehaviour:
   ProximityAction: {fileID: 11400000, guid: d203dc80d5ab168499b050ae808b144c, type: 2}
   ProximityRadius: 5
   LastStandAction: {fileID: 0}
+  LowHealthAction: {fileID: 0}
+  PointCost: 0
   StormRadius: 0
   ReviveAs: {fileID: 0}
   ReviveShare: 0.5
@@ -53,6 +53,7 @@ MonoBehaviour:
   Bodiless: 0
   CarrierMinCost: 0
   CarrierCostShare: 0.5
+  HealthPerMission: 10
   StrainName: 
   ExcludedEtchings: []
   DivergeAction: {fileID: 0}
@@ -62,11 +63,15 @@ MonoBehaviour:
     Get near it and Overwrite its mind to have it work for you instead.
   Universal: {fileID: 0}
   Dash: {fileID: 0}
+  Vault: {fileID: 0}
+  Flies: 0
+  FlightHeight: 4
+  MaxFlightHeight: 10
+  MinGroundClearance: 2
   Actions:
   - {fileID: 11400000, guid: 728c09fc8525b1f48831e5e8bcb189e5, type: 2}
   Passives: []
   AIProfile: objective
-  AI: {fileID: 0}
   Boss: 0
   ViewPrefab: {fileID: 2525647911054256709, guid: b57f9a915ba94bb468bedf8d04e76ee2, type: 3}
   Model: {fileID: 0}
@@ -75,5 +80,3 @@ MonoBehaviour:
   DivergedModel: {fileID: 0}
   DivergedAnimations: {fileID: 0}
   Icon: {fileID: 0}
-  GrantedActions: []
-  DataVersion: 16

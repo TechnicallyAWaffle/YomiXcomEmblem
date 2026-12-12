@@ -136,6 +136,13 @@ namespace TacticsGame.Core
             for (int i = 0; i < mods.Count; i++) if (mods[i].Stat == stat && mods[i].AppliesTo(def)) Take(mods[i].Op, mods[i].Value);
         }
 
+        /// <summary>Only the Multiply modifiers on 'stat' (an area radius following its ability's range).</summary>
+        public void TakeMultiplies(List<ActionModifier> mods, ActionDefinition def, ActionStat stat)
+        {
+            if (mods == null) return;
+            for (int i = 0; i < mods.Count; i++) if (mods[i].Stat == stat && mods[i].Op == ModOp.Multiply && mods[i].AppliesTo(def)) MultProduct *= mods[i].Value;
+        }
+
         public float Of(float baseValue) { return (baseValue + AddSum) * MultProduct; }
     }
 

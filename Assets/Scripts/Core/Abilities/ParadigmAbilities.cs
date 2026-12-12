@@ -437,6 +437,7 @@ namespace TacticsGame.Core
         public override ActionSection Sections { get { return base.Sections | ActionSection.Area | ActionSection.Channel; } }
         public override IEnumerable<BehaviorParam> Parameters { get { yield return new BehaviorParam("tick_seconds", 0.1f); } }
         public override bool RollsToHit(ActionDefinition def) { return true; }
+        public override bool AlwaysConnects(ActionDefinition def) { return true; }
         public override bool ChannelLinks { get { return false; } }
 
         public override void Describe(AbilityTip tip)

@@ -248,6 +248,15 @@ namespace TacticsGame.Presentation
                     ""initialStateCheck"": false
                 },
                 {
+                    ""name"": ""Block"",
+                    ""type"": ""Button"",
+                    ""id"": ""f6212510-1d4d-4d8c-9b09-cebe302f1e93"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
                     ""name"": ""Move"",
                     ""type"": ""Button"",
                     ""id"": ""c81ba1b3-2dff-4b15-9752-0563d0dda751"",
@@ -269,6 +278,15 @@ namespace TacticsGame.Presentation
                     ""name"": ""Recenter"",
                     ""type"": ""Button"",
                     ""id"": ""b5f1d722-6058-4871-a763-8a081f343c3c"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""CycleUnit"",
+                    ""type"": ""Button"",
+                    ""id"": ""dd2883b4-4e6d-4dd6-815d-da3fffe7b983"",
                     ""expectedControlType"": ""Button"",
                     ""processors"": """",
                     ""interactions"": """",
@@ -627,6 +645,17 @@ namespace TacticsGame.Presentation
                 },
                 {
                     ""name"": """",
+                    ""id"": ""0a3a85e5-f120-4f30-a177-695005901527"",
+                    ""path"": ""<Keyboard>/t"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard&Mouse"",
+                    ""action"": ""Block"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
                     ""id"": ""b1f64a0e-3c58-4d27-9e0b-7a5c82d316f9"",
                     ""path"": ""<Keyboard>/v"",
                     ""interactions"": """",
@@ -666,6 +695,17 @@ namespace TacticsGame.Presentation
                     ""processors"": """",
                     ""groups"": ""Keyboard&Mouse"",
                     ""action"": ""Recenter"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""ff6eabd6-f67e-47ea-853c-47011ab55624"",
+                    ""path"": ""<Keyboard>/tab"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard&Mouse"",
+                    ""action"": ""CycleUnit"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 },
@@ -1233,6 +1273,17 @@ namespace TacticsGame.Presentation
                     ""name"": """",
                     ""id"": ""d6536fe0-1285-4397-a566-120d818ba1a7"",
                     ""path"": ""<Keyboard>/home"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard&Mouse"",
+                    ""action"": ""Restart"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""6493a6ce-84c0-46bc-b801-094f30058146"",
+                    ""path"": ""<Keyboard>/r"",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": ""Keyboard&Mouse"",
@@ -1950,9 +2001,11 @@ namespace TacticsGame.Presentation
             m_Orders_Ability15 = m_Orders.FindAction("Ability15", throwIfNotFound: true);
             m_Orders_Dash = m_Orders.FindAction("Dash", throwIfNotFound: true);
             m_Orders_Vault = m_Orders.FindAction("Vault", throwIfNotFound: true);
+            m_Orders_Block = m_Orders.FindAction("Block", throwIfNotFound: true);
             m_Orders_Move = m_Orders.FindAction("Move", throwIfNotFound: true);
             m_Orders_Undo = m_Orders.FindAction("Undo", throwIfNotFound: true);
             m_Orders_Recenter = m_Orders.FindAction("Recenter", throwIfNotFound: true);
+            m_Orders_CycleUnit = m_Orders.FindAction("CycleUnit", throwIfNotFound: true);
             m_Orders_Confirm = m_Orders.FindAction("Confirm", throwIfNotFound: true);
             m_Orders_Back = m_Orders.FindAction("Back", throwIfNotFound: true);
             m_Orders_Focus = m_Orders.FindAction("Focus", throwIfNotFound: true);
@@ -2099,9 +2152,11 @@ namespace TacticsGame.Presentation
         private readonly InputAction m_Orders_Ability15;
         private readonly InputAction m_Orders_Dash;
         private readonly InputAction m_Orders_Vault;
+        private readonly InputAction m_Orders_Block;
         private readonly InputAction m_Orders_Move;
         private readonly InputAction m_Orders_Undo;
         private readonly InputAction m_Orders_Recenter;
+        private readonly InputAction m_Orders_CycleUnit;
         private readonly InputAction m_Orders_Confirm;
         private readonly InputAction m_Orders_Back;
         private readonly InputAction m_Orders_Focus;
@@ -2189,6 +2244,10 @@ namespace TacticsGame.Presentation
             /// </summary>
             public InputAction @Vault => m_Wrapper.m_Orders_Vault;
             /// <summary>
+            /// Provides access to the underlying input action "Orders/Block".
+            /// </summary>
+            public InputAction @Block => m_Wrapper.m_Orders_Block;
+            /// <summary>
             /// Provides access to the underlying input action "Orders/Move".
             /// </summary>
             public InputAction @Move => m_Wrapper.m_Orders_Move;
@@ -2200,6 +2259,10 @@ namespace TacticsGame.Presentation
             /// Provides access to the underlying input action "Orders/Recenter".
             /// </summary>
             public InputAction @Recenter => m_Wrapper.m_Orders_Recenter;
+            /// <summary>
+            /// Provides access to the underlying input action "Orders/CycleUnit".
+            /// </summary>
+            public InputAction @CycleUnit => m_Wrapper.m_Orders_CycleUnit;
             /// <summary>
             /// Provides access to the underlying input action "Orders/Confirm".
             /// </summary>
@@ -2305,6 +2368,9 @@ namespace TacticsGame.Presentation
                 @Vault.started += instance.OnVault;
                 @Vault.performed += instance.OnVault;
                 @Vault.canceled += instance.OnVault;
+                @Block.started += instance.OnBlock;
+                @Block.performed += instance.OnBlock;
+                @Block.canceled += instance.OnBlock;
                 @Move.started += instance.OnMove;
                 @Move.performed += instance.OnMove;
                 @Move.canceled += instance.OnMove;
@@ -2314,6 +2380,9 @@ namespace TacticsGame.Presentation
                 @Recenter.started += instance.OnRecenter;
                 @Recenter.performed += instance.OnRecenter;
                 @Recenter.canceled += instance.OnRecenter;
+                @CycleUnit.started += instance.OnCycleUnit;
+                @CycleUnit.performed += instance.OnCycleUnit;
+                @CycleUnit.canceled += instance.OnCycleUnit;
                 @Confirm.started += instance.OnConfirm;
                 @Confirm.performed += instance.OnConfirm;
                 @Confirm.canceled += instance.OnConfirm;
@@ -2397,6 +2466,9 @@ namespace TacticsGame.Presentation
                 @Vault.started -= instance.OnVault;
                 @Vault.performed -= instance.OnVault;
                 @Vault.canceled -= instance.OnVault;
+                @Block.started -= instance.OnBlock;
+                @Block.performed -= instance.OnBlock;
+                @Block.canceled -= instance.OnBlock;
                 @Move.started -= instance.OnMove;
                 @Move.performed -= instance.OnMove;
                 @Move.canceled -= instance.OnMove;
@@ -2406,6 +2478,9 @@ namespace TacticsGame.Presentation
                 @Recenter.started -= instance.OnRecenter;
                 @Recenter.performed -= instance.OnRecenter;
                 @Recenter.canceled -= instance.OnRecenter;
+                @CycleUnit.started -= instance.OnCycleUnit;
+                @CycleUnit.performed -= instance.OnCycleUnit;
+                @CycleUnit.canceled -= instance.OnCycleUnit;
                 @Confirm.started -= instance.OnConfirm;
                 @Confirm.performed -= instance.OnConfirm;
                 @Confirm.canceled -= instance.OnConfirm;
@@ -3335,6 +3410,13 @@ namespace TacticsGame.Presentation
             /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
             void OnVault(InputAction.CallbackContext context);
             /// <summary>
+            /// Method invoked when associated input action "Block" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnBlock(InputAction.CallbackContext context);
+            /// <summary>
             /// Method invoked when associated input action "Move" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
             /// </summary>
             /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
@@ -3355,6 +3437,13 @@ namespace TacticsGame.Presentation
             /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
             /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
             void OnRecenter(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "CycleUnit" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnCycleUnit(InputAction.CallbackContext context);
             /// <summary>
             /// Method invoked when associated input action "Confirm" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
             /// </summary>

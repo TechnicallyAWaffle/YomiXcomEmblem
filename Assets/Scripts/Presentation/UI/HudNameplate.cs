@@ -46,6 +46,13 @@ namespace TacticsGame.Presentation
             set { Root.EnableInClassList("hidden", !value); }
         }
 
+        /// <summary>Outline its strain bar, pulsing (the tutorial pointing at it), or not.</summary>
+        public void HighlightStrain(bool on)
+        {
+            strain.EnableInClassList("np__strain--highlight", on);
+            strain.EnableInClassList("np__strain--pulse-on", on && Mathf.Repeat(Time.unscaledTime, 1f) < 0.5f);
+        }
+
         /// <summary>Put its bars' top centre at 'at' (panel units).</summary>
         public void Place(Vector2 at)
         {

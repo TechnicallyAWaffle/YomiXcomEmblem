@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.UnitDefinition
   Id: 
   DisplayName: Commune
-  MaxHealth: 70
+  MaxHealth: 60
   BaseDodge: 0.1
   BaseBlock: 0
   MaxStrain: 70

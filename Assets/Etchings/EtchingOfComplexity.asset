@@ -24,10 +24,6 @@ MonoBehaviour:
     Op: 1
     Value: 1.5
   - ActionId: 
-    Stat: 10
-    Op: 1
-    Value: 1.5
-  - ActionId: 
     Stat: 12
     Op: 1
     Value: 1.5

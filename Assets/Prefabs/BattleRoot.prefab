@@ -152,6 +152,7 @@ MonoBehaviour:
     Prediction: {fileID: 2205186361033407831}
     UnitPanel: {fileID: 239042755583127699}
     Inspector: {fileID: 4980888749827678180}
+    Downed: {fileID: 707496667441525103}
     Controls: {fileID: 1453347788682542728}
     NewCampaign: {fileID: 3754601669221695383}
     Context: {fileID: 0}
@@ -254,6 +255,7 @@ GameObject:
   - component: {fileID: 8724871049043940900}
   - component: {fileID: 3268398364824531983}
   - component: {fileID: 2423155457380753066}
+  - component: {fileID: 707496667441525103}
   m_Layer: 0
   m_Name: BattleController
   m_TagString: Untagged
@@ -298,6 +300,7 @@ MonoBehaviour:
     m_Bits: 65
   StartOnPlay: 0
   DodgeEaseSeconds: 0.5
+  AutoAnswerLead: 0.5
 --- !u!114 &1981527144406999500
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -320,6 +323,7 @@ MonoBehaviour:
   CollapsedLogLines: 5
   LogHistory: 60
   BarHeightAboveUnit: 2.3
+  HighlightedStrain: 
 --- !u!114 &6068364869355270523
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -456,8 +460,13 @@ MonoBehaviour:
   Director: {fileID: 5487047090263034096}
   Orders: {fileID: 4679930366690455368}
   CameraRig: {fileID: 0}
+  Hud: {fileID: 0}
+  Document: {fileID: 0}
   PopupWidth: 430
-  ReadSeconds: 1.5
+  ChecklistWidth: 300
+  SettleSeconds: 0.3
+  AutoWaitGiveUp: 6
+  LockGiveUp: 8
 --- !u!114 &1626776098065419863
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -499,7 +508,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Apotheom.Presentation::TacticsGame.Presentation.DodgeMoment
   Controller: {fileID: 6678682536620356970}
-  Dim: 0.15
   EdgeDark: 0.85
   FadeOutSeconds: 0.3
   SpotlightSeconds: 0.9
@@ -628,6 +636,23 @@ MonoBehaviour:
   Controller: {fileID: 0}
   Director: {fileID: 0}
   Campaign: {fileID: 0}
+--- !u!114 &707496667441525103
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2053822272600676735}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 669505104d52ccf4b9ed76bae01c3795, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Apotheom.Presentation::TacticsGame.Presentation.DownedMoment
+  Director: {fileID: 0}
+  LeadSeconds: 0.5
+  SlowSpeed: 0.15
+  HoldSeconds: 0.2
+  EaseSeconds: 0.3
 --- !u!1 &2173828942469279888
 GameObject:
   m_ObjectHideFlags: 0
@@ -827,7 +852,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Apotheom.Presentation::TacticsGame.Presentation.EnemyInspector
   Distance: 8
-  Dim: 0.78
   FadeSeconds: 0.35
   ScrollStep: 90
 --- !u!1 &4057505083233137212

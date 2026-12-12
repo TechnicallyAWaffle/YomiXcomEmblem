@@ -232,7 +232,8 @@ namespace TacticsGame.Core
             if (atk.Unerring) { hit.HitChance = 1f; return true; }
             float accuracy = src.ActionStat(def, ActionStat.Accuracy);
             hit.HitChance = Mathf.Clamp01(accuracy * hit.Exposure + hit.AccuracyBonus);
-            double roll = rng.NextDouble();
+            double roll;
+            if (!TakePreRoll(src, def, target, out roll)) roll = rng.NextDouble();   // drawn already if the target rolled its dodge
             if (roll < hit.HitChance) return true;
 
             // A roll that would have hit in the open was stopped by cover: the shot strikes that cover. Where on it comes
@@ -273,6 +274,7 @@ namespace TacticsGame.Core
         /// </summary>
         private void RollIncomingDodges()
         {
+            DropStalePreRolls();
             foreach (var u in State.Units)
                 if (u.IsAlive && u.LandingAction != null) RollDodgesFor(u.LandingAction);
             foreach (var f in freeActions) RollDodgesFor(f);
@@ -285,7 +287,61 @@ namespace TacticsGame.Core
             LockAim(a);   // before the dodges: a dodge dashes off the line it is now set on
             if (!LockSwing(a)) return;   // a melee strike that is already missing: nothing to dodge
             if (a.Actor == null || !a.Behavior.RollsToHit(a.Definition)) return;
-            foreach (var t in IncomingTargets(a)) RollDodgeAgainst(a.Actor, t, a.Definition);
+            foreach (var t in IncomingTargets(a)) RollDodgeAgainst(a.Actor, t, a.Definition, null, a.ResolveAt);
+        }
+
+        // ------------------------------------------------------------------ hit rolls drawn early (for dodges)
+
+        /// <summary>A hit roll drawn as its target rolled its dodge: the hit uses that number when it lands (RollToHit), so a
+        /// unit only dodges an attack that was going to hit it. Kept until 'Until' (a little past when it should land).</summary>
+        private struct PreRoll { public double Roll; public float Until; }
+
+        /// <summary>By attacker, ability and target (PreRollKey).</summary>
+        private readonly Dictionary<string, PreRoll> preRolls = new Dictionary<string, PreRoll>();
+
+        private static string PreRollKey(Unit src, ActionDefinition def, Unit target) { return src.Id + "|" + def.Id + "|" + target.Id; }
+
+        /// <summary>The hit roll drawn early for this attack on this target, used up (false: none, roll it now).</summary>
+        private bool TakePreRoll(Unit src, ActionDefinition def, Unit target, out double roll)
+        {
+            roll = 0d;
+            if (preRolls.Count == 0 || src == null || def == null || target == null) return false;
+            string key = PreRollKey(src, def, target);
+            PreRoll pre;
+            if (!preRolls.TryGetValue(key, out pre)) return false;
+            preRolls.Remove(key);
+            if (Now > pre.Until) return false;
+            roll = pre.Roll;
+            return true;
+        }
+
+        private void DropStalePreRolls()
+        {
+            if (preRolls.Count == 0) return;
+            List<string> stale = null;
+            foreach (var kv in preRolls) if (Now > kv.Value.Until) (stale ?? (stale = new List<string>())).Add(kv.Key);
+            if (stale != null) foreach (var k in stale) preRolls.Remove(k);
+        }
+
+        /// <summary>
+        /// Draws the hit roll of 'attacker''s 'def' on 'target' now (kept for when it lands: TakePreRoll) and says whether it
+        /// is going to miss. The chance is the one RollToHit will use as far as can be known before the hit exists: accuracy,
+        /// cover (single-target ranged attacks), height and the target's incoming bonuses; not a hit's own bonuses or the
+        /// HitRules (they act as it lands). Abilities that never roll to hit, or always connect, are never going to miss.
+        /// </summary>
+        private bool HitWouldMiss(Unit attacker, Unit target, ActionDefinition def, float landsAt)
+        {
+            if (attacker == null || def == null) return false;
+            var behavior = ActionBehaviors.Get(def.BehaviorId);
+            if (!behavior.RollsToHit(def) || behavior.AlwaysConnects(def)) return false;
+            double roll = rng.NextDouble();
+            float lands = landsAt >= 0f ? landsAt : Now + Rules.DodgeLead;
+            preRolls[PreRollKey(attacker, def, target)] = new PreRoll { Roll = roll, Until = lands + 2f * TickLength };
+            bool cover = def.IsRanged && !def.PiercesTerrain && def.Shape == AreaShape.None;
+            float exposure = cover ? Visibility.GetExposure(attacker, target, false) : 1f;
+            float bonus = HeightAccuracyBonus(attacker, target, def) + target.IncomingAccuracyBonus();
+            float chance = Mathf.Clamp01(attacker.ActionStat(def, ActionStat.Accuracy) * exposure + bonus);
+            return roll >= chance;
         }
 
 
@@ -373,7 +429,8 @@ namespace TacticsGame.Core
             Emit(EventType.Miss, source != null ? source.Id : null, target != null ? target.Id : null, new MissInfo { Reason = reason, ActionId = def != null ? def.Id : null });
         }
 
-        public void RollDodgeAgainst(Unit attacker, Unit target, ActionDefinition def, Vector3? from = null)
+        /// <param name="landsAt">When the attack lands (-1: DodgeLead from now): how long its early hit roll is kept.</param>
+        public void RollDodgeAgainst(Unit attacker, Unit target, ActionDefinition def, Vector3? from = null, float landsAt = -1f)
         {
             if (NoDodges) return;   // a prediction: nothing is dodged
             if (target == null || !target.IsAlive || target == attacker || IsVoided(target)) return;
@@ -384,7 +441,11 @@ namespace TacticsGame.Core
             if (pendingDashes.Exists(d => d.UnitId == target.Id)) return;   // already dodging this moment
             bool forced = PlayersAlwaysDodge && target.Team == Team.Player;   // the tutorial's dodge lesson
             float dodge = target.EffectiveDodge();
-            if (!forced && (dodge <= 0f || rng.NextDouble() >= dodge)) return;   // no roll at all for no chance (the random stream is left as it was)
+            if (!forced && dodge <= 0f) return;   // no roll at all for no chance (the random stream is left as it was)
+            // Only an attack that would have hit is dodged: its hit roll is drawn now and kept for when it lands. (The
+            // tutorial's forced dodge skips this: its lesson needs the dodge.)
+            if (!forced && HitWouldMiss(attacker, target, def, landsAt)) return;
+            if (!forced && rng.NextDouble() >= dodge) return;
             OnDodged(attacker, target, def, from);
         }
 

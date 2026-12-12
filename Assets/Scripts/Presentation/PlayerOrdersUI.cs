@@ -130,6 +130,7 @@ namespace TacticsGame.Presentation
         {
             S.WaypointHeld = () => GameInput.Orders.Queue.IsPressed();   // read from the device, so it holds for orders from Update too
             S.Began += () => { holdDef = null; if (FocusOnReadyUnit) FocusCurrent(); };
+            S.Looked += u => { if (u != null && Rig != null) Rig.FocusOn(u.Position, false, true); };
             S.Transcended += () => transcendFlashUntil = Time.unscaledTime + 0.3f;
             markers = new WorldMarkers(transform);
         }
@@ -144,6 +145,8 @@ namespace TacticsGame.Presentation
         }
 
         public override void CancelDecisions() { S.Cancel(); }
+
+        public override bool TryAnswerAll(BattleSimulation sim, IReadOnlyList<DecisionRequest> requests) { return S.TryAnswerAll(sim, requests); }
 
         private TacticsCamera Rig { get { return CameraRig; } }
 
@@ -167,17 +170,19 @@ namespace TacticsGame.Presentation
             var unit = Current;
             if (unit == null) return;
             var keys = GameInput.Orders;
+            if (GameInput.Take(keys.CycleUnit)) { S.CycleNext(); return; }
             if (GameInput.Take(keys.Back)) { S.Back(); return; }
+            if (S.ViewingUnit != null) return;   // a unit on its way looked at (Tab): only its button, Tab and Back
             if (S.Mode == Mode.ChooseAction && S.Plan.Count > 0 && GameInput.Take(keys.Confirm)) { S.ConfirmPlan(); return; }
             foreach (var key in Hotkeys())
                 if (GameInput.Take(key) && HandleHotkey(unit, key)) return;
         }
 
-        /// <summary>The order hotkeys, in the order they are checked: re-center, move, undo, dash, then the ability slots.</summary>
+        /// <summary>The order hotkeys, in the order they are checked: re-center, move, undo, dash, vault, block, then the ability slots.</summary>
         private static IEnumerable<InputAction> Hotkeys()
         {
             var keys = GameInput.Orders;
-            yield return keys.Recenter; yield return keys.Move; yield return keys.Undo; yield return keys.Dash; yield return keys.Vault;
+            yield return keys.Recenter; yield return keys.Move; yield return keys.Undo; yield return keys.Dash; yield return keys.Vault; yield return keys.Block;
             for (int i = 0; i < GameInput.AbilitySlots; i++) yield return GameInput.AbilitySlot(i);
         }
 
@@ -212,10 +217,12 @@ namespace TacticsGame.Presentation
 
             int slot = AbilitySlot(key);
             var slots = OrderInputState.Slots(unit);
-            if (slot >= 0 || key == keys.Dash || key == keys.Vault)
+            if (slot >= 0 || key == keys.Dash || key == keys.Vault || key == keys.Block)
             {
-                var def = key == keys.Dash ? OrderInputState.DashOf(unit) : key == keys.Vault ? unit.VaultAction() : slot < slots.Count ? slots[slot] : null;
+                var def = key == keys.Dash ? OrderInputState.DashOf(unit) : key == keys.Vault ? unit.VaultAction() : key == keys.Block ? OrderInputState.GuardOf(unit)
+                          : slot < slots.Count ? slots[slot] : null;
                 if (def == null) return slot >= 0;
+                if (Access(unit, def.Id) != TileAccess.Shown) return true;   // not on the panel yet: its key does nothing
                 if (holdDef == def && holdKey == key) return true;   // the key repeating while it is held
                 bool usable; string why;
                 S.ActionDetail(unit, def, out usable, out why);
@@ -226,6 +233,7 @@ namespace TacticsGame.Presentation
             }
             if (key == keys.Move)
             {
+                    if (Access(unit, MoveTile) != TileAccess.Shown) return true;
                     if (unit.IsMakina) { S.Message = GameText.Get("orders.notice.makina_cant_move", "A Makina can't move."); return true; }
                     string cantMove = S.CantMove(unit);
                     if (cantMove != null) { S.Message = cantMove; return true; }
@@ -380,7 +388,7 @@ namespace TacticsGame.Presentation
         private void UpdateFocusHold(Unit unit)
         {
             if (focusHoldStart < 0f) return;
-            if (unit == null || !Active || S.Mode != Mode.ChooseAction) { focusHoldStart = -1f; return; }
+            if (unit == null || !Active || S.Mode != Mode.ChooseAction || Access(unit, FocusTile) != TileAccess.Shown) { focusHoldStart = -1f; return; }
             if (FocusHoldProgress >= 1f) { focusHoldStart = -1f; OrderFocus(unit, true); }
             else if (!GameInput.Orders.Select.IsPressed()) { focusHoldStart = -1f; OrderFocus(unit); }
         }
@@ -421,7 +429,8 @@ namespace TacticsGame.Presentation
 
         private static string FollowupKeyName(Unit unit, ActionDefinition def)
         {
-            if (def.BehaviorId == "dash") return "G";
+            if (def.BehaviorId == "dash") return GameInput.DisplayFirst(GameInput.Orders.Dash);
+            if (def == OrderInputState.GuardOf(unit)) return GameInput.DisplayFirst(GameInput.Orders.Block);
             if (def.BehaviorId == "vault") return GameInput.DisplayFirst(GameInput.Orders.Vault);
             int slot = OrderInputState.Slots(unit).IndexOf(def);
             string key = slot >= 0 ? SlotKey(slot) : null;
@@ -658,7 +667,7 @@ namespace TacticsGame.Presentation
                 S.Next();
                 return;
             }
-            bool canWait = Active && S.Mode == Mode.ChooseAction && S.Plan.Count == 0 && Current != null;
+            bool canWait = Active && S.Mode == Mode.ChooseAction && S.Plan.Count == 0 && Current != null && Access(Current, FocusTile) == TileAccess.Shown;
             if (canWait && GameInput.Take(GameInput.Orders.Focus))
             {
                 holdUnits.Add(Current.Id);
@@ -1161,6 +1170,27 @@ namespace TacticsGame.Presentation
         /// </summary>
         public bool Suspended { get; set; }
 
+        /// <summary>
+        /// Which order tiles 'unit' has on its panel (a tutorial adding them one by one): an ability by its id, Move as "move",
+        /// Focus as "focus". Hidden tiles are left off the panel and their keys do nothing.
+        /// Null: every tile shows.
+        /// </summary>
+        public System.Func<Unit, string, TileAccess> TileFilter;
+        /// <summary>Which tiles pulse (outlined: a tutorial pointing at them). Null: none.</summary>
+        public System.Func<Unit, string, bool> TilePulse;
+        /// <summary>The id of the tile under the cursor (as TileFilter names it), or null.</summary>
+        public string HoveredTile { get; private set; }
+
+        private TileAccess Access(Unit unit, string id) { return TileFilter != null && unit != null ? TileFilter(unit, id) : TileAccess.Shown; }
+        private bool Hidden(Unit unit, string id) { return Access(unit, id) == TileAccess.Hidden; }
+
+        /// <summary>A tile's id and pulse (TilePulse).</summary>
+        private void Filtered(OrderTileSpec t, Unit unit, string id)
+        {
+            t.Id = id;
+            t.Pulse = TilePulse != null && TilePulse(unit, id);
+        }
+
         [Header("UI")]
         [Tooltip("The orders UI document (Assets/UI/Orders/Orders.uxml), on the BattleRoot prefab's UI/Orders.")]
         public UIDocument Document;
@@ -1228,6 +1258,7 @@ namespace TacticsGame.Presentation
                 v.ShowTip(null, new Rect());
                 BottomReserved = 0f;
                 frameUnit = null;
+                HoveredTile = null;
                 return;
             }
             frame.Clear();
@@ -1243,6 +1274,8 @@ namespace TacticsGame.Presentation
         {
             if (holding && Dir != null) frame.HoldTimer = GameText.Format("orders.preview.focusing", "Focusing (Space)   +{0:0.00}s", Dir.PlaybackClock - holdStartClock);
             if (unit == null) return;
+            var viewed = S.ViewingUnit;
+            if (viewed != null) { BuildViewing(viewed); return; }
 
             TranscendOverlay();
             Marker(unit);
@@ -1281,6 +1314,7 @@ namespace TacticsGame.Presentation
             TipContent tip = null;
             var anchor = new Rect();
             var c = unit != null ? View.ControlAtPointer(true) : null;
+            HoveredTile = c is OrderTileSpec ? ((OrderTileSpec)c).Id : null;
             if (c != null && c.TipDef != null && NoAiming(c.TipDef)) { hoverReachDef = c.TipDef; hoverReachFrame = Time.frameCount; }
             if (unit != null && (S.Mode == Mode.PickTarget || S.Mode == Mode.PickDestination) && S.Selected != null)
             {
@@ -1398,15 +1432,22 @@ namespace TacticsGame.Presentation
             return def.Id == unit.BasicAttackId || ActionBehaviors.Get(def.BehaviorId).TakesBlockSlot || unit.TemporaryActions.Contains(def.Id);
         }
 
-        /// <summary>The top row's tiles: its slots, then Move (not for a Makina), Dash, Vault, Focus / Wait.</summary>
-        private static int TopTileCount(Unit unit)
+        /// <summary>The top row's tiles: its slots, then Move (not for a Makina), Dash, Vault, Focus / Wait (those TileFilter shows).</summary>
+        private int TopTileCount(Unit unit)
         {
-            if (OrderInputState.AbilitySetStatus(unit) != null) return 1;   // a swapped-in set (PEERING): Focus only, its abilities below
-            return OrderInputState.Slots(unit).Count(a => InTopRow(unit, a)) + (OrderInputState.DashOf(unit) != null ? 1 : 0) + (unit.VaultAction() != null ? 1 : 0) + (unit.IsMakina ? 0 : 1) + 1;
+            int focus = Hidden(unit, FocusTile) ? 0 : 1;
+            if (OrderInputState.AbilitySetStatus(unit) != null) return focus;   // a swapped-in set (PEERING): Focus only, its abilities below
+            var dash = OrderInputState.DashOf(unit);
+            var vault = unit.VaultAction();
+            return OrderInputState.Slots(unit).Count(a => InTopRow(unit, a) && !Hidden(unit, a.Id)) + (dash != null && !Hidden(unit, dash.Id) ? 1 : 0)
+                   + (vault != null && !Hidden(unit, vault.Id) ? 1 : 0) + (unit.IsMakina || Hidden(unit, MoveTile) ? 0 : 1) + focus;
         }
 
         /// <summary>The class abilities' tiles (the rows under the top one).</summary>
-        private static int ClassTileCount(Unit unit) { return OrderInputState.Slots(unit).Count(a => !InTopRow(unit, a)); }
+        private int ClassTileCount(Unit unit) { return OrderInputState.Slots(unit).Count(a => !InTopRow(unit, a) && !Hidden(unit, a.Id)); }
+
+        /// <summary>TileFilter's names for the Move and Focus tiles.</summary>
+        public const string MoveTile = "move", FocusTile = "focus";
 
         /// <summary>The tile index the class abilities start at: the first of the row after the top row's.</summary>
         private int ClassRowStart(Unit unit) { return Mathf.CeilToInt(TopTileCount(unit) / (float)tilesPerRow) * tilesPerRow; }
@@ -1417,9 +1458,10 @@ namespace TacticsGame.Presentation
         {
             float inner = PanelWidth - 20f;
             tileCount = Mathf.Max(TopTileCount(unit), ClassTileCount(unit));
-            tileWidth = Mathf.Clamp((inner - ButtonGap * (tileCount - 1)) / tileCount, TileMinWidth, TileMaxWidth);
+            int across = Mathf.Max(1, tileCount);   // none at all: a tutorial hasn't added any yet
+            tileWidth = Mathf.Clamp((inner - ButtonGap * (across - 1)) / across, TileMinWidth, TileMaxWidth);
             tilesPerRow = Mathf.Max(1, Mathf.FloorToInt((inner + ButtonGap) / (tileWidth + ButtonGap)));
-            int cols = Mathf.Min(tilesPerRow, tileCount);
+            int cols = Mathf.Min(tilesPerRow, across);
             tileRowOffset = (inner - (cols * tileWidth + (cols - 1) * ButtonGap)) / 2f;
         }
 
@@ -1498,6 +1540,7 @@ namespace TacticsGame.Presentation
                 t.Down = () => BeginHold(def, null);   // acts on release, or Transcends if held
             }
             else t.Click = () => S.PressAbility(unit, def);   // like its key: an open follow-up repeats on the same target
+            Filtered(t, unit, def.Id);
         }
 
         /// <summary>Per unit and ability: the longest time left seen on its cooldown this time round (the full length to draw
@@ -1530,22 +1573,22 @@ namespace TacticsGame.Presentation
             for (int s = 0; s < slots.Count; s++)
             {
                 var def = slots[s];
-                if (!InTopRow(unit, def) || def.Id != unit.BasicAttackId) continue;   // the basic attack first
+                if (!InTopRow(unit, def) || def.Id != unit.BasicAttackId || Hidden(unit, def.Id)) continue;   // the basic attack first
                 AbilityTile(unit, def, TopRect(index++), SlotKey(s), followup);
             }
             for (int s = 0; s < slots.Count; s++)
             {
                 var def = slots[s];
-                if (InTopRow(unit, def)) continue;
+                if (InTopRow(unit, def) || Hidden(unit, def.Id)) continue;
                 AbilityTile(unit, def, ButtonRect(classIndex++), SlotKey(s), followup);
             }
             string cantMove = S.CantMove(unit);
             bool swappedSet = OrderInputState.AbilitySetStatus(unit) != null;   // PEERING: its abilities and Focus, no Move, Dash or Vault
-            if (!unit.IsMakina && !swappedSet)   // a Makina can't move
+            if (!unit.IsMakina && !swappedSet && !Hidden(unit, MoveTile))   // a Makina can't move
             {
                 var t = frame.Tile();
                 t.Rect = TopRect(index++);
-                t.Key = "F";
+                t.Key = GameInput.DisplayFirst(GameInput.Orders.Move);
                 t.Name = GameText.Get("orders.button.move", "Move");
                 t.Detail = cantMove ?? GameText.Format("orders.button.move_tile", "{0:0.#} m/s", unit.EffectiveMoveSpeed());
                 t.Icon = MoveIcon;
@@ -1561,22 +1604,24 @@ namespace TacticsGame.Presentation
                     t.Down = () => { moveHoldStart = Time.unscaledTime; moveHoldKey = null; };
                 }
                 else t.Click = () => { S.Mode = Mode.PickMove; S.Message = null; S.MoveTranscend = false; };
+                Filtered(t, unit, MoveTile);
             }
             var dash = swappedSet ? null : OrderInputState.DashOf(unit);
-            if (dash != null) AbilityTile(unit, dash, TopRect(index++), "G", followup);
+            if (dash != null && !Hidden(unit, dash.Id)) AbilityTile(unit, dash, TopRect(index++), GameInput.DisplayFirst(GameInput.Orders.Dash), followup);
             var vault = swappedSet ? null : unit.VaultAction();
-            if (vault != null) AbilityTile(unit, vault, TopRect(index++), GameInput.DisplayFirst(GameInput.Orders.Vault), followup);
+            if (vault != null && !Hidden(unit, vault.Id)) AbilityTile(unit, vault, TopRect(index++), GameInput.DisplayFirst(GameInput.Orders.Vault), followup);
             for (int s = 0; s < slots.Count; s++)   // the guard (Block), then anything had only for now (Overwrite)
             {
                 var def = slots[s];
-                if (!InTopRow(unit, def) || def.Id == unit.BasicAttackId || !ActionBehaviors.Get(def.BehaviorId).TakesBlockSlot) continue;
-                AbilityTile(unit, def, TopRect(index++), SlotKey(s), followup);
+                if (!InTopRow(unit, def) || def.Id == unit.BasicAttackId || !ActionBehaviors.Get(def.BehaviorId).TakesBlockSlot || Hidden(unit, def.Id)) continue;
+                AbilityTile(unit, def, TopRect(index++), def == OrderInputState.GuardOf(unit) ? GameInput.DisplayFirst(GameInput.Orders.Block) : SlotKey(s), followup);
             }
+            if (!Hidden(unit, FocusTile))
             {
                 // Focus (a Makina's Wait): acts on release, or a long Focus if held (UpdateFocusHold).
                 var t = frame.Tile();
                 t.Rect = TopRect(index++);
-                t.Key = "Space";
+                t.Key = GameInput.DisplayFirst(GameInput.Orders.Focus);
                 t.Name = unit.IsMakina ? GameText.Get("orders.button.wait", "Wait") : GameText.Get("orders.button.focus", "Focus");
                 bool rests = RestsOffStrain(unit);
                 t.Detail = rests ? GameText.Format("orders.button.focus_tile_rest", "{0:0.00}s · hold: 0 strain", WaitSeconds)
@@ -1599,11 +1644,12 @@ namespace TacticsGame.Presentation
                     t.TipStats = GameText.Format("orders.button.focus_strain", "sheds {0:0} strain/s in Clear Mind", sim.FocusStrainOf(unit));
                 }
                 t.Down = () => focusHoldStart = Time.unscaledTime;
+                Filtered(t, unit, FocusTile);
             }
             for (int s = 0; s < slots.Count; s++)
             {
                 var def = slots[s];
-                if (!InTopRow(unit, def) || def.Id == unit.BasicAttackId || ActionBehaviors.Get(def.BehaviorId).TakesBlockSlot) continue;
+                if (!InTopRow(unit, def) || def.Id == unit.BasicAttackId || ActionBehaviors.Get(def.BehaviorId).TakesBlockSlot || Hidden(unit, def.Id)) continue;
                 AbilityTile(unit, def, TopRect(index++), SlotKey(s), followup);
             }
 
@@ -1615,18 +1661,24 @@ namespace TacticsGame.Presentation
                 frame.Button(frame.PlanButtons, GameText.Get("orders.plan.clear", "Clear"), ButtonWidth, () => S.Plan.Clear());
             }
 
-            // Walks and held Focuses in progress can be cut short while it's a friendly unit's turn, for free.
-            foreach (var other in sim.State.Units)
-            {
-                if (other.Team != Team.Player || !sim.CanStopOrder(other.Id)) continue;
-                var o = other;
-                frame.Button(frame.StopButtons, GameText.Format("orders.button.stop_other", "Stop {0}", o.DisplayName), 180f, () =>
-                {
-                    if (!sim.CanStopOrder(o.Id)) return;
-                    sim.StopOrder(o.Id);
-                    S.Message = GameText.Format("orders.notice.stopped_other", "{0} stopped; it will ask for orders next.", o.DisplayName);
-                });
-            }
+        }
+
+        /// <summary>A squad unit on its way, looked at with Cycle (Tab): its walk (or held Focus) can be cut short here, for
+        /// free, while it's a friendly unit's turn.</summary>
+        private void BuildViewing(Unit unit)
+        {
+            Marker(unit);
+            frame.Panel = true;
+            frame.PanelWidth = PanelWidth;
+            string reason;
+            bool walking = sim.CanCancelMove(unit.Id, out reason);
+            frame.Header = walking ? GameText.Format("orders.viewing.walking", "{0}: on the move", unit.DisplayName)
+                                   : GameText.Format("orders.viewing.focusing", "{0}: focusing", unit.DisplayName);
+            frame.HintIsMessage = !string.IsNullOrEmpty(S.Message);
+            frame.Hint = frame.HintIsMessage ? S.Message
+                : GameText.Format("orders.viewing.hint", "{0}: next unit   {1}: back to {2}", GameInput.Display(GameInput.Orders.CycleUnit), GameInput.Display(GameInput.Orders.Back), Current.DisplayName);
+            string label = walking ? GameText.Get("orders.button.cancel_move", "Cancel Move") : GameText.Get("orders.button.stop_focus", "Stop Focusing");
+            frame.Button(frame.Actions, label, ButtonWidth, () => S.StopViewed()).Gold = true;
         }
 
         private string PlanRow() { return GameText.Format("orders.plan.row", "Plan: {0}", string.Join("   ", S.Plan.Select((p, i) => (i + 1) + ". " + p.Label).ToArray())); }

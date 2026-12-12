@@ -74,6 +74,13 @@ namespace TacticsGame.Presentation
         private float targetSimTime;
         private int nextEventIndex;
 
+        /// <summary>The first event of the timeline not played yet: what is still to come starts here (DownedMoment looks ahead).</summary>
+        public int NextEventIndex { get { return nextEventIndex; } }
+
+        /// <summary>A moment's slow motion (DownedMoment: a unit going down): live playback runs at this share of its speed
+        /// (1: normal). Not in a replay (its cinematic camera has its own) or under a prediction's own pace.</summary>
+        [System.NonSerialized] public float MomentScale = 1f;
+
         public void Load(BattleTimeline timeline, Dictionary<string, UnitView> registry)
         {
             Timeline = timeline;
@@ -132,7 +139,8 @@ namespace TacticsGame.Presentation
                 k = Mathf.Min(k, Mathf.Clamp01(left / Mathf.Max(1e-4f, down)));
             }
             if (easeSeconds > 0f) k = Mathf.Min(k, Mathf.Clamp01(left / easeSeconds));
-            return k >= 1f ? playbackSpeed : playbackSpeed * Mathf.Max(easeFloor, k);
+            float moment = IsReplay ? 1f : Mathf.Clamp(MomentScale, 0.01f, 1f);
+            return (k >= 1f ? playbackSpeed : playbackSpeed * Mathf.Max(easeFloor, k)) * moment;
         }
 
         /// <summary>

@@ -29,7 +29,7 @@ public static class TestEtchings
             EtchingDefinition.Make(e => { e.Id = "etching_of_summation"; e.Name = "Etching of Summation"; e.Scope = EtchingScope.OneAbility; e.Description = "Etch onto an ability: 30% increased damage (stacks multiplicatively)."; })
                 .MultAbility(ActionStat.Damage, 1.3f),
             EtchingDefinition.Make(e => { e.Id = "etching_of_complexity"; e.Name = "Etching of Complexity"; e.Scope = EtchingScope.OneAbility; e.Description = "Etch onto an ability: 50% increased range, radius and knockback (stacks multiplicatively)."; })
-                .MultAbility(ActionStat.Range, 1.5f).MultAbility(ActionStat.AreaRadius, 1.5f).MultAbility(ActionStat.DisplaceDistance, 1.5f),
+                .MultAbility(ActionStat.Range, 1.5f).MultAbility(ActionStat.DisplaceDistance, 1.5f),
             EtchingDefinition.Make(e => { e.Id = "etching_of_recurrence"; e.Name = "Etching of Recurrence"; e.Scope = EtchingScope.OneAbility; e.Description = "Etch onto an ability: 40% increased duration of its stuns, buffs and debuffs (stacks multiplicatively)."; })
                 .MultAbility(ActionStat.StunDuration, 1.4f).MultAbility(ActionStat.Duration, 1.4f),
             EtchingDefinition.Make(e => { e.Id = "burst_of_cognition"; e.Name = "Burst of Cognition"; e.Scope = EtchingScope.OneAbility; e.Description = "Etch onto an ability: 30% shorter windup (stacks multiplicatively)."; })

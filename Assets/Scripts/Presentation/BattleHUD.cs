@@ -147,6 +147,9 @@ namespace TacticsGame.Presentation
 
         // ------------------------------------------------------------------ nameplates
 
+        /// <summary>The unit whose strain bar is outlined and pulsing (the tutorial pointing at it), or null.</summary>
+        public string HighlightedStrain;
+
         private void ShowNameplates(bool declutter)
         {
             var cam = Camera != null ? Camera : Camera.main;
@@ -173,6 +176,7 @@ namespace TacticsGame.Presentation
                     plate.Place(RuntimePanelUtils.CameraTransformWorldToPanel(root.panel, world, cam));
                     int rank;
                     plate.Show(r, Director.PlaybackClock, actRank.TryGetValue(pair.Key, out rank) ? rank : 0, declutter, TemperanceDisplay.ExecuteThreshold);
+                    plate.HighlightStrain(pair.Key == HighlightedStrain);
                 }
             }
             foreach (var pair in nameplates) if (!seen.Contains(pair.Key)) pair.Value.Shown = false;
@@ -259,8 +263,9 @@ namespace TacticsGame.Presentation
         /// <summary>The share (0..1) of the screen's width the list of abilities takes.</summary>
         public float InspectShare { get { return Ready() ? (AbilityTipPanel.Width + 28f) / UiSpace.Size(root).x : 0f; } }
 
-        /// <summary>List an enemy's abilities down the right side, each as its popup (null: take the list away).</summary>
-        public void Inspect(string unitName, List<TipContent> abilities)
+        /// <summary>List an enemy's abilities down the right side, each as its popup (null: take the list away), and under them
+        /// 'universal' (the ones every unit has) folded into a tab that opens while the pointer is over it.</summary>
+        public void Inspect(string unitName, List<TipContent> abilities, List<TipContent> universal)
         {
             if (!Ready()) return;
             UiSpace.Show(inspect, abilities != null);
@@ -274,7 +279,32 @@ namespace TacticsGame.Presentation
                 tip.Show(a);
                 inspectList.Add(tip);
             }
+            if (universal != null && universal.Count > 0) inspectList.Add(UniversalTab(universal));
             inspectList.scrollOffset = Vector2.zero;
+        }
+
+        /// <summary>The folded tab of universal abilities: a title, and their popups shown while the pointer is over it.</summary>
+        private static VisualElement UniversalTab(List<TipContent> universal)
+        {
+            var tab = new VisualElement();
+            tab.AddToClassList("hud__inspect-universal");
+            var title = new Label(GameText.Format("hud.inspect.universal", "Universal abilities ({0})", universal.Count));
+            title.AddToClassList("hud__inspect-universal-title");
+            title.pickingMode = PickingMode.Ignore;   // the tab takes the pointer
+            tab.Add(title);
+            var body = new VisualElement();
+            body.AddToClassList("hud__inspect-universal-body");
+            body.AddToClassList("hidden");
+            foreach (var a in universal)
+            {
+                var tip = new AbilityTipElement();
+                tip.Show(a);
+                body.Add(tip);
+            }
+            tab.Add(body);
+            tab.RegisterCallback<PointerEnterEvent>(_ => { body.RemoveFromClassList("hidden"); tab.AddToClassList("hud__inspect-universal--open"); });
+            tab.RegisterCallback<PointerLeaveEvent>(_ => { body.AddToClassList("hidden"); tab.RemoveFromClassList("hud__inspect-universal--open"); });
+            return tab;
         }
 
         /// <summary>Scroll the list by this much (panel units, down).</summary>

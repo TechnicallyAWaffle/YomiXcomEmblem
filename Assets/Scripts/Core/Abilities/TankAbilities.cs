@@ -349,6 +349,7 @@ namespace TacticsGame.Core
         }
 
         public override bool RollsToHit(ActionDefinition def) { return true; }   // its impact is a hit (always connecting)
+        public override bool AlwaysConnects(ActionDefinition def) { return true; }
         public override bool MovesTargets(ActionDefinition def) { return true; }
 
         public override void OnInterrupted(BattleSimulation sim, ActionInstance a) { sim.Grapples.End(a.Actor); }   // let go where it is
@@ -391,6 +392,7 @@ namespace TacticsGame.Core
     {
         public override IEnumerable<BehaviorParam> Parameters { get { yield return new BehaviorParam("speed", 4f); } }
 
+        public override bool AlwaysConnects(ActionDefinition def) { return true; }
         public override bool RollsToHit(ActionDefinition def) { return true; }
         protected override void DescribeMovement(AbilityTip tip) { }   // DisplaceDistance is how high it knocks them
 

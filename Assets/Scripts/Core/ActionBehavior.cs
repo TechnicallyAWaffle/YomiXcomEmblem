@@ -326,6 +326,10 @@ namespace TacticsGame.Core
         /// <summary>Does it roll to hit its targets (damage, accuracy and stun lines)? Single-target attacks do; area attacks say so.</summary>
         public virtual bool RollsToHit(ActionDefinition def) { return def.Targeting == TargetType.Enemy; }
 
+        /// <summary>Do its hits always connect (Unerring: no accuracy roll)? Dodges against it are then rolled whatever
+        /// the hit roll would have been (BattleSimulation.RollDodgeAgainst).</summary>
+        public virtual bool AlwaysConnects(ActionDefinition def) { return false; }
+
         /// <summary>
         /// A hitscan shot: a ranged attack on one enemy that lands the moment it fires (no projectile, no channel). It stops
         /// tracking its target DodgeLead before it fires and is then a line toward where the target was: a target that has

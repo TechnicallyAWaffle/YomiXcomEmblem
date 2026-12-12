@@ -28,6 +28,9 @@ namespace TacticsGame.Presentation
 
     public enum OrderTileFrame { None, Followup, Linked, Scorched }   // Scorched: burned out by Mindscorching Kinesion (red)
 
+    /// <summary>Whether an order tile is on the panel (PlayerOrdersUI.TileFilter, the tutorial's).</summary>
+    public enum TileAccess { Shown, Hidden }
+
     /// <summary>One tile on the orders panel (an ability, Move, Dash, Focus): where it goes and how it looks.</summary>
     public class OrderTileSpec : OrderControl
     {
@@ -47,12 +50,16 @@ namespace TacticsGame.Presentation
         public float Hold = -1f;
         /// <summary>The ability is EMPOWERED (Empowerment): a slowly pulsing outline.</summary>
         public bool Empowered;
+        /// <summary>What the tile is: its ability's id, or "move" / "focus" (PlayerOrdersUI.TileFilter, HoveredTile).</summary>
+        public string Id;
+        /// <summary>Outlined and pulsing (a tile the tutorial just added, or wants looked at).</summary>
+        public bool Pulse;
 
         public override void Reset()
         {
             base.Reset();
             Key = Name = Detail = null; Icon = null; Captioned = false; Frame = OrderTileFrame.None;
-            Cooldown = 0f; Impact = null; Transcendable = false; Hold = -1f; Empowered = false;
+            Cooldown = 0f; Impact = null; Transcendable = false; Hold = -1f; Id = null; Pulse = false; Empowered = false;
         }
     }
 
@@ -142,6 +149,9 @@ namespace TacticsGame.Presentation
             EnableInClassList("order-tile--scorched", spec.Frame == OrderTileFrame.Scorched);
             EnableInClassList("order-tile--empowered", spec.Empowered);
             if (spec.Empowered) empower.style.opacity = 0.35f + 0.65f * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 2f * Mathf.PI / PulseSeconds));   // per frame
+            // A pulsing outline: the class flips every half second and the USS transition eases between the two.
+            EnableInClassList("order-tile--pulse", spec.Pulse);
+            EnableInClassList("order-tile--pulse-on", spec.Pulse && Mathf.Repeat(Time.unscaledTime, 1f) < 0.5f);
             bool hasDetail = !string.IsNullOrEmpty(spec.Detail), hasIcon = spec.Icon != null;
             EnableInClassList("order-tile--keyed", spec.Key != null);
             EnableInClassList("order-tile--detailed", hasDetail);
