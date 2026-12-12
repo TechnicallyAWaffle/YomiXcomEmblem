@@ -164,6 +164,7 @@ namespace TacticsGame.Core
             float windup = resuming ? windupLeft : WindupOf(unit, def) * (transcend && def.CanTranscend ? def.TranscendWindupMultiplier : 1f) * etched
                 * (grant == TranscendGrant.QuickWindup ? Mathf.Max(0f, unit.GrantParam(def, "windup_mult", 0.25f)) : 1f)   // Quickness And Lethargy
                 * link;
+            if (!resuming && grant == TranscendGrant.Warp) windup = Mathf.Max(0f, unit.GrantParam(def, "windup", 1f)) / speed;   // Transcend Vault: a set windup
             if (start != null) Hooks.AbilityWindupSet.Run(this, start);   // what the windup spent (Revenge Maxim)
             var carried = !resuming && !behavior.CountsAsMove ? SpendOnAbility(unit, def) : null;   // Clear and Steady, INTENTION (a Dash doesn't spend them)
             unit.Waiting = false;
@@ -173,7 +174,7 @@ namespace TacticsGame.Core
                 TargetUnitId = cmd.TargetUnitId, TargetPos = cmd.TargetPos, SecondTargetId = cmd.SecondTargetId,
                 StartedAt = Now, ResolveAt = Now + windup, Charge = charge, FreeAimed = cmd.FreeAim,
                 Transcended = transcend,
-                NoRecovery = grant == TranscendGrant.NoRecovery,
+                NoRecovery = grant == TranscendGrant.NoRecovery || grant == TranscendGrant.Warp,
                 RecoveryScale = (grant == TranscendGrant.QuickWindup ? Mathf.Max(0f, unit.GrantParam(def, "recovery_mult", 1.25f)) : 1f) * link,
             };
             if (carried != null) inst.Carried = carried;

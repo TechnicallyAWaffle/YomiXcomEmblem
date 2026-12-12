@@ -88,9 +88,6 @@ MonoBehaviour:
   - Id: madness
     Duration: 3
     Modifiers:
-    - Stat: 10
-      Op: 1
-      Value: 1.5
     - Stat: 6
       Op: 1
       Value: 1.75
@@ -120,6 +117,7 @@ MonoBehaviour:
     DamageAsStrain: 0
     ReflectShare: 0
     ReflectDelay: 0.25
+    Force: 0.5
     DodgeBonus: 0
     BlockBonus: 0
     IncomingAccuracyBonus: 0

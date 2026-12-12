@@ -8,6 +8,43 @@ namespace TacticsGame.Core
     public enum EtchingScope { Unit, OneAbility, TwoAbilities }
 
     /// <summary>
+    /// A unit-wide Etching aimed at one of the abilities every unit has (EtchingDefinition.Slot): its Action Modifiers with no
+    /// Action Id, its granted Transcend and its Slot Replacement go on that ability, with no picking (Basic: the basic attack;
+    /// Vault; Suppress: the Block slot, whatever the class's guard is). New values go at the end: assets store the number.
+    /// </summary>
+    public enum EtchingSlot { None, BasicAttack, Block, Dash, Vault }
+
+    /// <summary>
+    /// When a One Ability Etching's conditional changes (EtchingDefinition.When, WhenModifiers) are on its ability, read off the
+    /// Etching's Params (Empowerment):
+    ///   LowHealth   its user is under 'health_below' (0.3) of its max health (Emergency).
+    ///   ReadyFor    it has been off cooldown for at least 'ready_share' (0.5) of its cooldown (Wait).
+    ///   JustReady   for the first 'seconds' (1) after it comes off cooldown (Go).
+    ///   FirstUses   for the first 'uses' (2) times it is used in the battle (Burst).
+    /// A use that starts with them keeps them until it lands. New values go at the end: assets store the number.
+    /// </summary>
+    public enum AbilityCondition { None, LowHealth, ReadyFor, JustReady, FirstUses }
+
+    /// <summary>A One Ability Etching's conditional changes on a unit in battle (Unit.GrantedConditions): which ability, when,
+    /// what, and whether that is EMPOWERED (the ability's tile pulses).</summary>
+    [System.Serializable]
+    public struct GrantedCondition
+    {
+        public string ActionId;
+        public AbilityCondition When;
+        public List<ActionModifier> Modifiers;   // their ActionId is ActionId
+        public List<BehaviorParam> Params;
+        public bool Empowered;
+        public int Slot;                         // the Etching's slot on the member (EtchingNote.Slot): suppressed with it
+
+        public float Param(string key, float fallback)
+        {
+            if (Params != null) foreach (var p in Params) if (p.Key == key) return p.Value;
+            return fallback;
+        }
+    }
+
+    /// <summary>
     /// A Transcend an Etching gives one ability that has none of its own (EtchingDefinition.Grant): hold its key, pay the
     /// extra strain, and the ability gets this. UnstoppableWindup: Unstoppable while it winds up (Body On Strings).
     /// NoRecovery: no recovery after it (Uncloud The Mind). NoCooldown: it doesn't go on cooldown (Echo).
@@ -17,9 +54,11 @@ namespace TacticsGame.Core
     /// BreakWeakpoints: each hit breaks up to 'breaks' (2) of the target's weakpoints from any side (Brute Force).
     /// ExposeWeakpoints: each hit opens 'count' (4) weakpoints on an enemy for 'seconds' (3) (Unwind Their Self).
     /// ShieldOnCast: a shield of 'shield' (40) health for 'seconds' (1.5) from when it starts (Guarded Approach; StatusIds.Shielded).
+    /// Warp (Transcend Vault, on the Vault): instead of leaping, a blink to the point, up to 'range' (20m) away, after a
+    /// 'windup' (1s) windup and with no recovery.
     /// Their numbers are the Etching's Params. New values go at the end: assets store the number.
     /// </summary>
-    public enum TranscendGrant { None, UnstoppableWindup, NoRecovery, NoCooldown, DodgeOnCast, QuickWindup, CritChance, BreakWeakpoints, ExposeWeakpoints, ShieldOnCast }
+    public enum TranscendGrant { None, UnstoppableWindup, NoRecovery, NoCooldown, DodgeOnCast, QuickWindup, CritChance, BreakWeakpoints, ExposeWeakpoints, ShieldOnCast, Warp }
 
     /// <summary>A granted Transcend on one ability of a unit in battle: what it does, its extra strain, and its numbers
     /// (the Etching's Params).</summary>
@@ -43,9 +82,12 @@ namespace TacticsGame.Core
     /// Linked (Related Concepts, on two abilities): once one of them lands, the other (PartnerId) is a linked ability: used
     /// straight after it (no time limit; walking and dashing aside), it winds up and recovers 'speed' (0.5) as long, and
     /// opens nothing back.
+    /// Auto (Followup Link, on two abilities): once one of them lands and its user is ready again, the other (PartnerId) is
+    /// used straight away at the same target or point, if that target is still there and the other can be used now; that
+    /// use leads to nothing more (EtchingCombat.AutoLink).
     /// See BattleSimulation.Recasts.cs. New values go at the end: assets store the number.
     /// </summary>
-    public enum FollowupGrant { None, Recast, Linked }
+    public enum FollowupGrant { None, Recast, Linked, Auto }
 
     /// <summary>A granted follow-up on one ability of a unit in battle: what it is, its extra strain, its numbers.</summary>
     [System.Serializable]
@@ -205,6 +247,7 @@ namespace TacticsGame.Core
                     if (n.Followup && u.GrantedFollowups != null) u.GrantedFollowups.Remove(n.ActionId);
                 }
             }
+            if (u.GrantedConditions != null && u.GrantedConditions.RemoveAll(c => c.Slot == slot) > 0) Empowerment.Refresh(sim, u);   // its EMPOWERED goes at once
             if (maxima) sim.Emit(EventType.MaximaChanged, u.Id, null, new MaximaInfo { MaxHealth = u.MaxHealth, MaxStrain = u.MaxStrain });
             return gone[0].Name;
         }
@@ -245,6 +288,8 @@ namespace TacticsGame.Core
         public Dictionary<string, GrantedFollowup> Followups = new Dictionary<string, GrantedFollowup>();     // by ability id
         public List<string> RemovedBehaviors = new List<string>();
         public List<StatId> LockedStats = new List<StatId>();   // Perpetuated: no modifier from growth changes these
+        public List<GrantedCondition> Conditions = new List<GrantedCondition>();   // One Ability Etchings' conditional changes (Empowerment)
+        public Dictionary<string, ActionDefinition> Replacements = new Dictionary<string, ActionDefinition>();   // ability id -> what takes its place (Suppress)
     }
 
     /// <summary>
@@ -464,7 +509,7 @@ namespace TacticsGame.Core
             float mult = 1f;
             foreach (var t in u.Traits) if (t.Id == DesecrateYourBeing) mult *= 1f + Mathf.Max(0f, t.Param("damage_bonus", 0.5f));
             if (stunSeconds > 0f && mult > 1f + 1e-4f)
-                sim.ApplyStatus(u, new StatusEffect { Id = DesecratedStatus, SourceId = u.Id, ExpiresAt = sim.Now + stunSeconds, Modifiers = new List<Modifier> { Modifier.Mult(StatId.DamageDealt, mult) } }, u);
+                sim.ApplyStatus(u, new StatusEffect { Id = DesecratedStatus, SourceId = u.Id, ExpiresAt = sim.Now + stunSeconds, Force = mult - 1f }, u);   // its damage boost is FORCE
             sim.LoseHealth(u, share * u.MaxHealth, DesecrateYourBeing);
             return true;
         }

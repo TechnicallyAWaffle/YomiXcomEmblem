@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 58818de1a28ff864da5c7c6800353b4e, type: 3}
+  m_Name: ImbuedLifesteal
+  m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
+  Id: imbued_lifesteal
+  Name: Imbued Lifesteal
+  Description: 'One ability heals you for 30% of the damage it deals.'
+  Weight: 1
+  Scope: 1
+  UnitModifiers: []
+  ActionModifiers:
+  - ActionId: 
+    Stat: 21
+    Op: 0
+    Value: 0.3
+  Trait: 
+  Params: []
+  Grant: 0
+  GrantStrain: 15
+  GrantsFollowup: 0
+  FollowupStrain: 25
+  FallbackActionModifiers: []
+  RemovesBehaviors: []
+  OfferedOnce: 0
+  Slot: 0
+  SlotReplacement: {fileID: 0}
+  RequiresStats: []
+  When: 0
+  WhenModifiers: []
+  WhenEmpowered: 1

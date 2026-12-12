@@ -76,8 +76,17 @@ namespace TacticsGame.Core
         public static bool CanBeEtched(RosterMember m, UnitDefinition def, EtchingDefinition e)
         {
             if (def != null && def.ExcludedEtchings != null && def.ExcludedEtchings.Contains(e.Id)) return false;   // the Forsaken: none that Unravel or spend past max
+            if (e.Slot != EtchingSlot.None && e.SlotAbility(def) == null) return false;   // aimed at a slot the class has nothing in
             if (e.Scope == EtchingScope.Unit) return true;
             return Etchable(m, def, e).Count >= (e.Scope == EtchingScope.TwoAbilities ? 2 : 1);
+        }
+
+        /// <summary>Can 'e' be offered to 'm': it could take it (CanBeEtched), and it isn't one offered only once that 'm' has.</summary>
+        public static bool CanBeOffered(RosterMember m, UnitDefinition def, EtchingDefinition e)
+        {
+            if (e == null || e.Weight <= 0f) return false;
+            if (e.OfferedOnce && m.Etchings.Exists(p => p.Id == e.Id)) return false;
+            return CanBeEtched(m, def, e);
         }
 
         private static ActionDefinition AbilityById(UnitDefinition def, string id)
@@ -148,7 +157,7 @@ namespace TacticsGame.Core
         /// <summary>The upgrade phase is over: the offers go.</summary>
         public static void EndUpgrades(SquadRoster roster)
         {
-            foreach (var m in roster.Members) { m.Offer.Clear(); m.AbilityOffer.Clear(); m.EtchingDraws = 0; }
+            foreach (var m in roster.Members) { m.Offer.Clear(); m.AbilityOffer.Clear(); m.EtchingDraws = 0; m.PhaseRituals.Clear(); }
         }
 
         private static int Seed(SquadRoster roster, int memberIndex) { return roster.Seed * 7919 + roster.MissionIndex * 104729 + memberIndex * 31; }
@@ -167,7 +176,7 @@ namespace TacticsGame.Core
         /// ones a reroll is replacing) while there are enough others.</summary>
         private static void DrawEtchingOffer(RosterMember m, UnitDefinition def, ProgressionConfig config, System.Random rng, int count, List<string> not)
         {
-            var pool = config.Etchings.FindAll(e => e != null && e.Weight > 0f && !m.Offer.Contains(e.Id) && CanBeEtched(m, def, e));
+            var pool = config.Etchings.FindAll(e => e != null && !m.Offer.Contains(e.Id) && CanBeOffered(m, def, e));
             if (not != null && pool.Count - pool.FindAll(e => not.Contains(e.Id)).Count >= count - m.Offer.Count) pool.RemoveAll(e => not.Contains(e.Id));
             while (m.Offer.Count < count && pool.Count > 0)
             {
@@ -292,7 +301,7 @@ namespace TacticsGame.Core
         {
             if (IsLocked(m, stat)) return 0f;
             float share = 0f;
-            foreach (var r in m.Rituals) if (r.Stat == stat && !r.Locks) share += r.Share;
+            foreach (var r in m.Rituals) if (r.Stat == stat && !r.Locks) share += r.ShareNow;   // Bind: its first battles' share while they last
             return Mathf.Max(-0.9f, share * Effectiveness(stat, config));
         }
 
@@ -357,10 +366,33 @@ namespace TacticsGame.Core
             {
                 float lo = Mathf.Min(ritual.MinShare, ritual.MaxShare), hi = Mathf.Max(ritual.MinShare, ritual.MaxShare);
                 float share = Mathf.Round((lo + (float)rng.NextDouble() * (hi - lo)) * 100f) / 100f;
+                share += ritual.GrowthPerUse * TimesThisPhase(m, ritual.Id);   // Amass: stronger each time this phase
                 pick.Share = ritual.Kind == RitualKind.Lower ? -share : share;
+                if (ritual.FirstBattles > 0) { pick.BattlesLeft = ritual.FirstBattles; pick.FirstShare = ritual.FirstBattlesShare; }   // Bind
             }
             m.Rituals.Add(pick);
+            m.PhaseRituals.Add(ritual.Id);
             return pick;
+        }
+
+        /// <summary>How many times 'm' has done 'ritualId' in this upgrade phase.</summary>
+        public static int TimesThisPhase(RosterMember m, string ritualId)
+        {
+            int n = 0;
+            foreach (var id in m.PhaseRituals) if (id == ritualId) n++;
+            return n;
+        }
+
+        /// <summary>The share 'ritual' would roll at least, done on 'm' now (its MinShare, plus what Amass has grown by).</summary>
+        public static float NextShare(RosterMember m, RitualDefinition ritual)
+        {
+            return Mathf.Min(ritual.MinShare, ritual.MaxShare) + ritual.GrowthPerUse * TimesThisPhase(m, ritual.Id);
+        }
+
+        /// <summary>'m' fought a battle: its Bind rituals count one of their first battles off.</summary>
+        public static void BattleFought(RosterMember m)
+        {
+            foreach (var r in m.Rituals) if (r.BattlesLeft > 0) r.BattlesLeft--;
         }
 
         /// <summary>The rituals' stat changes on the unit (and the Perpetuated stats, locked against every other change).</summary>
@@ -421,7 +453,7 @@ namespace TacticsGame.Core
             {
                 int free = MaxGrasp(m, config) - UsedGrasp(m);
                 var abilities = AbilityPrice(m, config) <= free ? Locked(m, def) : new List<ActionDefinition>();
-                var pool = EtchingPrice(m, config) <= free ? config.Etchings.FindAll(e => e != null && e.Weight > 0f && CanBeEtched(m, def, e)) : new List<EtchingDefinition>();
+                var pool = EtchingPrice(m, config) <= free ? config.Etchings.FindAll(e => e != null && CanBeOffered(m, def, e)) : new List<EtchingDefinition>();
                 if (abilities.Count == 0 && pool.Count == 0) break;
                 if (abilities.Count > 0 && (pool.Count == 0 || rng.Next(2) == 0))
                 {
@@ -464,8 +496,14 @@ namespace TacticsGame.Core
                 slot++;   // its notes remember which Etching they are, and what it gave (EtchingSuppression)
                 var e = config.Etching(p.Id);
                 if (e == null) continue;
-                bool one = e.Scope != EtchingScope.Unit;
-                if (one && string.IsNullOrEmpty(p.ActionId)) continue;
+                // A unit-wide one aimed at a slot (Basic, Vault, Suppress) goes on that ability as a One Ability one would.
+                // One that puts another ability in the slot (Suppress) goes on that ability.
+                var slotted = e.Scope == EtchingScope.Unit && e.Slot != EtchingSlot.None ? e.SlotAbility(def) : null;
+                if (e.Scope == EtchingScope.Unit && e.Slot != EtchingSlot.None && slotted == null) continue;   // nothing in that slot
+                if (slotted != null && e.SlotReplacement != null) { g.Replacements[slotted.Id] = e.SlotReplacement; slotted = e.SlotReplacement; }
+                bool one = e.Scope != EtchingScope.Unit || slotted != null;
+                string firstId = slotted != null ? slotted.Id : p.ActionId;
+                if (one && string.IsNullOrEmpty(firstId)) continue;
                 bool two = e.Scope == EtchingScope.TwoAbilities;
                 if (two && string.IsNullOrEmpty(p.SecondActionId)) continue;
                 g.UnitModifiers.AddRange(e.UnitModifiers);
@@ -485,16 +523,18 @@ namespace TacticsGame.Core
                     continue;
                 }
                 // On one ability, or on each of a pair (a Linked follow-up points each one at the other).
-                var ids = two ? new[] { p.ActionId, p.SecondActionId } : new[] { p.ActionId };
+                var ids = two ? new[] { firstId, p.SecondActionId } : new[] { firstId };
                 for (int i = 0; i < ids.Length; i++)
                 {
                     string id = ids[i], partner = two ? ids[1 - i] : null;
-                    var on = def != null ? AbilityById(def, id) : null;
+                    var on = slotted ?? (def != null ? AbilityById(def, id) : null);
                     var actionMods = new List<ActionModifier>();
-                    foreach (var am in e.ModifiersFor(on)) actionMods.Add(new ActionModifier(id, am.Stat, am.Op, am.Value));
+                    // On a slot, its modifiers with an Action Id of their own keep it; the rest go on the slot's ability.
+                    foreach (var am in e.ModifiersFor(on)) actionMods.Add(new ActionModifier(slotted != null && !string.IsNullOrEmpty(am.ActionId) ? am.ActionId : id, am.Stat, am.Op, am.Value));
                     g.ActionModifiers.AddRange(actionMods);
                     if (e.Grant != TranscendGrant.None) g.Transcends[id] = e.GrantFor();
                     if (e.GrantsFollowup != FollowupGrant.None) g.Followups[id] = e.FollowupFor(partner);
+                    if (e.When != AbilityCondition.None) g.Conditions.Add(e.ConditionFor(id, slot));
                     g.Notes.Add(new EtchingNote
                     {
                         Name = e.Name, Description = e.Description, ActionId = id,

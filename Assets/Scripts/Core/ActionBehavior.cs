@@ -623,6 +623,7 @@ namespace TacticsGame.Core
             { "block", new BlockBehavior() },
             { "dash", new DashBehavior() },
             { "vault", new VaultBehavior() },
+            { "suppress", new SuppressBehavior() },   // the Suppress Etching's guard (Block slot)
             // Duelist and Strategist additions
             { "vindication", new VindicationBehavior() },
             { "quell", new QuellBehavior() },

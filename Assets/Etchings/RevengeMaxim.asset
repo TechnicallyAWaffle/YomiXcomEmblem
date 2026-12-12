@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: revenge_maxim
   Name: Revenge Maxim
-  Description: Gain 30 maximum Strain. After a Transcended Block, your next ability
+  Description: Gain 30 maximum Strain. After a Transcended {block}, your next ability
     in a short time winds up 75% faster.
   Weight: 1
   Scope: 0

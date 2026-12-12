@@ -45,6 +45,8 @@ namespace TacticsGame.Presentation
         /// <summary>The ability being aimed (PickTarget, PickDestination), and whether Transcended.</summary>
         public ActionDefinition Selected;
         public bool SelectedTranscend;
+        /// <summary>The walk being picked is Transcended (held Move: Transcend Move, Void Move).</summary>
+        public bool MoveTranscend;
         /// <summary>PickDestination: the unit picked first; for an ability used on two units (Supersede), the next click picks
         /// the other unit (PickingSecond), not a point.</summary>
         public Unit DestinationFor;
@@ -109,7 +111,7 @@ namespace TacticsGame.Presentation
                  : current.MesmerStrikesLeft > 0 ? OrderMode.Mesmer : OrderMode.ChooseAction;
             DestinationFor = null; PickingSecond = false;
             Selected = Releasing ? current.ActiveAction.Definition : Redirecting ? current.Channel.Action.Definition : null;
-            SelectedTranscend = false;
+            SelectedTranscend = false; MoveTranscend = false;
             Message = Pending[0].Reason != null ? GameText.Format("orders.notice.order_failed", "Last order failed: {0}", Pending[0].Reason) : null;
             if (Began != null) Began();
         }
@@ -301,7 +303,7 @@ namespace TacticsGame.Presentation
             if (Releasing || Mode == OrderMode.Mesmer || Mode == OrderMode.Grapple) return;   // charges can't be cancelled; a counter or a hold has its own buttons
             if (Mode == OrderMode.PickMove && Current != null && Current.Grapple != null) { Mode = OrderMode.Grapple; Message = null; return; }
             if (Mode == OrderMode.PickDestination) { Mode = OrderMode.PickTarget; DestinationFor = null; PickingSecond = false; Message = null; return; }
-            if (Mode == OrderMode.PickTarget || Mode == OrderMode.PickMove) { Mode = OrderMode.ChooseAction; Selected = null; SelectedTranscend = false; Message = null; }
+            if (Mode == OrderMode.PickTarget || Mode == OrderMode.PickMove) { Mode = OrderMode.ChooseAction; Selected = null; SelectedTranscend = false; MoveTranscend = false; Message = null; }
         }
 
         /// <summary>
@@ -318,6 +320,7 @@ namespace TacticsGame.Presentation
             bool shift = WaypointHeld != null && WaypointHeld();   // Shift: a waypoint
             bool waypoint = shift && cmd.Type == CommandType.Move && (Current == null || Current.Grapple == null);   // holding someone: one order at a time
             Mode = waypoint ? OrderMode.PickMove : OrderMode.ChooseAction;
+            if (!waypoint) MoveTranscend = false;
             if (!waypoint) ConfirmPlan();
         }
 
@@ -458,12 +461,13 @@ namespace TacticsGame.Presentation
                         bool move = IsMove(Selected), vault = Selected.BehaviorId == "vault";
                         Vector3 point = move ? pick.Floor : pick.Aim;
                         string blocked;
-                        if (vault && !ActionBehaviors.Get(Selected.BehaviorId).CanStart(Sim, PlannedUnit(unit), UnitCommand.UseActionAt(unit.Id, Selected, point), out blocked)) { Message = GameText.Format("orders.notice.cant", "Can't: {0}", blocked); return; }
+                        bool warp = vault && SelectedTranscend && unit.GrantOf(Selected) == TranscendGrant.Warp;   // Transcend Vault: a blink, straight there
+                        if (vault && !ActionBehaviors.Get(Selected.BehaviorId).CanStart(Sim, PlannedUnit(unit), UnitCommand.UseActionAt(unit.Id, Selected, point).Transcended(SelectedTranscend), out blocked)) { Message = GameText.Format("orders.notice.cant", "Can't: {0}", blocked); return; }
                         if (Selected.Shape != AreaShape.Line && Selected.Shape != AreaShape.Cone && Vector3.Distance(from, point) > Sim.ReachNow(unit, Selected)) { Message = GameText.Get("orders.notice.out_of_range", "Out of range."); return; }
                         var at = UnitCommand.UseActionAt(unit.Id, Selected, point).Transcended(SelectedTranscend);
                         if (ActionBehaviors.Get(Selected.BehaviorId).Rotatable(Selected)) at.Facing = PlaceFacing(from, point);   // Obstruction: as the preview showed it
                         AddOrder(at, (move ? Selected.DisplayName : GameText.Format("orders.plan.point", "{0} (point)", Selected.DisplayName)),
-                            vault ? Sim.Vaults.Plan(PlannedUnit(unit), from, point).To : move ? Sim.DashDestination(PlannedUnit(unit), point, SelectedTranscend) : from);
+                            warp ? Sim.WalkablePointNear(point, from) : vault ? Sim.Vaults.Plan(PlannedUnit(unit), from, point).To : move ? Sim.DashDestination(PlannedUnit(unit), point, SelectedTranscend) : from);
                     }
                     else if (clickedUnit != null && ActionBehaviors.Get(Selected.BehaviorId).PicksSecondUnit(Selected)) { BeginDestination(unit, clickedUnit); PickingSecond = Mode == OrderMode.PickDestination; }
                     else if (clickedUnit != null && ActionBehaviors.Get(Selected.BehaviorId).PicksDestination(Sim, PlannedUnit(unit), Selected)) { PickingSecond = false; BeginDestination(unit, clickedUnit); }
@@ -501,7 +505,7 @@ namespace TacticsGame.Presentation
                     Vector3 to = pick.Floor;   // the exact point: under a floating platform, that ground; on it, its top
                     if (!Sim.PlanPath(unit, from, Sim.FreeSpotNear(unit, to, from, true), path)) { Message = GameText.Get("orders.notice.cant_get_there", "Can't get there."); return; }
                     if (Releasing) { Sim.SubmitCommand(UnitCommand.MoveTo(unit.Id, to)); Next(); return; }   // walking on charging: one walk, sent now
-                    AddOrder(UnitCommand.MoveTo(unit.Id, to), GameText.Get("orders.plan.move", "Move"), path[path.Count - 1], path);
+                    AddOrder(UnitCommand.MoveTo(unit.Id, to).Transcended(MoveTranscend), GameText.Get("orders.plan.move", "Move"), path[path.Count - 1], path);
                     break;
                 }
 

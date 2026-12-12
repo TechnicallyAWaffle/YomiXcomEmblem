@@ -117,6 +117,7 @@ namespace TacticsGame.Core
         public List<string> Offer = new List<string>();
         public int EtchingDraws;                                     // offers drawn this phase (seeds the next draw)
         public List<string> AbilityOffer = new List<string>();   // locked class abilities it may learn this phase (ids)
+        public List<string> PhaseRituals = new List<string>();   // rituals done this phase, by id, one per use (Amass grows with them)
 
         public bool Down { get { return Wounds >= 1f - 1e-4f; } }
     }
@@ -139,6 +140,11 @@ namespace TacticsGame.Core
         public float Share;
         public int Grasp, GraspBonus;
         public bool Locks;   // Perpetuate: the stat stays at its base, whatever else would change it
+        public int BattlesLeft;   // Bind: battles still to fight with FirstShare in place of Share (RitualDefinition.FirstBattles)
+        public float FirstShare;  // the share (signed) for those battles
+
+        /// <summary>The share it moves its stat by now: FirstShare while battles are left, else Share.</summary>
+        public float ShareNow { get { return BattlesLeft > 0 ? FirstShare : Share; } }
     }
 
     /// <summary>Where a campaign is between battles. New values go at the end.</summary>
@@ -280,7 +286,9 @@ namespace TacticsGame.Core
                 if (m == null || u == null) continue;
                 if (spec.CarryOverWounds) m.Wounds = u.IsAlive ? Mathf.Clamp01(1f - u.Health / Mathf.Max(1f, u.MaxHealth)) : 1f;
                 if (m.Down) result.MembersDown.Add(m.Id);
+                Progression.BattleFought(m);   // Bind: one of its first battles is over
             }
+            foreach (var m in roster.Members) m.PhaseRituals.Clear();   // a new upgrade phase comes next (Amass starts over)
             if (!result.Won) return result;
             var rewards = spec.Rewards ?? new EncounterRewards();
             foreach (var m in roster.Members) m.Experience += rewards.Experience;

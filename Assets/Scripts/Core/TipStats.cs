@@ -188,6 +188,8 @@ namespace TacticsGame.Core
             K("burst_damage", "Final Burst Damage", StatUnit.Plain, StatGroup.Effect, 70);
             K("burst_stun", "Final Burst Stun", StatUnit.Seconds, StatGroup.Effect, 65);
             K("redirect_range", "Redirect Range", StatUnit.Metres);
+            K("pull_speed", "Pull Speed", StatUnit.MetresPerSecond, StatGroup.Effect, 40);
+            K("pull_seconds", "Pull Duration", StatUnit.Seconds);
             K("throw_damage", "Throw Damage", StatUnit.Plain, StatGroup.Effect, 80);
             K("hold", "Hold Duration", StatUnit.Seconds, StatGroup.Effect, 60);
             K("snap_damage", "Snap Damage", StatUnit.Plain, StatGroup.Effect, 70);

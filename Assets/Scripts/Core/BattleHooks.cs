@@ -115,6 +115,7 @@ namespace TacticsGame.Core
         public readonly Hook<Dashing> Dashing = new Hook<Dashing>();
         public readonly Hook<CooldownScaling> CooldownScale = new Hook<CooldownScaling>();
         public readonly Hook<Unit> WalkStarting = new Hook<Unit>();     // a new walk (or chase) is about to start
+        public readonly Hook<UnitCheck> WalkTranscends = new Hook<UnitCheck>();   // can the unit's walk be Transcended (UnitCommand.Transcend on a Move)?
         public readonly Hook<Unit> UnitArriving = new Hook<Unit>();     // a unit takes the field (a summon arriving; units already there when a module attaches are its own to see to)
         public readonly Hook<BattleSimulation> Tick = new Hook<BattleSimulation>();   // the end of every tick
         public readonly Hook<BattleSimulation> TimersExpired = new Hook<BattleSimulation>();   // each tick, once timers ran out and before strain recovers

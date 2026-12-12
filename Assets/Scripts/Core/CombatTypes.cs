@@ -129,11 +129,17 @@ namespace TacticsGame.Core
         public const string Rampant = "rampant";           // Rampant Divinity: strain builds every second; at max strain the user is stunned
         public const string Peering = "peering";           // Peer Across The Cosmos: its own abilities only (StatusFlags.OwnAbilitiesOnly); damage ends it
         public const string Sparks = "sparks";             // Scattersparks / Luminous Masses (Stacks): homing sparks that fire as their holder deals damage
+        public const string Force = "force";               // FORCE: every percentage change to the damage its holder deals (StatId.DamageDealt); one per source, multiplying
+        public const string Lifesteal = "lifesteal";       // LIFESTEAL: a share of the damage its holder deals heals it (StatId.Lifesteal)
+        public const string Empowered = "empowered";       // EMPOWERED: an ability of its holder's gets its source's effects (Empowerment; its ActionModifiers name the ability)
+        public const string Primed = "primed";             // an Etching's conditional boost on one ability that isn't EMPOWERED (Burst; hidden bookkeeping)
+        public const string Weighted = "weighted";         // Weights: slower walking, and a flyer kept lower
+        public const string Committed = "committed";       // Commitment: the next ability of a long plan is faster (SpentOnAbility)
 
         /// <summary>
         /// Does each ability that puts 'id' on a unit keep its own (its own timer, the effects multiplying)? The same ability
         /// again refreshes its own. Any other status is on a unit once: whichever ability applies it last replaces it.
         /// </summary>
-        public static bool StacksAcrossAbilities(string id) { return id == MovementSlowed || id == Fated || id == Unstoppable; }
+        public static bool StacksAcrossAbilities(string id) { return id == MovementSlowed || id == Fated || id == Unstoppable || id == Force || id == Empowered || id == Primed; }
     }
 }

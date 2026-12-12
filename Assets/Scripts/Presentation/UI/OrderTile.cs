@@ -45,12 +45,14 @@ namespace TacticsGame.Presentation
         public bool Transcendable;
         /// <summary>A press held toward a Transcend or a long Focus: the bar's fill (0..1) and the tint, both off below 0.</summary>
         public float Hold = -1f;
+        /// <summary>The ability is EMPOWERED (Empowerment): a slowly pulsing outline.</summary>
+        public bool Empowered;
 
         public override void Reset()
         {
             base.Reset();
             Key = Name = Detail = null; Icon = null; Captioned = false; Frame = OrderTileFrame.None;
-            Cooldown = 0f; Impact = null; Transcendable = false; Hold = -1f;
+            Cooldown = 0f; Impact = null; Transcendable = false; Hold = -1f; Empowered = false;
         }
     }
 
@@ -73,8 +75,9 @@ namespace TacticsGame.Presentation
     public class OrderTile : VisualElement
     {
         private const float NameMax = 11f, NameMin = 8f, CaptionMax = 9f, CaptionMin = 6f;
+        private const float PulseSeconds = 1.6f;   // one slow breath of an EMPOWERED outline
 
-        private readonly VisualElement body, icon, impact, transcend, hold;
+        private readonly VisualElement body, icon, impact, transcend, hold, empower;
         private readonly Label key, title, detail, caption, corner;
         private readonly CooldownWipe wipe;
         private readonly Label measure;
@@ -92,6 +95,8 @@ namespace TacticsGame.Presentation
             AddToClassList("order-tile");
             var frame = Part("order-tile__frame", this);
             frame.pickingMode = PickingMode.Ignore;
+            empower = Part("order-tile__empower", this);
+            empower.pickingMode = PickingMode.Ignore;
             body = Part("order-tile__body", this);
             icon = Part("order-tile__icon", body);
             title = Text("order-tile__name");
@@ -135,6 +140,8 @@ namespace TacticsGame.Presentation
             EnableInClassList("order-tile--followup", spec.Frame == OrderTileFrame.Followup);
             EnableInClassList("order-tile--linked", spec.Frame == OrderTileFrame.Linked);
             EnableInClassList("order-tile--scorched", spec.Frame == OrderTileFrame.Scorched);
+            EnableInClassList("order-tile--empowered", spec.Empowered);
+            if (spec.Empowered) empower.style.opacity = 0.35f + 0.65f * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 2f * Mathf.PI / PulseSeconds));   // per frame
             bool hasDetail = !string.IsNullOrEmpty(spec.Detail), hasIcon = spec.Icon != null;
             EnableInClassList("order-tile--keyed", spec.Key != null);
             EnableInClassList("order-tile--detailed", hasDetail);
