@@ -65,12 +65,16 @@ namespace TacticsGame.Core
                 var heldBy = unit.GetState<HeldState>();
                 if (heldBy != null && heldBy.Locked) continue;   // held by Grasp: it acts again once thrown or let go
                 // A redirectable channel (Soulseeker) waiting on its next target: the player picks it (a Redirect decision).
+                // Only a Redirect order answers it: anything else queued is a plan that can't go on mid-channel (dropped).
                 if (unit.Phase == UnitPhase.Channeling && unit.RedirectPending)
                 {
-                    Queue<UnitCommand> rq;
-                    var given = unit.Team == Team.Player && queues.TryGetValue(unit.Id, out rq) && rq.Count > 0 ? rq.Dequeue() : null;
+                    var head = unit.Team == Team.Player ? Plans.Peek(unit) : null;
+                    UnitCommand given = null;
                     string why = null;
-                    if (given == null || !Redirect(unit, given, out why)) decisions.Add(new DecisionRequest { Kind = DecisionKind.Redirect, UnitId = unit.Id, Reason = why });
+                    if (head != null && head.Type == CommandType.Redirect) given = Plans.Next(unit);
+                    else if (head != null) { Plans.Drop(unit); why = "still channeling"; }
+                    if (given == null || !Redirect(unit, given, out why))
+                        decisions.Add(new DecisionRequest { Kind = DecisionKind.Redirect, UnitId = unit.Id, Reason = why, Failed = head });
                     continue;
                 }
                 // A charging unit comes up for a decision every ChargeDecisionAt: keep charging or release.
@@ -92,12 +96,11 @@ namespace TacticsGame.Core
                 bool isPlayer = unit.PlayerOrdered;   // an AI-played summon on the squad's side decides for itself, and so does a Maddened unit
                 if (isPlayer)
                 {
-                    Queue<UnitCommand> q;
-                    if (cmd == null && queues.TryGetValue(unit.Id, out q) && q.Count > 0) cmd = q.Dequeue();
+                    if (cmd == null) cmd = Plans.Next(unit);
                 }
                 else if (unit.IsMaddened)
                 {
-                    queues.Remove(unit.Id);   // orders given meanwhile are void: MADNESS decides
+                    Plans.Drop(unit);   // orders given meanwhile are void: MADNESS decides
                     cmd = MaddenedAI.Decide(this, unit) ?? (charging ? UnitCommand.ReleaseCharge(unit.Id, null, unit.Position) : UnitCommand.Idle(unit.Id, 0.25f));
                 }
                 else if (unit.MesmerStrikesLeft > 0 && !charging)
@@ -125,8 +128,10 @@ namespace TacticsGame.Core
                 {
                     if (isPlayer)
                     {
-                        queues.Remove(unit.Id);   // a stale plan: drop the rest and ask again
-                        decisions.Add(new DecisionRequest { Kind = kind, UnitId = unit.Id, Reason = reason });
+                        // A queued order it can no longer carry out (re-checked now, as it comes up): the rest of the plan is
+                        // dropped and the unit is free to act at once.
+                        Plans.Drop(unit);
+                        decisions.Add(new DecisionRequest { Kind = kind, UnitId = unit.Id, Reason = reason, Failed = cmd });
                     }
                     else if (charging) TryStartCommand(unit, UnitCommand.ContinueCharge(unit.Id, 0.25f), out reason);
                     else StartIdle(unit, 0.5f);   // never let an AI stall the sim on a bad command
@@ -141,8 +146,7 @@ namespace TacticsGame.Core
         /// </summary>
         private bool TakeScripted(Unit unit, out UnitCommand cmd)
         {
-            Queue<UnitCommand> q;
-            cmd = HoldEnemies && unit.Team == Team.Enemy && queues.TryGetValue(unit.Id, out q) && q.Count > 0 ? q.Dequeue() : null;
+            cmd = HoldEnemies && unit.Team == Team.Enemy ? Plans.Next(unit) : null;
             return cmd != null;
         }
 
@@ -170,14 +174,8 @@ namespace TacticsGame.Core
             StartAction(u, cmd, ActionBehaviors.Get(cmd.Action.BehaviorId));
         }
 
-        /// <summary>Every order 'u' had waiting is dropped (its plan and its queue).</summary>
-        internal void DropOrders(Unit u)
-        {
-            DropQueue(u);
-        }
-
-        /// <summary>The orders queued up for 'u' are dropped (its plan as it stands is kept).</summary>
-        internal void DropQueue(Unit u) { queues.Remove(u.Id); }
+        /// <summary>Every order 'u' had waiting is dropped (PlanSystem.Drop).</summary>
+        internal void DropOrders(Unit u) { Plans.Drop(u); }
 
         /// <summary>
         /// Start 'def' on 'u' now, whatever it was doing (a windup, a charge, a channel, a walk, a recovery, a stun; up in the
@@ -254,7 +252,7 @@ namespace TacticsGame.Core
             if (u.Phase == UnitPhase.Moving) EndMove(u, false);
             if (u.Phase == UnitPhase.Recovery) EndRecoveryNow(u);
             ClearChase(u);
-            queues.Remove(u.Id);
+            Plans.Drop(u);
             return TryStartCommand(u, UnitCommand.UseAction(u.Id, block, u.Id), out why);
         }
 

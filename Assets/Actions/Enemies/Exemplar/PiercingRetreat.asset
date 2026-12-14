@@ -20,6 +20,7 @@ MonoBehaviour:
     damages and stuns everything in a line.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 2
   Range: 7
@@ -29,15 +30,13 @@ MonoBehaviour:
   Windup: 0.3
   Recovery: 0.3
   Cooldown: 3
-  EnergyCost: 0
-  EnergyGain: 0
   RequiredStatus: 
   ConsumesRequiredStatus: 0
   RequiredStatusOnTarget: 0
   ConsumeOnResolve: 0
   Impact: 0
   WindupDisplay: 0
-  Damage: 12
+  Damage: 17
   BaseAccuracy: 1
   StunDuration: 0.4
   StrainOnTarget: 6
@@ -69,7 +68,9 @@ MonoBehaviour:
   SummonAIStyle: 
   GuardBreakSeconds: 0
   StartsOnCooldown: 0
+  CooldownPerDamageTaken: 0
   ChannelSeconds: 0
+  LandsAfterChannel: 0
   MissingHealthDamage: 0
   ChannelNeedsSight: 0
   ChannelIgnoresDamage: 0
@@ -121,6 +122,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  Icon: {fileID: 0}
   ExtraCinematic: 0
   Visuals:
     Kind: 4
@@ -133,4 +135,3 @@ MonoBehaviour:
   Params:
   - Key: retreat
     Value: 5
-  DataVersion: 16

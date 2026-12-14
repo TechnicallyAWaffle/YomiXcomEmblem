@@ -39,6 +39,7 @@ namespace TacticsGame.Presentation
         // ------------------------------------------------------------------ the document
 
         private VisualElement root, layer, panel, statuses, icon, etchings, etchingRows;
+        private StatusTipStack etchingStatuses;
         private Label healthLabel, strainLabel, initials, nameLabel, etchingsTitle;
         private HudBar health, strain;
         private readonly List<Label> statusLabels = new List<Label>();
@@ -68,6 +69,8 @@ namespace TacticsGame.Presentation
             etchings = layer.Q("etchings");
             etchingsTitle = layer.Q<Label>("etchingsTitle");
             etchingRows = layer.Q("etchingRows");
+            etchingStatuses = layer.Q<StatusTipStack>("etchingStatuses");
+            etchingStatuses.Beside(etchings);
             // The panel takes the pointer (a click on it is not a click in the battle: UiPointer); nothing else does.
             layer.Query<VisualElement>().ForEach(e => e.pickingMode = PickingMode.Ignore);
             panel.pickingMode = PickingMode.Position;
@@ -85,7 +88,7 @@ namespace TacticsGame.Presentation
             var unit = Orders != null && !UiModal.Open && !UiDeclutter.On ? Orders.OrderingUnit : null;
             var sim = Orders != null ? Orders.Sim : null;
             UiSpace.Show(panel, unit != null && sim != null);
-            if (unit == null || sim == null) { UiSpace.Show(etchings, false); ScreenRect = new Rect(); return; }
+            if (unit == null || sim == null) { UiSpace.Show(etchings, false); etchingStatuses.Show(null); ScreenRect = new Rect(); return; }
 
             ShowStatuses(unit, sim);
             float shield = unit.ShieldTotal();
@@ -101,6 +104,7 @@ namespace TacticsGame.Presentation
             bool hover = UiSpace.Pointer(root, out at, true) && icon.worldBound.Contains(at);
             UiSpace.Show(etchings, hover);
             if (hover) ShowEtchings(unit);
+            else etchingStatuses.Show(null);
         }
 
         /// <summary>The important statuses, a labelled bar each (draining while timed).</summary>
@@ -201,7 +205,10 @@ namespace TacticsGame.Presentation
                     name.EnableInClassList("unit-panel__etching--scorched", scorched[i]);
                     text.EnableInClassList("unit-panel__etching--scorched", scorched[i]);
                 }
+                // What the statuses they name do, beside the list (StatusTipStack).
+                etchingStatuses.Show(StatusRichText.PopupIds(rows.Select(r => r.Value)));
             }
+            else if (!etchingStatuses.Showing) etchingStatuses.Show(StatusRichText.PopupIds(rows.Select(r => r.Value)));
             // Beside the panel and above the order panel (which is drawn over it), kept on screen.
             var pb = panel.worldBound;
             float h = etchings.resolvedStyle.height, screenH = UiSpace.Size(root).y;

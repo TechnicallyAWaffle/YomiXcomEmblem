@@ -18,5 +18,6 @@
             <ui:Label name="etchingsTitle" class="unit-panel__etchings-title" />
             <ui:VisualElement name="etchingRows" />
         </ui:VisualElement>
+        <tg:StatusTipStack name="etchingStatuses" picking-mode="Ignore" />
     </ui:VisualElement>
 </ui:UXML>

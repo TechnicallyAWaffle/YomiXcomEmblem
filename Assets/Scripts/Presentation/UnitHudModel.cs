@@ -378,7 +378,7 @@ namespace TacticsGame.Presentation
         {
             StatusSpec s;
             if (!StatusSpecs.TryGetValue(id, out s)) return null;
-            if (variedStatuses.Contains(id)) return StatusGlossary.Describe(id);   // no one ability's numbers are right for it
+            if (variedStatuses.Contains(id)) return StatusRichText.Format(StatusGlossary.Describe(id));   // no one ability's numbers are right for it
             var parts = new List<string>();
             if (s.Modifiers != null) foreach (var m in s.Modifiers) parts.Add(StatText.Name(m.Stat) + " " + StatText.Change(m));
             if (s.ActionModifiers != null) foreach (var m in s.ActionModifiers) parts.Add(StatText.Label(m, ActionName) + " " + StatText.Change(m));

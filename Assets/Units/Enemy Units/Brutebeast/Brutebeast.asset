@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.UnitDefinition
   Id: 
   DisplayName: Brutebeast
-  MaxHealth: 100
+  MaxHealth: 90
   BaseDodge: 0.05
   BaseBlock: 0.2
   MaxStrain: 120
@@ -53,6 +53,7 @@ MonoBehaviour:
   Bodiless: 0
   CarrierMinCost: 0
   CarrierCostShare: 0.5
+  HealthPerMission: 10
   StrainName: 
   ExcludedEtchings: []
   DivergeAction: {fileID: 0}

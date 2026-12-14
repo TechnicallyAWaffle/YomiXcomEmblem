@@ -156,11 +156,11 @@ namespace TacticsGame.Presentation
         RotateCamera,      // rotated by hand (Amount degrees; default 45)
         ZoomCamera,        // zoomed by hand (Amount scroll notches; default 2)
         Move,              // a move ordered
-        MoveWithWaypoints, // a move through Shift-clicked waypoints
+        MoveWithWaypoints, // a move through waypoints (back-to-back moves of a plan)
         UseAbility,        // an ability starts (AbilityId; empty = any)
         HitEnemy,          // an enemy takes damage (AbilityId; empty = any attack)
         Focus,             // Space held to Focus
-        QueueOrders,       // a plan of two or more orders confirmed in one go (Shift, then Enter)
+        QueueOrders,       // a plan of two or more orders sent in one go (Planning Mode)
         Transcend,         // a Transcended ability starts (AbilityId; empty = any)
         DodgeDash,         // a dodge-dash after dodging an attack
         StopMove,          // a walk stopped from the order panel

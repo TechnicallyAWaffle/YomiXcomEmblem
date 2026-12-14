@@ -89,7 +89,7 @@ namespace TacticsGame.Core
         {
             return new UnitCommand { UnitId = unitId, Type = CommandType.Move, TargetPos = pos };
         }
-        /// <summary>One walk through 'waypoints' in order, then on to 'pos' (Shift-click moves), without stopping in between.</summary>
+        /// <summary>One walk through 'waypoints' in order, then on to 'pos' (back-to-back moves of a plan), without stopping in between.</summary>
         public static UnitCommand MoveVia(string unitId, IList<Vector3> waypoints, Vector3 pos)
         {
             return new UnitCommand { UnitId = unitId, Type = CommandType.Move, TargetPos = pos, Waypoints = waypoints != null && waypoints.Count > 0 ? new List<Vector3>(waypoints) : null };
@@ -122,6 +122,7 @@ namespace TacticsGame.Core
         public Vector3? ThreatPoint; // DodgeDash with no attacker: where it came from (it dashes away from there by default)
         public bool Sidestep;        // DodgeDash from a hitscan shot: by default it dashes across the line of fire, not along it
         public string Reason;       // set when a previously submitted command was rejected
+        public UnitCommand Failed;  // that command (with Reason): the queued order that could no longer be carried out
     }
 
     public enum SegmentEnd { DecisionNeeded, BattleOver, TimedOut }

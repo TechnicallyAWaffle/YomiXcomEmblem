@@ -187,11 +187,11 @@ static partial class Program
             Check(e.HasStatus(StatusIds.Weighted) && Mathf.Abs(e.EffectiveMoveSpeed() - speed * 0.7f) < 0.01f, "Weights: the struck enemy walks 30% slower");
         }
 
-        // --- Commitment: a plan of 3 abilities gets +50% HASTE on each; a plan of 2 doesn't.
+        // --- Commitment: a plan of 3 abilities gets +30% HASTE on each; a plan of 2 none.
         foreach (int n in new[] { 2, 3 })
         {
             var strike = TestStrike(0.6f); strike.Recovery = 0f;
-            var p = Grown("p", 0, 0, Grow(x => x.Traits.Add(Trait(EtchingCombat.Commitment, new BehaviorParam("min_abilities", 3f), new BehaviorParam("haste", 0.5f)))), strike);
+            var p = Grown("p", 0, 0, Grow(x => x.Traits.Add(Trait(EtchingCombat.Commitment, new BehaviorParam("min_abilities", 3f), new BehaviorParam("haste", 0.3f)))), strike);
             var sim = DSim(p, Dummy("e", Team.Enemy, 0, 1.2f, 5000f));
             bool given = false;
             RunTo(sim, 3f, u =>
@@ -203,7 +203,7 @@ static partial class Program
                 return UnitCommand.UseAction("p", strike, "e");
             });
             var ws = Enumerable.Range(0, n).Select(i => WindupOfStart(sim, "p", strike.Id, i)).ToList();
-            float want = n >= 3 ? 0.4f : 0.6f;
+            float want = n >= 3 ? 0.6f / 1.3f : 0.6f;
             Check(ws.All(w => Mathf.Abs(w - want) < 0.02f) && !sim.GetUnit("p").HasStatus(StatusIds.Committed),
                 "Commitment: " + n + " queued abilities wind up in " + string.Join(", ", ws.Select(w => w.ToString("0.00"))));
         }

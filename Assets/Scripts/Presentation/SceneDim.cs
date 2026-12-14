@@ -8,7 +8,7 @@ namespace TacticsGame.Presentation
     /// Darkens the battle itself, all but a few units: a black sheet drawn in the scene after everything in it, and those
     /// units drawn again over that (their materials swapped for copies in a later render queue, still hidden by what stands in
     /// front of them). It is part of the scene, so the interface, drawn over the camera's picture, stays as bright as ever.
-    /// FocusedView is its one user.
+    /// FocusedView darkens with it; Planning Mode fades the battle with a grey sheet (Set with a colour).
     /// </summary>
     public class SceneDim
     {
@@ -16,6 +16,8 @@ namespace TacticsGame.Presentation
         private const int SheetQueue = 3900, OpaqueQueue = 3910, TransparentQueue = 3920;
         /// <summary>Between the sheet and the spared unit: what is drawn here sees the scenery's depth, not the unit's own.</summary>
         public const int SilhouetteQueue = 3905;
+        /// <summary>After the spared units: what is drawn here stays clear of the sheet (Planning Mode's markers: WorldMarkers.Queue).</summary>
+        public const int OverQueue = 3930;
 
         // Each material a spared unit wears has one copy in the later queue, made the first time it is needed and kept until
         // Clear: whatever still holds a copy (another look that saved the unit's materials meanwhile, a renderer two spared
@@ -73,9 +75,13 @@ namespace TacticsGame.Presentation
         }
 
         /// <summary>How dark the scene is (0: as it was, 1: black), seen through 'cam'.</summary>
-        public void Set(Camera cam, float dark)
+        public void Set(Camera cam, float dark) { Set(cam, new Color(0f, 0f, 0.015f, dark)); }
+
+        /// <summary>The sheet over the scene, seen through 'cam': 'sheet''s colour, as opaque as its alpha (0: none). A grey one
+        /// fades the scene's colours toward it.</summary>
+        public void Set(Camera cam, Color sheetColor)
         {
-            if (cam == null || dark <= 0.001f) { if (sheet != null) sheet.SetActive(false); return; }
+            if (cam == null || sheetColor.a <= 0.001f) { if (sheet != null) sheet.SetActive(false); return; }
             if (sheet == null && !Build()) return;
             sheet.SetActive(true);
             var t = sheet.transform;
@@ -88,7 +94,7 @@ namespace TacticsGame.Presentation
                 t.localRotation = Quaternion.identity;
                 t.localScale = Vector3.one * near * 20f;
             }
-            material.color = new Color(0f, 0f, 0.015f, dark);
+            material.color = sheetColor;
         }
 
         /// <summary>Put everything back and let go of what it made.</summary>

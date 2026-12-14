@@ -26,6 +26,7 @@
     <Compile Include="$(RepoRoot)Assets/Scripts/Presentation/BattleLogText.cs" />
     <Compile Include="$(RepoRoot)Assets/Scripts/Presentation/StatusDisplay.cs" />
     <Compile Include="$(RepoRoot)Assets/Scripts/Presentation/PassiveDisplay.cs" />
+    <Compile Include="$(RepoRoot)Assets/Scripts/Presentation/Orders/PlanTrail.cs" />
     <Compile Include="*.cs" />
     <!-- The tests' own kits (TestKits, TestEtchings): frozen fixtures, not the shipped assets. -->
     <Compile Include="Fixtures/*.cs" />

@@ -114,7 +114,7 @@ MonoBehaviour:
   ProjectileHoming: 2
   ProjectileHomingDelay: 0.25
   ProjectileTurnRate: 200
-  ProjectileTurnGrowth: 300
+  ProjectileTurnGrowth: 50
   LinkedAbilities: []
   RequiresLink: 0
   CanTranscend: 0

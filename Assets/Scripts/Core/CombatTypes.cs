@@ -134,7 +134,7 @@ namespace TacticsGame.Core
         public const string Empowered = "empowered";       // EMPOWERED: an ability of its holder's gets its source's effects (Empowerment; its ActionModifiers name the ability)
         public const string Primed = "primed";             // an Etching's conditional boost on one ability that isn't EMPOWERED (Burst; hidden bookkeeping)
         public const string Weighted = "weighted";         // Weights: slower walking, and a flyer kept lower
-        public const string Committed = "committed";       // Commitment: the next ability of a long plan is faster (SpentOnAbility)
+        public const string Committed = "committed";       // Commitment: the abilities of a long plan are faster (SpentOnAbility)
 
         /// <summary>
         /// Does each ability that puts 'id' on a unit keep its own (its own timer, the effects multiplying)? The same ability

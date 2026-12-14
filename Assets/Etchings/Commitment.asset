@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: commitment
   Name: Predetermination
-  Description: 'Queueing up 3+ abilities gives them all 50% HASTE. '
+  Description: 'Queueing up 3+ abilities gives them all 30% HASTE. '
   Weight: 1
   Scope: 0
   UnitModifiers: []
@@ -24,7 +24,7 @@ MonoBehaviour:
   - Key: min_abilities
     Value: 3
   - Key: haste
-    Value: 0.5
+    Value: 0.3
   Grant: 0
   GrantStrain: 15
   GrantsFollowup: 0

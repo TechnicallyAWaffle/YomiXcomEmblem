@@ -174,7 +174,7 @@ namespace TacticsGame.Core
             foreach (var p in sim.State.Units.ToArray())
             {
                 if (p == u || !p.IsAlive) continue;
-                sim.DropQueue(p);
+                sim.Plans.Drop(p);
                 sim.DropDodgeDecision(p);
             }
             sim.StunAllBut(u, sim.Rules.Deliverance.FreedomsEmbraceStun);

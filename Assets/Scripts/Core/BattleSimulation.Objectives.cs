@@ -33,7 +33,7 @@ namespace TacticsGame.Core
             u.Team = to;
             u.AIControlled = to == Team.Player;
             ClearChase(u);
-            queues.Remove(u.Id);
+            Plans.Drop(u);
             Emit(EventType.TeamChanged, u.Id, null, u.Team);
         }
 

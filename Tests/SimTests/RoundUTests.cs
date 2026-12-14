@@ -151,7 +151,7 @@ static partial class Program
                 {
                     string why;
                     plainBlocked = !sim.CanStopWait("b", out why);   // b itself is not waiting now
-                    stopped = sim.StopOrder("a");
+                    stopped = sim.Plans.Stop("a");
                     stoppedAt = sim.Now;
                 }
                 return UnitCommand.Wait(u.Id, 0.3f);
@@ -165,7 +165,7 @@ static partial class Program
             Run(sim2, u =>
             {
                 if (u.Id == "a" && !sent2) { sent2 = true; return UnitCommand.Wait(u.Id, 5f); }
-                if (u.Id == "b" && sent2 && sim2.Now > 1f && sim2.Now < 4f) canStopPlain |= sim2.CanStopOrder("a");
+                if (u.Id == "b" && sent2 && sim2.Now > 1f && sim2.Now < 4f) { string why; canStopPlain |= sim2.Plans.CanStop("a", out why); }
                 return UnitCommand.Wait(u.Id, 0.3f);
             }, 6);
             Check(!canStopPlain, "Plain Focus: not on the stop menu");

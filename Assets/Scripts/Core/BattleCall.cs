@@ -10,6 +10,7 @@ namespace TacticsGame.Core
         RunUntilDecision, SubmitCommand, SubmitDodgeDash, SubmitDodgeDashTo, CancelMove, StopWait, CancelMesmer, SetFlag,
         CreepWhileDeciding, UnleashFreedomsEmbrace, ScheduleDrop, SpawnUnitNow, StartReinforcementWaves, StopReinforcementWaves,
         StartTemperance, StartFifthNotion, DevKillTeam, DevKillUnit, DevRestoreTeam, DevWeakenTeam, PlaceCover, DevGrantTeamStatus, DevEndRecovery,
+        StopPlan,   // appended: values are saved
     }
 
     /// <summary>Turns the content ids a saved battle names back into assets (BattleRecord's loader; null when every call
@@ -139,6 +140,7 @@ namespace TacticsGame.Core
                 case BattleCallKind.SubmitDodgeDashTo: sim.SubmitDodgeDashTo(UnitId, Point); break;
                 case BattleCallKind.CancelMove: sim.CancelMove(UnitId, Bool); break;
                 case BattleCallKind.StopWait: sim.StopWait(UnitId, Bool); break;
+                case BattleCallKind.StopPlan: sim.Plans.Stop(UnitId); break;
                 case BattleCallKind.CancelMesmer: sim.CancelMesmer(UnitId); break;
                 case BattleCallKind.SetFlag: sim.SetFlag((BattleFlag)Int, A); break;
                 case BattleCallKind.CreepWhileDeciding: sim.CreepWhileDeciding(A); break;

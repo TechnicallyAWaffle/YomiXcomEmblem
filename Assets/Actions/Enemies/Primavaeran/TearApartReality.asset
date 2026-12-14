@@ -16,7 +16,7 @@ MonoBehaviour:
   DisplayName: Tear Apart Reality
   BehaviorId: reality_tear
   Roles: 0
-  Description: Rip into reality randomly within a large area.
+  Description: Rip into reality randomly within a massive area.
   Details: 
   TipOverrides: []
   HeadlineStats: []
@@ -50,7 +50,7 @@ MonoBehaviour:
   Form: 0
   Shape: 1
   ConeAngle: 90
-  AreaRadius: 25
+  AreaRadius: 28
   LineWidth: 1
   AreaHeight: 0
   AuraStatuses: []
@@ -98,6 +98,7 @@ MonoBehaviour:
     DamageAsStrain: 0
     ReflectShare: 0
     ReflectDelay: 0
+    Force: 0
   SelfStatusesOnWindup: 0
   TargetStatusesOnHit: []
   SelfStatusesOnHit: []

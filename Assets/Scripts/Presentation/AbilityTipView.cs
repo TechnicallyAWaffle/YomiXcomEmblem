@@ -37,7 +37,8 @@ namespace TacticsGame.Presentation
     ///   STATS      every other number it has: its behavior's (Describe: AbilityTip.Stat), and each status it puts out:
     ///              "<Status> Duration" and what it changes ("Move Speed -50%"; "Your ..." on its user).
     ///   COST       strain, health, HYSTERIA, its Transcend.
-    ///   STATUS EFFECTS / DETAILS / ETCHED: what its statuses do in words, the asset's Details, the Etchings on it.
+    ///   DETAILS / ETCHED: the asset's Details, the Etchings on it.
+    /// What its statuses do in words is not a section: it is the popups beside it (TipContent.Statuses, StatusTipStack).
     /// Every label is a standard one (StatKinds, StatText) and goes through the ability's TipOverrides. The words of what
     /// it does are its Description; numbers stay down here.
     /// </summary>
@@ -128,13 +129,8 @@ namespace TacticsGame.Presentation
             if (stats.Cells.Count > 0) sections.Add(stats);
             if (cost.Cells.Count > 0) sections.Add(cost);
 
-            // What each of its statuses does, in words (StatusGlossary: edited in Tuning & Text > Statuses).
-            var glossary = new TipSection { Title = GameText.Get("tip.section.status_effects", "STATUS EFFECTS"), Kind = TipSectionKind.Text };
-            foreach (var g in StatusGlossary.For(def))
-                if (!StatusDisplay.IsHidden(g.Key)) glossary.Notes.Add(StatusDisplay.NameOf(g.Key).ToUpperInvariant() + " - " + g.Value);
-            if (glossary.Notes.Count > 0) sections.Add(glossary);
-
-            if (!string.IsNullOrEmpty(def.Details)) sections.Add(new TipSection { Title = GameText.Get("tip.section.details", "DETAILS"), Kind = TipSectionKind.Text, Text = def.Details.Trim() });
+            // What its statuses do is in the popups beside this one (TipContent.Statuses, StatusTipStack).
+            if (!string.IsNullOrEmpty(def.Details)) sections.Add(new TipSection { Title = GameText.Get("tip.section.details", "DETAILS"), Kind = TipSectionKind.Text, Text = StatusRichText.Format(def.Details.Trim()) });
 
             // The Etchings on this ability, last. Unit-wide ones (even those that change every ability) are in UnitPanel's list.
             if (who != null && who.Etchings != null)
@@ -151,7 +147,7 @@ namespace TacticsGame.Presentation
         /// <summary>
         /// A status the ability puts out, as cells in the stat grid: "<Status> Duration", and each change it makes ("Move
         /// Speed -50%"; on the ability's user, "Your Move Speed +50%"). Two statuses changing the same thing are told apart by
-        /// the status's name. What it does beyond numbers is in STATUS EFFECTS.
+        /// the status's name. What it does beyond numbers is in its popup beside this one (StatusTipStack).
         /// </summary>
         private static void AddStatus(TipSection into, StatusSpec s, bool onUser, string lastsText, float scale, int headline)
         {

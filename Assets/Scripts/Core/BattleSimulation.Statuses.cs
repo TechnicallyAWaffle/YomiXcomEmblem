@@ -67,7 +67,7 @@ namespace TacticsGame.Core
         /// </summary>
         private void TakeOver(Unit u)
         {
-            queues.Remove(u.Id);
+            Plans.Drop(u);
             ClearChase(u);
             if (u.Phase == UnitPhase.Moving) { EndMove(u); }
             else if (u.Phase == UnitPhase.Recovery && u.Waiting) EndRecoveryNow(u);   // standing waiting: it acts at once
