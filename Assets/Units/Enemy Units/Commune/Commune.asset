@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.UnitDefinition
   Id: 
   DisplayName: Commune
-  MaxHealth: 60
+  MaxHealth: 50
   BaseDodge: 0.1
   BaseBlock: 0
   MaxStrain: 70
@@ -53,6 +53,7 @@ MonoBehaviour:
   Bodiless: 0
   CarrierMinCost: 0
   CarrierCostShare: 0.5
+  HealthPerMission: 10
   StrainName: 
   ExcludedEtchings: []
   DivergeAction: {fileID: 0}

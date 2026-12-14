@@ -417,7 +417,25 @@ public class TuningWindow : EditorWindow
         EditorGUILayout.EndHorizontal();
         var desc = e.FindPropertyRelative("Description");
         desc.stringValue = EditorGUILayout.TextArea(desc.stringValue ?? "", EditorStyles.textArea);
-        if (string.IsNullOrEmpty(desc.stringValue)) EditorGUILayout.LabelField("(no description: ability popups say nothing about it)", EditorStyles.centeredGreyMiniLabel);
+        if (string.IsNullOrEmpty(desc.stringValue)) EditorGUILayout.LabelField("(no description: no popup beside the abilities and Etchings that name it)", EditorStyles.centeredGreyMiniLabel);
+        // The words that name it in text (StatusKeywords): its name as Name In Text allows, then its Keywords, comma-separated.
+        EditorGUILayout.BeginHorizontal();
+        var keywords = e.FindPropertyRelative("Keywords");
+        var words = new List<string>();
+        for (int i = 0; i < keywords.arraySize; i++) words.Add(keywords.GetArrayElementAtIndex(i).stringValue);
+        string joined = string.Join(", ", words.ToArray());
+        EditorGUIUtility.labelWidth = 120f;
+        string edited = EditorGUILayout.DelayedTextField(new GUIContent("Keywords in text", "Other words for it in ability, Etching and status text, comma-separated (whole words, any case): CRIPPLES, CRIPPLING."), joined);
+        EditorGUIUtility.labelWidth = 100f;
+        EditorGUILayout.PropertyField(e.FindPropertyRelative("NameInText"), new GUIContent("Name in text", "When its name names it in text. Caps Only: a name that is also a common word (Reduction) counts only in ALL CAPS."), GUILayout.Width(190f));
+        EditorGUIUtility.labelWidth = 0f;
+        EditorGUILayout.EndHorizontal();
+        if (edited != joined)
+        {
+            var parts = edited.Split(',').Select(s => s.Trim()).Where(s => s.Length > 0).ToList();
+            keywords.arraySize = parts.Count;
+            for (int i = 0; i < parts.Count; i++) keywords.GetArrayElementAtIndex(i).stringValue = parts[i];
+        }
         EditorGUILayout.EndVertical();
     }
 

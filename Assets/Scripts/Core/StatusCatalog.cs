@@ -35,9 +35,16 @@ namespace TacticsGame.Core
             public bool Important;
             [Tooltip("While it lasts, a tether in its colour runs to the unit from whoever put it there (Beckon).")]
             public bool Tether;
-            [Tooltip("What it does, in a sentence: the STATUS EFFECTS section of every ability popup that applies it. Empty: none.")]
+            [Tooltip("What it does, in a sentence: the popup beside every ability or Etching popup that names or applies it. Empty: none.")]
             [TextArea(1, 4)] public string Description = "";
+            [Tooltip("When its name counts as naming it in text. Caps Only, for a name that is also a common word (Reduction: 'Cooldown Reduction'): only written in ALL CAPS.")]
+            public NameMatch NameInText = NameMatch.AnyCase;
+            [Tooltip("Other words for it in ability, Etching and status text (whole words, any case: CRIPPLES, CRIPPLING).")]
+            public List<string> Keywords = new List<string>();
         }
+
+        /// <summary>When a status's name counts as naming it in text (StatusKeywords).</summary>
+        public enum NameMatch { AnyCase, CapsOnly, Never }
 
         public List<Entry> Statuses = new List<Entry>();
 
@@ -57,9 +64,12 @@ namespace TacticsGame.Core
         }
 
         /// <summary>Forget the lookup after an edit (the Inspector, the Tuning window).</summary>
-        public void Changed() { byId = null; }
+        public void Changed() { byId = null; Version++; }
 
-        private void OnValidate() { byId = null; }
+        private void OnValidate() { Changed(); }
+
+        /// <summary>Goes up on every edit to a catalog, so what is built from one (StatusKeywords) knows to build again.</summary>
+        public static int Version { get; private set; }
 
         // ------------------------------------------------------------------ the catalog the game reads
 

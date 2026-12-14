@@ -26,6 +26,13 @@ namespace TacticsGame.Presentation
             if (shader != null) material = new Material(shader);
         }
 
+        /// <summary>The render queue the markers are drawn in (null: their shader's own). Planning Mode draws them over its
+        /// faded scene (SceneDim.OverQueue).</summary>
+        public int? Queue
+        {
+            set { if (material != null) material.renderQueue = value ?? -1; }
+        }
+
         /// <summary>Longest stretch of a round circle between two of its points (metres): big circles get more segments.</summary>
         public const float SegmentLength = 0.5f;
 

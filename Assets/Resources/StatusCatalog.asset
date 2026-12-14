@@ -22,6 +22,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: 
+    NameInText: 0
+    Keywords: []
   - Id: ascended
     Name: 
     Word: 
@@ -31,6 +33,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: 
+    NameInText: 0
+    Keywords: []
   - Id: avidous_march
     Name: 
     Word: 
@@ -40,6 +44,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: 
+    NameInText: 0
+    Keywords: []
   - Id: beckoned
     Name: Beckoned
     Word: BECKONED
@@ -49,6 +55,8 @@ MonoBehaviour:
     Important: 1
     Tether: 1
     Description: 
+    NameInText: 0
+    Keywords: []
   - Id: beyond_thresholds
     Name: Beyond
     Word: BEYOND THRESHOLDS
@@ -59,6 +67,8 @@ MonoBehaviour:
     Tether: 0
     Description: Gains bonus action speed, but taking damage or dashing teleports
       you back to your initial location
+    NameInText: 0
+    Keywords: []
   - Id: blocking
     Name: Guard
     Word: BLOCK
@@ -68,6 +78,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Reduces incoming damage and stun duration by 50%
+    NameInText: 0
+    Keywords: []
   - Id: braced
     Name: 
     Word: BRACED
@@ -77,6 +89,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Gains bonus Block and immunity to stun
+    NameInText: 0
+    Keywords: []
   - Id: broken_ascension
     Name: Broken Ascension
     Word: ASCENDED
@@ -87,6 +101,8 @@ MonoBehaviour:
     Tether: 0
     Description: Gain HASTE, Maximum Health, Maximum Strain, Cooldown Reduction,
       and Block
+    NameInText: 0
+    Keywords: []
   - Id: burdened
     Name: Burdened
     Word: BURDENED
@@ -96,6 +112,8 @@ MonoBehaviour:
     Important: 1
     Tether: 0
     Description: 
+    NameInText: 0
+    Keywords: []
   - Id: carapace
     Name: Carapace
     Word: CARAPACE
@@ -105,6 +123,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Gain a shield, bonus movement speed, and continually fire barbs
+    NameInText: 0
+    Keywords: []
   - Id: chained
     Name: Chained
     Word: CHAINED
@@ -114,6 +134,8 @@ MonoBehaviour:
     Important: 1
     Tether: 0
     Description: 
+    NameInText: 0
+    Keywords: []
   - Id: clarity
     Name: Clarity
     Word: CLARITY
@@ -123,6 +145,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: 
+    NameInText: 0
+    Keywords: []
   - Id: clear_and_steady
     Name: Clear and Steady
     Word: STEADY
@@ -132,6 +156,8 @@ MonoBehaviour:
     Important: 1
     Tether: 0
     Description: The next ability used has no windup
+    NameInText: 0
+    Keywords: []
   - Id: clear_mind
     Name: Clear Mind
     Word: CLEAR MIND
@@ -140,7 +166,9 @@ MonoBehaviour:
     Hidden: 0
     Important: 0
     Tether: 0
-    Description: 
+    Description: Gained by Focusing for a short duration. Rapidly reduces Strain.
+    NameInText: 0
+    Keywords: []
   - Id: compiled
     Name: 
     Word: 
@@ -150,6 +178,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: 
+    NameInText: 0
+    Keywords: []
   - Id: conjecture_ready
     Name: 
     Word: 
@@ -159,6 +189,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Conjecture is ready
+    NameInText: 0
+    Keywords: []
   - Id: counterpoise
     Name: Full Block
     Word: COUNTERPOISE
@@ -168,6 +200,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Gain 100% Block
+    NameInText: 0
+    Keywords: []
   - Id: countersign
     Name: Countersign
     Word: COUNTERSIGN
@@ -178,6 +212,8 @@ MonoBehaviour:
     Tether: 0
     Description: The next time this unit damages an ally, the Duelist blinks in front
       of that ally and takes the hit instead
+    NameInText: 0
+    Keywords: []
   - Id: crippled
     Name: Crippled
     Word: CRIPPLED
@@ -187,6 +223,11 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Walks slower and dodges a shorter distance. Can't use dashes.
+    NameInText: 0
+    Keywords:
+    - Cripple
+    - Cripples
+    - Crippling
   - Id: crippling_rounds
     Name: Crippling Rounds
     Word: CRIPPLING ROUNDS
@@ -196,6 +237,8 @@ MonoBehaviour:
     Important: 1
     Tether: 0
     Description: Deal reduced damage, damage applies CRIPPLE to enemies hit
+    NameInText: 0
+    Keywords: []
   - Id: decayed
     Name: 
     Word: 
@@ -205,6 +248,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Slowed while it stays inside the decay.
+    NameInText: 0
+    Keywords: []
   - Id: desecrated
     Name: Desecrated
     Word: DESECRATED
@@ -214,6 +259,8 @@ MonoBehaviour:
     Important: 1
     Tether: 0
     Description: 
+    NameInText: 0
+    Keywords: []
   - Id: discomposed
     Name: Discomposed
     Word: DISCOMPOSED
@@ -223,6 +270,8 @@ MonoBehaviour:
     Important: 1
     Tether: 0
     Description: Gaining Strain over time
+    NameInText: 0
+    Keywords: []
   - Id: diverged
     Name: Diverged
     Word: DIVERGED
@@ -233,6 +282,8 @@ MonoBehaviour:
     Tether: 0
     Description: 'Gain Bonus Movement Speed and Block while draining Strain every
       second, returning to Composed form upon reaching 0. '
+    NameInText: 0
+    Keywords: []
   - Id: equipose
     Name: Equipose
     Word: EQUIPOSE
@@ -242,6 +293,8 @@ MonoBehaviour:
     Important: 1
     Tether: 0
     Description: 
+    NameInText: 0
+    Keywords: []
   - Id: evasive
     Name: 
     Word: EVASIVE
@@ -251,6 +304,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Gain bonus Dodge chance
+    NameInText: 0
+    Keywords: []
   - Id: exort
     Name: Exort
     Word: EXORT
@@ -260,6 +315,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Sheds Strain per second. Nearby enemies gain Strain per second
+    NameInText: 0
+    Keywords: []
   - Id: fated
     Name: Fated
     Word: FATED
@@ -269,6 +326,8 @@ MonoBehaviour:
     Important: 1
     Tether: 0
     Description: Reduced Action Speed
+    NameInText: 0
+    Keywords: []
   - Id: festival_of_colors
     Name: Festival
     Word: FESTIVAL OF COLORS
@@ -278,6 +337,9 @@ MonoBehaviour:
     Important: 1
     Tether: 0
     Description: Faster actions and walking, and Joyous Dance can be used.
+    NameInText: 0
+    Keywords:
+    - Festival Of Colors
   - Id: flow
     Name: Flow
     Word: 
@@ -287,6 +349,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: 
+    NameInText: 0
+    Keywords: []
   - Id: flow_state
     Name: Flow state
     Word: FLOW STATE
@@ -296,6 +360,8 @@ MonoBehaviour:
     Important: 1
     Tether: 0
     Description: 
+    NameInText: 0
+    Keywords: []
   - Id: flurry
     Name: Flurry
     Word: FLURRY
@@ -305,6 +371,8 @@ MonoBehaviour:
     Important: 1
     Tether: 0
     Description: Gain HASTE and Movement Speed, but only basic attack can be used
+    NameInText: 1
+    Keywords: []
   - Id: focusing
     Name: Focus
     Word: 
@@ -314,6 +382,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: 
+    NameInText: 0
+    Keywords: []
   - Id: frenzied
     Name: Frenzied
     Word: FRENZIED
@@ -323,6 +393,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Gain HASTE while attacking your target
+    NameInText: 0
+    Keywords: []
   - Id: frenzy
     Name: 
     Word: 
@@ -332,6 +404,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: 
+    NameInText: 0
+    Keywords: []
   - Id: ghost
     Name: Ghost
     Word: GHOST
@@ -341,6 +415,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: 
+    NameInText: 0
+    Keywords: []
   - Id: grappled
     Name: Held
     Word: 
@@ -350,6 +426,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: 
+    NameInText: 1
+    Keywords: []
   - Id: grappling
     Name: Grappling
     Word: GRAPPLE
@@ -359,6 +437,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: 
+    NameInText: 0
+    Keywords: []
   - Id: guard_broken
     Name: Guard Broken
     Word: GUARD BROKEN
@@ -368,6 +448,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Cannot Block
+    NameInText: 0
+    Keywords: []
   - Id: hastened
     Name: Hastened
     Word: HASTENED
@@ -377,6 +459,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: A burst of Action Speed
+    NameInText: 0
+    Keywords: []
   - Id: hidden
     Name: Hidden
     Word: HIDDEN
@@ -386,6 +470,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Cannot be targeted by abilities. Removed upon taking damage
+    NameInText: 0
+    Keywords: []
   - Id: howl_slowed
     Name: Hunted
     Word: SLOWED
@@ -395,6 +481,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: The pack has chosen its target
+    NameInText: 0
+    Keywords: []
   - Id: hysteria
     Name: Hysteria
     Word: 
@@ -406,6 +494,8 @@ MonoBehaviour:
     Description: Builds every second in Diverged Form. Each stack inflicts damage
       overtime, and upon reaching 10 stacks, you are inflicted with INSANITY and
       Strain drains much faster.
+    NameInText: 0
+    Keywords: []
   - Id: immobilized
     Name: immobilized
     Word: IMMOBILIZED
@@ -415,6 +505,11 @@ MonoBehaviour:
     Important: 1
     Tether: 0
     Description: Can't move or dash.
+    NameInText: 0
+    Keywords:
+    - Immobilize
+    - Immobilizes
+    - Immobilizing
   - Id: incessant
     Name: Re-cast
     Word: INCESSANT
@@ -424,9 +519,11 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: 
+    NameInText: 1
+    Keywords: []
   - Id: insanity
     Name: Insanity
-    Word: 
+    Word: INSANITY
     Color: {r: 0, g: 0, b: 0, a: 0}
     CountsUp: 0
     Hidden: 0
@@ -434,6 +531,9 @@ MonoBehaviour:
     Tether: 0
     Description: Gain Bonus Action Speed and Damage while mindlessly attacking the
       nearest unit. Cannot distinguish friend from foe
+    NameInText: 0
+    Keywords:
+    - Insane
   - Id: intention
     Name: Intention
     Word: INTENTION
@@ -443,6 +543,8 @@ MonoBehaviour:
     Important: 1
     Tether: 0
     Description: The next two abilities used have no recovery.
+    NameInText: 0
+    Keywords: []
   - Id: last_attachments
     Name: attached
     Word: LAST ATTACHMENTS
@@ -452,6 +554,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: 
+    NameInText: 0
+    Keywords: []
   - Id: last_stand
     Name: 
     Word: 
@@ -461,6 +565,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: 
+    NameInText: 0
+    Keywords: []
   - Id: linked
     Name: Linked
     Word: LINKED
@@ -470,6 +576,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: 
+    NameInText: 0
+    Keywords: []
   - Id: madness
     Name: Madness
     Word: MADNESS
@@ -480,6 +588,8 @@ MonoBehaviour:
     Tether: 0
     Description: Gain Bonus Action Speed and Damage while mindlessly attacking the
       nearest unit.
+    NameInText: 0
+    Keywords: []
   - Id: marked
     Name: Marked
     Word: MARKED
@@ -489,6 +599,9 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Reduces Dodge Chance and incoming abilities gain accuracy
+    NameInText: 0
+    Keywords:
+    - Marks
   - Id: measured
     Name: Measured
     Word: SLOWED
@@ -499,6 +612,8 @@ MonoBehaviour:
     Tether: 0
     Description: Slowed and MARKED, reducing Dodge Chance and causing incoming abilities
       to gain accuracy
+    NameInText: 0
+    Keywords: []
   - Id: melded
     Name: Melded
     Word: MELDED
@@ -508,6 +623,8 @@ MonoBehaviour:
     Important: 1
     Tether: 0
     Description: 
+    NameInText: 0
+    Keywords: []
   - Id: mental_currents
     Name: Mental CurrentsMental Weapon
     Word: CURRENTS
@@ -517,6 +634,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Gain Bonus Dodge Chance and Movement Speed
+    NameInText: 0
+    Keywords: []
   - Id: mental_weapon
     Name: Mental Weapon
     Word: MENTAL WEAPON
@@ -527,6 +646,8 @@ MonoBehaviour:
     Tether: 0
     Description: The next single-target damage this unit inflicts fires the stored
       bullet at the target
+    NameInText: 0
+    Keywords: []
   - Id: mesmerized
     Name: Mesmerized
     Word: MESMERIZED
@@ -537,6 +658,8 @@ MonoBehaviour:
     Tether: 0
     Description: Gain massively increased Dodge Chance. Counter the first attack
       you dodge
+    NameInText: 0
+    Keywords: []
   - Id: momentum
     Name: 
     Word: 
@@ -546,6 +669,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: 
+    NameInText: 0
+    Keywords: []
   - Id: monostep
     Name: Monostep
     Word: MONOSTEP
@@ -555,6 +680,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Gain a burst of decaying Movement Speed
+    NameInText: 0
+    Keywords: []
   - Id: movement_slowed
     Name: Slowed
     Word: SLOWED
@@ -564,6 +691,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Reduced Movement Speed
+    NameInText: 0
+    Keywords: []
   - Id: nemesis
     Name: Nemesis
     Word: NEMESIS
@@ -574,6 +703,8 @@ MonoBehaviour:
     Tether: 0
     Description: Takes increased damage from the Duelist. The Duelist parries the
       next attack you land on them, consuming this effect.
+    NameInText: 0
+    Keywords: []
   - Id: paranoia
     Name: Paranoia
     Word: PARANOIA
@@ -583,6 +714,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Gaining Strain over time
+    NameInText: 0
+    Keywords: []
   - Id: paranoia_relief
     Name: Paranoia
     Word: 
@@ -592,6 +725,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Shedding Strain over time
+    NameInText: 2
+    Keywords: []
   - Id: parrying
     Name: Parrying
     Word: PARRY
@@ -601,6 +736,8 @@ MonoBehaviour:
     Important: 1
     Tether: 0
     Description: Nullify the damage and stun from the next attack that hits you
+    NameInText: 0
+    Keywords: []
   - Id: perplexity
     Name: Perplexity
     Word: PERPLEXITY
@@ -610,6 +747,9 @@ MonoBehaviour:
     Important: 1
     Tether: 0
     Description: Deliverance can teleport behind this unit instantly
+    NameInText: 0
+    Keywords:
+    - Perplexed
   - Id: pyre_ready
     Name: Lighted Pyre
     Word: 
@@ -619,6 +759,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Preparing a powerful blow
+    NameInText: 0
+    Keywords: []
   - Id: quickened
     Name: Haste
     Word: HASTE
@@ -628,6 +770,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Gain Bonus Action Speed
+    NameInText: 0
+    Keywords: []
   - Id: rapid_chain
     Name: 
     Word: 
@@ -637,6 +781,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: 
+    NameInText: 0
+    Keywords: []
   - Id: ravage_ready
     Name: Brutality
     Word: 
@@ -646,6 +792,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Preparing a powerful blow
+    NameInText: 0
+    Keywords: []
   - Id: rebuttal
     Name: Rebuttal
     Word: REBUTTAL
@@ -655,6 +803,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: The next Parry has no windup or cooldown
+    NameInText: 0
+    Keywords: []
   - Id: reduction
     Name: Reduction
     Word: REDUCTION
@@ -664,6 +814,8 @@ MonoBehaviour:
     Important: 1
     Tether: 0
     Description: Reduced Movement Speed and gain Strain over time
+    NameInText: 1
+    Keywords: []
   - Id: regeneration_seal
     Name: Regeneration Seal
     Word: SEALED
@@ -674,6 +826,8 @@ MonoBehaviour:
     Tether: 0
     Description: Heals over time. Taking damage dispels this effect but stuns the
       attacker
+    NameInText: 0
+    Keywords: []
   - Id: retaliate
     Name: Retaliate
     Word: REDRESS
@@ -684,6 +838,8 @@ MonoBehaviour:
     Tether: 0
     Description: Gain bonus Dodge Chance and fire a shot at your attacker for each
       dodge.
+    NameInText: 0
+    Keywords: []
   - Id: revenge
     Name: Revenge
     Word: REVENGE
@@ -693,6 +849,8 @@ MonoBehaviour:
     Important: 1
     Tether: 0
     Description: 
+    NameInText: 0
+    Keywords: []
   - Id: revenge_primed
     Name: 
     Word: 
@@ -702,6 +860,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: 
+    NameInText: 0
+    Keywords: []
   - Id: rooted
     Name: Rooted
     Word: ROOTED
@@ -711,6 +871,11 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Can't move or dash.
+    NameInText: 0
+    Keywords:
+    - Root
+    - Roots
+    - Rooting
   - Id: ruptured
     Name: Ruptured
     Word: RUPTURED
@@ -720,6 +885,10 @@ MonoBehaviour:
     Important: 1
     Tether: 0
     Description: When this effect expires, suffer a heavy blow
+    NameInText: 0
+    Keywords:
+    - Rupture
+    - Rupturing
   - Id: sanctity
     Name: Sanctity
     Word: SANCTITY
@@ -729,6 +898,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Attacks are redirected to Sanctity's caster
+    NameInText: 0
+    Keywords: []
   - Id: saviors_guard
     Name: Guarded
     Word: GUARDED
@@ -738,6 +909,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Gain Bonus Block
+    NameInText: 0
+    Keywords: []
   - Id: see_before_itself
     Name: foreseen
     Word: SEE BEFORE ITSELF
@@ -747,6 +920,8 @@ MonoBehaviour:
     Important: 1
     Tether: 0
     Description: 
+    NameInText: 0
+    Keywords: []
   - Id: sheltered
     Name: Sheltered
     Word: SHELTERED
@@ -756,6 +931,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Attacks are redirected to Sanctity's caster
+    NameInText: 0
+    Keywords: []
   - Id: shielded
     Name: Shielded
     Word: SHIELDED
@@ -765,6 +942,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: 
+    NameInText: 0
+    Keywords: []
   - Id: simplicity
     Name: Simplicity
     Word: HASTE
@@ -775,6 +954,8 @@ MonoBehaviour:
     Tether: 0
     Description: Faster actions and shedding strain, but only its basic attack can
       be used.
+    NameInText: 0
+    Keywords: []
   - Id: skyward
     Name: Skyward
     Word: SKYWARD
@@ -785,6 +966,8 @@ MonoBehaviour:
     Tether: 0
     Description: Gain temporary flight. The next ability used consumes this effect
       to deal increased damage
+    NameInText: 0
+    Keywords: []
   - Id: soul_link
     Name: Soul Link
     Word: SOUL LINK
@@ -794,6 +977,8 @@ MonoBehaviour:
     Important: 1
     Tether: 0
     Description: Healing over time for as long as the linked Healer lives
+    NameInText: 0
+    Keywords: []
   - Id: splinter
     Name: Splinter
     Word: SPLINTER
@@ -803,6 +988,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: 
+    NameInText: 0
+    Keywords: []
   - Id: splitting
     Name: 
     Word: 
@@ -812,6 +999,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: 
+    NameInText: 0
+    Keywords: []
   - Id: strange_axis
     Name: Strange Axis
     Word: AXIS
@@ -821,6 +1010,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Damage taken is converted to Strain increases instead
+    NameInText: 0
+    Keywords: []
   - Id: take_aim
     Name: Taking Aim
     Word: TAKING AIM
@@ -830,6 +1021,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Snipes the next enemy that acts in sight.
+    NameInText: 0
+    Keywords: []
   - Id: trance
     Name: Trance
     Word: TRANCE
@@ -839,6 +1032,9 @@ MonoBehaviour:
     Important: 1
     Tether: 0
     Description: Gain Increased Action Speed and access to special moves
+    NameInText: 0
+    Keywords:
+    - Trance
   - Id: true_inversion
     Name: True Inversion
     Word: TRUE INVERSION
@@ -847,7 +1043,9 @@ MonoBehaviour:
     Hidden: 0
     Important: 1
     Tether: 0
-    Description: Strain it would gain, it loses instead.
+    Description: Sources that increase Strain instead reduce Strain
+    NameInText: 0
+    Keywords: []
   - Id: unkillable
     Name: Unkillable
     Word: UNKILLABLE
@@ -857,6 +1055,8 @@ MonoBehaviour:
     Important: 1
     Tether: 0
     Description: Health can't fall below 1.
+    NameInText: 0
+    Keywords: []
   - Id: unmake
     Name: Unmake
     Word: UNMAKE
@@ -866,6 +1066,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: 
+    NameInText: 0
+    Keywords: []
   - Id: unmaking_harm
     Name: Unmake The Harm
     Word: MENDING
@@ -876,6 +1078,8 @@ MonoBehaviour:
     Tether: 0
     Description: When this effect expires, heal the target for a percentage of their
       missing health
+    NameInText: 0
+    Keywords: []
   - Id: unstoppable
     Name: Unstoppable
     Word: UNSTOPPABLE
@@ -885,6 +1089,8 @@ MonoBehaviour:
     Important: 1
     Tether: 0
     Description: Cannot be Stunned or Displaced, except by Unravel
+    NameInText: 0
+    Keywords: []
   - Id: voided
     Name: Voided
     Word: VOIDED
@@ -893,7 +1099,11 @@ MonoBehaviour:
     Hidden: 0
     Important: 1
     Tether: 0
-    Description: 
+    Description: Cannot be interacted with in any way
+    NameInText: 0
+    Keywords:
+    - Voiding
+    - Voided
   - Id: withdrawal
     Name: Withdrawal
     Word: WITHDRAWN
@@ -903,6 +1113,9 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Reducing Strain over time
+    NameInText: 0
+    Keywords:
+    - Withdrawn
   - Id: withering
     Name: Withering
     Word: WITHERING
@@ -912,6 +1125,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Slowed while the decay is channeled into it.
+    NameInText: 0
+    Keywords: []
   - Id: wrath
     Name: Wrath
     Word: WRATH
@@ -922,6 +1137,8 @@ MonoBehaviour:
     Tether: 0
     Description: A wrathful rage that grants bonus damage and reduced Strain costs,
       but disables Block
+    NameInText: 0
+    Keywords: []
   - Id: wrathful_reflection
     Name: Wrathful Reflection
     Word: REFLECTION
@@ -931,6 +1148,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Gains a shield that reflects damage and stun taken while it holds
+    NameInText: 0
+    Keywords: []
   - Id: taunted
     Name: Taunted
     Word: TAUNTED
@@ -940,6 +1159,10 @@ MonoBehaviour:
     Important: 1
     Tether: 0
     Description: Can only target the unit that taunted them.
+    NameInText: 0
+    Keywords:
+    - Taunt
+    - Taunts
   - Id: fatal_duel
     Name: Fatal Duel
     Word: FATAL DUEL
@@ -949,6 +1172,8 @@ MonoBehaviour:
     Important: 1
     Tether: 0
     Description: Deals and takes increased damage to and from the Duelist.
+    NameInText: 0
+    Keywords: []
   - Id: predestined
     Name: Predestined
     Word: PREDESTINED
@@ -959,6 +1184,8 @@ MonoBehaviour:
     Tether: 0
     Description: The next hit against this unit is deflected, stunning the attacker
       and casting Closure on them.
+    NameInText: 0
+    Keywords: []
   - Id: density
     Name: Density
     Word: DENSITY
@@ -969,6 +1196,8 @@ MonoBehaviour:
     Tether: 0
     Description: The next damaging ability is converted to a Heavy Impact, deals
       50% more damage and has 50% increased windup.
+    NameInText: 0
+    Keywords: []
   - Id: locus
     Name: Locus
     Word: LOCUS
@@ -978,6 +1207,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Allies near the Strategist can dash to this unit.
+    NameInText: 0
+    Keywords: []
   - Id: mass_accumulation
     Name: Mass Accumulation
     Word: MASS
@@ -987,6 +1218,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Collapsing Boundary lasts longer for each stack.
+    NameInText: 0
+    Keywords: []
   - Id: collapsing
     Name: Collapsing
     Word: 
@@ -996,6 +1229,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Can't break from strain until Collapsing Boundary ends.
+    NameInText: 0
+    Keywords: []
   - Id: fracture
     Name: Fracture
     Word: FRACTURE
@@ -1006,6 +1241,8 @@ MonoBehaviour:
     Tether: 0
     Description: The next Heavy Impact received 10% increased damage per stack and
       consumes this effect
+    NameInText: 0
+    Keywords: []
   - Id: mindscorched
     Name: Mindscorched
     Word: MINDSCORCHED
@@ -1015,6 +1252,8 @@ MonoBehaviour:
     Important: 1
     Tether: 0
     Description: Abilities burned out for the rest of the battle.
+    NameInText: 0
+    Keywords: []
   - Id: ascension
     Name: Ascension
     Word: ASCENSION
@@ -1024,6 +1263,8 @@ MonoBehaviour:
     Important: 1
     Tether: 0
     Description: +50% ability range, duration and damage/healing, -50% strain costs
+    NameInText: 0
+    Keywords: []
   - Id: rampant
     Name: Rampant
     Word: RAMPANT
@@ -1033,6 +1274,8 @@ MonoBehaviour:
     Important: 1
     Tether: 0
     Description: Strain builds every second. At maximum strain, you are stunned.
+    NameInText: 0
+    Keywords: []
   - Id: peering
     Name: Cosmic Gaze
     Word: COSMIC GAZE
@@ -1043,6 +1286,8 @@ MonoBehaviour:
     Tether: 0
     Description: Channeling powerful artilery blasts across a massive range. Ends
       early when taking damage.
+    NameInText: 0
+    Keywords: []
   - Id: sparks
     Name: Sparks
     Word: SPARKS
@@ -1053,6 +1298,8 @@ MonoBehaviour:
     Tether: 0
     Description: Homing Sparks that fire at enemies as this unit deals damage. Landing
       a Heavy Impact fires all Sparks immediately.
+    NameInText: 1
+    Keywords: []
   - Id: force
     Name: Force
     Word: FORCE
@@ -1062,6 +1309,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Deals more damage. Every source of FORCE multiplies.
+    NameInText: 0
+    Keywords: []
   - Id: lifesteal
     Name: Lifesteal
     Word: LIFESTEAL
@@ -1071,6 +1320,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Damage dealt heals this unit for a share of it.
+    NameInText: 0
+    Keywords: []
   - Id: empowered
     Name: Empowered
     Word: EMPOWERED
@@ -1080,6 +1331,10 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: An ability is EMPOWERED and gains its special effects.
+    NameInText: 0
+    Keywords:
+    - Empower
+    - Empowers
   - Id: primed
     Name: Primed
     Word: PRIMED
@@ -1089,6 +1344,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: An Etching's boost to one ability.
+    NameInText: 0
+    Keywords: []
   - Id: weighted
     Name: Weighted
     Word: WEIGHTED
@@ -1098,6 +1355,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Slower movement. A flying unit is held lower.
+    NameInText: 0
+    Keywords: []
   - Id: committed
     Name: Committed
     Word: COMMITTED
@@ -1107,6 +1366,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: The abilities of a long plan wind up and recover faster.
+    NameInText: 0
+    Keywords: []
   - Id: clear_minded
     Name: Clear Minded
     Word: CLEAR MINDED
@@ -1116,6 +1377,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Faster the lower its Strain is.
+    NameInText: 0
+    Keywords: []
   - Id: red_haze
     Name: Red Haze
     Word: RED HAZE
@@ -1125,6 +1388,8 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Faster the more health it is missing.
+    NameInText: 0
+    Keywords: []
   - Id: transcended_walk
     Name: Transcended Move
     Word: TRANSCENDED
@@ -1134,3 +1399,5 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Moving faster. The move can't be cancelled.
+    NameInText: 0
+    Keywords: []

@@ -131,7 +131,8 @@ namespace TacticsGame.Core
         public readonly MeldSystem Melds;
         /// <summary>Abilities units are lent for a while by another's (Lead's Follow, Locus of Attention's dash): GrantSystem.</summary>
         public readonly GrantSystem Grants;
-        private readonly Dictionary<string, Queue<UnitCommand>> queues = new Dictionary<string, Queue<UnitCommand>>();
+        /// <summary>The orders each unit has waiting, and a plan's HASTE (PlanSystem).</summary>
+        public readonly PlanSystem Plans;
         private bool playerTurnOpen;   // true while the sim is paused on a player unit's turn (move-cancel window)
         private int deployCounter;
         private readonly Dictionary<string, int> serials = new Dictionary<string, int>();
@@ -192,6 +193,7 @@ namespace TacticsGame.Core
             Walls = new WallSystem(this);
             Melds = new MeldSystem(this);
             Grants = new GrantSystem(this);
+            Plans = new PlanSystem(this);
             Timeline = new BattleTimeline { InitialState = start.Clone() };
             State = start.Clone();
             if (State.Terrain == null) State.Terrain = Timeline.InitialState.Terrain = new TerrainMap();
@@ -279,16 +281,12 @@ namespace TacticsGame.Core
             Recording(BattleCall.Submit(cmd));
             try
             {
-            Queue<UnitCommand> q;
-            if (!queues.TryGetValue(cmd.UnitId, out q)) queues[cmd.UnitId] = q = new Queue<UnitCommand>();
-            q.Enqueue(cmd);
+            Plans.Enqueue(cmd);
             var u = GetUnit(cmd.UnitId);
             if (CommandSubmitted != null && u != null && u.Team == Team.Player && !u.AIControlled) CommandSubmitted(cmd);
             }
             finally { EndRecording(); }
         }
-
-        public void ClearQueue(string unitId) { queues.Remove(unitId); }
 
         /// <summary>End the battle now with 'outcome' (a scripted battle's end, HoldVictory). Nothing happens once it is over.</summary>
         public void FinishBattle(BattleOutcome outcome)
@@ -296,33 +294,6 @@ namespace TacticsGame.Core
             if (Outcome != BattleOutcome.InProgress || outcome == BattleOutcome.InProgress) return;
             Outcome = outcome;
             Emit(EventType.BattleEnd, null, null);
-        }
-
-        public int QueuedCount(string unitId)
-        {
-            Queue<UnitCommand> q;
-            return queues.TryGetValue(unitId, out q) ? q.Count : 0;
-        }
-
-        /// <summary>The abilities in 'u''s queue, not counting walks and moves like a dash (a plan's length: Commitment).</summary>
-        public int QueuedAbilities(Unit u)
-        {
-            Queue<UnitCommand> q;
-            if (u == null || !queues.TryGetValue(u.Id, out q)) return 0;
-            int n = 0;
-            foreach (var c in q) if (c.Type == CommandType.Action && c.Action != null && !ActionBehaviors.Get(c.Action.BehaviorId).CountsAsMove) n++;
-            return n;
-        }
-
-        /// <summary>Put 'cmd' at the front of its unit's queue: the next thing it does once ready (an automatic follow-up).</summary>
-        internal void QueueFirst(UnitCommand cmd)
-        {
-            Queue<UnitCommand> q;
-            var rest = queues.TryGetValue(cmd.UnitId, out q) ? q.ToArray() : new UnitCommand[0];
-            q = new Queue<UnitCommand>();
-            q.Enqueue(cmd);
-            foreach (var c in rest) q.Enqueue(c);
-            queues[cmd.UnitId] = q;
         }
 
         /// <summary>
@@ -365,24 +336,23 @@ namespace TacticsGame.Core
             string reason;
             if (!CanStopWait(unitId, out reason)) return false;
             var u = GetUnit(unitId);
-            if (clearQueue) queues.Remove(unitId);
-            u.StoppableWait = false;
-            EndRecoveryNow(u);
-            if (WaitStopped != null) WaitStopped(u);
+            if (clearQueue) Plans.Drop(unitId);
+            StopFocusNow(u);
             return true;
             }
             finally { EndRecording(); }
         }
 
-        /// <summary>Can the player stop this unit's order now: a walk (CanCancelMove) or a held Focus (CanStopWait)?</summary>
-        public bool CanStopOrder(string unitId)
+        /// <summary>The unit's Focus ends now (it is asked for orders next): StopWait, or a stopped plan (PlanSystem.Stop).</summary>
+        internal void StopFocusNow(Unit u)
         {
-            string reason;
-            return CanCancelMove(unitId, out reason) || CanStopWait(unitId, out reason);
+            u.StoppableWait = false;
+            EndRecoveryNow(u);
+            if (WaitStopped != null) WaitStopped(u);
         }
 
-        /// <summary>Stop the unit's walk or held Focus (whichever it is doing); false if neither can be stopped.</summary>
-        public bool StopOrder(string unitId) { return CancelMove(unitId) || StopWait(unitId); }
+        /// <summary>Is the battle held on a friendly unit's turn (an Action decision), when the player may stop its units' orders?</summary>
+        internal bool PlayerTurnOpen { get { return playerTurnOpen; } }
 
         /// <summary>Stops the unit where it stands (it becomes ready for new orders), for free. Clears its queue by default.</summary>
         public bool CancelMove(string unitId, bool clearQueue = true)
@@ -393,7 +363,7 @@ namespace TacticsGame.Core
             string reason;
             if (!CanCancelMove(unitId, out reason)) return false;
             var u = GetUnit(unitId);
-            if (clearQueue) queues.Remove(unitId);
+            if (clearQueue) Plans.Drop(unitId);
             EndMove(u);
             if (MoveCancelled != null) MoveCancelled(u);
             return true;

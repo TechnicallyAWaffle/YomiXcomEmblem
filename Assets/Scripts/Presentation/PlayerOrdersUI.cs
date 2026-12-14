@@ -14,12 +14,15 @@ namespace TacticsGame.Presentation
     ///   Action decision: pick an action (then click a target / point), Move (click the ground), Dash, Focus (a wait that sheds strain) or Auto.
     ///                    Unit targets must be in line of sight from where the unit will be; aiming a move highlights
     ///                    the units in sight from the destination.
-    ///                    Hold Shift while clicking moves to lay waypoints: the walk goes through each in turn, without
-    ///                    stopping. A click without Shift (a last move, or an ability, planned from the last waypoint) or
-    ///                    Confirm sends it.
-    ///                    Player units still walking can also be stopped here, for a strain cost.
+    ///                    Planning Mode (the Queue key, Shift by default, toggles it; the screen's edges darken): orders queue
+    ///                    up behind each other, each given from where the ones before leave the unit, and a see-through ghost
+    ///                    of the unit acts the plan out in real time (PlanGhost). Back-to-back moves are one walk through
+    ///                    each point. The Queue key again, or Confirm, sends the plan; Esc leaves without sending it.
+    ///                    Tab goes through every squad unit, whatever it is doing; the camera pans to it. One with a plan
+    ///                    under way can have it stopped (the queue goes; a walk or Focus ends at once); one mid-action with
+    ///                    nothing queued is only looked at. While the battle plays on, Tab only pans the camera.
     ///   Dodge dash:      click any point inside the dash ring (or a compass button for a full-range dash).
-    /// Keys: 1-0 abilities, F move, G dash, V vault, hold Space focus, Enter confirm, Backspace undo, Z re-center, Esc / right-click back
+    /// Keys: 1-0 abilities, F move, G dash, V vault, hold Space focus, Shift Planning Mode, Enter send the plan, Backspace undo, Z re-center, Esc / right-click back
     /// (a right-drag rotates the camera instead). The camera glides to each unit as it comes up for orders. Ground markers show the unit, its plan, ranges and targets.
     /// Transcend: holding an ability that can be Transcended (its key or its button) for TranscendHoldSeconds picks its
     /// Transcended version (extra strain) instead; a quick press is the normal one. The screen darkens as the hold builds
@@ -36,6 +39,7 @@ namespace TacticsGame.Presentation
             Director = s.Director;
             predictionView = s.Prediction;
             inspector = s.Inspector;
+            hud = s.Hud;
         }
 
         public BattleContext Context;
@@ -46,6 +50,23 @@ namespace TacticsGame.Presentation
         public TacticsCamera CameraRig;
         [Tooltip("Center the camera on each unit (and reset its rotation) when it is ready for orders.")]
         public bool FocusOnReadyUnit = true;
+
+        [Header("Planning Mode")]
+        [Tooltip("How dark the screen's edges get while in Planning Mode (0..1).")]
+        [Range(0f, 1f)] public float PlanningEdgeDark = 0.35f;
+        [Tooltip("Real seconds the edges take to darken (or clear) as Planning Mode starts (or ends).")]
+        [Min(0.01f)] public float PlanningFadeSeconds = 0.2f;
+        [Tooltip("How far the battle's colours fade to grey in Planning Mode (0..1); the unit and its ghost stay as they are.")]
+        [Range(0f, 1f)] public float PlanningFade = 0.55f;
+
+        private BattleHUD hud;
+        private PlanGhost ghost;
+        private float planningDim;
+        private readonly SceneDim planningFade = new SceneDim();
+        private UnitView fadeSparesUnit, fadeSparesGhost;   // what planningFade leaves unfaded now
+        private PlanPreview trailOf;                          // the preview 'trail' was read from
+        private PlanTrail trail;
+        private readonly List<BattleHUD.HudTag> planTags = new List<BattleHUD.HudTag>();
 
         [Header("Hold Space to focus")]
         public PlaybackDirector Director;
@@ -128,7 +149,6 @@ namespace TacticsGame.Presentation
 
         private void Awake()
         {
-            S.WaypointHeld = () => GameInput.Orders.Queue.IsPressed();   // read from the device, so it holds for orders from Update too
             S.Began += () => { holdDef = null; if (FocusOnReadyUnit) FocusCurrent(); };
             S.Looked += u => { if (u != null && Rig != null) Rig.FocusOn(u.Position, false, true); };
             S.Transcended += () => transcendFlashUntil = Time.unscaledTime + 0.3f;
@@ -166,6 +186,7 @@ namespace TacticsGame.Presentation
         /// </summary>
         private void UpdateKeys()
         {
+            if (!Active && !Suspended && GameInput.Take(GameInput.Orders.CycleUnit)) { LookAtNextSquadUnit(); return; }
             if (Suspended || UiDeclutter.On || !Active) return;
             var unit = Current;
             if (unit == null) return;
@@ -173,9 +194,24 @@ namespace TacticsGame.Presentation
             if (GameInput.Take(keys.CycleUnit)) { S.CycleNext(); return; }
             if (GameInput.Take(keys.Back)) { S.Back(); return; }
             if (S.ViewingUnit != null) return;   // a unit on its way looked at (Tab): only its button, Tab and Back
-            if (S.Mode == Mode.ChooseAction && S.Plan.Count > 0 && GameInput.Take(keys.Confirm)) { S.ConfirmPlan(); return; }
+            if (GameInput.Take(keys.Queue)) { S.TogglePlanning(); return; }   // Planning Mode on, or off (sending the plan)
+            if ((S.Mode == Mode.ChooseAction || S.Mode == Mode.PickMove) && S.Plan.Count > 0 && GameInput.Take(keys.Confirm)) { S.ConfirmPlan(); return; }
             foreach (var key in Hotkeys())
                 if (GameInput.Take(key) && HandleHotkey(unit, key)) return;
+        }
+
+        private int lookIndex = -1;
+
+        /// <summary>While the battle plays on (nobody giving orders): Tab pans the camera to the next squad unit, where its
+        /// view stands now (the battle itself may already be further on). Not in a replay.</summary>
+        private void LookAtNextSquadUnit()
+        {
+            if (sim == null || Director == null || Rig == null || Director.IsReplay) return;
+            var views = sim.State.Units.Where(u => u != null && u.IsAlive && u.PlayerOrdered)
+                                       .Select(u => Director.FindView(u.Id)).Where(v => v != null && !v.IsDead).ToList();
+            if (views.Count == 0) return;
+            lookIndex = (lookIndex + 1) % views.Count;
+            Rig.FocusOn(views[lookIndex].transform.position, false, true);
         }
 
         /// <summary>The order hotkeys, in the order they are checked: re-center, move, undo, dash, vault, block, then the ability slots.</summary>
@@ -667,7 +703,10 @@ namespace TacticsGame.Presentation
                 S.Next();
                 return;
             }
-            bool canWait = Active && S.Mode == Mode.ChooseAction && S.Plan.Count == 0 && Current != null && Access(Current, FocusTile) == TileAccess.Shown;
+            // Not in Planning Mode: there a Focus is queued like any other order (its button), not held step by step.
+            bool canWait = Active && !S.Planning && S.Mode == Mode.ChooseAction && S.Plan.Count == 0 && Current != null && Access(Current, FocusTile) == TileAccess.Shown;
+            if (Active && S.Planning && S.Mode == Mode.ChooseAction && Current != null && Access(Current, FocusTile) == TileAccess.Shown
+                && GameInput.Take(GameInput.Orders.Focus)) { OrderFocus(Current, false); return; }   // Planning Mode: Space queues a Focus
             if (canWait && GameInput.Take(GameInput.Orders.Focus))
             {
                 holdUnits.Add(Current.Id);
@@ -721,6 +760,88 @@ namespace TacticsGame.Presentation
             // The unit glows violet while an ability is held toward a Transcend, and while a Transcended one is aimed.
             if (unit != null && (HoldProgress > 0f || Transcending)) Highlight(unit, TranscendColor, true);
             markers.End();
+            UpdatePlanning(unit);
+        }
+
+        /// <summary>
+        /// The plan's order trail (PlanTrail, from OrderInputState.Preview): the ghost's route on the ground, and each order
+        /// numbered where it happens (a move where it ends, an ability where it is used; an order the preview says would fail
+        /// in the refused colour, where the ghost was). False: no preview to draw it from.
+        /// </summary>
+        private bool DrawPlanTrail(Unit unit)
+        {
+            planTags.Clear();
+            if (!S.Planning || S.Preview == null || S.Plan.Count == 0) return false;
+            if (trailOf != S.Preview) { trailOf = S.Preview; trail = PlanTrail.From(S.Preview, unit); }
+            if (trail.Route.Count > 1) markers.Polyline(sim.Terrain.Drape(trail.Route), PlanColor, 0.1f);
+            Vector3 last = trail.Route[trail.Route.Count - 1];
+            int ability = 0; bool failed = false;
+            for (int i = 0; i < S.Plan.Count && !failed; i++)
+            {
+                var order = S.Plan[i];
+                Vector3 at;
+                Color color = PlanColor;
+                if (!PlanSystem.IsAbility(order.Command)) at = order.EndPosition;
+                else if (ability < trail.AbilitiesAt.Count) at = trail.AbilitiesAt[ability++];
+                else if (S.Preview.Failed != null) { at = last; color = InvalidTargetColor; color.a = 1f; failed = true; }
+                else break;   // past where the preview was run to
+                markers.Circle(at, 0.25f, color, 0.06f);
+                planTags.Add(new BattleHUD.HudTag { World = at + Vector3.up * 0.4f, Text = (i + 1).ToString(), Color = color });
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Planning Mode on screen: the battle fades toward grey (SceneDim: all but the unit and its ghost, the markers over
+        /// it) and the edges darken a little (behind the HUD); the plan's ghost (PlanGhost) acts it out on a see-through copy of
+        /// the unit, from the fork the plan was played in (OrderInputState.Preview); its orders are numbered along its route.
+        /// </summary>
+        private void UpdatePlanning(Unit unit)
+        {
+            bool planning = Active && S.Planning && unit != null;
+            planningDim = Mathf.MoveTowards(planningDim, planning ? 1f : 0f, Time.unscaledDeltaTime / PlanningFadeSeconds);
+            float shown = Mathf.SmoothStep(0f, 1f, planningDim);
+            if (hud != null) hud.Darken(this, 0f, PlanningEdgeDark * shown);
+            if (hud != null) hud.Tags(this, planning ? planTags : null);
+            if (ghost == null && Director != null) ghost = new PlanGhost(Director);
+            if (ghost != null)
+            {
+                var view = planning && S.Preview != null && Director != null ? Director.FindView(unit.Id) : null;
+                if (view != null) ghost.Show(S.Preview, view, unit); else ghost.Hide();
+                ghost.Tick(Time.unscaledDeltaTime);
+            }
+            UpdatePlanningFade(unit, shown);
+        }
+
+        /// <summary>The battle faded toward grey by 'amount' (0..1 of PlanningFade), all but the unit and its ghost.</summary>
+        private void UpdatePlanningFade(Unit unit, float amount)
+        {
+            var cam = Camera.main;
+            if (amount <= 0.001f || cam == null)
+            {
+                if (fadeSparesUnit != null || fadeSparesGhost != null) { planningFade.Spare(null); fadeSparesUnit = null; fadeSparesGhost = null; }
+                planningFade.Set(cam, Color.clear);
+                markers.Queue = null;
+                return;
+            }
+            var own = unit != null && Director != null ? Director.FindView(unit.Id) : fadeSparesUnit;
+            var copy = ghost != null ? ghost.View : null;
+            if (own != fadeSparesUnit || copy != fadeSparesGhost)
+            {
+                fadeSparesUnit = own; fadeSparesGhost = copy;
+                planningFade.Spare(new[] { own, copy });
+            }
+            var sheet = Palette.PlanFade;
+            sheet.a = PlanningFade * amount;
+            planningFade.Set(cam, sheet);
+            markers.Queue = SceneDim.OverQueue;
+        }
+
+        private void OnDestroy()
+        {
+            if (ghost != null) ghost.Dispose();
+            planningFade.Clear();
+            if (hud != null) { hud.Darken(this, 0f, 0f); hud.Tags(this, null); }
         }
 
         // ------------------------------------------------------------------ free aim (hold the left button)
@@ -854,8 +975,9 @@ namespace TacticsGame.Presentation
             Vector3 from = S.PlannedPosition(unit);
             markers.Circle(unit.Position, unit.BodyRadius + 0.35f, SelectionColor, 0.07f);
 
-            // The plan so far: routes for queued moves and a ring where the unit will end up.
-            foreach (var p in S.Plan) if (p.Path != null) markers.Polyline(sim.Terrain.Drape(p.Path), PlanColor);
+            // The plan so far: the ghost's route with each order numbered on it (or, with no preview, routes for queued moves)
+            // and a ring where the unit will end up.
+            if (!DrawPlanTrail(unit)) foreach (var p in S.Plan) if (p.Path != null) markers.Polyline(sim.Terrain.Drape(p.Path), PlanColor);
             if (S.Plan.Count > 0) markers.Circle(from, unit.BodyRadius + 0.2f, PlanColor, 0.05f);
             // Enemies already picked as targets in the plan stay lit.
             foreach (var p in S.Plan)
@@ -1391,11 +1513,12 @@ namespace TacticsGame.Presentation
                 case Mode.PickDash: return GameText.Get("orders.hint.dodge_dash", "Click a point inside the ring to dash there: out of the attack's reach, or it lands anyway.");
                 case Mode.ChooseAction:
                 {
-                    if (S.Plan.Count > 0) return GameText.Get("orders.hint.waypoints", "Shift-click more waypoints, click without Shift to finish, or Confirm / Enter to send it.");
+                    if (S.Planning) return GameText.Format("orders.hint.planning", "Planning: each order queues behind the last, and the ghost acts them out. {0} or {1}: send   {2}: undo   {3}: leave",
+                        GameInput.Display(GameInput.Orders.Queue), GameInput.Display(GameInput.Orders.Confirm), GameInput.Display(GameInput.Orders.Undo), GameInput.Display(GameInput.Orders.Back));
                     var followup = Current != null ? S.Followup(Current) : null;
                     if (followup != null) return S.FollowupOpen(Current, followup) ? GameText.Format("orders.hint.followup_open", "Press {0}: {1} again, no aiming. Hold Space to focus.", FollowupKeyName(Current, followup), followup.DisplayName)
                                                                   : GameText.Format("orders.hint.followup", "Press {0} again: {1} on the same target. Hold Space to focus.", FollowupKeyName(Current, followup), followup.DisplayName);
-                    return GameText.Get("orders.hint.choose", "Keys 1-0, - = [ ] abilities, G dash; hold one to Transcend it. Shift-click moves for waypoints. Hold Space to focus (sheds strain).");
+                    return GameText.Format("orders.hint.choose", "Keys 1-0, - = [ ] abilities, G dash; hold one to Transcend it. {0}: Planning Mode, to queue several orders. Hold Space to focus (sheds strain).", GameInput.Display(GameInput.Orders.Queue));
                 }
                 case Mode.Mesmer: return GameText.Get("orders.hint.mesmer", "Keep striking, or stop and give a normal order. Any other order ends the counter.");
                 case Mode.Grapple: return GameText.Get("orders.hint.grapple", "1 keep headbutting, click or 2 throw now (toward the cursor), F move while carrying them.");
@@ -1403,7 +1526,8 @@ namespace TacticsGame.Presentation
                 default:
                     return S.Redirecting ? GameText.Get("orders.hint.redirect", "Click an enemy the bullet can see (green) to send it on. Esc or Stop ends it.")
                          : S.Releasing ? GameText.Get("orders.hint.charging", "Hold Space to keep charging (time runs slowly). Click to release it there. F walks on charging (slowed).")
-                                     : GameText.Get("orders.hint.pick", "Shift-click to lay waypoints. Right-click or Esc to go back.");
+                         : S.Planning && S.Mode == Mode.PickMove ? GameText.Get("orders.hint.pick_planning", "Click ground to queue a stop on the walk, or pick another order. Right-click or Esc to go back.")
+                                     : GameText.Get("orders.hint.pick", "Right-click or Esc to go back.");
             }
         }
 
@@ -1594,7 +1718,7 @@ namespace TacticsGame.Presentation
                 t.Icon = MoveIcon;
                 t.Enabled = cantMove == null;
                 t.TipTitle = t.Name;
-                t.TipBody = GameText.Get("orders.button.move_tip", "Walk to any point on the navmesh. Hold Shift to click waypoints to walk through on the way.");
+                t.TipBody = GameText.Format("orders.button.move_tip", "Walk to any point on the navmesh. In Planning Mode ({0}), queue several moves to walk through each on the way.", GameInput.Display(GameInput.Orders.Queue));
                 t.TipStats = GameText.Format("orders.button.move_speed", "speed {0:0.#} m/s", unit.EffectiveMoveSpeed());
                 t.TipWarning = cantMove;
                 if (cantMove == null && sim.CanTranscendWalk(unit))   // hold it for a Transcended walk
@@ -1656,15 +1780,19 @@ namespace TacticsGame.Presentation
             if (S.Plan.Count > 0)
             {
                 frame.Plan = PlanRow();
-                frame.Button(frame.PlanButtons, GameText.Get("orders.plan.confirm", "Confirm (Enter)"), ButtonWidth, () => S.ConfirmPlan());
-                frame.Button(frame.PlanButtons, GameText.Get("orders.plan.undo", "Undo (Bksp)"), ButtonWidth, () => { if (S.Plan.Count > 0) S.Plan.RemoveAt(S.Plan.Count - 1); });
-                frame.Button(frame.PlanButtons, GameText.Get("orders.plan.clear", "Clear"), ButtonWidth, () => S.Plan.Clear());
+                frame.Button(frame.PlanButtons, GameText.Format("orders.plan.confirm", "Send ({0})", GameInput.Display(GameInput.Orders.Confirm)), ButtonWidth, () => S.ConfirmPlan());
+                frame.Button(frame.PlanButtons, GameText.Format("orders.plan.undo", "Undo ({0})", GameInput.Display(GameInput.Orders.Undo)), ButtonWidth, () => S.Undo());
+                frame.Button(frame.PlanButtons, GameText.Get("orders.plan.clear", "Clear"), ButtonWidth, () => S.ClearPlan());
             }
 
         }
 
-        /// <summary>A squad unit on its way, looked at with Cycle (Tab): its walk (or held Focus) can be cut short here, for
-        /// free, while it's a friendly unit's turn.</summary>
+        /// <summary>
+        /// A squad unit looked at with Cycle (Tab): what it is doing, and the orders it has queued. One with a plan under way,
+        /// or walking or focusing, can be stopped here (for free, while it's a friendly unit's turn): a walk or Focus ends at
+        /// once, a plan behind an action under way is dropped and the unit asks for orders when that action is over. One
+        /// mid-action with nothing queued has no button: it is only looked at.
+        /// </summary>
         private void BuildViewing(Unit unit)
         {
             Marker(unit);
@@ -1672,13 +1800,35 @@ namespace TacticsGame.Presentation
             frame.PanelWidth = PanelWidth;
             string reason;
             bool walking = sim.CanCancelMove(unit.Id, out reason);
-            frame.Header = walking ? GameText.Format("orders.viewing.walking", "{0}: on the move", unit.DisplayName)
-                                   : GameText.Format("orders.viewing.focusing", "{0}: focusing", unit.DisplayName);
+            bool focusing = unit.Phase == UnitPhase.Recovery && unit.Waiting;
+            frame.Header = GameText.Format("orders.viewing.header", "{0}: {1}", unit.DisplayName, Doing(unit));
             frame.HintIsMessage = !string.IsNullOrEmpty(S.Message);
             frame.Hint = frame.HintIsMessage ? S.Message
                 : GameText.Format("orders.viewing.hint", "{0}: next unit   {1}: back to {2}", GameInput.Display(GameInput.Orders.CycleUnit), GameInput.Display(GameInput.Orders.Back), Current.DisplayName);
-            string label = walking ? GameText.Get("orders.button.cancel_move", "Cancel Move") : GameText.Get("orders.button.stop_focus", "Stop Focusing");
+            var queued = sim.Plans.Queued(unit.Id).Select((c, i) => (i + 1) + ". " + OrderInputState.OrderName(c)).ToArray();
+            if (queued.Length > 0) frame.Plan = GameText.Format("orders.viewing.queued", "Queued: {0}", string.Join("   ", queued));
+            if (!S.CanStopViewed()) return;   // mid-action, nothing queued (or not its turn to be stopped): only looked at
+            string label = walking ? GameText.Get("orders.button.cancel_move", "Cancel Move")
+                         : focusing ? GameText.Get("orders.button.stop_focus", "Stop Focusing")
+                         : GameText.Get("orders.button.cancel_plan", "Cancel Plan");
             frame.Button(frame.Actions, label, ButtonWidth, () => S.StopViewed()).Gold = true;
+        }
+
+        /// <summary>What a unit looked at is doing, for its header: walking, focusing, winding up an ability...</summary>
+        private static string Doing(Unit u)
+        {
+            string act = u.ActiveAction != null && u.ActiveAction.Definition != null ? u.ActiveAction.Definition.DisplayName : null;
+            switch (u.Phase)
+            {
+                case UnitPhase.Moving: return GameText.Get("orders.viewing.walking_state", "on the move");
+                case UnitPhase.Recovery: return u.Waiting ? GameText.Get("orders.viewing.focusing_state", "focusing") : GameText.Get("orders.viewing.recovering", "recovering");
+                case UnitPhase.Windup: return act != null ? GameText.Format("orders.viewing.winding_up", "winding up {0}", act) : GameText.Get("orders.viewing.busy", "busy");
+                case UnitPhase.Channeling: return act != null ? GameText.Format("orders.viewing.channeling", "channeling {0}", act) : GameText.Get("orders.viewing.busy", "busy");
+                case UnitPhase.Charging: return act != null ? GameText.Format("orders.viewing.charging", "charging {0}", act) : GameText.Get("orders.viewing.busy", "busy");
+                case UnitPhase.Stunned: return GameText.Get("orders.viewing.stunned", "stunned");
+                case UnitPhase.Ready: return GameText.Get("orders.viewing.ready", "ready");
+                default: return GameText.Get("orders.viewing.busy", "busy");
+            }
         }
 
         private string PlanRow() { return GameText.Format("orders.plan.row", "Plan: {0}", string.Join("   ", S.Plan.Select((p, i) => (i + 1) + ". " + p.Label).ToArray())); }

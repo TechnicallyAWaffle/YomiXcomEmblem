@@ -140,6 +140,8 @@ static partial class Program
         if (Environment.GetEnvironmentVariable("ONLY") == "br") { RoundBRTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
         if (Environment.GetEnvironmentVariable("ONLY") == "by") { RoundBYTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
         if (Environment.GetEnvironmentVariable("ONLY") == "bz") { RoundBZTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
+        if (Environment.GetEnvironmentVariable("ONLY") == "plan") { RoundPlanTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
+        if (Environment.GetEnvironmentVariable("ONLY") == "kw") { StatusKeywordTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
         if (Environment.GetEnvironmentVariable("ONLY") == "ca") { RoundCATests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
         if (Environment.GetEnvironmentVariable("ONLY") == "bq") { RoundBQTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
         if (Environment.GetEnvironmentVariable("ONLY") == "bn") { RoundBNTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
@@ -304,6 +306,8 @@ static partial class Program
         RoundBYTests();
         RoundBZTests();
         RoundCATests();
+        StatusKeywordTests();
+        RoundPlanTests();
         DeterminismTests();
         ContentIdTests();
         RecordTests();

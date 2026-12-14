@@ -27,6 +27,10 @@ namespace TacticsGame.Presentation
         /// <summary>The battle's effects (their windups drive a Makina's look), set with Director.</summary>
         [System.NonSerialized] public CombatVfx Vfx;
 
+        /// <summary>The clock this view plays on, if not the battle's (Director.PlaybackClock): a plan's ghost (PlanGhost) runs on its own.</summary>
+        [System.NonSerialized] public System.Func<float> ClockOverride;
+        private float Clock { get { return ClockOverride != null ? ClockOverride() : Director.PlaybackClock; } }
+
         // Scripted motion along a path, a pure function of playback time.
         private List<Vector3> motionPath;
         private bool motionFlies;   // the walk is a flight: it keeps the path's heights
@@ -193,7 +197,7 @@ namespace TacticsGame.Presentation
 
         private void UpdateSlam()
         {
-            float t = Mathf.Min(Director.PlaybackClock, AerialSlamPath.End(slamPath));
+            float t = Mathf.Min(Clock, AerialSlamPath.End(slamPath));
             Vector3 f = slamPath.Facing;
             Vector3 back = Vector3.Cross(f, Vector3.up);   // turning about this tips a body's top toward the carrier's back
             if (slamCarrier)
@@ -254,7 +258,7 @@ namespace TacticsGame.Presentation
             if (flies && !dead && carrier == null && Director != null && timedKind != TimedKind.Fall && timedKind != TimedKind.Lift && timedKind != TimedKind.Slam
                 && !(motionPath != null && motionFlies && timedKind == TimedKind.None))   // its way has its own heights
             {
-                float k = Mathf.Clamp01((Director.PlaybackClock - altitudeStart) / Mathf.Max(0.01f, altitudeSeconds));
+                float k = Mathf.Clamp01((Clock - altitudeStart) / Mathf.Max(0.01f, altitudeSeconds));
                 transform.position = TerrainMap.Level(transform.position, Mathf.Lerp(altitudeFrom, altitudeTo, k));
             }
             UpdatePose();
@@ -320,12 +324,12 @@ namespace TacticsGame.Presentation
         /// and stunned.</summary>
         private void UpdateAnimator()
         {
-            if (mirrored && Director != null && (Director.PlaybackClock >= mirrorUntil || Director.PlaybackClock < mirrorUntil - 1f)) Unmirror();
+            if (mirrored && Director != null && (Clock >= mirrorUntil || Clock < mirrorUntil - 1f)) Unmirror();
             if (Animator == null || Director == null || dead) return;
             bool walking = motionPath != null && timedKind == TimedKind.None && carrier == null
-                           && (Director.PlaybackClock - motionStart) * motionSpeed < motionLength;
+                           && (Clock - motionStart) * motionSpeed < motionLength;
             if (HasParam("Moving")) Animator.SetBool("Moving", walking);
-            if (HasParam("Stunned")) Animator.SetBool("Stunned", Director.PlaybackClock < stunnedUntil);
+            if (HasParam("Stunned")) Animator.SetBool("Stunned", Clock < stunnedUntil);
         }
 
         // A carried unit follows its carrier after the carrier has moved this frame.
@@ -351,7 +355,7 @@ namespace TacticsGame.Presentation
 
         private void UpdateMotion()
         {
-            if (Director != null) { stepSeconds = Director.PlaybackClock - stepClock; stepClock = Director.PlaybackClock; }
+            if (Director != null) { stepSeconds = Clock - stepClock; stepClock = Clock; }
             if (motionPath != null || carrier != null) settling = false;
             if (settling)
             {
@@ -364,7 +368,7 @@ namespace TacticsGame.Presentation
             if (timedKind != TimedKind.None)
             {
                 Vector3 from = motionPath[0], to = motionPath[1];
-                float k = Mathf.Clamp01((Director.PlaybackClock - motionStart) / motionSeconds);
+                float k = Mathf.Clamp01((Clock - motionStart) / motionSeconds);
                 if (timedKind == TimedKind.Vault)
                 {
                     transform.position = vaultArc.At(k);
@@ -386,7 +390,7 @@ namespace TacticsGame.Presentation
                 return;
             }
 
-            float traveled = Mathf.Clamp((Director.PlaybackClock - motionStart) * motionSpeed, 0f, motionLength);
+            float traveled = Mathf.Clamp((Clock - motionStart) * motionSpeed, 0f, motionLength);
             for (int i = 1; i < motionPath.Count; i++)
             {
                 float seg = LegLength(motionPath[i - 1], motionPath[i]);
@@ -417,7 +421,7 @@ namespace TacticsGame.Presentation
         private void UpdatePose()
         {
             if (!ProceduralPoses || Director == null || dead) return;
-            float t = Director.PlaybackClock;
+            float t = Clock;
             float lean = 0f, squash = 0f, forward = 0f, roll = 0f, tremble = 0f;
 
             if (windupStart >= 0f && t < windupEnd)
@@ -476,7 +480,7 @@ namespace TacticsGame.Presentation
             }
             // Waits, holds and instant actions (Block) have no windup to show and no lunge to make.
             lungeOnResolve = windupSeconds > 0f;
-            if (lungeOnResolve && Director != null) { windupStart = Director.PlaybackClock; windupEnd = windupStart + windupSeconds; }
+            if (lungeOnResolve && Director != null) { windupStart = Clock; windupEnd = windupStart + windupSeconds; }
             // A model's windup clip (the ability's own, else the shared one) is stretched to the windup's length; Block (no
             // windup) raises its guard instead.
             if (windupSeconds > 0f)
@@ -508,7 +512,7 @@ namespace TacticsGame.Presentation
             if (HasState(dash))
             {
                 Play(dash);
-                if (Director != null) abilityDashUntil = Director.PlaybackClock + 0.25f;
+                if (Director != null) abilityDashUntil = Clock + 0.25f;
                 lungeOnResolve = false;
             }
             else if (HasState(strike))
@@ -520,7 +524,7 @@ namespace TacticsGame.Presentation
             if (lungeOnResolve && Director != null)
             {
                 // Lunges in quick succession (a run of rapid strikes) each lean a different way.
-                float now = Director.PlaybackClock;
+                float now = Clock;
                 lungeVariant = lungeStart >= 0f && now - lungeStart < LungeRunSeconds && now >= lungeStart ? lungeVariant + 1 : 0;
                 lungeStart = now;
             }
@@ -534,13 +538,13 @@ namespace TacticsGame.Presentation
         {
             windupStart = -1f;
             lungeOnResolve = false;
-            if (Director != null) wobbleStart = Director.PlaybackClock;
+            if (Director != null) wobbleStart = Clock;
             Trigger("Interrupted");
         }
         public void PlayHit(ImpactType impact)
         {
             flinchStrength = impact == ImpactType.Heavy ? 1.7f : 1f;
-            if (Director != null) flinchStart = Director.PlaybackClock;
+            if (Director != null) flinchStart = Clock;
             Trigger(impact == ImpactType.Heavy ? "HitHeavy" : "HitLight");
         }
         /// <summary>A dodge where it stands (a dash to somewhere comes as PlayDash): a quick sway to the side.</summary>
@@ -558,7 +562,7 @@ namespace TacticsGame.Presentation
         /// </summary>
         public bool PlayDash(Vector3 from, Vector3 to)
         {
-            if (Director != null && Director.PlaybackClock < abilityDashUntil) return false;   // the ability's own dash is playing
+            if (Director != null && Clock < abilityDashUntil) return false;   // the ability's own dash is playing
             Vector3 dir = to - from; dir.y = 0f;
             if (dir.sqrMagnitude < 1e-6f) { PlayDodge(); return true; }
             Vector3 fwd = transform.forward; fwd.y = 0f;
@@ -569,13 +573,13 @@ namespace TacticsGame.Presentation
             if (kind == 3 && Animator != null && Director != null)
             {
                 Mirror(true);
-                mirrorUntil = Director.PlaybackClock + BattleSimulation.DashDuration + 0.1f;
+                mirrorUntil = Clock + BattleSimulation.DashDuration + 0.1f;
             }
             return kind != 0;
         }
         public void PlayStun(float seconds)
         {
-            if (Director != null) stunnedUntil = Director.PlaybackClock + seconds;
+            if (Director != null) stunnedUntil = Clock + seconds;
             Trigger("Stun");
         }
         public void PlayUnravel() { Trigger("Unravel"); }
@@ -583,7 +587,7 @@ namespace TacticsGame.Presentation
         public void PlayDeath(bool crumble = false)
         {
             crumbles = crumble && Director != null;
-            if (Director != null) diedAt = Director.PlaybackClock;
+            if (Director != null) diedAt = Clock;
             if (carrier == null) UpdateMotion();   // it falls where its move had taken it by now (no frame has shown that in a catch-up)
             motionPath = null;
             carrier = null;
@@ -612,7 +616,7 @@ namespace TacticsGame.Presentation
         private void UpdateCrumble()
         {
             if (!dead || !crumbles || Director == null) return;
-            SetCrumble(Mathf.Clamp01((Director.PlaybackClock - diedAt - CorpseSeconds) / CrumbleSeconds));
+            SetCrumble(Mathf.Clamp01((Clock - diedAt - CorpseSeconds) / CrumbleSeconds));
         }
 
         /// <summary>0: the body as it fell; 1: gone. In between it slumps into the ground and thins out.</summary>
@@ -663,8 +667,8 @@ namespace TacticsGame.Presentation
             foreach (var p in Animator.parameters)
                 if (p.type == AnimatorControllerParameterType.Trigger) Animator.ResetTrigger(p.name);
             if (Director == null) return;
-            if (dead) PoseAt("Death", (Director.PlaybackClock - diedAt) / Mathf.Max(0.01f, ClipSeconds("Death")));
-            else if (Director.PlaybackClock < stunnedUntil) { if (HasParam("Stunned")) Animator.SetBool("Stunned", true); PoseAt("Stun", 0f); }
+            if (dead) PoseAt("Death", (Clock - diedAt) / Mathf.Max(0.01f, ClipSeconds("Death")));
+            else if (Clock < stunnedUntil) { if (HasParam("Stunned")) Animator.SetBool("Stunned", true); PoseAt("Stun", 0f); }
         }
 
         /// <summary>Show the model in 'state' at once, 'progress' (0 to 1) of the way through it.</summary>

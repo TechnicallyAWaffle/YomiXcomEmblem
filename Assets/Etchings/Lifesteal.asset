@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: lifesteal
   Name: Parasitical
-  Description: Lose 15% maximum health. Damage you deal heals you for 20% of it.
+  Description: Lose 15% maximum health. You heal for 20% of damage dealt.
   Weight: 1
   Scope: 0
   UnitModifiers:

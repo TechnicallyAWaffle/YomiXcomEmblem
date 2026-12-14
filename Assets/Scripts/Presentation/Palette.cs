@@ -38,7 +38,15 @@ namespace TacticsGame.Presentation
         public static readonly Color Mote = new Color(1f, 0.92f, 0.78f, 0.35f);     // dust in the sunlight
 
         // ---- text
+        /// <summary>Planning Mode's ghost: the unit acting its queued plan out (PlanGhost), see-through.</summary>
+        public static readonly Color PlanGhost = new Color(0.55f, 0.75f, 1f, 0.35f);
+        /// <summary>Planning Mode's faded battle: the grey the scene is drawn toward (its alpha: PlayerOrdersUI.PlanningFade).</summary>
+        public static readonly Color PlanFade = new Color(0.42f, 0.44f, 0.48f, 1f);
+        /// <summary>The number on a Planning Mode order tag (on the plan's colour).</summary>
+        public static readonly Color PlanTagInk = Hex(0x10141A);
         public static readonly Color Guard = Hex(0x8CC8FF);       // a unit's own guard named in Etching text ({block}: Parry, Block, Suppress)
+        /// <summary>A status named in text (StatusRichText) when its catalog entry has no colour of its own.</summary>
+        public static readonly Color StatusWord = Hex(0xF2D16B);
 
         public static Color Hex(int rgb, float alpha = 1f)
         {

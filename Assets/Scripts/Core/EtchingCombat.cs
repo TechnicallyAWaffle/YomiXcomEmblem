@@ -251,22 +251,24 @@ namespace TacticsGame.Core
 
         // ------------------------------------------------------------------ Commitment
 
+        /// <summary>A plan of min_abilities or more abilities (the one starting and those queued behind it): each gets 'haste'
+        /// HASTE, spent one use per ability (StatusIds.Committed).</summary>
         private static void Commit(BattleSimulation sim, Unit u, ActionDefinition def)
         {
             if (!Has(u, Commitment) || ActionBehaviors.Get(def.BehaviorId).CountsAsMove || u.HasStatus(StatusIds.Committed)) return;
-            int plan = 1 + sim.QueuedAbilities(u);
+            int plan = 1 + sim.Plans.Abilities(u);
             if (plan < Mathf.RoundToInt(First(u, Commitment, "min_abilities", 3f))) return;
             sim.ApplyStatus(u, new StatusEffect
             {
                 Id = StatusIds.Committed, SourceId = u.Id, Origin = Commitment, ExpiresAt = float.MaxValue, Flags = StatusFlags.SpentOnAbility, UsesLeft = plan,
-                ActionModifiers = new List<ActionModifier> { new ActionModifier("", ActionStat.Haste, ModOp.Add, Sum(u, Commitment, "haste", 0.5f)) },
+                ActionModifiers = new List<ActionModifier> { new ActionModifier("", ActionStat.Haste, ModOp.Add, Sum(u, Commitment, "haste", 0.3f)) },
             }, u);
         }
 
         /// <summary>The plan is over (the unit stands ready with nothing queued): what is left of its HASTE goes.</summary>
         private static void TickCommitment(BattleSimulation sim, Unit u)
         {
-            if (u.Phase == UnitPhase.Ready && sim.QueuedCount(u.Id) == 0 && u.HasStatus(StatusIds.Committed)) sim.RemoveStatus(u, StatusIds.Committed);
+            if (u.Phase == UnitPhase.Ready && sim.Plans.Count(u.Id) == 0 && u.HasStatus(StatusIds.Committed)) sim.RemoveStatus(u, StatusIds.Committed);
         }
 
         // ------------------------------------------------------------------ Transcended walks and dashes
@@ -359,7 +361,7 @@ namespace TacticsGame.Core
             string why;
             if (!sim.CanUse(u, cmd.Action, target, out why)) return;   // on cooldown, unaffordable, out of reach
             uses.AutoUse = cmd.Action.Id;
-            sim.QueueFirst(cmd);
+            sim.Plans.PushFront(cmd);
         }
     }
 }

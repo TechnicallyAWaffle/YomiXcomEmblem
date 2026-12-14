@@ -24,7 +24,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 97df434dce3955646b88e3dc75e024f6, type: 2}
   Settings:
     StartingPoints: 6
-    PointsPerMission: 7
+    PointsPerMission: 8
     ObjectivesMin: 1
     ObjectivesMax: 2
     MaxObjectives: 2
@@ -218,8 +218,8 @@ MonoBehaviour:
     WavePointsMax: 15
     WaveDelayMin: 7
     WaveDelayMax: 10
-  GraspPerMission: 100
-  GraspPerMissionGrowth: 25
+  GraspPerMission: 50
+  GraspPerMissionGrowth: 50
   AwaitReinforcements: 0
   Temperance:
     Enabled: 1

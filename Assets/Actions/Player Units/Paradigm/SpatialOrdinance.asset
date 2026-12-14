@@ -38,7 +38,7 @@ MonoBehaviour:
   WindupDisplay: 0
   Damage: 10
   BaseAccuracy: 1
-  StunDuration: 0.4
+  StunDuration: 0.2
   StrainOnTarget: 0
   StrainOnSelf: 0
   HealthCost: 0

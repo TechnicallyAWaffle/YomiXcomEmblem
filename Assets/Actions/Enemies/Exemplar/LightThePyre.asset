@@ -36,7 +36,7 @@ MonoBehaviour:
   ConsumeOnResolve: 0
   Impact: 1
   WindupDisplay: 0
-  Damage: 19
+  Damage: 29
   BaseAccuracy: 1
   StunDuration: 1.5
   StrainOnTarget: 12
@@ -68,7 +68,9 @@ MonoBehaviour:
   SummonAIStyle: 
   GuardBreakSeconds: 0
   StartsOnCooldown: 0
+  CooldownPerDamageTaken: 0
   ChannelSeconds: 0
+  LandsAfterChannel: 0
   MissingHealthDamage: 0
   ChannelNeedsSight: 0
   ChannelIgnoresDamage: 0
@@ -131,4 +133,3 @@ MonoBehaviour:
   InterruptedByDamage: 0
   InterruptedByStun: 0
   Params: []
-  DataVersion: 16

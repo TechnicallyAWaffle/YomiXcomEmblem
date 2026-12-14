@@ -29,6 +29,7 @@
             <ui:ScrollView name="inspectList" class="hud__inspect-list" />
             <ui:Label name="inspectHint" class="hud__inspect-hint" />
         </ui:VisualElement>
+        <tg:StatusTipStack name="inspectStatuses" />
         <ui:Label name="declutterHint" class="hud__hint hidden" />
     </ui:VisualElement>
 </ui:UXML>

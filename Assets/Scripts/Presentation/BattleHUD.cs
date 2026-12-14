@@ -99,10 +99,12 @@ namespace TacticsGame.Presentation
             inspect = hud.Q("inspect");
             inspectName = hud.Q<Label>("inspectName");
             inspectList = hud.Q<ScrollView>("inspectList");
+            inspectStatuses = hud.Q<StatusTipStack>("inspectStatuses");
             // Nothing in the HUD takes the pointer: the battle under it does (hover is read from the cursor).
             hud.Query<VisualElement>().ForEach(e => e.pickingMode = PickingMode.Ignore);
             nameplates.Clear();
             logLabels.Clear();
+            tagLabels.Clear();
             return true;
         }
 
@@ -113,9 +115,11 @@ namespace TacticsGame.Presentation
             hud.EnableInClassList("hidden", !up);
             if (!up) { LogRect = new Rect(); return; }
             if (M.Units.Count == 0) Rebuild();
+            ShowInspectStatuses();
 
             bool declutter = UiDeclutter.On;
             ShowNameplates(declutter);
+            ShowTags(declutter);
             hint.EnableInClassList("hidden", !declutter);
             if (declutter)
             {
@@ -132,10 +136,19 @@ namespace TacticsGame.Presentation
         }
 
         private VisualElement dim, dimEdges;
+        private readonly Dictionary<object, Vector2> darkeners = new Dictionary<object, Vector2>();
 
-        /// <summary>Darken the battle behind the HUD (its bars stay clear): 'all' the whole screen, 'edges' toward its edges (0..1).</summary>
-        public void Darken(float all, float edges)
+        /// <summary>
+        /// 'owner' darkens the battle behind the HUD (its bars stay clear): 'all' the whole screen, 'edges' toward its edges
+        /// (0..1; both 0 ends its claim). Several may at once (a dodge, Planning Mode): the darkest of each is shown.
+        /// </summary>
+        public void Darken(object owner, float all, float edges)
         {
+            if (owner == null) return;
+            if (all > 0.001f || edges > 0.001f) darkeners[owner] = new Vector2(all, edges);
+            else darkeners.Remove(owner);
+            all = 0f; edges = 0f;
+            foreach (var d in darkeners.Values) { all = Mathf.Max(all, d.x); edges = Mathf.Max(edges, d.y); }
             if (!Ready() || dim == null) return;
             bool on = (all > 0.001f || edges > 0.001f) && !UiDeclutter.On;
             dim.EnableInClassList("hidden", !on);
@@ -143,6 +156,61 @@ namespace TacticsGame.Presentation
             dim.style.backgroundColor = new Color(0f, 0f, 0.02f, all);
             dimEdges.style.backgroundImage = new StyleBackground(TacticalView.Vignette());
             dimEdges.style.opacity = edges;
+        }
+
+        // ------------------------------------------------------------------ tags: short labels pinned to points in the battle
+
+        /// <summary>A short label pinned to a point in the battle (Planning Mode numbers its orders with them).</summary>
+        public struct HudTag { public Vector3 World; public string Text; public Color Color; }
+
+        private readonly Dictionary<object, IList<HudTag>> tagSets = new Dictionary<object, IList<HudTag>>();
+        private readonly List<Label> tagLabels = new List<Label>();
+
+        /// <summary>'owner''s tags, shown from now on (null or empty: none). The list is read each frame, so the owner may
+        /// change it in place.</summary>
+        public void Tags(object owner, IList<HudTag> tags)
+        {
+            if (owner == null) return;
+            if (tags == null || tags.Count == 0) tagSets.Remove(owner); else tagSets[owner] = tags;
+        }
+
+        private void ShowTags(bool declutter)
+        {
+            int used = 0;
+            var cam = Camera != null ? Camera : Camera.main;
+            if (!declutter && cam != null && nameplateLayer != null)
+                foreach (var set in tagSets.Values)
+                    foreach (var tag in set)
+                    {
+                        if (cam.WorldToScreenPoint(tag.World).z <= 0f) continue;   // behind the camera
+                        var label = Tag(used++);
+                        label.text = tag.Text;
+                        label.style.backgroundColor = tag.Color;
+                        var at = RuntimePanelUtils.CameraTransformWorldToPanel(root.panel, tag.World, cam);
+                        label.style.left = at.x; label.style.top = at.y;
+                        label.RemoveFromClassList("hidden");
+                    }
+            for (int i = used; i < tagLabels.Count; i++) tagLabels[i].AddToClassList("hidden");
+        }
+
+        private Label Tag(int i)
+        {
+            while (tagLabels.Count <= i)
+            {
+                var l = new Label { pickingMode = PickingMode.Ignore };
+                l.style.position = Position.Absolute;
+                l.style.translate = new Translate(Length.Percent(-50), Length.Percent(-50));
+                l.style.minWidth = 22; l.style.height = 22;
+                l.style.unityTextAlign = TextAnchor.MiddleCenter;
+                l.style.unityFontStyleAndWeight = FontStyle.Bold;
+                l.style.fontSize = 14;
+                l.style.color = Palette.PlanTagInk;
+                l.style.paddingLeft = 4; l.style.paddingRight = 4;
+                l.style.borderTopLeftRadius = 11; l.style.borderTopRightRadius = 11; l.style.borderBottomLeftRadius = 11; l.style.borderBottomRightRadius = 11;
+                nameplateLayer.Add(l);
+                tagLabels.Add(l);
+            }
+            return tagLabels[i];
         }
 
         // ------------------------------------------------------------------ nameplates
@@ -259,6 +327,21 @@ namespace TacticsGame.Presentation
         private VisualElement inspect;
         private Label inspectName;
         private ScrollView inspectList;
+        private StatusTipStack inspectStatuses;
+
+        /// <summary>The popups for the statuses of the ability popup the pointer is over in the inspect list, beside it.</summary>
+        private void ShowInspectStatuses()
+        {
+            AbilityTipElement over = null;
+            Vector2 at;
+            if (!inspect.ClassListContains("hidden") && PointerInPanel(out at) && inspectList.contentViewport.worldBound.Contains(at))
+                inspectList.Query<AbilityTipElement>().ForEach(t =>
+                {
+                    if (over == null && t.resolvedStyle.display != DisplayStyle.None && t.worldBound.Contains(at)) over = t;
+                });
+            inspectStatuses.Show(over != null ? over.Statuses : null);
+            inspectStatuses.Beside(over);
+        }
 
         /// <summary>The share (0..1) of the screen's width the list of abilities takes.</summary>
         public float InspectShare { get { return Ready() ? (AbilityTipPanel.Width + 28f) / UiSpace.Size(root).x : 0f; } }
@@ -275,7 +358,7 @@ namespace TacticsGame.Presentation
             hud.Q<Label>("inspectHint").text = GameText.Get("hud.inspect.hint", "Scroll for more. Any other key or click returns to the battle.");
             foreach (var a in abilities)
             {
-                var tip = new AbilityTipElement();
+                var tip = new AbilityTipElement { StatusesBeside = false };   // the list clips: its statuses show beside it from the HUD (ShowInspectStatuses)
                 tip.Show(a);
                 inspectList.Add(tip);
             }
@@ -297,7 +380,7 @@ namespace TacticsGame.Presentation
             body.AddToClassList("hidden");
             foreach (var a in universal)
             {
-                var tip = new AbilityTipElement();
+                var tip = new AbilityTipElement { StatusesBeside = false };   // the list clips: its statuses show beside it from the HUD (ShowInspectStatuses)
                 tip.Show(a);
                 body.Add(tip);
             }

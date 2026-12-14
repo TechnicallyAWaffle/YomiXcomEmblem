@@ -14,7 +14,8 @@ namespace TacticsGame.Core
     ///   content catalog lacks; a class with no start in the Progression config, or a start for a class the campaign
     ///   doesn't offer.
     ///   Warnings (worth a look): forbidden ability ids no ability has; Etching ids a unit excludes that no Etching has;
-    ///   statuses abilities apply that have no description and aren't hidden.
+    ///   statuses abilities apply that have no description and aren't hidden; a word in text two statuses both claim
+    ///   (StatusKeywords).
     /// </summary>
     public static class ContentChecks
     {
@@ -85,6 +86,9 @@ namespace TacticsGame.Core
             if (catalog != null)
                 foreach (var g in catalog.Statuses.Where(e => e != null).GroupBy(e => e.Id).Where(g => g.Count() > 1))
                     error(catalog, "status id '" + g.Key + "' is listed " + g.Count() + " times.");
+            if (catalog != null)
+                foreach (var c in StatusKeywords.Conflicts(catalog))
+                    warn(catalog, "two statuses are named by the same word in text, " + c + " (the first has it: change the other's Name In Text or Keywords).");
 
             return problems.OrderByDescending(p => p.IsError).ToList();
         }

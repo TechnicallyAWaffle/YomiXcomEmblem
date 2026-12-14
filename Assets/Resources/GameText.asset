@@ -87,7 +87,7 @@ MonoBehaviour:
   - Key: orders.button.move_speed
     Text: Speed {0:0.#} m/s
   - Key: orders.button.move_tip
-    Text: Move to a point. Hold SHIFT to set waypoints
+    Text: Move to a point. In Planning Mode ({0}), queue moves to set waypoints
   - Key: orders.button.rooted
     Text: Rooted
   - Key: orders.button.stop_other
@@ -125,7 +125,7 @@ MonoBehaviour:
   - Key: orders.hint.mesmer
     Text: 
   - Key: orders.hint.pick
-    Text: Shift-click to lay waypoints. Right-click or Esc to go back.
+    Text: Right-click or Esc to go back.
   - Key: orders.hint.pick_destination
     Text: Select a point within range. Right-click or Esc to pick another unit.
   - Key: orders.hint.pick_second
@@ -304,3 +304,72 @@ MonoBehaviour:
     Text: Mindscorched
   - Key: orders.button.scorched_tag
     Text: Mindscorched
+  - Key: hud.inspect.hint
+    Text: 
+  - Key: hud.activity.airborne
+    Text: Airborne
+  - Key: hud.activity.channeling
+    Text: Channeling
+  - Key: hud.activity.charging
+    Text: Charging
+  - Key: hud.activity.dropping_in
+    Text: Airborne
+  - Key: hud.activity.falling
+    Text: Falling
+  - Key: hud.activity.focusing
+    Text: Focusing
+  - Key: hud.activity.focusing_transcended
+    Text: Focusing
+  - Key: hud.activity.held_by
+    Text: Held by {0}
+  - Key: hud.activity.holding
+    Text: Holding {0}
+  - Key: hud.activity.moving
+    Text: Moving
+  - Key: hud.activity.recovering
+    Text: Recovering
+  - Key: hud.activity.stunned
+    Text: Stunned
+  - Key: hud.activity.suspended
+    Text: Suspended
+  - Key: hud.activity.vaulting
+    Text: Vaulting
+  - Key: orders.notice.plan_cleared
+    Text: Moves Cleared
+  - Key: orders.notice.plan_pending
+    Text: Confirm or clear plans first
+  - Key: orders.notice.plan_would_fail
+    Text: 'Cannot use {0}: {1}'
+  - Key: orders.notice.queued_failed
+    Text: 'Queued {0} interrupted: ({1})'
+  - Key: orders.notice.rotate
+    Text: Hold R to rotate
+  - Key: orders.plan.clear
+    Text: Clear
+  - Key: orders.plan.chase
+    Text: '{0}'
+  - Key: orders.plan.aimed
+    Text: '{0}'
+  - Key: orders.plan.followup
+    Text: '{0} followup'
+  - Key: orders.plan.point
+    Text: '{0}'
+  - Key: orders.plan.recast
+    Text: '{0}'
+  - Key: orders.notice.dodge_somewhere
+    Text: Pick a direction to dodge in
+  - Key: orders.notice.cant_plan
+    Text: 'Can''t plan now: give this order first.'
+  - Key: orders.notice.cant_plan_viewing
+    Text: Can't plan for a unit on its way.
+  - Key: orders.hint.planning
+    Text: 'Planning Mode - Confirm Plan: {0} or {1} | Undo: {2}  | Exit Planning
+      Mode: {3}'
+  - Key: orders.viewing.hint
+    Text: 'Next Unit: {0} | Previous Unit: {1}'
+  - Key: orders.viewing.walking
+    Text: 
+  - Key: orders.word.strain
+    Text: Strain
+  - Key: orders.plan.confirm
+    Text: Confirm ({0})

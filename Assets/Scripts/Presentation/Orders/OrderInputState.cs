@@ -24,6 +24,15 @@ namespace TacticsGame.Presentation
     /// The player's orders as state and rules, with no input or drawing: the decisions waiting (one unit at a time), the plan
     /// being built for the current one, the mode it is in and what is being aimed. The view (PlayerOrdersUI) reads the keys,
     /// the cursor and the world, and calls in here; it draws from here. Orders go to the battle through sim.SubmitCommand.
+    ///
+    /// Planning Mode (TogglePlanning): orders queue up behind each other instead of going at once, each given from where the
+    /// ones before it leave the unit (the ghost: Preview, the plan played out in a fork). Leaving it, or Confirm, sends the
+    /// plan; each order of it is checked again as the unit comes to it, and one that can no longer be carried out drops the
+    /// rest and frees the unit at once.
+    ///
+    /// Cycle (Tab) goes through every squad unit, whatever it is doing: one asked for orders becomes the one giving them (a
+    /// plan half made for the last is kept for when it comes back); any other is looked at (Viewing), and one with a plan
+    /// under way, or walking or focusing, can be stopped from there (StopViewed: PlanSystem.Stop).
     /// </summary>
     public class OrderInputState
     {
@@ -39,7 +48,7 @@ namespace TacticsGame.Presentation
         public BattleSimulation Sim { get; private set; }
         /// <summary>The decisions still to give, the current one first.</summary>
         public readonly List<DecisionRequest> Pending = new List<DecisionRequest>();
-        /// <summary>The current unit's orders so far (waypoints and what follows them), sent together.</summary>
+        /// <summary>The current unit's orders so far (Planning Mode), sent together.</summary>
         public readonly List<PlannedOrder> Plan = new List<PlannedOrder>();
         public OrderMode Mode;
         /// <summary>The ability being aimed (PickTarget, PickDestination), and whether Transcended.</summary>
@@ -60,8 +69,11 @@ namespace TacticsGame.Presentation
         /// <summary>A rotatable placement's turn (Obstruction's wall), in degrees; NaN: not turned (across the line to the cursor).</summary>
         public float PlaceYaw = float.NaN;
 
-        /// <summary>Is a Queue modifier held (Shift): a move is then a waypoint. Set by the view.</summary>
-        public System.Func<bool> WaypointHeld;
+        /// <summary>Planning Mode: orders queue up in the Plan (a ghost acting them out) until it is sent. Off: each order goes at once.</summary>
+        public bool Planning { get; private set; }
+        /// <summary>The plan so far played out in a fork (BattleSimulation.PredictPlan): what the ghost shows, and where the next
+        /// order is given from. Null with no plan.</summary>
+        public PlanPreview Preview { get; private set; }
         /// <summary>A unit came up for orders (the view centres the camera on it).</summary>
         public event System.Action Began;
         /// <summary>An ability was picked Transcended (the view flashes).</summary>
@@ -81,8 +93,8 @@ namespace TacticsGame.Presentation
         /// <summary>The unit giving orders now (null when nobody is).</summary>
         public Unit Current { get { return Active ? Sim.GetUnit(Pending[0].UnitId) : null; } }
 
-        /// <summary>A squad unit looked at with Cycle (Tab) in place of the one giving orders: one still walking or holding a
-        /// Focus, which can be stopped from here (StopViewed). Null: none, the panel is Current's.</summary>
+        /// <summary>A squad unit looked at with Cycle (Tab) in place of the one giving orders (any not asked for orders now):
+        /// one with a plan under way, walking or focusing can be stopped from here (StopViewed). Null: none, the panel is Current's.</summary>
         public string Viewing { get; private set; }
         public Unit ViewingUnit { get { return Active && Viewing != null ? Sim.GetUnit(Viewing) : null; } }
 
@@ -91,10 +103,15 @@ namespace TacticsGame.Presentation
 
         // ------------------------------------------------------------------ flow
 
+        /// <summary>Plans half made for units asked for orders that Tab moved away from, by unit, kept until they come back.</summary>
+        private class Stash { public List<PlannedOrder> Plan; public bool Planning; }
+        private readonly Dictionary<string, Stash> stashed = new Dictionary<string, Stash>();
+
         public void Request(BattleSimulation sim, IReadOnlyList<DecisionRequest> requests, System.Action onComplete)
         {
             Sim = sim;
             this.onComplete = onComplete;
+            stashed.Clear();
             Pending.Clear();
             // Dashes are reactions to an attack that just happened: answer those first.
             Pending.AddRange(requests.OrderBy(r => r.Kind == DecisionKind.DodgeDash ? 0 : 1));
@@ -106,6 +123,9 @@ namespace TacticsGame.Presentation
             Viewing = null;
             Pending.Clear();
             Plan.Clear();
+            Preview = null;
+            Planning = false;
+            stashed.Clear();
             onComplete = null;
         }
 
@@ -113,6 +133,8 @@ namespace TacticsGame.Presentation
         {
             Viewing = null;
             Plan.Clear();
+            Preview = null;
+            Planning = false;
             while (Pending.Count > 0)
             {
                 var u = Sim.GetUnit(Pending[0].UnitId);
@@ -127,9 +149,13 @@ namespace TacticsGame.Presentation
             Mode = Pending[0].Kind == DecisionKind.DodgeDash ? OrderMode.PickDash : Releasing || Redirecting ? OrderMode.PickTarget : current.Grapple != null ? OrderMode.Grapple
                  : current.MesmerStrikesLeft > 0 ? OrderMode.Mesmer : OrderMode.ChooseAction;
             DestinationFor = null; PickingSecond = false;
+            UnstashPlan(current.Id);
             Selected = Releasing ? current.ActiveAction.Definition : Redirecting ? current.Channel.Action.Definition : null;
             SelectedTranscend = false; MoveTranscend = false;
-            Message = Pending[0].Reason != null ? GameText.Format("orders.notice.order_failed", "Last order failed: {0}", Pending[0].Reason) : null;
+            var failed = Pending[0].Failed;
+            Message = Pending[0].Reason == null ? null
+                    : failed != null ? GameText.Format("orders.notice.queued_failed", "Queued {0} couldn't go ahead ({1}): the rest of the plan was dropped.", OrderName(failed), Pending[0].Reason)
+                    : GameText.Format("orders.notice.order_failed", "Last order failed: {0}", Pending[0].Reason);
             if (Began != null) Began();
         }
 
@@ -173,25 +199,29 @@ namespace TacticsGame.Presentation
         // ------------------------------------------------------------------ Cycle (Tab): the units that can act or are on their way
 
         /// <summary>
-        /// The next unit in turn, in the battle's own order: every unit asked for orders now, and every squad unit whose walk
-        /// or held Focus can be stopped. One asked for orders becomes the one giving them (what was being planned for the
-        /// last is dropped); one on its way is looked at (Viewing). Not while a dodge is being picked. Returns who, or null.
+        /// The next squad unit in turn, in the battle's own order, whatever it is doing (and any other unit asked for orders).
+        /// One asked for orders becomes the one giving them (the plan half made for the last is kept for when it comes back);
+        /// the one giving orders is gone back to; any other is looked at (Viewing). While a dodge is being picked, the others
+        /// are only looked at. Returns who, or null.
         /// </summary>
         public Unit CycleNext()
         {
-            if (!Active || Pending[0].Kind == DecisionKind.DodgeDash) return null;
+            if (!Active) return null;
             var ids = new List<string>();
             foreach (var u in Sim.State.Units)
             {
                 if (u == null || !u.IsAlive) continue;
-                if (Pending.Exists(r => r.UnitId == u.Id) || (u.Team == Team.Player && Sim.CanStopOrder(u.Id))) ids.Add(u.Id);
+                if (u.PlayerOrdered || Pending.Exists(r => r.UnitId == u.Id)) ids.Add(u.Id);
             }
             if (ids.Count < 2) return null;
             string at = Viewing ?? Pending[0].UnitId;
             string next = ids[(ids.IndexOf(at) + 1) % ids.Count];
             int pending = Pending.FindIndex(r => r.UnitId == next);
-            if (pending >= 0)
+            bool dodging = Pending[0].Kind == DecisionKind.DodgeDash;   // a dodge is answered first: nobody else takes its place
+            if (pending == 0) { Viewing = null; Message = null; }   // back to the one giving orders, its plan as it was
+            else if (pending > 0 && !dodging)
             {
+                StashPlan();
                 var request = Pending[pending];
                 Pending.RemoveAt(pending);
                 Pending.Insert(0, request);
@@ -200,7 +230,6 @@ namespace TacticsGame.Presentation
             else
             {
                 Viewing = next;
-                Plan.Clear();
                 Mode = OrderMode.ChooseAction; Selected = null; SelectedTranscend = false; DestinationFor = null; PickingSecond = false;
                 Message = null;
             }
@@ -209,13 +238,47 @@ namespace TacticsGame.Presentation
             return unit;
         }
 
-        /// <summary>Stop the walk (or held Focus) of the unit looked at, and go back to the one giving orders. It asks for
-        /// orders of its own next.</summary>
+        /// <summary>The plan being made for the one giving orders, put aside for when it comes back (Tab to another).</summary>
+        private void StashPlan()
+        {
+            if (Current == null || (Plan.Count == 0 && !Planning)) return;
+            stashed[Current.Id] = new Stash { Plan = new List<PlannedOrder>(Plan), Planning = Planning };
+        }
+
+        /// <summary>The plan put aside for 'unitId', back in hand (and its ghost played again). False: none.</summary>
+        private bool UnstashPlan(string unitId)
+        {
+            Stash s;
+            if (unitId == null || !stashed.TryGetValue(unitId, out s)) return false;
+            stashed.Remove(unitId);
+            Plan.AddRange(s.Plan);
+            Planning = s.Planning;
+            RefreshPreview();
+            return true;
+        }
+
+        /// <summary>Can the unit looked at (Tab) be stopped now: a plan under way, a walk or a Focus (PlanSystem.CanStop)?</summary>
+        public bool CanStopViewed()
+        {
+            var u = ViewingUnit;
+            string why;
+            return u != null && Sim.Plans.CanStop(u.Id, out why);
+        }
+
+        /// <summary>Stop the unit looked at (PlanSystem.Stop): its queued orders go, and a walk or Focus ends now; then back to
+        /// the one giving orders. It asks for orders of its own once what it is doing is over.</summary>
         public void StopViewed()
         {
             var u = ViewingUnit;
             Viewing = null;
-            if (u != null && Sim.StopOrder(u.Id)) Message = GameText.Format("orders.notice.stopped_other", "{0} stopped; it will ask for orders next.", u.DisplayName);
+            if (u != null)
+            {
+                var busy = u.ActiveAction != null ? u.ActiveAction.Definition : null;
+                if (Sim.Plans.Stop(u.Id))
+                    Message = u.Phase == UnitPhase.Ready ? GameText.Format("orders.notice.stopped_other", "{0} stopped; it will ask for orders next.", u.DisplayName)
+                            : GameText.Format("orders.notice.plan_stopped", "{0}'s plan cancelled; it will ask for orders once {1} is over.", u.DisplayName,
+                                              busy != null ? busy.DisplayName : GameText.Get("orders.notice.current_action", "what it is doing"));
+            }
             if (Looked != null) Looked(Current);
         }
 
@@ -239,7 +302,96 @@ namespace TacticsGame.Presentation
         {
             if (Plan.Count == 0) return false;
             Plan.RemoveAt(Plan.Count - 1);
+            Message = null;
+            RefreshPreview();
             return true;
+        }
+
+        /// <summary>Drop every planned order (Planning Mode stays on).</summary>
+        public void ClearPlan()
+        {
+            Plan.Clear();
+            Preview = null;
+            Message = null;
+        }
+
+        // ------------------------------------------------------------------ Planning Mode
+
+        /// <summary>Planning Mode on, or off: turning it off sends the plan (if there is one).</summary>
+        public void TogglePlanning()
+        {
+            if (Planning)
+            {
+                if (Plan.Count > 0) ConfirmPlan();
+                else { Planning = false; Message = null; }
+                return;
+            }
+            string why = CantPlan();
+            if (why != null) { Message = why; return; }
+            Planning = true;
+            Message = null;
+        }
+
+        /// <summary>Why Planning Mode can't start now (null: it can): only for a unit's own order, not a dodge, a charge's
+        /// release, a channel's next target, a hold or a counter, nor while another unit is looked at.</summary>
+        public string CantPlan()
+        {
+            var u = Current;
+            if (u == null || Viewing != null) return GameText.Get("orders.notice.cant_plan_viewing", "Can't plan for a unit on its way.");
+            if (Pending[0].Kind != DecisionKind.Action || Releasing || Redirecting || u.Grapple != null || u.MesmerStrikesLeft > 0)
+                return GameText.Get("orders.notice.cant_plan", "Can't plan now: give this order first.");
+            return null;
+        }
+
+        /// <summary>Leave Planning Mode without sending: the plan is dropped.</summary>
+        public void LeavePlanning()
+        {
+            Planning = false;
+            bool had = Plan.Count > 0;
+            ClearPlan();
+            if (had) Message = GameText.Get("orders.notice.plan_cleared", "Plan cleared.");
+        }
+
+        /// <summary>Does 'cmd' end a plan (sent with it at once)? A charge (released later, by its own decision), a redirectable
+        /// channel (its next target is picked while it runs), or anything while holding someone: nothing can queue behind them.</summary>
+        public bool EndsPlan(UnitCommand cmd)
+        {
+            if (Current != null && Current.Grapple != null) return true;
+            var def = cmd != null ? cmd.Action : null;
+            return def != null && (def.IsCharge || ActionBehaviors.Get(def.BehaviorId) is IRedirectable);
+        }
+
+        /// <summary>The plan as it is sent: back-to-back moves as one walk through their points (UnitCommand.MoveVia).</summary>
+        public List<UnitCommand> PlanCommands()
+        {
+            var cmds = new List<UnitCommand>();
+            var points = new List<Vector3>();
+            for (int i = 0; i < Plan.Count; i++)
+            {
+                var cmd = Plan[i].Command;
+                if (cmd.Type == CommandType.Move && i + 1 < Plan.Count && Plan[i + 1].Command.Type == CommandType.Move) { points.Add(cmd.TargetPos); continue; }
+                var c = cmd.Type == CommandType.Move && points.Count > 0 ? UnitCommand.MoveVia(cmd.UnitId, points, cmd.TargetPos).Transcended(cmd.Transcend) : cmd.Clone();
+                points.Clear();
+                cmds.Add(c);
+            }
+            return cmds;
+        }
+
+        /// <summary>Play the plan out again in a fork (the ghost, and where the next order goes from). An order it would fail as
+        /// things stand is warned of; it stays in the plan (it is checked again when the unit comes to it).</summary>
+        private void RefreshPreview()
+        {
+            Preview = Plan.Count > 0 && Sim != null ? Sim.PredictPlan(PlanCommands(), Pending) : null;
+            if (Preview != null && Preview.Failed != null)
+                Message = GameText.Format("orders.notice.plan_would_fail", "As things stand, {0} would fail there: {1}.", OrderName(Preview.Failed), Preview.FailedReason);
+        }
+
+        /// <summary>An order's name in a notice: its ability's, or what it is (a walk).</summary>
+        public static string OrderName(UnitCommand c)
+        {
+            if (c == null) return "";
+            if (c.Action != null) return c.Action.DisplayName;
+            return c.Type == CommandType.Move ? GameText.Get("orders.plan.move", "Move") : c.Type.ToString();
         }
 
         /// <summary>The facing a rotatable placement from 'from' at 'at' gets: as turned, else across the line.</summary>
@@ -408,6 +560,7 @@ namespace TacticsGame.Presentation
         public void Back()
         {
             if (Viewing != null) { Viewing = null; Message = null; if (Looked != null) Looked(Current); return; }   // from a unit looked at with Tab
+            if (Planning && Mode == OrderMode.ChooseAction) { LeavePlanning(); return; }   // out of Planning Mode, the plan dropped
             if (Redirecting) { StopRedirect(); return; }
             if (Releasing && Mode == OrderMode.PickMove) { Mode = OrderMode.PickTarget; Message = null; return; }   // back to releasing it
             if (Releasing || Mode == OrderMode.Mesmer || Mode == OrderMode.Grapple) return;   // charges can't be cancelled; a counter or a hold has its own buttons
@@ -417,8 +570,9 @@ namespace TacticsGame.Presentation
         }
 
         /// <summary>
-        /// Adds an order to the plan. A move with Shift held is a waypoint: the plan waits for more (still picking a move). Anything
-        /// else sends the plan right away (the waypoints first).
+        /// Adds an order to the plan. Out of Planning Mode it goes at once. In it, the order queues behind the others and the
+        /// ghost plays the longer plan out (after a move, the next click is another stop on the walk); an order nothing can
+        /// queue behind (EndsPlan) sends the plan with it.
         /// </summary>
         public void AddOrder(UnitCommand cmd, string label, Vector3 endPosition, List<Vector3> path = null)
         {
@@ -427,28 +581,36 @@ namespace TacticsGame.Presentation
             Selected = null;
             SelectedTranscend = false;
             Message = null;
-            bool shift = WaypointHeld != null && WaypointHeld();   // Shift: a waypoint
-            bool waypoint = shift && cmd.Type == CommandType.Move && (Current == null || Current.Grapple == null);   // holding someone: one order at a time
-            Mode = waypoint ? OrderMode.PickMove : OrderMode.ChooseAction;
-            if (!waypoint) MoveTranscend = false;
-            if (!waypoint) ConfirmPlan();
+            if (Planning && !EndsPlan(cmd))
+            {
+                bool walk = cmd.Type == CommandType.Move;
+                Mode = walk ? OrderMode.PickMove : OrderMode.ChooseAction;
+                if (!walk) MoveTranscend = false;
+                RefreshPreview();
+                return;
+            }
+            Mode = OrderMode.ChooseAction;
+            MoveTranscend = false;
+            ConfirmPlan();
         }
 
-        /// <summary>Send the plan: back-to-back moves go as one walk through their points (UnitCommand.MoveVia).</summary>
+        /// <summary>Send the plan (PlanCommands) and leave Planning Mode; on to the next unit.</summary>
         public void ConfirmPlan()
         {
-            var points = new List<Vector3>();
-            for (int i = 0; i < Plan.Count; i++)
-            {
-                var cmd = Plan[i].Command;
-                if (cmd.Type == CommandType.Move && i + 1 < Plan.Count && Plan[i + 1].Command.Type == CommandType.Move) { points.Add(cmd.TargetPos); continue; }
-                if (cmd.Type == CommandType.Move && points.Count > 0) { Sim.SubmitCommand(UnitCommand.MoveVia(cmd.UnitId, points, cmd.TargetPos)); points.Clear(); continue; }
-                Sim.SubmitCommand(cmd);
-            }
+            foreach (var c in PlanCommands()) Sim.SubmitCommand(c);
+            Plan.Clear();
+            Preview = null;
+            Planning = false;
             Next();
         }
 
-        public Vector3 PlannedPosition(Unit unit) { return Plan.Count > 0 ? Plan[Plan.Count - 1].EndPosition : unit.Position; }
+        /// <summary>Where the plan so far leaves the unit: the ghost's end (Preview), else the last order's own guess.</summary>
+        public Vector3 PlannedPosition(Unit unit)
+        {
+            if (Plan.Count == 0) return unit.Position;
+            if (Preview != null && Preview.Finished && Preview.Failed == null && Preview.Ghost != null) return Preview.Ghost.Position;
+            return Plan[Plan.Count - 1].EndPosition;
+        }
 
         /// <summary>The unit as it will stand once the current plan has played out (position only), for range/LOS checks.</summary>
         public Unit PlannedUnit(Unit unit)

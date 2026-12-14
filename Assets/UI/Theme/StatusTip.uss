@@ -1,0 +1,36 @@
+/* The status popups beside an ability or Etching popup (StatusTipStack): one card per status, stacked top to bottom. */
+
+.status-tips {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 280px;
+    flex-direction: column;
+}
+
+.status-tip {
+    margin-bottom: 4px;
+    padding: 6px 8px 7px 8px;
+    background-color: rgb(20, 20, 26);
+    border-width: 1px;
+    border-left-width: 3px;
+    border-color: rgb(70, 72, 84);
+    border-radius: 3px;
+}
+
+.status-tips .status-tip .unity-label {
+    padding: 0;
+    margin: 0;
+    white-space: normal;
+}
+
+.status-tips .status-tip .status-tip__title {
+    font-size: 13px;
+    -unity-font-style: bold;
+    margin-bottom: 2px;
+}
+
+.status-tips .status-tip .status-tip__body {
+    font-size: 12px;
+    color: rgb(217, 224, 242);
+}

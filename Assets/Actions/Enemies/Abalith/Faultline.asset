@@ -35,7 +35,7 @@ MonoBehaviour:
   ConsumeOnResolve: 0
   Impact: 1
   WindupDisplay: 0
-  Damage: 18
+  Damage: 30
   BaseAccuracy: 1
   StunDuration: 0.5
   StrainOnTarget: 0

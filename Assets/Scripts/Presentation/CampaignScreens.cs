@@ -143,6 +143,7 @@ namespace TacticsGame.Presentation
 
         private VisualElement root, layer, panel, notice, hoverAbilities;
         private Label noticeText, hoverText;
+        private StatusTipStack hoverStatuses;
         private Button noticeOk;
         private readonly AbilityTipElement[] hoverTips = new AbilityTipElement[2];
         private readonly List<ScrollView> scrolls = new List<ScrollView>();   // the shown screen's scrolling lists, in the order they were built
@@ -164,6 +165,8 @@ namespace TacticsGame.Presentation
             noticeOk = notice.Q<Button>("saveNoticeOk");
             noticeOk.clicked += () => { F.SaveNotice = null; dirty = true; };
             hoverText = layer.Q<Label>("hoverText");
+            hoverText.enableRichText = true;
+            hoverStatuses = layer.Q<StatusTipStack>("hoverStatuses");
             hoverAbilities = layer.Q("hoverAbilities");
             hoverTips[0] = hoverAbilities.Q<AbilityTipElement>("hoverTip0");
             hoverTips[1] = hoverAbilities.Q<AbilityTipElement>("hoverTip1");
@@ -307,10 +310,12 @@ namespace TacticsGame.Presentation
         // ------------------------------------------------------------------ hover popups
 
         /// <summary>What a control shows on hover: text (an Etching's description, a ritual...), or an ability's popup, the same
-        /// one the battle shows (AbilityTipElement), with the member's numbers when there is one. A string converts to one.</summary>
+        /// one the battle shows (AbilityTipElement), with the member's numbers when there is one. A string converts to one.
+        /// Text that names statuses has their popups beside it (StatusTipStack). StatusesOf: no popup of its own, only the
+        /// popups for the statuses that text names, beside the control (an Etching card, whose text is already on it).</summary>
         private sealed class Hover
         {
-            public string Text;
+            public string Text, StatusesOf;
             public ActionDefinition Ability;
             public RosterMember Member;
             public static implicit operator Hover(string text) { return string.IsNullOrEmpty(text) ? null : new Hover { Text = text }; }
@@ -338,22 +343,30 @@ namespace TacticsGame.Presentation
         private void ShowHover()
         {
             Hover tip = null;
+            VisualElement over = null;
             Vector2 at = Vector2.zero;
             bool screen = F.Screen == CampaignScreen.Upgrades || F.Screen == CampaignScreen.ClassSelect;
             if (screen && root.panel != null && UiSpace.Pointer(root, out at, true))
-                for (var e = root.panel.Pick(at); e != null && tip == null; e = e.parent) tips.TryGetValue(e, out tip);
-            UiSpace.Show(hoverText, tip != null && tip.Ability == null);
+                for (var e = root.panel.Pick(at); e != null && tip == null; e = e.parent) if (tips.TryGetValue(e, out tip)) over = e;
+            UiSpace.Show(hoverText, tip != null && tip.Ability == null && tip.StatusesOf == null);
             UiSpace.Show(hoverAbilities, tip != null && tip.Ability != null);
             bool fresh = tip != hoverTip;
             hoverTip = tip;
-            if (tip == null) return;
+            if (fresh)
+            {
+                // The statuses a text popup (or a control's own text) names, beside it.
+                string named = tip == null || tip.Ability != null ? null : tip.StatusesOf ?? tip.Text;
+                hoverStatuses.Show(named != null ? StatusRichText.PopupIds(new[] { named }) : null);
+                hoverStatuses.Beside(tip == null ? null : tip.StatusesOf != null ? over : hoverText);
+            }
+            if (tip == null || tip.StatusesOf != null) return;
             if (tip.Ability != null) ShowAbilityPopup(tip, at, fresh);
             else ShowTextPopup(tip.Text, at, fresh);
         }
 
         private void ShowTextPopup(string text, Vector2 at, bool fresh)
         {
-            if (fresh) { hoverText.text = text; hoverText.style.visibility = Visibility.Hidden; return; }
+            if (fresh) { hoverText.text = StatusRichText.Format(text); hoverText.style.visibility = Visibility.Hidden; return; }
             float h = hoverText.resolvedStyle.height;
             if (float.IsNaN(h) || h <= 0f) return;
             Place(hoverText, PopupRect(at, PopupWidth, h));
@@ -377,6 +390,10 @@ namespace TacticsGame.Presentation
                 hoverAcross = hoverCount * AbilityTipPanel.Width + (hoverCount - 1) * PopupPairGap <= size.x - 8f;
                 hoverAbilities.EnableInClassList("campaign__hover-abilities--column", !hoverAcross);
                 for (int i = 0; i < hoverTips.Length; i++) hoverTips[i].Show(i < hoverCount ? popups[i] : null);
+                // A pair's statuses (both forms', once each) beside the pair, so they never cover the second popup.
+                bool pair = hoverCount > 1;
+                hoverTips[1].StatusesBeside = !pair;
+                hoverTips[0].SetStatuses(pair ? popups.SelectMany(p => p.Statuses).Distinct().ToList() : null, pair ? hoverAbilities : null);
                 hoverAbilities.style.visibility = Visibility.Hidden;
                 return;
             }
@@ -732,6 +749,7 @@ namespace TacticsGame.Presentation
                 else if (Progression.TakeEtching(F.Roster, m, def, e, Config)) { F.Save(); F.Message = GameText.Format("upgrades.msg_etched", "{0} etched.", e.Name); }
             }, "campaign-card");
             b.AddToClassList(one ? "campaign-card--one" : "campaign-card--unit");
+            Tip(b, StatusesOf(e.Description));
         }
 
         /// <summary>Knowledge: the abilities offered this phase, each at the price learning one costs now.</summary>
@@ -905,7 +923,7 @@ namespace TacticsGame.Presentation
             if (e == null) { F.EtchingId = null; dirty = true; return; }
             var preview = PreviewUnit(m, def);
             Text(p, e.Name, "campaign__head");
-            Text(p, EtchingRichText.Of(e.Description, m, def, Config), "campaign__small");
+            Tip(Text(p, EtchingRichText.Of(e.Description, m, def, Config), "campaign__small"), StatusesOf(e.Description));
             Space(p, true);
             // A pair (Related Concepts): the first ability, then the one it links to.
             bool pair = e.Scope == EtchingScope.TwoAbilities;
@@ -1097,6 +1115,9 @@ namespace TacticsGame.Presentation
         /// <summary>An ability's hover popup: the battle's popup for it (AbilityTipPanel), its numbers the member's own, its
         /// Etchings and rituals in (no member: the ability's own numbers).</summary>
         private Hover AbilityTip(ActionDefinition a, RosterMember m) { return new Hover { Ability = a, Member = m }; }
+
+        /// <summary>A control whose own text is 'text' (an Etching card): on hover, the popups for the statuses it names.</summary>
+        private static Hover StatusesOf(string text) { return string.IsNullOrEmpty(text) ? null : new Hover { StatusesOf = text }; }
 
         /// <summary>An ability's name in the campaign's lists: with a Diverged form, both ("Divulge / Devour").</summary>
         public static string PairName(ActionDefinition a)

@@ -86,7 +86,7 @@ namespace TacticsGame.Presentation
         private void Update()
         {
             Follow();
-            if (hud != null) hud.Darken(0f, EdgeDark * strength);   // behind the HUD: bars (a windup's too) and buttons stay clear; Focused View darkens the battle
+            if (hud != null) hud.Darken(this, 0f, EdgeDark * strength);   // behind the HUD: bars (a windup's too) and buttons stay clear; Focused View darkens the battle
         }
 
         private void Follow()

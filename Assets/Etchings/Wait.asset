@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Wait
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: wait
-  Name: Bindinf of Patience
+  Name: Binding of Patience
   Description: Etch onto an ability to EMPOWER it once it has been off cooldown for
     50% of its total cooldown, gaining 70% HASTE.
   Weight: 1

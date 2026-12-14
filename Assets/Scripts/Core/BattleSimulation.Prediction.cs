@@ -16,6 +16,23 @@ namespace TacticsGame.Core
     }
 
     /// <summary>
+    /// What a plan played out in a fork came to (BattleSimulation.PredictPlan): the order panel's ghost in Planning Mode,
+    /// and where the next order would be given from.
+    /// </summary>
+    public class PlanPreview
+    {
+        public BattleSimulation Branch;   // the forked battle the plan was played out in (its Timeline is what the ghost shows)
+        public string UnitId;
+        public float StartsAt;            // the present it was forked at
+        public float EndsAt;              // when the plan was over (the unit free to act again), or how far it was run
+        public int FirstEvent;            // the branch's first event after the present (Timeline.Events index)
+        public Unit Ghost;                // the unit as the plan leaves it (the branch's own, at EndsAt)
+        public UnitCommand Failed;        // the order of the plan it could not carry out (null: none)
+        public string FailedReason;       // why
+        public bool Finished;             // played out to the end within the time allowed
+    }
+
+    /// <summary>
     /// BattleSimulation: predicting how an order would play out (the order panel's hold-right-click preview). The battle is
     /// forked (Fork: the same battle, nothing shared with this one), the order given in the fork, and the fork run on with
     /// every other unit doing nothing whenever it could act and no dodge rolls at all (NoDodges), until TailSeconds past
@@ -53,6 +70,44 @@ namespace TacticsGame.Core
             }
             FindImpact(p);
             p.EndsAt = b.Now;
+            return p;
+        }
+
+        /// <summary>
+        /// Fork the battle and play 'orders' (one unit's plan, sent as they will be) out in it, every other unit doing nothing
+        /// whenever it could act and no dodges: until the unit is free to act again (the plan played out, or an order of it
+        /// refused), or 'maxSeconds' from now. Nothing in this battle changes. Null if there is nothing to play.
+        /// </summary>
+        public PlanPreview PredictPlan(IList<UnitCommand> orders, IList<DecisionRequest> pending, float maxSeconds = 30f)
+        {
+            if (orders == null || orders.Count == 0 || orders[0] == null) return null;
+            string id = orders[0].UnitId;
+            var b = Fork();
+            if (b == null) return null;
+            b.NoDodges = true;
+            var nothing = new IdleAI { Seconds = 0.25f };
+            b.EnemyAI = nothing; b.AllyAI = nothing; b.MaddenedAI = nothing;
+            var p = new PlanPreview { Branch = b, UnitId = id, StartsAt = b.Now, FirstEvent = b.Timeline.Events.Count };
+            foreach (var o in orders) if (o != null) b.SubmitCommand(o.Clone());
+            if (pending != null) foreach (var d in pending) if (d != null && d.UnitId != id) DoNothing(b, d);
+            float until = b.Now + maxSeconds;
+            int guard = 0;
+            while (b.Outcome == BattleOutcome.InProgress && b.Now < until - 1e-4f && guard++ < 2000)
+            {
+                var seg = b.RunUntilDecision(until - b.Now);
+                if (seg.End != SegmentEnd.DecisionNeeded || seg.Decisions == null) break;
+                DecisionRequest own = null;
+                foreach (var d in seg.Decisions) if (d != null && d.UnitId == id) { own = d; break; }
+                if (own != null)
+                {
+                    p.Finished = true;
+                    if (own.Reason != null) { p.Failed = own.Failed; p.FailedReason = own.Reason; }
+                    break;
+                }
+                foreach (var d in seg.Decisions) DoNothing(b, d);
+            }
+            p.EndsAt = b.Now;
+            p.Ghost = b.GetUnit(id);
             return p;
         }
 

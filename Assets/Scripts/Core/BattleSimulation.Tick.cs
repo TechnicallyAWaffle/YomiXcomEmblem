@@ -355,7 +355,7 @@ namespace TacticsGame.Core
                 u.JumpEnd = -1f;
                 u.FallLandAt = -1f;
                 DropDodgeDecision(u);
-                queues.Remove(u.Id);
+                Plans.Drop(u);
                 Emit(EventType.Death, u.LastAttackerId, u.Id, new DeathInfo { Team = u.Team });
                 Triggers.Fire(new TriggerContext { Type = TriggerType.Killed, Sim = this, Subject = u, Other = GetUnit(u.LastAttackerId), Action = u.LastHitAction, Tag = u.LastHitTag });
                 RiseInStorm(u);   // died in a storm (Mnemonic Storm): it rises on the enemies' side

@@ -16,7 +16,7 @@ MonoBehaviour:
   DisplayName: Wasteful Thought
   BehaviorId: aura
   Roles: 0
-  Description: Permanently has Block and causes enemies near it to gain Strain.
+  Description: Enemies near the Zola gain Strain over time.
   Details: 
   TipOverrides: []
   HeadlineStats: []
@@ -29,8 +29,6 @@ MonoBehaviour:
   Windup: 0.5
   Recovery: 0.5
   Cooldown: 0
-  EnergyCost: 0
-  EnergyGain: 0
   RequiredStatus: 
   ConsumesRequiredStatus: 0
   RequiredStatusOnTarget: 0
@@ -69,7 +67,9 @@ MonoBehaviour:
   SummonAIStyle: 
   GuardBreakSeconds: 0
   StartsOnCooldown: 0
+  CooldownPerDamageTaken: 0
   ChannelSeconds: 0
+  LandsAfterChannel: 0
   MissingHealthDamage: 0
   ChannelNeedsSight: 0
   ChannelIgnoresDamage: 0
@@ -121,6 +121,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  Icon: {fileID: 0}
   ExtraCinematic: 0
   Visuals:
     Kind: 8
@@ -131,4 +132,3 @@ MonoBehaviour:
   InterruptedByDamage: 0
   InterruptedByStun: 0
   Params: []
-  DataVersion: 16

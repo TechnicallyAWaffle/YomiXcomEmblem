@@ -128,8 +128,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: de79cb37751a47beba66c51d7b9b2e64, type: 2}
   - {fileID: 11400000, guid: 98065c0a21224b4f803d12c677f885c0, type: 2}
   EtchingsOffered: 3
-  EtchingGrasp: 10
-  EtchingGraspStep: 10
+  EtchingGrasp: 20
+  EtchingGraspStep: 15
   FormStats:
   - Stat: 0
     Name: Health
@@ -213,7 +213,7 @@ MonoBehaviour:
     GraspBonus: 0
     GrowthPerUse: 0
     FirstBattles: 1
-    FirstBattlesShare: -0.25
+    FirstBattlesShare: -0.75
   - Id: amass
     Name: Amass
     Description: Raises the stat by {min}% of its base value. Grows {growth}% stronger

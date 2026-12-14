@@ -11,5 +11,6 @@
             <tg:AbilityTipElement name="hoverTip0" class="hidden" />
             <tg:AbilityTipElement name="hoverTip1" class="campaign__hover-second hidden" />
         </ui:VisualElement>
+        <tg:StatusTipStack name="hoverStatuses" picking-mode="Ignore" />
     </ui:VisualElement>
 </ui:UXML>
