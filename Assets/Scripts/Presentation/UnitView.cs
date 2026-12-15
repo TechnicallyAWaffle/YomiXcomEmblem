@@ -34,7 +34,7 @@ namespace TacticsGame.Presentation
         // Scripted motion along a path, a pure function of playback time.
         private List<Vector3> motionPath;
         private bool motionFlies;   // the walk is a flight: it keeps the path's heights
-        private float motionSpeed;
+        private MoveInfo motionWalk;   // the walk under way: its speed and how that builds up (MoveInfo.DistanceAt)
         private float motionStart;
         private float motionLength;
         // Timed two-point motions (dash/shove, jump, fall) run over motionSeconds instead of at a speed.
@@ -105,14 +105,15 @@ namespace TacticsGame.Presentation
             if (Animator != null) { Animator.Rebind(); Animator.Update(0f); }
         }
 
-        /// <summary>Walk the path at 'speed' (m/s over the ground, like the sim), feet on the terrain.</summary>
-        /// <param name="fly">Through the air at the path's heights (a flight), not along the ground.</param>
-        public void BeginMotion(List<Vector3> path, float speed, float startSimTime, bool fly = false)
+        /// <summary>Walk the path as the sim does (m/s over the ground, its speed building up: MoveInfo.DistanceAt), feet on the
+        /// terrain; a flight (MoveInfo.Fly) goes through the air at the path's heights.</summary>
+        public void BeginMotion(MoveInfo walk, float startSimTime)
         {
             Unslam();
-            motionFlies = fly;
+            var path = walk.Path;
+            motionFlies = walk.Fly;
             motionPath = path;
-            motionSpeed = speed;
+            motionWalk = walk;
             motionStart = startSimTime;
             motionLength = 0f;
             timedKind = TimedKind.None;
@@ -327,7 +328,7 @@ namespace TacticsGame.Presentation
             if (mirrored && Director != null && (Clock >= mirrorUntil || Clock < mirrorUntil - 1f)) Unmirror();
             if (Animator == null || Director == null || dead) return;
             bool walking = motionPath != null && timedKind == TimedKind.None && carrier == null
-                           && (Clock - motionStart) * motionSpeed < motionLength;
+                           && motionWalk.DistanceAt(Clock - motionStart) < motionLength;
             if (HasParam("Moving")) Animator.SetBool("Moving", walking);
             if (HasParam("Stunned")) Animator.SetBool("Stunned", Clock < stunnedUntil);
         }
@@ -390,7 +391,7 @@ namespace TacticsGame.Presentation
                 return;
             }
 
-            float traveled = Mathf.Clamp((Clock - motionStart) * motionSpeed, 0f, motionLength);
+            float traveled = Mathf.Clamp(motionWalk.DistanceAt(Clock - motionStart), 0f, motionLength);
             for (int i = 1; i < motionPath.Count; i++)
             {
                 float seg = LegLength(motionPath[i - 1], motionPath[i]);

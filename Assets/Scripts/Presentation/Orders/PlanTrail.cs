@@ -31,8 +31,8 @@ namespace TacticsGame.Presentation
             var unit = preview.Branch.GetUnit(preview.UnitId);
             var events = preview.Branch.Timeline.Events;
 
-            // The walk under way: where its path begins in Route, when it began, and how fast.
-            int walkAt = -1; float walkFrom = 0f, speed = 0f;
+            // The walk under way: where its path begins in Route, when it began, and how it goes (speed, build-up).
+            int walkAt = -1; float walkFrom = 0f; var walk = default(MoveInfo);
             for (int i = preview.FirstEvent; i < events.Count; i++)
             {
                 var e = events[i];
@@ -40,22 +40,22 @@ namespace TacticsGame.Presentation
                 if (e.Type == EventType.MoveStarted && e.Payload is MoveInfo)
                 {
                     var move = (MoveInfo)e.Payload;
-                    if (walkAt >= 0) t.Settle(walkAt, walkFrom, speed, e.SimTime);
+                    if (walkAt >= 0) t.Settle(walkAt, walkFrom, walk, e.SimTime);
                     if (move.Path == null || move.Path.Count == 0) { walkAt = -1; continue; }
                     t.Add(move.Path[0]);
                     walkAt = t.Route.Count - 1;
                     for (int k = 1; k < move.Path.Count; k++) t.Route.Add(move.Path[k]);
-                    walkFrom = e.SimTime; speed = move.Speed;
+                    walkFrom = e.SimTime; walk = move;
                 }
                 else if (e.Type == EventType.ActionStarted && e.Payload is ActionStartedInfo)
                 {
                     var info = (ActionStartedInfo)e.Payload;
                     if (info.Free || Moves(unit, info.ActionId)) continue;
-                    if (walkAt >= 0) { t.Settle(walkAt, walkFrom, speed, e.SimTime); walkAt = -1; }
+                    if (walkAt >= 0) { t.Settle(walkAt, walkFrom, walk, e.SimTime); walkAt = -1; }
                     t.AbilitiesAt.Add(t.Route[t.Route.Count - 1]);
                 }
             }
-            if (walkAt >= 0) t.Settle(walkAt, walkFrom, speed, preview.EndsAt);
+            if (walkAt >= 0) t.Settle(walkAt, walkFrom, walk, preview.EndsAt);
             if (preview.Ghost != null) t.Add(preview.Ghost.Position);   // moved some other way at the end (a dash)
             return t;
         }
@@ -66,11 +66,11 @@ namespace TacticsGame.Presentation
             if ((Route[Route.Count - 1] - p).sqrMagnitude > 0.01f) Route.Add(p);
         }
 
-        /// <summary>The walk whose path starts at Route[from] (at 'began', 'speed' m/s) is over at 'at': cut it where it got to.</summary>
-        private void Settle(int from, float began, float speed, float at)
+        /// <summary>The walk whose path starts at Route[from] (sent at 'began') is over at 'at': cut it where it got to.</summary>
+        private void Settle(int from, float began, MoveInfo walk, float at)
         {
-            if (speed <= 0f) return;
-            float left = speed * Mathf.Max(0f, at - began);
+            if (walk.Speed <= 0f) return;
+            float left = walk.DistanceAt(at - began);
             for (int i = from; i < Route.Count - 1; i++)
             {
                 float leg = Vector3.Distance(Route[i], Route[i + 1]);

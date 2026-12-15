@@ -183,7 +183,7 @@ namespace TacticsGame.Core
         /// <summary>One tick along its way (BattleSimulation.AdvanceMovement).</summary>
         internal void Step(Unit u)
         {
-            float left = u.Move.Speed * BattleSimulation.TickLength;
+            float left = sim.WalkStepLength(u);
             while (left > 1e-5f && u.Move.NextIndex < u.Move.Path.Count)
             {
                 Vector3 next = u.Move.Path[u.Move.NextIndex];

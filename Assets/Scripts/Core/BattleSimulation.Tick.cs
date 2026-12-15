@@ -84,7 +84,7 @@ namespace TacticsGame.Core
                         // Landed: the walk carries on from here.
                         var rest = new List<Vector3> { u.Position };
                         for (int i = u.Move.NextIndex; i < u.Move.Path.Count; i++) rest.Add(u.Move.Path[i]);
-                        Emit(EventType.MoveStarted, u.Id, null, new MoveInfo { Path = rest, Speed = u.Move.Speed });
+                        Emit(EventType.MoveStarted, u.Id, null, WalkInfo(u, rest));
                     }
                 }
                 else WalkStep(u);
@@ -99,7 +99,7 @@ namespace TacticsGame.Core
         /// </summary>
         private void WalkStep(Unit u)
         {
-            float remaining = u.Move.Speed * TickLength;
+            float remaining = WalkStepLength(u);
             while (remaining > 1e-6f && u.Move.NextIndex < u.Move.Path.Count)
             {
                 Vector3 pos = u.Position;
@@ -167,6 +167,7 @@ namespace TacticsGame.Core
 
         internal void EndMove(Unit u, bool settle = true)
         {
+            RememberWalk(u);   // an AI walk ordered straight after, the same way, keeps its build-up
             u.Move = null;
             ClearChase(u);   // cancelled, rooted or dashed out of a chase: it is over
             Emit(EventType.MoveEnded, u.Id, null, new MoveEndedInfo { Position = u.Position });

@@ -173,4 +173,16 @@ namespace TacticsGame.Core
         public override bool BlocksDodgeDash { get { return StrikesLeft > 0; } }   // Mesmerize blinked it to the attacker instead
         public override void OnDeath(BattleSimulation sim) { Unit.RemoveState(this); }   // killed mid-counter (a flurry's strike can do it)
     }
+
+    /// <summary>
+    /// An AI-played unit's walk just ended: when its speed started building up (ActiveMove.RampFrom) and which way it was
+    /// heading. A walk the AI orders straight after, the same way, goes on building up from there rather than starting again
+    /// (BattleSimulation.FollowOnRamp).
+    /// </summary>
+    public class WalkMomentumState : ControlState
+    {
+        public float EndedAt, RampFrom;
+        public Vector3 Heading;   // flat, normalized
+        public override void OnDeath(BattleSimulation sim) { Unit.RemoveState(this); }
+    }
 }

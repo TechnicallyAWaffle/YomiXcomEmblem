@@ -72,6 +72,7 @@ namespace TacticsGame.Core
         BlastMoved,            // a delayed explosion that follows a unit is at BlastInfo.Center now; payload BlastInfo
         BlastCancelled,        // a delayed explosion was taken away before it went off; payload BlastInfo
         TerritoryChanged,      // actor guards the ground around target, or no longer does; payload TerritoryInfo
+        DangerReaction,        // actor (a player unit walking) stopped for danger from target (its source, if any); payload DangerReactionInfo
     }
 
     /// <summary>
@@ -125,7 +126,63 @@ namespace TacticsGame.Core
     public struct ActionStartedInfo { public string ActionId; public float Windup; public float Recovery; public Vector3 TargetPos; public bool Free; public bool Transcended; public float Range, Radius; }
     public struct ActionResolvedInfo { public string ActionId; public float Recovery; public bool Free; }   // Free: a reaction alongside whatever the unit is doing
     public struct InterruptInfo { public string Reason; }
-    public struct MoveInfo { public List<Vector3> Path; public float Speed; public bool Fly; }   // Fly: through the air at the path's heights (not on the ground)
+    /// <summary>A player unit's walk stopped for danger (BattleSimulation.StopWalkForDanger): when it saw it (the reaction
+    /// window ran from then to this event), where it comes down (an area's centre, a projectile's place, the unit itself for an
+    /// attack aimed at it), and whether it is an area (a circle on the ground to frame) rather than something aimed at it.</summary>
+    public struct DangerReactionInfo { public float NoticedAt; public Vector3 Point; public bool Area; public string ActionId; }
+    /// <summary>A walk sent to the views. Fly: through the air at the path's heights (not on the ground). Ramp: how its speed
+    /// builds up (it was RampElapsed seconds into that when this was sent): DistanceAt gives where along Path it is.</summary>
+    public struct MoveInfo
+    {
+        public List<Vector3> Path; public float Speed; public bool Fly;
+        public WalkRamp Ramp; public float RampElapsed;
+
+        /// <summary>Metres along Path 'sinceSent' seconds after this was sent.</summary>
+        public float DistanceAt(float sinceSent) { return Ramp.Covered(Speed, RampElapsed, RampElapsed + Mathf.Max(0f, sinceSent)); }
+
+        /// <summary>Seconds after this was sent to cover 'length' metres of Path (jumps not counted).</summary>
+        public float SecondsFor(float length) { return Ramp.SecondsToCover(Speed, RampElapsed, length); }
+    }
+
+    /// <summary>
+    /// A walk's speed builds up: it starts at StartShare of the unit's move speed and rises in a straight line to all of it
+    /// over Seconds (BattleRules.MoveRampStartShare, MoveRampSeconds). Each new walk ordered starts it again. The sim walks
+    /// by it tick by tick and the views play walks back by it, so both agree.
+    /// </summary>
+    public struct WalkRamp
+    {
+        public float StartShare, Seconds;
+
+        /// <summary>Metres walked at 'speed' from the walk's start to 't' seconds into it.</summary>
+        public float Distance(float speed, float t)
+        {
+            if (t <= 0f) return 0f;
+            float share = Mathf.Clamp01(StartShare);
+            if (Seconds <= 0f || share >= 1f) return speed * t;
+            if (t >= Seconds) return speed * (Seconds * (1f + share) * 0.5f + (t - Seconds));
+            return speed * (share * t + (1f - share) * t * t / (2f * Seconds));
+        }
+
+        /// <summary>Metres walked between 'from' and 'to' seconds into the walk.</summary>
+        public float Covered(float speed, float from, float to) { return Distance(speed, to) - Distance(speed, from); }
+
+        /// <summary>Seconds to walk 'length' metres at 'speed', starting 'elapsed' seconds into the walk.</summary>
+        public float SecondsToCover(float speed, float elapsed, float length)
+        {
+            speed = Mathf.Max(0.01f, speed);
+            if (length <= 0f) return 0f;
+            float share = Mathf.Clamp01(StartShare);
+            elapsed = Mathf.Max(0f, elapsed);
+            if (Seconds <= 0f || share >= 1f || elapsed >= Seconds) return length / speed;   // at full speed throughout
+            float target = Distance(speed, elapsed) + length;
+            float rampEnd = Distance(speed, Seconds);
+            if (target >= rampEnd) return Seconds - elapsed + (target - rampEnd) / speed;
+            // Still ramping when it gets there: solve speed * (share t + (1 - share) t^2 / 2T) = target for t.
+            float a = speed * (1f - share) / (2f * Seconds), b = speed * share;
+            float t = (-b + Mathf.Sqrt(b * b + 4f * a * target)) / (2f * a);
+            return Mathf.Max(0f, t - elapsed);
+        }
+    }
     public struct DamageInfo
     {
         public string ActionId; public float Amount; public float BlockedAmount; public float ShieldedAmount;   // what Block stopped; what a shield soaked up

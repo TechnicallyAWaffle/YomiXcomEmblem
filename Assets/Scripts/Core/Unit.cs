@@ -137,6 +137,7 @@ namespace TacticsGame.Core
         public int NextIndex;
         public float Speed;
         public bool Flying;   // a flight through the air at its height (a hover that flies: HoverState.Flies), no ground path
+        public float RampFrom;   // when its speed started building up (BattleRules.MoveRampSeconds): the walk's order
     }
 
     /// <summary>

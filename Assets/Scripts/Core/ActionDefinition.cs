@@ -333,6 +333,8 @@ namespace TacticsGame.Core
         public Texture2D Icon;
         [Tooltip("Signature move: the cinematic camera always films it, in battle and in replays, and slows time around its impact.")]
         public bool ExtraCinematic = false;
+        [Tooltip("A player unit walking doesn't stop to react when this winds up on it (an attack that comes many times in a short while, which would stop every walk).")]
+        public bool NoWalkReaction = false;
         [Tooltip("How it looks when it lands (and its dome, for an aura). Kind Auto: worked out from the ability (shape, range, heal...).")]
         public ActionVisuals Visuals = new ActionVisuals();
 

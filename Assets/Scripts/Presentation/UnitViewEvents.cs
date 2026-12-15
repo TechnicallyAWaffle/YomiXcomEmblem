@@ -17,7 +17,7 @@ namespace TacticsGame.Presentation
             switch (evt.Type)
             {
                 case TacticsGame.Core.EventType.MoveStarted:
-                    if (actor != null) { var m = (MoveInfo)evt.Payload; actor.BeginMotion(m.Path, m.Speed, evt.SimTime, m.Fly); }
+                    if (actor != null) { var m = (MoveInfo)evt.Payload; actor.BeginMotion(m, evt.SimTime); }
                     break;
                 case TacticsGame.Core.EventType.MoveEnded:
                     if (actor != null) actor.EndMotion(((MoveEndedInfo)evt.Payload).Position);

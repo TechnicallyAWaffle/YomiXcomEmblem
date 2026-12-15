@@ -4,7 +4,7 @@ using UnityEngine;
 namespace TacticsGame.Presentation
 {
     /// <summary>
-    /// A unit going DOWN, as the player sees it in live play. The battle is simulated ahead of what is shown, so a killing blow
+    /// A unit going DOWN or being UNRAVELED, as the player sees it in live play. The battle is simulated ahead of what is shown, so a killing blow
     /// is known before it plays: LeadSeconds of battle time before it, the camera glides onto the unit about to fall, Focused
     /// View (FocusedView) keeps it and whoever dealt the blow bright while the rest of the battle darkens, and the clock slows
     /// toward SlowSpeed (PlaybackDirector.MomentScale) as the blow lands. It holds there HoldSeconds of real time, then eases
@@ -24,13 +24,13 @@ namespace TacticsGame.Presentation
         public PlaybackDirector Director;
 
         [Tooltip("Battle seconds before the blow the moment begins: the camera glides over and time starts to slow.")]
-        [Min(0.05f)] public float LeadSeconds = 0.5f;
+        [Min(0.05f)] public float LeadSeconds = 0.3f;
         [Tooltip("The clock's speed at the blow, as a share of normal (0..1).")]
         [Range(0.02f, 1f)] public float SlowSpeed = 0.15f;
         [Tooltip("Real seconds the moment holds after the blow, slowed and in Focused View.")]
-        [Min(0f)] public float HoldSeconds = 0.2f;
+        [Min(0f)] public float HoldSeconds = 0.12f;
         [Tooltip("Real seconds it takes to ease back to normal speed and brightness.")]
-        [Min(0.01f)] public float EaseSeconds = 0.3f;
+        [Min(0.01f)] public float EaseSeconds = 0.18f;
 
         private TacticsCamera rig;
         private FocusedView focus;
@@ -50,7 +50,7 @@ namespace TacticsGame.Presentation
             listening = null;
             Stop();
             k = 0f;
-            if (Director != null) Director.MomentScale = 1f;
+            if (Director != null) Director.SetMomentScale(this, 1f);
         }
 
         private void Rewound() { Stop(); scanFrom = 0; }   // playback went back to the start
@@ -76,7 +76,7 @@ namespace TacticsGame.Presentation
             {
                 Stop();
                 k = 0f;
-                if (d != null) d.MomentScale = 1f;
+                if (d != null) d.SetMomentScale(this, 1f);
                 scanned = null;   // look again from where playback stands once back in live play
                 return;
             }
@@ -92,13 +92,13 @@ namespace TacticsGame.Presentation
             else k = Mathf.MoveTowards(k, 0f, Time.unscaledDeltaTime / EaseSeconds);
 
             float eased = Mathf.SmoothStep(0f, 1f, k);
-            d.MomentScale = Mathf.Lerp(1f, SlowSpeed, eased);
+            d.SetMomentScale(this, Mathf.Lerp(1f, SlowSpeed, eased));
             if (focus == null) return;
             if (k <= 0f) { units.Clear(); focus.Release(this); }
             else focus.Show(this, d, units, eased);
         }
 
-        /// <summary>Deaths due within LeadSeconds of the clock that have not been seen yet: they start (or join) the moment.</summary>
+        /// <summary>Deaths and Unravels due within LeadSeconds of the clock that have not been seen yet: they start (or join) the moment.</summary>
         private void LookAhead(PlaybackDirector d)
         {
             if (scanned != d.Timeline) { scanned = d.Timeline; scanFrom = d.NextEventIndex; }
@@ -108,7 +108,8 @@ namespace TacticsGame.Presentation
             while (scanFrom < events.Count && events[scanFrom].SimTime <= horizon)
             {
                 var e = events[scanFrom++];
-                if (e.Type != TacticsGame.Core.EventType.Death || e.TargetId == null) continue;
+                bool falls = e.Type == TacticsGame.Core.EventType.Death || e.Type == TacticsGame.Core.EventType.Unravel;   // DOWNED or UNRAVELED
+                if (!falls || e.TargetId == null) continue;
                 if (!active)
                 {
                     // A new moment (a fading one gives way): the camera goes to the unit about to fall.

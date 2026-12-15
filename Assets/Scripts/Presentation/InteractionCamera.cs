@@ -97,7 +97,7 @@ namespace TacticsGame.Presentation
             public int MajorCount { get { return Beats.FindAll(b => b.Major).Count; } }
         }
 
-        private readonly Dictionary<string, ActionDefinition> defs = new Dictionary<string, ActionDefinition>();
+        private readonly TimelineActions defs = new TimelineActions();
         private readonly List<Moment> moments = new List<Moment>();
         private readonly List<Beat> beats = new List<Beat>();
         private bool built;
@@ -146,12 +146,7 @@ namespace TacticsGame.Presentation
         {
             EndMoment();
             built = false;   // rebuilt on the next frame, once it is known whether this is a replay
-            defs.Clear();
-            if (Director.Timeline == null || Director.Timeline.InitialState == null) return;
-            foreach (var u in Director.Timeline.InitialState.Units)
-                foreach (var a in u.KnownActions())
-                    for (var d = a; d != null && !defs.ContainsKey(d.Id); d = d.LinkedAction) defs[d.Id] = d;
-            foreach (var a in Director.Timeline.InitialState.ExtraActions) if (a != null && !defs.ContainsKey(a.Id)) defs[a.Id] = a;   // BROKEN ASCENSION
+            defs.Reset(Director.Timeline);
         }
 
         private void OnEvent(TimelineEvent evt)
@@ -167,7 +162,7 @@ namespace TacticsGame.Presentation
                 case TacticsGame.Core.EventType.UnitSpawned:
                 {
                     var s = (SpawnInfo)evt.Payload;   // a summon's abilities, for its signature moves
-                    if (s.Unit != null) foreach (var a in s.Unit.KnownActions()) for (var d = a; d != null && !defs.ContainsKey(d.Id); d = d.LinkedAction) defs[d.Id] = d;
+                    defs.Add(s.Unit);
                     break;
                 }
             }
@@ -210,13 +205,13 @@ namespace TacticsGame.Presentation
                     case TacticsGame.Core.EventType.ActionResolved:
                     {
                         ActionDefinition def;
-                        if (defs.TryGetValue(((ActionResolvedInfo)e.Payload).ActionId, out def) && def.ExtraCinematic) AddBeat(e, e.ActorId, e.TargetId, true);
+                        if (defs.TryGet(((ActionResolvedInfo)e.Payload).ActionId, out def) && def.ExtraCinematic) AddBeat(e, e.ActorId, e.TargetId, true);
                         break;
                     }
                     case TacticsGame.Core.EventType.UnitSpawned:
                     {
                         var s = (SpawnInfo)e.Payload;
-                        if (s.Unit != null) foreach (var a in s.Unit.KnownActions()) for (var d = a; d != null && !defs.ContainsKey(d.Id); d = d.LinkedAction) defs[d.Id] = d;
+                        defs.Add(s.Unit);
                         AddBeat(e, e.TargetId, e.ActorId, false);
                         break;
                     }

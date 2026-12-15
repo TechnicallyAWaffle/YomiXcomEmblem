@@ -21,12 +21,12 @@ MonoBehaviour:
   StrainRecoveryPerSecond: 6
   StrainRecoveryDelay: 1
   ActionSpeed: 1
-  MoveSpeed: 8
+  MoveSpeed: 10
   DashDistance: 3
   EyeHeight: 1.6
   BodyHeight: 1.8
   BodyRadius: 0.4
-  ReactionSpeed: 0.25
+  ReactionSpeed: 0.1
   BasicAttack: {fileID: 11400000, guid: 12cf8e446e89e2e4a99ad8cfb3f3a974, type: 2}
   Makina: 0
   CannotBlock: 0
@@ -53,6 +53,7 @@ MonoBehaviour:
   Bodiless: 0
   CarrierMinCost: 0
   CarrierCostShare: 0.5
+  HealthPerMission: 10
   StrainName: 
   ExcludedEtchings: []
   DivergeAction: {fileID: 0}

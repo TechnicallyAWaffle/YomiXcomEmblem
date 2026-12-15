@@ -118,14 +118,14 @@ namespace TacticsGame.Core
         /// A hovering unit that Flies sets off for 'to': straight there through the air at its height (no path, no walls: it
         /// is above them), at its walking speed. It is Moving meanwhile, like a walk (FlyStep moves it).
         /// </summary>
-        private void StartFlight(Unit unit, Vector3 to)
+        private void StartFlight(Unit unit, Vector3 to, float rampFrom = -1f)
         {
             var hover = unit.Hover;
             Vector3 end = new Vector3(to.x, hover.To.y, to.z);
             unit.Phase = UnitPhase.Moving;
             float speed = WalkSpeedOf(unit);
-            unit.Move = new ActiveMove { Path = new List<Vector3> { unit.Position, end }, NextIndex = 1, Speed = speed, Flying = true };
-            Emit(EventType.MoveStarted, unit.Id, null, new MoveInfo { Path = new List<Vector3>(unit.Move.Path), Speed = speed, Fly = true });
+            unit.Move = new ActiveMove { Path = new List<Vector3> { unit.Position, end }, NextIndex = 1, Speed = speed, Flying = true, RampFrom = rampFrom >= 0f ? rampFrom : Now };
+            Emit(EventType.MoveStarted, unit.Id, null, WalkInfo(unit, new List<Vector3>(unit.Move.Path)));
         }
 
         /// <summary>One tick of a flight: the hover itself is carried across (its rise, if still going, goes on as it moves).</summary>
@@ -136,7 +136,7 @@ namespace TacticsGame.Core
             if (hover == null) { EndMove(u, false); return; }
             Vector3 next = u.Move.Path[u.Move.Path.Count - 1];
             Vector3 d = next - hover.To; d.y = 0f;
-            float step = u.Move.Speed * TickLength;
+            float step = WalkStepLength(u);
             if (d.magnitude <= step) { u.Move.NextIndex = u.Move.Path.Count; }
             else d = d.normalized * step;
             hover.From += d;

@@ -15,7 +15,7 @@ MonoBehaviour:
   Id: transcend_move
   Name: Path
   Description: Your movement can be Transcended for +5 Strain/second, granting +100%
-    move speed but causing it to become uncancellable.
+    move speed and instant reactions to danger, but causing it to become uncancellable.
   Weight: 1
   Scope: 0
   UnitModifiers: []

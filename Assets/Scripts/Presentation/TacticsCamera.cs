@@ -84,6 +84,47 @@ namespace TacticsGame.Presentation
             }
         }
 
+        // ------------------------------------------------------------------ shots laid over the player's view
+
+        private object shotOwner;            // whose shot is laid over the view (null: none, or one easing out)
+        private Pose shotPose;               // where it wants the camera this frame
+        private float shotWeight;            // 0 = the player's view, 1 = the shot's
+        private float shotBlendIn = 0.4f, shotBlendOut = 0.5f;
+        private bool shotCancelled;          // the player touched the camera: the shot gives way
+
+        /// <summary>
+        /// Lay 'owner''s shot over the player's view: the camera blends to 'pose' over 'blendSeconds' (real time) and goes
+        /// wherever the owner keeps setting it (call every frame to move it). The player's own view carries on underneath
+        /// (FocusOn still moves it), and the camera blends back to it on EndShot. Pitch and distance aren't held to the
+        /// player's limits. Camera input while a shot holds gives it up (ShotHeld turns false), unless 'locked': then the controls wait.
+        /// </summary>
+        public void Shot(object owner, Pose pose, float blendSeconds = 0.4f, bool locked = false)
+        {
+            if (owner == null) return;
+            if (shotOwner != owner) { shotCancelled = false; shotBlendIn = Mathf.Max(0.01f, blendSeconds); }
+            if (locked) shotCancelled = false;   // a locked shot isn't given up
+            shotOwner = owner;
+            shotPose = pose;
+            shotLocked = locked;
+        }
+        private bool shotLocked;
+
+        /// <summary>'owner''s shot is over: the camera blends back to the player's view over 'blendSeconds'.</summary>
+        public void EndShot(object owner, float blendSeconds = 0.5f)
+        {
+            if (owner == null || shotOwner != owner) return;
+            shotOwner = null;
+            shotBlendOut = Mathf.Max(0.01f, blendSeconds);
+        }
+
+        /// <summary>Is 'owner''s shot still on (not ended, and not given up to the player's camera input)?</summary>
+        public bool ShotHeld(object owner) { return owner != null && shotOwner == owner && !shotCancelled; }
+
+        /// <summary>The player's view's facing (degrees about the vertical), under any shot: a shot can keep to it.</summary>
+        public float ShownYaw { get { return shownYaw; } }
+        /// <summary>The view the player's camera shows (under any shot).</summary>
+        public Pose Shown { get { return new Pose { Focus = shownFocus, Distance = shownDistance, Yaw = shownYaw, Pitch = shownPitch }; } }
+
         /// <summary>Glide to 'pose', zoom and all. The player's camera controls are ignored until it is there.</summary>
         public void GlideTo(Pose pose)
         {
@@ -149,6 +190,9 @@ namespace TacticsGame.Presentation
             // A locked glide holds the controls until the view has settled on its point (the smoothing has caught up too).
             if (glideLocked && !gliding && (shownFocus - focus).magnitude < 0.05f && Mathf.Abs(Mathf.DeltaAngle(shownYaw, yaw)) < 0.5f) glideLocked = false;
             bool held = glideLocked;
+            bool shotOn = shotOwner != null && !shotCancelled;
+            shotWeight = Mathf.MoveTowards(shotWeight, shotOn ? 1f : 0f, Time.unscaledDeltaTime / (shotOn ? shotBlendIn : shotBlendOut));
+            if (shotOn && shotLocked) held = true;   // a locked shot (the clock stopped for it) keeps the controls
 
             if (!InputEnabled || held) { lastMouse = GameInput.PointerPosition; Apply(); return; }
             float dt = Time.unscaledDeltaTime;
@@ -201,6 +245,7 @@ namespace TacticsGame.Presentation
             float turn = controls.Rotate.ReadValue<float>();   // Q / E, shoulders or the right stick
             if (Mathf.Abs(turn) > 0.01f) { yaw += RotateSpeed * turn * dt; RotatedByInput += RotateSpeed * Mathf.Abs(turn) * dt; input = true; }
             if (input) gliding = false;   // the player took over
+            if ((input || Mathf.Abs(scroll) > 0.01f) && shotOn) shotCancelled = true;   // and a shot gives way to them
 
             focus.x = Mathf.Clamp(focus.x, BoundsMin.x, BoundsMax.x);
             focus.z = Mathf.Clamp(focus.z, BoundsMin.y, BoundsMax.y);
@@ -223,8 +268,17 @@ namespace TacticsGame.Presentation
                 shownYaw = Mathf.SmoothDamp(shownYaw, yaw, ref yawVelocity, SmoothTime, Mathf.Infinity, dt);
                 shownPitch = Mathf.SmoothDamp(shownPitch, pitch, ref pitchVelocity, SmoothTime, Mathf.Infinity, dt);
             }
-            transform.rotation = Quaternion.Euler(shownPitch, shownYaw, 0f);
-            transform.position = shownFocus - transform.forward * shownDistance;
+            Vector3 f = shownFocus; float dist = shownDistance, y = shownYaw, p = shownPitch;
+            if (shotWeight > 0f)   // a shot laid over the view (Shot)
+            {
+                float w = Mathf.SmoothStep(0f, 1f, shotWeight);
+                f = Vector3.Lerp(f, shotPose.Focus, w);
+                dist = Mathf.Lerp(dist, shotPose.Distance, w);
+                y = Mathf.LerpAngle(y, shotPose.Yaw, w);
+                p = Mathf.LerpAngle(p, shotPose.Pitch, w);
+            }
+            transform.rotation = Quaternion.Euler(p, y, 0f);
+            transform.position = f - transform.forward * dist;
         }
     }
 }

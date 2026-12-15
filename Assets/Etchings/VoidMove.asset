@@ -15,7 +15,7 @@ MonoBehaviour:
   Id: void_move
   Name: Voidstep
   Description: Movement can be Transcended for +5 Strain per second and VOIDING you
-    while moving.
+    while moving. You don't react to danger while VOIDED this way.
   Weight: 1
   Scope: 0
   UnitModifiers: []

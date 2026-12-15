@@ -20,15 +20,13 @@ MonoBehaviour:
   MaxStrain: 125
   StrainRecoveryPerSecond: 0
   StrainRecoveryDelay: 1
-  MaxEnergy: 0
-  StartingEnergy: 0
   ActionSpeed: 1
-  MoveSpeed: 5
+  MoveSpeed: 7
   DashDistance: 3
   EyeHeight: 1.6
   BodyHeight: 1.8
   BodyRadius: 0.4
-  ReactionSpeed: 0.25
+  ReactionSpeed: 0.1
   BasicAttack: {fileID: 11400000, guid: 988b7ae8f52ea334eb725d0cff6aa081, type: 2}
   Makina: 0
   CannotBlock: 0
@@ -38,6 +36,24 @@ MonoBehaviour:
   CannotDodge: 0
   MapObjective: 0
   StrainPerSecond: 0
+  MakinaWalks: 0
+  AtMaxStrain: 0
+  ProximityAction: {fileID: 0}
+  ProximityRadius: 5
+  LastStandAction: {fileID: 0}
+  LowHealthAction: {fileID: 0}
+  PointCost: 0
+  StormRadius: 0
+  ReviveAs: {fileID: 0}
+  ReviveShare: 0.5
+  CannotBeRevived: 0
+  WanderRadius: 30
+  StartingStatuses: []
+  NeutralObjective: 0
+  Bodiless: 0
+  CarrierMinCost: 0
+  CarrierCostShare: 0.5
+  HealthPerMission: 10
   StrainName: 
   ExcludedEtchings:
   - suffer_beyond_your_limits
@@ -52,6 +68,10 @@ MonoBehaviour:
   Universal: {fileID: 11400000, guid: 8d752144b2c92e640a8570bb313d0a88, type: 2}
   Dash: {fileID: 11400000, guid: af957ff18056eb34eb52cf0373026d02, type: 2}
   Vault: {fileID: 11400000, guid: 7c1e5b0a94d84f2e9b63a1f0d25c8e47, type: 2}
+  Flies: 0
+  FlightHeight: 4
+  MaxFlightHeight: 10
+  MinGroundClearance: 2
   Actions:
   - {fileID: 11400000, guid: 9b289d88f06c9544a8ca2718a0ee18a2, type: 2}
   - {fileID: 11400000, guid: 236e76375925345499d427ca4f50f220, type: 2}
@@ -72,7 +92,6 @@ MonoBehaviour:
   Passives:
   - entropy_beast
   AIProfile: 
-  AI: {fileID: 0}
   Boss: 0
   ViewPrefab: {fileID: 2525647911054256709, guid: b57f9a915ba94bb468bedf8d04e76ee2, type: 3}
   Model: {fileID: 919132149155446097, guid: 077a008f9916f7d40861ea32540e81ad, type: 3}
@@ -81,18 +100,3 @@ MonoBehaviour:
   DivergedModel: {fileID: 919132149155446097, guid: 1f2530b6a567c084cb7ccc211f4d85e3, type: 3}
   DivergedAnimations: {fileID: 9100000, guid: 5f2dbbf8a00a27c4fbdf8b8d6f95cd99, type: 2}
   Icon: {fileID: 0}
-  GrantedActions:
-  - perplexity
-  - paranoia
-  - controlled_burst
-  - berserk
-  - withdrawal
-  - madness_spills_forth
-  - feast
-  - shatter_the_foundations
-  - miserable_cacophony
-  - porcupine
-  - wretched_visions
-  - simplicity
-  - agitation
-  DataVersion: 16

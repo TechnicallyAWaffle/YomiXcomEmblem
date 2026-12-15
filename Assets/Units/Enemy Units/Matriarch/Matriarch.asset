@@ -21,7 +21,7 @@ MonoBehaviour:
   StrainRecoveryPerSecond: 6
   StrainRecoveryDelay: 1
   ActionSpeed: 1
-  MoveSpeed: 5
+  MoveSpeed: 7
   DashDistance: 3
   EyeHeight: 2.3
   BodyHeight: 2.8
