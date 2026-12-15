@@ -23,7 +23,7 @@ MonoBehaviour:
   MaxEnergy: 0
   StartingEnergy: 0
   ActionSpeed: 1
-  MoveSpeed: 5
+  MoveSpeed: 7
   DashDistance: 3
   EyeHeight: 0.85
   BodyHeight: 1.1

@@ -609,13 +609,13 @@ namespace TacticsGame.Core
         /// <summary>Seconds from starting 'def' to it landing: its windup, then its channel if that comes first.</summary>
         public float LandsIn(Unit actor, ActionDefinition def) { return WindupOf(actor, def) + (def.LandsAfterChannel ? def.ChannelSeconds : 0f); }
 
-        /// <summary>Seconds a walk along 'path' takes the unit: ground distance at its speed now, plus any jumps.</summary>
+        /// <summary>Seconds a new walk along 'path' takes the unit: ground distance at its speed now (building up: WalkRamp), plus any jumps.</summary>
         public float MoveSeconds(Unit unit, List<Vector3> path)
         {
-            if (unit.IsFlyer) return FlightSystem.Length(path) / Mathf.Max(0.01f, unit.EffectiveMoveSpeed());
+            if (unit.IsFlyer) return MoveRamp.SecondsToCover(unit.EffectiveMoveSpeed(), 0f, FlightSystem.Length(path));
             float length = 0f;
             for (int i = 1; i < path.Count; i++) length += FlatDistance(path[i - 1], path[i]);
-            return length / Mathf.Max(0.01f, unit.EffectiveMoveSpeed()) + Terrain.JumpSecondsAlong(path);
+            return MoveRamp.SecondsToCover(unit.EffectiveMoveSpeed(), 0f, length) + Terrain.JumpSecondsAlong(path);
         }
 
         /// <summary>Hidden (untargetable) units can't be targeted or hit by the other team.</summary>
@@ -730,6 +730,7 @@ namespace TacticsGame.Core
             freeActions.Add(inst);
             Emit(EventType.ActionStarted, actor.Id, targetId,
                 new ActionStartedInfo { ActionId = def.Id, Windup = windup, Recovery = 0f, Free = true, Range = actor.RangeOf(def), Radius = actor.ActionStat(def, ActionStat.AreaRadius) });
+            NoticeAimedAt(targetId);   // a walking player unit it is aimed at rolls its reaction now
             return inst;
         }
     }

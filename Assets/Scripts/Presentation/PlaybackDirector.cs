@@ -77,9 +77,28 @@ namespace TacticsGame.Presentation
         /// <summary>The first event of the timeline not played yet: what is still to come starts here (DownedMoment looks ahead).</summary>
         public int NextEventIndex { get { return nextEventIndex; } }
 
-        /// <summary>A moment's slow motion (DownedMoment: a unit going down): live playback runs at this share of its speed
-        /// (1: normal). Not in a replay (its cinematic camera has its own) or under a prediction's own pace.</summary>
-        [System.NonSerialized] public float MomentScale = 1f;
+        /// <summary>A moment's slow motion (DownedMoment: a unit going down; ShowcaseCamera's shots, 0 to stop the clock): live
+        /// playback runs at this share of its speed (1: normal), the slowest any moment asks for. Not in a replay (its cinematic
+        /// camera has its own) or under a prediction's own pace.</summary>
+        public float MomentScale
+        {
+            get
+            {
+                float s = 1f;
+                foreach (var v in momentScales.Values) s = Mathf.Min(s, v);
+                return s;
+            }
+        }
+        private readonly Dictionary<object, float> momentScales = new Dictionary<object, float>();
+
+        /// <summary>'owner''s moment slows live playback to 'scale' of its speed (0: the clock stops); 1 ends its claim.</summary>
+        public void SetMomentScale(object owner, float scale)
+        {
+            if (owner == null) return;
+            if (scale >= 1f - 1e-4f) momentScales.Remove(owner);
+            else momentScales[owner] = Mathf.Clamp01(scale);
+            if (!ReachedTarget && !paused) ApplyTimescale();   // the engine's animations follow
+        }
 
         public void Load(BattleTimeline timeline, Dictionary<string, UnitView> registry)
         {
@@ -139,7 +158,7 @@ namespace TacticsGame.Presentation
                 k = Mathf.Min(k, Mathf.Clamp01(left / Mathf.Max(1e-4f, down)));
             }
             if (easeSeconds > 0f) k = Mathf.Min(k, Mathf.Clamp01(left / easeSeconds));
-            float moment = IsReplay ? 1f : Mathf.Clamp(MomentScale, 0.01f, 1f);
+            float moment = IsReplay ? 1f : Mathf.Clamp01(MomentScale);   // 0: a shot has stopped the clock (ShowcaseCamera)
             return (k >= 1f ? playbackSpeed : playbackSpeed * Mathf.Max(easeFloor, k)) * moment;
         }
 

@@ -117,7 +117,7 @@ namespace TacticsGame.Presentation
                 case TacticsGame.Core.EventType.MoveStarted:
                 {
                     var m = (MoveInfo)e.Payload;
-                    if (m.Fly) { readyAt[e.ActorId] = e.SimTime + FlightSystem.Length(m.Path) / Mathf.Max(0.01f, m.Speed); break; }
+                    if (m.Fly) { readyAt[e.ActorId] = e.SimTime + m.SecondsFor(FlightSystem.Length(m.Path)); break; }
                     float length = 0f;
                     for (int i = 1; i < m.Path.Count; i++)
                     {
@@ -125,7 +125,7 @@ namespace TacticsGame.Presentation
                         length += leg.magnitude;
                     }
                     var terrain = Director.Timeline != null ? Director.Timeline.InitialState.Terrain : null;
-                    readyAt[e.ActorId] = e.SimTime + length / Mathf.Max(0.01f, m.Speed) + (terrain != null ? terrain.JumpSecondsAlong(m.Path) : 0f);
+                    readyAt[e.ActorId] = e.SimTime + m.SecondsFor(length) + (terrain != null ? terrain.JumpSecondsAlong(m.Path) : 0f);
                     break;
                 }
                 case TacticsGame.Core.EventType.ChargeStarted:   // a charging unit decides (keep charging or release) all the time

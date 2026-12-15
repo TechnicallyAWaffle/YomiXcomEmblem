@@ -105,7 +105,7 @@ namespace TacticsGame.Core
                 if (!def.IsRanged && Vaults.At(unit, target, cmd, out why)) return true;
                 if (path.Count < 2 && !terrainPaths.TryApproach(unit.Position, target.Position, path)) return false;
             }
-            StartMove(unit, path);
+            StartMove(unit, path, unit.Move != null ? unit.Move.RampFrom : -1f);   // the same chase: its speed goes on building up, not again from the start
             unit.ChaseRepathAt = Now + ChaseRepathSeconds;
             return true;
         }

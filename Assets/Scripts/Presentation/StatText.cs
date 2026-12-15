@@ -30,6 +30,7 @@ namespace TacticsGame.Presentation
                 case StatId.FocusStrainRelief: return GameText.Get("stat.unit.focus_strain_relief", "Clear Mind strain relief");
                 case StatId.StrainDealt: return GameText.Get("stat.unit.strain_dealt", "Strain dealt");
                 case StatId.StunTaken: return GameText.Get("stat.unit.stun_taken", "Stuns taken");
+                case StatId.ReactionSpeed: return GameText.Get("stat.unit.reaction_speed", "Reaction time");
             }
             return stat.ToString();
         }

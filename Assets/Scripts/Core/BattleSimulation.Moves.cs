@@ -133,14 +133,66 @@ namespace TacticsGame.Core
         /// <summary>Walking now: on a walk of its own (Moving), or walking while it charges (Charging, with a Move).</summary>
         public static bool IsWalking(Unit u) { return u.Move != null && (u.Phase == UnitPhase.Moving || u.Phase == UnitPhase.Charging); }
 
-        private void StartMove(Unit unit, List<Vector3> path)
+        /// <param name="rampFrom">When its speed started building up (WalkRamp), for a walk that goes on from another (a chase's
+        /// re-path, an AI's follow-on walk: FollowOnRamp). Below 0: now, a new walk.</param>
+        private void StartMove(Unit unit, List<Vector3> path, float rampFrom = -1f)
         {
             // A charging unit walks on charging (slowed); its next keep-or-release choice comes when the walk ends.
             if (unit.Phase == UnitPhase.Charging) unit.ChargeDecisionAt = float.MaxValue;
             else unit.Phase = UnitPhase.Moving;
             float moveSpeed = WalkSpeedOf(unit);
-            unit.Move = new ActiveMove { Path = path, NextIndex = 1, Speed = moveSpeed, Flying = unit.IsFlyer };
-            Emit(EventType.MoveStarted, unit.Id, null, new MoveInfo { Path = new List<Vector3>(path), Speed = moveSpeed, Fly = unit.IsFlyer });
+            if (rampFrom < 0f) rampFrom = Now;
+            unit.Move = new ActiveMove { Path = path, NextIndex = 1, Speed = moveSpeed, Flying = unit.IsFlyer, RampFrom = rampFrom };
+            Emit(EventType.MoveStarted, unit.Id, null, WalkInfo(unit, new List<Vector3>(path)));
+        }
+
+        /// <summary>How a walk's speed builds up (BattleRules.MoveRampStartShare, MoveRampSeconds).</summary>
+        public WalkRamp MoveRamp { get { return new WalkRamp { StartShare = Rules.MoveRampStartShare, Seconds = Rules.MoveRampSeconds }; } }
+
+        /// <summary>The views' account of 'u''s walk from here along 'path': its speed now and how far into the ramp it is.</summary>
+        internal MoveInfo WalkInfo(Unit u, List<Vector3> path)
+        {
+            return new MoveInfo { Path = path, Speed = u.Move.Speed, Fly = u.Move.Flying, Ramp = MoveRamp, RampElapsed = Mathf.Max(0f, Now - u.Move.RampFrom) };
+        }
+
+        /// <summary>Metres 'u' walks (or flies) along its way this tick: its speed, built up from the walk's start (WalkRamp).</summary>
+        internal float WalkStepLength(Unit u)
+        {
+            float into = Now - u.Move.RampFrom;
+            return MoveRamp.Covered(u.Move.Speed, Mathf.Max(0f, into - TickLength), Mathf.Max(0f, into));
+        }
+
+        /// <summary>An AI-played unit's walk is ending: remember its build-up and heading for a walk it orders straight after
+        /// (FollowOnRamp). The player's units don't carry it: each walk ordered builds up afresh.</summary>
+        private void RememberWalk(Unit u)
+        {
+            if (u.Move == null || u.PlayerOrdered || u.Move.Path == null || u.Move.Path.Count < 2) return;
+            int i = Mathf.Clamp(u.Move.NextIndex, 1, u.Move.Path.Count - 1);   // the leg it was on
+            Vector3 d = u.Move.Path[i] - u.Move.Path[i - 1]; d.y = 0f;
+            if (d.sqrMagnitude < 1e-8f) return;
+            var m = u.GetState<WalkMomentumState>() ?? u.AddState(new WalkMomentumState());
+            m.EndedAt = Now; m.RampFrom = u.Move.RampFrom; m.Heading = d.normalized;
+        }
+
+        /// <summary>
+        /// When a new walk by 'u' heading 'dir' starts building up its speed: where its last one had got to, if the AI orders
+        /// it within a tick of that one ending and turning no more than BattleRules.AiRampKeepAngle; otherwise now (-1).
+        /// </summary>
+        private float FollowOnRamp(Unit u, Vector3 dir)
+        {
+            var m = u.GetState<WalkMomentumState>();
+            if (m == null) return -1f;
+            u.RemoveState(m);   // one use: the next walk remembers its own
+            dir.y = 0f;
+            if (u.PlayerOrdered || Now - m.EndedAt > TickLength + 1e-4f || dir.sqrMagnitude < 1e-8f) return -1f;
+            float cos = Mathf.Cos(Mathf.Clamp(Rules.AiRampKeepAngle, 0f, 180f) * Mathf.Deg2Rad);
+            return Vector3.Dot(m.Heading, dir.normalized) >= cos - 1e-4f ? m.RampFrom : -1f;
+        }
+
+        /// <summary>Seconds 'u''s walk takes to cover 'length' more metres from now.</summary>
+        internal float WalkSecondsLeft(Unit u, float length)
+        {
+            return MoveRamp.SecondsToCover(u.Move.Speed, Now - u.Move.RampFrom, length);
         }
 
         /// <summary>windupLeft &gt;= 0 resumes an action a dodge cut short: that much windup, and no costs (already paid).</summary>
@@ -225,7 +277,7 @@ namespace TacticsGame.Core
                     Range = unit.RangeOf(def) * behavior.ChargeRangeScale(def, charge), Radius = unit.ActionStat(def, ActionStat.AreaRadius) });   // inst.TargetPos: where OnWindupStart aimed it (the smite's circle); a released charge's reach as charged
             ApplyWindupStatuses(inst);
             Triggers.Fire(new TriggerContext { Type = TriggerType.ActionStarted, Sim = this, Subject = unit, Action = def });
-            if (!resuming) AlertTarget(unit, cmd.TargetUnitId);
+            if (!resuming) { AlertTarget(unit, cmd.TargetUnitId); NoticeAimedAt(cmd.TargetUnitId); }   // an AI target may guard or get away; a walking player unit rolls its reaction
             if (start != null) Hooks.AbilityStarted.Run(this, start);   // a ghost cast (Plight Upon Structure)
         }
 

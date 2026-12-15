@@ -175,7 +175,7 @@ namespace TacticsGame.Core
             if (u.IsJumping) return;   // mid-jump, the landing re-sends the rest of the walk at the new speed
             var rest = new List<Vector3> { u.Position };
             for (int i = u.Move.NextIndex; i < u.Move.Path.Count; i++) rest.Add(u.Move.Path[i]);
-            Emit(EventType.MoveStarted, u.Id, null, new MoveInfo { Path = rest, Speed = speed, Fly = u.Move.Flying });
+            Emit(EventType.MoveStarted, u.Id, null, WalkInfo(u, rest));
         }
 
         internal void Emit(EventType type, string actorId, string targetId, object payload = null)

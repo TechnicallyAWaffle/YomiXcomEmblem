@@ -85,7 +85,7 @@ static partial class Program
         sim = DSim(Dummy("p", Team.Player, 0f, 8f), Dummy("e", Team.Enemy, 0f, 0f));
         sim.Voids.Banish(sim.GetUnit("e"), 1f, sim.GetUnit("p"));
         bool stunned = true;
-        RunTo(sim, 1.5f, u => u.Id == "e" ? UnitCommand.MoveTo("e", new Vector3(9f, 0f, 0f)) : UnitCommand.Idle(u.Id, 0.2f), () => { if (sim.IsVoided(sim.GetUnit("e")) && sim.GetUnit("e").Phase != UnitPhase.Stunned) stunned = false; });
+        RunTo(sim, 2f, u => u.Id == "e" ? UnitCommand.MoveTo("e", new Vector3(9f, 0f, 0f)) : UnitCommand.Idle(u.Id, 0.2f), () => { if (sim.IsVoided(sim.GetUnit("e")) && sim.GetUnit("e").Phase != UnitPhase.Stunned) stunned = false; });
         Check(stunned && !sim.IsVoided(sim.GetUnit("e")) && sim.GetUnit("e").Position.x > 1f, "Banish: stunned while VOIDED, free once it is back");
     }
 

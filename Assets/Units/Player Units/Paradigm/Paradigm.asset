@@ -20,15 +20,13 @@ MonoBehaviour:
   MaxStrain: 150
   StrainRecoveryPerSecond: 4
   StrainRecoveryDelay: 1
-  MaxEnergy: 0
-  StartingEnergy: 0
   ActionSpeed: 1
-  MoveSpeed: 5.5
+  MoveSpeed: 7.5
   DashDistance: 3
   EyeHeight: 1.6
   BodyHeight: 1.8
   BodyRadius: 0.4
-  ReactionSpeed: 0.25
+  ReactionSpeed: 0.1
   BasicAttack: {fileID: 11400000, guid: 51067cd2ab680b24992275c305dd8739, type: 2}
   Makina: 0
   CannotBlock: 0
@@ -43,6 +41,8 @@ MonoBehaviour:
   ProximityAction: {fileID: 0}
   ProximityRadius: 5
   LastStandAction: {fileID: 0}
+  LowHealthAction: {fileID: 0}
+  PointCost: 0
   StormRadius: 0
   ReviveAs: {fileID: 0}
   ReviveShare: 0.5
@@ -53,6 +53,7 @@ MonoBehaviour:
   Bodiless: 0
   CarrierMinCost: 0
   CarrierCostShare: 0.5
+  HealthPerMission: 10
   StrainName: 
   ExcludedEtchings: []
   DivergeAction: {fileID: 0}
@@ -74,6 +75,10 @@ MonoBehaviour:
   Universal: {fileID: 11400000, guid: 8d752144b2c92e640a8570bb313d0a88, type: 2}
   Dash: {fileID: 11400000, guid: af957ff18056eb34eb52cf0373026d02, type: 2}
   Vault: {fileID: 11400000, guid: 7c1e5b0a94d84f2e9b63a1f0d25c8e47, type: 2}
+  Flies: 0
+  FlightHeight: 4
+  MaxFlightHeight: 10
+  MinGroundClearance: 2
   Actions:
   - {fileID: 11400000, guid: 69ee16896e24f8d4e99f6a9870d832d8, type: 2}
   - {fileID: 11400000, guid: db087f16b3a1a104db6f6dcbeb5bb34c, type: 2}
@@ -103,7 +108,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: ab25e4ff25ff4e6292d9891f0bd5108f, type: 2}
   Passives: []
   AIProfile: 
-  AI: {fileID: 0}
   Boss: 0
   ViewPrefab: {fileID: 2525647911054256709, guid: b57f9a915ba94bb468bedf8d04e76ee2, type: 3}
   Model: {fileID: 919132149155446097, guid: e1f5929b01e8bfd4597c1ba3f7350005, type: 3}
@@ -112,17 +116,3 @@ MonoBehaviour:
   DivergedModel: {fileID: 0}
   DivergedAnimations: {fileID: 0}
   Icon: {fileID: 0}
-  GrantedActions:
-  - regeneration_seal
-  - true_inversion
-  - trammels
-  - minutes_turn_to_centuries
-  - recollections_of_self
-  - unmake_the_harm
-  - withering_end
-  - madness
-  - splinters
-  - baneful_domain
-  - mindshatter
-  - vipers
-  DataVersion: 16

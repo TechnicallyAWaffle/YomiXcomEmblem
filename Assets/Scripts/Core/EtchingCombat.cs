@@ -39,8 +39,10 @@ namespace TacticsGame.Core
     ///   break            its Heavy impacts lose 'force_loss' (0.2) FORCE and stun 'stun_bonus' (0.4) longer.
     ///   commitment       a plan of 'min_abilities' (3) or more abilities (walks don't count; a dash isn't one) gives them all
     ///                    'haste' (0.5) HASTE (StatusIds.Committed, spent by each).
-    ///   transcend_move   a Transcended walk: 'speed' (1: +100%) move speed, and it can't be cancelled.
-    ///   void_move        a Transcended walk: VOIDED while it lasts, for 'strain_per_second' (5) strain a second.
+    ///   transcend_move   a Transcended walk: 'speed' (1: +100%) move speed, reaction time 0 (it stops for danger at once), and it
+    ///                    can't be cancelled.
+    ///   void_move        a Transcended walk: VOIDED while it lasts, for 'strain_per_second' (5) strain a second; VOIDED, it doesn't
+    ///                    look out for danger (BattleSimulation.WatchesWalk), so nothing stops the walk.
     ///   void_dash        VOIDED while it dashes.
     ///   heavy_dash       a Transcended Dash hits every enemy along its path with a Heavy impact, stunning 'stun' (1s).
     /// Lifesteal and Strain Heal on hits (StatId.Lifesteal, ActionStat.Lifesteal, ActionStat.StrainHeal) and Followup Link's
@@ -280,7 +282,7 @@ namespace TacticsGame.Core
             if (walk.Ending) { EndWalk(sim, u, walk); return; }
             if (Has(u, TranscendMove) && !u.HasStatus(TranscendedWalkStatus))
                 sim.ApplyStatus(u, new StatusEffect { Id = TranscendedWalkStatus, SourceId = u.Id, ExpiresAt = float.MaxValue,
-                    Modifiers = new List<Modifier> { Modifier.Mult(StatId.MoveSpeed, 1f + Sum(u, TranscendMove, "speed", 1f)) } }, u);
+                    Modifiers = new List<Modifier> { Modifier.Mult(StatId.MoveSpeed, 1f + Sum(u, TranscendMove, "speed", 1f)), Modifier.Mult(StatId.ReactionSpeed, 0f) } }, u);   // and it reacts to danger at once (BattleSimulation.WatchesWalk)
             if (Has(u, VoidMove) && !sim.IsVoided(u)) walk.Voided = sim.Voids.Begin(u, float.MaxValue, u);
         }
 

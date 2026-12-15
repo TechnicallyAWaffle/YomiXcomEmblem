@@ -1398,6 +1398,6 @@ MonoBehaviour:
     Hidden: 0
     Important: 0
     Tether: 0
-    Description: Moving faster. The move can't be cancelled.
+    Description: Moving faster, and reacting to danger at once. The move can't be cancelled.
     NameInText: 0
     Keywords: []

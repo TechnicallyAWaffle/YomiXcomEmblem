@@ -108,8 +108,10 @@ static partial class Program
             var moves = Ev(sim, EventType.MoveStarted).Where(x => x.ActorId == "e").ToList();
             float escapeAt = moves.Count > 1 ? moves[1].SimTime : -1f;
             bool hit = Ev(sim, EventType.Damage).Any(x => x.TargetId == "e");
-            // In the circle (3m + its body) from 1.6s; it looks within 0.2s of that, and turns 0.125-0.375s after the look.
-            Check(moves.Count >= 2 && escapeAt >= 1.7f && escapeAt <= 2.25f && !hit,
+            // In the circle (3m + its body) once it has walked 1.6m (its speed building up); it looks within 0.2s of that, and
+            // turns 0.125-0.375s after the look.
+            float inside = sim.MoveRamp.SecondsToCover(1f, 0f, 1.6f);
+            Check(moves.Count >= 2 && escapeAt >= inside + 0.1f && escapeAt <= inside + 0.65f && !hit,
                 "Walking: it notices the circle it walked into on its next look (every 0.2s) and leaves at " + escapeAt.ToString("0.00") + "s, not hit");
         }
 

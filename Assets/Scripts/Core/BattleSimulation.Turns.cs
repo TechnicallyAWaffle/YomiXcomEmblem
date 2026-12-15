@@ -29,7 +29,7 @@ namespace TacticsGame.Core
                     float left = 0f;
                     Vector3 at = u.Position;
                     for (int i = u.Move.NextIndex; i < u.Move.Path.Count; i++) { left += FlatDistance(at, u.Move.Path[i]); at = u.Move.Path[i]; }
-                    return Now + left / Mathf.Max(0.1f, u.Move.Speed);
+                    return Now + WalkSecondsLeft(u, left);
                 }
                 case UnitPhase.Windup:
                 {

@@ -29,6 +29,7 @@ namespace TacticsGame.Core
         VaultSpeed,         // how fast it vaults, in m/s; base VaultRules.Speed
         FlightHeight,       // how high it hovers while it flies, in m; base UnitDefinition.FlightHeight (Carapace: Add -4)
         Lifesteal,          // LIFESTEAL: the share of the damage it deals (after block and shields) that heals it, base 0 (Add)
+        ReactionSpeed,      // seconds it takes to react to a hazard on it; base UnitDefinition.ReactionSpeed (Transcend Move's walk: x0)
     }
 
     /// <summary>

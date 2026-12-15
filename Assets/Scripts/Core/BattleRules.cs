@@ -37,6 +37,13 @@ namespace TacticsGame.Core
         /// <summary>A charging unit may walk (a Move order keeps the charge going until the walk ends), at this share of its
         /// move speed (0.2: 80% slower).</summary>
         public float ChargeMoveSpeedMultiplier = 0.2f;
+        /// <summary>A walk starts at this share of the unit's move speed and builds up to all of it, in a straight line, over
+        /// MoveRampSeconds. Every new walk ordered starts it again (WalkRamp).</summary>
+        public float MoveRampStartShare = 0.25f;
+        public float MoveRampSeconds = 0.75f;
+        /// <summary>An AI-played unit's walk ordered within a tick of its last one ending keeps that one's build-up, if it turns
+        /// by no more than this many degrees (an approach in legs); a sharper turn (a step out of danger) builds up afresh.</summary>
+        public float AiRampKeepAngle = 60f;
         /// <summary>The shortest a unit can take to reach Clear Mind, however much its Etchings cut FocusDelay (two Mantras of
         /// Focus would otherwise make it instant).</summary>
         public float MinFocusDelay = 0.1f;

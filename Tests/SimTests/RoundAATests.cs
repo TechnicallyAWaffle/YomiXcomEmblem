@@ -57,7 +57,7 @@ static partial class Program
         // --- You.: the chain holds; pulled past 5m it snaps after 0.1s: yanked back, 6 damage, 0.3s stun, chain spent.
         {
             var st = new BattleState(); st.Units.AddRange(new[] { U(squad.Melee, "f", Team.Player, 0, 0), Dummy("e", Team.Enemy, 0, 3) });
-            var sim = new BattleSimulation(st, 3, enemyAI: new WaitAI());
+            var sim = new BattleSimulation(st, 3, enemyAI: new IdleAI { Seconds = 0.1f });   // short idles: a stun keeps the longer of itself and the recovery under way
             var f = sim.GetUnit("f"); var e = sim.GetUnit("e");
             var you = A(f, "you");
             int n = 0;

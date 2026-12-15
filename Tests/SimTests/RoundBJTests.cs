@@ -108,7 +108,7 @@ static partial class Program
             float walked = Vector3.Distance(from, new Vector3(2f, 0f, 0f));
             float took = walkEnd - walkStart;
             bool released = Ev(sim, EventType.ActionResolved).Any(x => x.ActorId == "p" && ((ActionResolvedInfo)x.Payload).ActionId == "lance_of_destiny");
-            Check(stage == 3 && walkEnd > 0f && Mathf.Abs(took - walked / (speed * 0.2f)) < 0.15f && released,
+            Check(stage == 3 && walkEnd > 0f && Mathf.Abs(took - sim.MoveRamp.SecondsToCover(speed * 0.2f, 0f, walked)) < 0.15f && released,   // its speed builds up, as every walk's does
                 "Charging: walked " + walked.ToString("0.0") + "m in " + took.ToString("0.00") + "s (" + (walked / Mathf.Max(0.01f, took)).ToString("0.0") + " m/s of " + speed.ToString("0.0") + "), charging on, asked again at the end, then released (" + why + ")");
         }
 

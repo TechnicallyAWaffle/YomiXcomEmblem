@@ -306,7 +306,7 @@ namespace TacticsGame.Core
                 {
                     if (unit.IsRooted) { reason = "immobilized"; return false; }
                     if (unit.CannotMove) { reason = unit.IsMakina ? "a Makina can't move" : "it can't move"; return false; }
-                    if (unit.CanFly) { StartFlight(unit, cmd.TargetPos); return true; }
+                    if (unit.CanFly) { StartFlight(unit, cmd.TargetPos, FollowOnRamp(unit, cmd.TargetPos - unit.Position)); return true; }
                     var path = new List<Vector3>();
                     if (!PlanMove(unit, cmd, path)) { reason = "no path"; return false; }
                     bool transcendWalk = cmd.Transcend && Hooks.WalkTranscends.Run(this, new UnitCheck { Unit = unit }).Result;
@@ -314,7 +314,7 @@ namespace TacticsGame.Core
                     if (walk != null) walk.Ending = !transcendWalk;
                     else if (transcendWalk) unit.AddState(new TranscendedWalkState());
                     Hooks.WalkStarting.Run(this, unit);   // a new walk (before it starts, so a burst of speed from it counts: Avidous March)
-                    StartMove(unit, path);
+                    StartMove(unit, path, FollowOnRamp(unit, path[path.Count > 1 ? 1 : 0] - path[0]));   // an AI's next leg the same way keeps its build-up
                     return true;
                 }
 

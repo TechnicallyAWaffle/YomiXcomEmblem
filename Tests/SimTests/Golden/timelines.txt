@@ -1,5 +1,5 @@
 # name hash events=<count> t=<end time>; written by BLESS=1 (DeterminismTests.cs)
-basics_s1 2cc34bd7bf401ffe events=1200 t=20.125
-basics_s2 626f43dcbe7081b7 events=1485 t=20.200
-bosses_s3 2f8e5d55f18e66ec events=1228 t=13.400
-deliverance_s4 3dbcdcc65d38ec41 events=1464 t=21.375
+basics_s1 1b40d392ad9fb75c events=1169 t=19.300
+basics_s2 62222213016f5d7d events=1367 t=20.000
+bosses_s3 8bf1703ed3f96cd0 events=1330 t=14.675
+deliverance_s4 ec567ded1c55462b events=1166 t=20.175
