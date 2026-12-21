@@ -239,15 +239,6 @@ namespace TacticsGame.Presentation
                     ""initialStateCheck"": false
                 },
                 {
-                    ""name"": ""Vault"",
-                    ""type"": ""Button"",
-                    ""id"": ""5d0c7e36-94f1-4a3b-8f6e-2b7d1c90ae54"",
-                    ""expectedControlType"": ""Button"",
-                    ""processors"": """",
-                    ""interactions"": """",
-                    ""initialStateCheck"": false
-                },
-                {
                     ""name"": ""Block"",
                     ""type"": ""Button"",
                     ""id"": ""f6212510-1d4d-4d8c-9b09-cebe302f1e93"",
@@ -651,17 +642,6 @@ namespace TacticsGame.Presentation
                     ""processors"": """",
                     ""groups"": ""Keyboard&Mouse"",
                     ""action"": ""Block"",
-                    ""isComposite"": false,
-                    ""isPartOfComposite"": false
-                },
-                {
-                    ""name"": """",
-                    ""id"": ""b1f64a0e-3c58-4d27-9e0b-7a5c82d316f9"",
-                    ""path"": ""<Keyboard>/v"",
-                    ""interactions"": """",
-                    ""processors"": """",
-                    ""groups"": ""Keyboard&Mouse"",
-                    ""action"": ""Vault"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 },
@@ -1463,6 +1443,15 @@ namespace TacticsGame.Presentation
                     ""processors"": """",
                     ""interactions"": """",
                     ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""Details"",
+                    ""type"": ""Button"",
+                    ""id"": ""5c1f0f0a-6f0e-4d5b-9b57-2f4c6b1f7a31"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
                 }
             ],
             ""bindings"": [
@@ -1617,6 +1606,17 @@ namespace TacticsGame.Presentation
                     ""processors"": """",
                     ""groups"": ""Keyboard&Mouse"",
                     ""action"": ""Declutter"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""e2b7a9c4-3d18-4a6f-8c02-91d5f7b0c6e8"",
+                    ""path"": ""<Keyboard>/alt"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard&Mouse"",
+                    ""action"": ""Details"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 }
@@ -2000,7 +2000,6 @@ namespace TacticsGame.Presentation
             m_Orders_Ability14 = m_Orders.FindAction("Ability14", throwIfNotFound: true);
             m_Orders_Ability15 = m_Orders.FindAction("Ability15", throwIfNotFound: true);
             m_Orders_Dash = m_Orders.FindAction("Dash", throwIfNotFound: true);
-            m_Orders_Vault = m_Orders.FindAction("Vault", throwIfNotFound: true);
             m_Orders_Block = m_Orders.FindAction("Block", throwIfNotFound: true);
             m_Orders_Move = m_Orders.FindAction("Move", throwIfNotFound: true);
             m_Orders_Undo = m_Orders.FindAction("Undo", throwIfNotFound: true);
@@ -2043,6 +2042,7 @@ namespace TacticsGame.Presentation
             m_UI_Cancel = m_UI.FindAction("Cancel", throwIfNotFound: true);
             m_UI_ToggleControls = m_UI.FindAction("ToggleControls", throwIfNotFound: true);
             m_UI_Declutter = m_UI.FindAction("Declutter", throwIfNotFound: true);
+            m_UI_Details = m_UI.FindAction("Details", throwIfNotFound: true);
             // Dev
             m_Dev = asset.FindActionMap("Dev", throwIfNotFound: true);
             m_Dev_DevMenu = m_Dev.FindAction("DevMenu", throwIfNotFound: true);
@@ -2151,7 +2151,6 @@ namespace TacticsGame.Presentation
         private readonly InputAction m_Orders_Ability14;
         private readonly InputAction m_Orders_Ability15;
         private readonly InputAction m_Orders_Dash;
-        private readonly InputAction m_Orders_Vault;
         private readonly InputAction m_Orders_Block;
         private readonly InputAction m_Orders_Move;
         private readonly InputAction m_Orders_Undo;
@@ -2239,10 +2238,6 @@ namespace TacticsGame.Presentation
             /// Provides access to the underlying input action "Orders/Dash".
             /// </summary>
             public InputAction @Dash => m_Wrapper.m_Orders_Dash;
-            /// <summary>
-            /// Provides access to the underlying input action "Orders/Vault".
-            /// </summary>
-            public InputAction @Vault => m_Wrapper.m_Orders_Vault;
             /// <summary>
             /// Provides access to the underlying input action "Orders/Block".
             /// </summary>
@@ -2365,9 +2360,6 @@ namespace TacticsGame.Presentation
                 @Dash.started += instance.OnDash;
                 @Dash.performed += instance.OnDash;
                 @Dash.canceled += instance.OnDash;
-                @Vault.started += instance.OnVault;
-                @Vault.performed += instance.OnVault;
-                @Vault.canceled += instance.OnVault;
                 @Block.started += instance.OnBlock;
                 @Block.performed += instance.OnBlock;
                 @Block.canceled += instance.OnBlock;
@@ -2463,9 +2455,6 @@ namespace TacticsGame.Presentation
                 @Dash.started -= instance.OnDash;
                 @Dash.performed -= instance.OnDash;
                 @Dash.canceled -= instance.OnDash;
-                @Vault.started -= instance.OnVault;
-                @Vault.performed -= instance.OnVault;
-                @Vault.canceled -= instance.OnVault;
                 @Block.started -= instance.OnBlock;
                 @Block.performed -= instance.OnBlock;
                 @Block.canceled -= instance.OnBlock;
@@ -2873,6 +2862,7 @@ namespace TacticsGame.Presentation
         private readonly InputAction m_UI_Cancel;
         private readonly InputAction m_UI_ToggleControls;
         private readonly InputAction m_UI_Declutter;
+        private readonly InputAction m_UI_Details;
         /// <summary>
         /// Provides access to input actions defined in input action map "UI".
         /// </summary>
@@ -2924,6 +2914,10 @@ namespace TacticsGame.Presentation
             /// Provides access to the underlying input action "UI/Declutter".
             /// </summary>
             public InputAction @Declutter => m_Wrapper.m_UI_Declutter;
+            /// <summary>
+            /// Provides access to the underlying input action "UI/Details".
+            /// </summary>
+            public InputAction @Details => m_Wrapper.m_UI_Details;
             /// <summary>
             /// Provides access to the underlying input action map instance.
             /// </summary>
@@ -2980,6 +2974,9 @@ namespace TacticsGame.Presentation
                 @Declutter.started += instance.OnDeclutter;
                 @Declutter.performed += instance.OnDeclutter;
                 @Declutter.canceled += instance.OnDeclutter;
+                @Details.started += instance.OnDetails;
+                @Details.performed += instance.OnDetails;
+                @Details.canceled += instance.OnDetails;
             }
 
             /// <summary>
@@ -3021,6 +3018,9 @@ namespace TacticsGame.Presentation
                 @Declutter.started -= instance.OnDeclutter;
                 @Declutter.performed -= instance.OnDeclutter;
                 @Declutter.canceled -= instance.OnDeclutter;
+                @Details.started -= instance.OnDetails;
+                @Details.performed -= instance.OnDetails;
+                @Details.canceled -= instance.OnDetails;
             }
 
             /// <summary>
@@ -3403,13 +3403,6 @@ namespace TacticsGame.Presentation
             /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
             void OnDash(InputAction.CallbackContext context);
             /// <summary>
-            /// Method invoked when associated input action "Vault" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
-            /// </summary>
-            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
-            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
-            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
-            void OnVault(InputAction.CallbackContext context);
-            /// <summary>
             /// Method invoked when associated input action "Block" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
             /// </summary>
             /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
@@ -3685,6 +3678,13 @@ namespace TacticsGame.Presentation
             /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
             /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
             void OnDeclutter(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Details" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnDetails(InputAction.CallbackContext context);
         }
         /// <summary>
         /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "Dev" which allows adding and removing callbacks.

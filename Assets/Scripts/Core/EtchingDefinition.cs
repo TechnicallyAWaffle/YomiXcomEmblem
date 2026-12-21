@@ -51,7 +51,7 @@ namespace TacticsGame.Core
 
         [Header("A slot every unit has")]
         [Tooltip("Unit scope: aims it at the unit's ability in this slot, with no picking: its Action Modifiers with no Action Id, its " +
-                 "granted Transcend and its Slot Replacement go on that ability (Basic: Basic Attack; Vault; Suppress: Block).")]
+                 "granted Transcend and its Slot Replacement go on that ability (Basic: Basic Attack; Suppress: Block).")]
         public EtchingSlot Slot = EtchingSlot.None;
         [Tooltip("With a Slot: the ability that takes the place of the one in it (Suppress replaces the Block slot's guard).")]
         public ActionDefinition SlotReplacement;
@@ -134,7 +134,6 @@ namespace TacticsGame.Core
                 case EtchingSlot.BasicAttack: return def.BasicAttack;
                 case EtchingSlot.Block: return def.Makina || def.CannotBlock ? null : def.Universal;
                 case EtchingSlot.Dash: return def.Makina || def.CannotDash ? null : def.Dash;
-                case EtchingSlot.Vault: return def.Makina || def.CannotMove || def.Flies ? null : def.Vault;
             }
             return null;
         }

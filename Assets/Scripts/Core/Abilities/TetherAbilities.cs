@@ -55,7 +55,7 @@ namespace TacticsGame.Core
 
     /// <summary>
     /// Savior: dash to an ally (Range), arriving at its side as the windup ends, and put the ability's TargetStatusesOnHit
-    /// on that ally as the dash starts (its guard: +50% Block). Then a stomp: a hit on every enemy within AreaRadius of where
+    /// on that ally as the dash starts (its guard: a shield toward the enemy nearest it, GuardSystem). Then a stomp: a hit on every enemy within AreaRadius of where
     /// the user stands (no cover, no range check), knocking each one DisplaceDistance away (DisplaceMode AwayFromSource).
     /// </summary>
     public class SaviorBehavior : ActionBehavior
@@ -94,11 +94,16 @@ namespace TacticsGame.Core
                 sim.SlideUnitTo(actor, sim.Paths.ClampDash(ally.Position, spot), seconds, ally.Position);   // from the ally out: walls between don't matter
                 sim.FollowDuringGlide(actor, ally);   // to the ally where it is, as it moves
             }
-            // The ally's guard (TargetStatusesOnHit: Savior's Guard, +50% Block), as the Tank sets off.
+            // The ally's guard (TargetStatusesOnHit: Savior's Guard, +50% Block toward its nearest enemy), as the Tank sets off.
             var def = a.Definition;
             if (def.TargetStatusesOnHit != null)
                 foreach (var spec in def.TargetStatusesOnHit)
-                    if (spec != null && spec.AppliesToUnit(actor, ally)) sim.ApplyStatus(ally, spec.Create(sim.Now, actor.Id, def.LinkedAction, actor.DurationScale(def)), actor);
+                {
+                    if (spec == null || !spec.AppliesToUnit(actor, ally)) continue;
+                    var guard = spec.Create(sim.Now, actor.Id, def.LinkedAction, actor.DurationScale(def));
+                    sim.ApplyStatus(ally, guard, actor);
+                    if (guard.Id == StatusIds.SaviorsGuard) sim.Guards.Raise(ally, guard, Vector3.zero);
+                }
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)

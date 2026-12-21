@@ -108,8 +108,8 @@ namespace TacticsGame.Presentation
 
             name.text = r.Name;
             healthValue.text = r.Shield > 0f
-                ? GameText.Format("hud.details.health_shield", "{0:0} / {1:0}  +{2:0} shield", r.Health, r.MaxHealth, r.Shield)
-                : GameText.Format("hud.details.amount", "{0:0} / {1:0}", r.Health, r.MaxHealth);
+                ? GameText.Format("hud.details.health_shield", "{0:0} / {1:0}  +{2:0} shield", StatText.ShownHealth(r.Health), r.MaxHealth, r.Shield)
+                : GameText.Format("hud.details.amount", "{0:0} / {1:0}", StatText.ShownHealth(r.Health), r.MaxHealth);
             health.Health(r.Health, r.Shield, r.MaxHealth, 0f);
             strainLabel.text = string.IsNullOrEmpty(r.StrainName) ? GameText.Get("hud.details.strain", "Strain") : r.StrainName;
             strainValue.text = GameText.Format("hud.details.amount", "{0:0} / {1:0}", r.Strain, r.MaxStrain);

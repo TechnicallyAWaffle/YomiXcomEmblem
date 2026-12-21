@@ -41,7 +41,7 @@ namespace TacticsGame.Core
 
         /// <summary>
         /// Target out of reach (or out of a ranged ability's sight): walk the shortest path at it (re-pathed as it moves) and
-        /// use the ability once it can be, or give up after Rules.MaxRangeWait. A melee unit that can't get there on foot vaults at it.
+        /// use the ability once it can be, or give up after Rules.MaxRangeWait. A melee unit that can't get there on foot goes at it on a Transcended Move.
         /// </summary>
         private bool StartChase(Unit unit, UnitCommand cmd, Unit target, out string reason)
         {
@@ -51,7 +51,7 @@ namespace TacticsGame.Core
             if (unit.IsLifted) { reason = "in the air"; return false; }
             Hooks.WalkStarting.Run(this, unit);   // a chase is a new walk too (its re-paths aren't)
             if (!RepathChase(unit, target, cmd)) { reason = "no path"; return false; }
-            if (unit.Phase == UnitPhase.Windup) return true;   // it vaults
+            if (unit.GetState<TranscendedMoveState>() != null) return true;   // on a Transcended Move at it
             unit.Chase = cmd;
             unit.ChaseUntil = Now + Rules.MaxRangeWait;
             Emit(EventType.QueuedActionChanged, unit.Id, target.Id, new QueuedActionInfo { ActionId = cmd.Action.Id });
@@ -69,7 +69,7 @@ namespace TacticsGame.Core
         {
             if (t.FallLandAt >= 0f) return t.GlideTo;
             if (t.IsJumping) return t.JumpTo;
-            if (t.Vault != null) return t.Vault.To;
+            if (t.Flight != null) return t.Flight.To;
             var carrier = GetUnit(t.SlammedById);
             if (carrier != null && carrier.Slam != null) return carrier.Slam.Path.Landing;
             if (t.Slam != null) return t.Slam.Path.CarrierStart;
@@ -91,21 +91,21 @@ namespace TacticsGame.Core
         /// Walk (again) toward the chase's target: straight at it, or, while it is up in the air or coming down (lifted,
         /// hovering, falling, in a slam), to a spot ChaseStrikeFraction of the strike's reach from where it will land, to wait
         /// there and strike once it is down and in reach (TickOutOfRangeOrders keeps checking).
-        /// A target on a vault is left to land first. One that can't be reached on foot (on a ledge, flying): a melee unit vaults
-        /// at it, if it can; anyone else goes as near as it gets.
+        /// A target in the air on a Transcended Move is left to land first. One that can't be reached on foot (on a ledge, flying): a
+        /// melee unit goes at it on a Transcended Move of its own, if it can; anyone else goes as near as it gets.
         /// </summary>
         private bool RepathChase(Unit unit, Unit target, UnitCommand cmd)
         {
             var def = cmd.Action;
             var path = new List<Vector3> { unit.Position, unit.Position };
-            if (!unit.PlayerOrdered && unit.Phase == UnitPhase.Moving && Vaults.Takes(unit, cmd)) return true;   // an AI's, in range to get there sooner by vaulting
-            if (target.Vault == null && !WalksInReach(unit, target, def, path))
+            if (!unit.PlayerOrdered && unit.Phase == UnitPhase.Moving && TranscendedMoves.Takes(unit, cmd)) return true;   // an AI's, in range to get there sooner that way
+            if (target.Flight == null && !WalksInReach(unit, target, def, path))
             {
                 string why;
-                if (!def.IsRanged && Vaults.At(unit, target, cmd, out why)) return true;
+                if (!def.IsRanged && TranscendedMoves.At(unit, target, cmd, out why)) return true;
                 if (path.Count < 2 && !terrainPaths.TryApproach(unit.Position, target.Position, path)) return false;
             }
-            StartMove(unit, path, unit.Move != null ? unit.Move.RampFrom : -1f);   // the same chase: its speed goes on building up, not again from the start
+            StartMove(unit, path, MoveRamp, unit.Move != null ? unit.Move.RampFrom : -1f);   // the same chase: its speed goes on building up, not again from the start
             unit.ChaseRepathAt = Now + ChaseRepathSeconds;
             return true;
         }
@@ -161,7 +161,9 @@ namespace TacticsGame.Core
                 if (CanUse(u, cmd.Action, target, out reason))
                 {
                     var behavior = ActionBehaviors.Get(cmd.Action.BehaviorId);
-                    if (behavior.CanStart(this, u, cmd, out reason))   // in reach: strike at once
+                    if (cmd.Action.Targeting == TargetType.Position) cmd.TargetPos = target.Position;   // aimed at its feet, wherever it has gone
+                    if (PointOutOfRange(u, cmd, behavior)) reason = "out of range";
+                    else if (behavior.CanStart(this, u, cmd, out reason))   // in reach: strike at once
                     {
                         ClearChase(u);
                         HaltWalk(u);

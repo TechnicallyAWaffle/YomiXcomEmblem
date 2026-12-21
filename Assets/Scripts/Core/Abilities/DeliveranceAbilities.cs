@@ -177,7 +177,7 @@ namespace TacticsGame.Core
             effects.Add(new AttackEffect
             {
                 Source = actor, TargetId = target.Id, Definition = def, DamageMultiplier = a.DamageMultiplier, Tag = a.Tag,
-                OnLanded = (s, t) => { if (t.HasStatus(StatusIds.Blocking)) Close(s, actor, t, def); },
+                AfterHit = (s, hit) => { if (hit.Guarded || hit.Negated || BlockBehavior.FullGuard(hit.Target) != null) Close(s, actor, hit.Target, def); },   // a Block met it
             });
         }
 

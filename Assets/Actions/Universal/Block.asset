@@ -16,19 +16,21 @@ MonoBehaviour:
   DisplayName: Block
   BehaviorId: block
   Roles: 0
-  Description: 'Raise your guard, halving incoming damage and stun. TRANSCEND this
-    ability to instead fully negate damage and stun. '
-  Details: Heavy Impacts that hit a normal Block will put the ability on a cooldown.
+  Description: Hold up a shield in a direction for 1 second, halving damage and stun
+    from attacks in that direction. TRANSCEND to create a shield that fully nullifies
+    attacks from all sides.
+  Details: Heavy Impacts break the shield and incurs a cooldown. Blocking again moves
+    the shield to the new direction and refreshes its duration.
   TipOverrides: []
   HeadlineStats: []
   WindupName: 
-  Targeting: 1
-  Range: 15
+  Targeting: 4
+  Range: 0
   IsRanged: 0
   CannotTargetSelf: 0
   DestinationRange: 0
   Windup: 0
-  Recovery: 1
+  Recovery: 0
   Cooldown: 0
   RequiredStatus: 
   ConsumesRequiredStatus: 0
@@ -105,6 +107,7 @@ MonoBehaviour:
     DamageAsStrain: 0
     ReflectShare: 0
     ReflectDelay: 0.25
+    Force: 0
   SelfStatusesOnWindup: 1
   TargetStatusesOnHit: []
   SelfStatusesOnHit: []
@@ -126,7 +129,7 @@ MonoBehaviour:
   WeakpointSeconds: 0
   BreaksWeakpoints: 0
   FollowUps: []
-  IsFollowup: 1
+  IsFollowup: 0
   StageNames: []
   ChainFollowups: 0
   ChainCostMultiplier: 1
@@ -146,6 +149,7 @@ MonoBehaviour:
   TranscendStrain: 20
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  TranscendRecovery: 1
   Icon: {fileID: 2800000, guid: b64893993db5a894fbeaad6d39924bd7, type: 3}
   ExtraCinematic: 0
   Visuals:

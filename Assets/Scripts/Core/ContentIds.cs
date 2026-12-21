@@ -31,7 +31,7 @@ namespace TacticsGame.Core
             EtchingTraits.ImperceptibleSteps, EtchingTraits.RepetitionIsStrength, EtchingTraits.FracturesOfStress,
             EtchingTraits.Overburdened,
             EtchingCombat.Lifesteal, EtchingCombat.ClearMinded, EtchingCombat.RedHaze, EtchingCombat.BufferOverflow,
-            EtchingCombat.Weights, EtchingCombat.Break, EtchingCombat.Commitment, EtchingCombat.TranscendMove,
+            EtchingCombat.Weights, EtchingCombat.Break, EtchingCombat.Commitment,
             EtchingCombat.VoidMove, EtchingCombat.VoidDash, EtchingCombat.HeavyDash,
         };
     }

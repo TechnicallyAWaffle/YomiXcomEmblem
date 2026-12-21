@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ed4a49f0ed53d1c4f85574fa06d8fdf6, type: 3}
+  m_Name: PassiveCatalog
+  m_EditorClassIdentifier: Apotheom.Presentation::TacticsGame.Presentation.PassiveCatalog
+  Passives:
+  - Id: strain_relief_on_dodge
+    Icon: {fileID: 0}
+  - Id: ascension
+    Icon: {fileID: 0}
+  - Id: karranos_sigil
+    Icon: {fileID: 0}
+  - Id: territorial
+    Icon: {fileID: 0}
+  - Id: entropy_beast
+    Icon: {fileID: 0}
+  - Id: conscience_flows_into_a_shell
+    Icon: {fileID: 0}
+  - Id: shared_force
+    Icon: {fileID: 0}
+  - Id: unravel_resistance
+    Icon: {fileID: 0}
+  - Id: freedoms_embrace
+    Icon: {fileID: 0}
+  - Id: split_the_minds
+    Icon: {fileID: 0}
+  - Id: unbound_time
+    Icon: {fileID: 0}
+  - Id: path_to_victory
+    Icon: {fileID: 0}
+  - Id: plight_upon_structure
+    Icon: {fileID: 0}
+  - Id: singleminded_perfection
+    Icon: {fileID: 0}
+  - Id: last_attachments
+    Icon: {fileID: 0}
+  - Id: see_before_itself
+    Icon: {fileID: 0}

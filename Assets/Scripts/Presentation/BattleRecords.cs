@@ -111,7 +111,7 @@ namespace TacticsGame.Presentation
             unit = u =>
             {
                 if (u == null || !units.Add(u)) return;
-                action(u.BasicAttack); action(u.Universal); action(u.Dash); action(u.Vault);
+                action(u.BasicAttack); action(u.Universal); action(u.Dash);
                 if (u.Actions != null) foreach (var a in u.Actions) action(a);
                 action(u.DivergeAction); action(u.RegressAction); action(u.InsanityAction); action(u.ProximityAction); action(u.LastStandAction); action(u.LowHealthAction);
                 unit(u.ReviveAs);
@@ -199,7 +199,7 @@ namespace TacticsGame.Presentation
                 {
                     var u = units.Pop();
                     if (!seenUnits.Add(u)) continue;
-                    add(u.BasicAttack); add(u.Universal); add(u.Dash); add(u.Vault);
+                    add(u.BasicAttack); add(u.Universal); add(u.Dash);
                     if (u.Actions != null) foreach (var a in u.Actions) add(a);
                     add(u.DivergeAction); add(u.RegressAction); add(u.InsanityAction); add(u.ProximityAction); add(u.LastStandAction); add(u.LowHealthAction);
                     if (u.ReviveAs != null) units.Push(u.ReviveAs);

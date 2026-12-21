@@ -208,26 +208,6 @@ static partial class Program
                 "Commitment: " + n + " queued abilities wind up in " + string.Join(", ", ws.Select(w => w.ToString("0.00"))));
         }
 
-        // --- A Transcended walk (Transcend Move, Void Move): faster, can't be cancelled, VOIDED for 5 strain a second; over when it ends.
-        {
-            var g = Grow(x =>
-            {
-                x.Traits.Add(Trait(EtchingCombat.TranscendMove, new BehaviorParam("speed", 1f)));
-                x.Traits.Add(Trait(EtchingCombat.VoidMove, new BehaviorParam("strain_per_second", 5f)));
-            });
-            var p = Grown("p", 0, 0, g, TestStrike()); p.Strain = 0f;
-            var sim = DSim(p, Dummy("e", Team.Enemy, 20f, 20f));
-            var pu = sim.GetUnit("p");
-            float walk = pu.EffectiveMoveSpeed();
-            bool can = sim.CanTranscendWalk(pu);
-            RunTo(sim, 0.3f, ThenIdle(UnitCommand.MoveTo("p", new Vector3(0f, 0f, 12f)).Transcended()));
-            string why;
-            bool during = pu.GetState<TranscendedWalkState>() != null && sim.IsVoided(pu) && Mathf.Abs(pu.EffectiveMoveSpeed() - walk * 2f) < 0.05f && !sim.CanCancelMove("p", out why);
-            RunTo(sim, 6f, u => UnitCommand.Idle(u.Id, 0.1f));
-            bool after = pu.GetState<TranscendedWalkState>() == null && !sim.IsVoided(pu) && !pu.HasStatus(EtchingCombat.TranscendedWalkStatus) && pu.Strain > 0.5f;
-            Check(can && during && after, "Transcended walk: twice as fast, VOIDED, can't be cancelled; all over at its end (strain " + pu.Strain.ToString("0.0") + ")");
-        }
-
         // --- Rituals: Bind (-25% for the next battle, then +50%), Amass (+5%, then +10% the same phase).
         {
             var classes = new[] { squad.Melee };

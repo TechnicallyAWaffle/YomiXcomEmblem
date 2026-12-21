@@ -322,6 +322,8 @@ MonoBehaviour:
     Text: Focusing
   - Key: hud.activity.focusing_transcended
     Text: Focusing
+  - Key: hud.activity.flying
+    Text: Flying
   - Key: hud.activity.held_by
     Text: Held by {0}
   - Key: hud.activity.holding
@@ -334,8 +336,8 @@ MonoBehaviour:
     Text: Stunned
   - Key: hud.activity.suspended
     Text: Suspended
-  - Key: hud.activity.vaulting
-    Text: Vaulting
+  - Key: orders.notice.flying
+    Text: Cannot move while flying
   - Key: orders.notice.plan_cleared
     Text: Moves Cleared
   - Key: orders.notice.plan_pending

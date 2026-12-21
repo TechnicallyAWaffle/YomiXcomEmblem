@@ -1,0 +1,78 @@
+/* The list of controls in the top right corner (ControlsLegend), and the note that opens it. */
+
+.legend {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    align-items: flex-end;
+    padding: 10px;
+}
+
+.legend .unity-label {
+    margin: 0;
+    padding: 0;
+    font-size: 13px;
+    white-space: normal;
+}
+
+.legend__closed, .legend__panel {
+    background-color: rgba(20, 20, 26, 0.88);
+    border-width: 1px;
+    border-color: var(--color-panel-border);
+    border-radius: 3px;
+}
+
+.legend .legend__closed {
+    padding: 4px 9px;
+}
+
+.legend__panel {
+    width: 520px;
+    max-height: 100%;
+    padding: 8px;
+}
+
+.legend__rows {
+    flex-shrink: 1;
+}
+
+.legend .legend__heading {
+    -unity-font-style: bold;
+    color: rgb(178, 217, 255);
+    margin-top: 4px;
+}
+
+.legend__row {
+    flex-direction: row;
+    margin-top: 1px;
+}
+
+.legend .legend__key {
+    width: 200px;
+    flex-shrink: 0;
+    padding-right: 8px;
+    -unity-font-style: bold;
+    color: var(--color-accent);
+}
+
+.legend__text {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.legend__bottom {
+    flex-direction: row;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 6px;
+}
+
+.legend__change {
+    margin: 0;
+    padding: 2px 10px;
+    font-size: 13px;
+}

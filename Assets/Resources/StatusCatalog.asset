@@ -77,7 +77,8 @@ MonoBehaviour:
     Hidden: 0
     Important: 0
     Tether: 0
-    Description: Reduces incoming damage and stun duration by 50%
+    Description: Reduces damage and stun by 50% from attacks its shield faces.
+      Heavy Impacts break the shield
     NameInText: 0
     Keywords: []
   - Id: braced
@@ -469,7 +470,7 @@ MonoBehaviour:
     Hidden: 0
     Important: 0
     Tether: 0
-    Description: Cannot be targeted by abilities. Removed upon taking damage
+    Description: Cannot be targeted by abilities. Removed upon taking damage or being stunned
     NameInText: 0
     Keywords: []
   - Id: howl_slowed
@@ -1398,7 +1399,49 @@ MonoBehaviour:
     Hidden: 0
     Important: 0
     Tether: 0
-    Description: Moving faster, and reacting to danger at once. The move can't be
-      cancelled.
+    Description: Gains +500% move speed after a windup. The move can't be cancelled
     NameInText: 0
     Keywords: []
+  Terms:
+  - Id: term_weakpoints
+    Name: Weakpoints
+    Word: 
+    Color: {r: 1, g: 0.3, b: 0.3, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Tether: 0
+    Description: A directional weak spot that breaks upon being struck by an attack, amplifying that instance of damage and stun by 30%.
+    NameInText: 0
+    Keywords:
+    - Weakpoint
+    - Weak point
+    - Weak points
+  - Id: term_transcend
+    Name: Transcend
+    Word: 
+    Color: {r: 0.72, g: 0.45, b: 1, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Tether: 0
+    Description: An ability with a Transcend can activate it to gain bonus effects at the cost of additional Strain.
+    NameInText: 0
+    Keywords:
+    - Transcends
+    - Transcended
+    - Transcending
+  - Id: term_dodge
+    Name: Dodge
+    Word: 
+    Color: {r: 0.3, g: 0.95, b: 1, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Tether: 0
+    Description: How likely a unit is to dodge incoming attacks by dashing out of the way.
+    NameInText: 0
+    Keywords:
+    - Dodges
+    - Dodged
+    - Dodging

@@ -54,7 +54,7 @@ MonoBehaviour:
   DestroyHoldSeconds: 1.5
   DestroyGraspLoss: 10
   AbilitiesOffered: 6
-  AbilityGrasp: 20
+  AbilityGrasp: 30
   AbilityGraspStep: 30
   StartersRaisePrice: 0
   Etchings:
@@ -114,15 +114,12 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 1e53c48ba8a0446a8c4e336975c39386, type: 2}
   - {fileID: 11400000, guid: 1e7e89527a0943a6a0fcc74fa0c15070, type: 2}
   - {fileID: 11400000, guid: 91e79d819d66490489df3ca4111e4087, type: 2}
-  - {fileID: 11400000, guid: 3483957cecfd47cf86f6a291c69b0766, type: 2}
   - {fileID: 11400000, guid: 65d1cefd6c564149b5203b1d5818a5d6, type: 2}
   - {fileID: 11400000, guid: a20ec307381945f9a32e8e7b69a8edd7, type: 2}
   - {fileID: 11400000, guid: 0a41ff52446f4984bb3f79603ccfd58c, type: 2}
-  - {fileID: 11400000, guid: d8290a3d8c984045875b306bff617008, type: 2}
   - {fileID: 11400000, guid: cc70e3756ce84041b6ced850a156bf02, type: 2}
   - {fileID: 11400000, guid: a4acb45fb72a4bd48ffff162c12fd5eb, type: 2}
   - {fileID: 11400000, guid: 6999b804ed624beea0d4fe54504f62d3, type: 2}
-  - {fileID: 11400000, guid: 011c0913cfd84603bd86e7cdb5601950, type: 2}
   - {fileID: 11400000, guid: 873cbdedfb6b457db09a98f9b347cc0d, type: 2}
   - {fileID: 11400000, guid: 300a11b6296b48fd9d38ba407a6fd354, type: 2}
   - {fileID: 11400000, guid: de79cb37751a47beba66c51d7b9b2e64, type: 2}

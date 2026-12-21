@@ -308,8 +308,8 @@ namespace TacticsGame.Core
 
     /// <summary>
     /// Collapsing Boundary (collapsing_boundary): the user channels for ChannelSeconds plus 'per_stack' (0.5s) for each stack of
-    /// MASS ACCUMULATION, and every 'pulse' (0.25s) of it stuns each enemy within AreaRadius until the next one, so they stay
-    /// down for as long as it channels. Its user can't break from strain while it channels (COLLAPSING: HoldsAtMaxStrain);
+    /// MASS ACCUMULATION, and every 'pulse' (0.25s) of it hits each enemy within AreaRadius with a Heavy impact (no damage) that stuns
+    /// until the next one, so they stay down for as long as it channels. Its user can't break from strain while it channels (COLLAPSING: HoldsAtMaxStrain);
     /// when the channel ends, broken or not, it breaks (a Makina at max strain).
     /// </summary>
     public class CollapsingBoundaryBehavior : ActionBehavior
@@ -354,7 +354,11 @@ namespace TacticsGame.Core
             float pulse = Mathf.Max(BattleSimulation.TickLength, Param(a.Definition, "pulse"));
             a.NextPulseAt = sim.Now + pulse;
             foreach (var u in sim.UnitsInArea(a.Actor, a.Definition, a.Actor.Position))
-                sim.StunUnit(u, pulse + BattleSimulation.TickLength, a.Actor);
+                sim.StrikeNow(new AttackEffect
+                {
+                    Source = a.Actor, TargetId = u.Id, Definition = a.Definition, FlatDamage = 0f, FlatStun = pulse + BattleSimulation.TickLength, Heavy = true,
+                    IgnoreRange = true, IgnoreCover = true, Unerring = true,
+                });
             return true;
         }
 

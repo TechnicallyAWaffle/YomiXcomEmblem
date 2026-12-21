@@ -56,7 +56,7 @@ namespace TacticsGame.Core
         public static List<ActionDefinition> Abilities(RosterMember m, UnitDefinition def)
         {
             var list = def.Actions.FindAll(a => a != null && a != def.BasicAttack && m.Unlocked.Contains(a.Id));
-            foreach (var a in new[] { def.BasicAttack, def.Universal, def.Dash, def.Vault }) if (a != null && !list.Contains(a)) list.Add(a);
+            foreach (var a in new[] { def.BasicAttack, def.Universal, def.Dash }) if (a != null && !list.Contains(a)) list.Add(a);
             return list;
         }
 
@@ -92,7 +92,7 @@ namespace TacticsGame.Core
         private static ActionDefinition AbilityById(UnitDefinition def, string id)
         {
             if (string.IsNullOrEmpty(id)) return null;
-            foreach (var a in new[] { def.BasicAttack, def.Universal, def.Dash, def.Vault }) if (a != null && a.Id == id) return a;
+            foreach (var a in new[] { def.BasicAttack, def.Universal, def.Dash }) if (a != null && a.Id == id) return a;
             return def.Actions.Find(a => a != null && a.Id == id);
         }
 
@@ -496,7 +496,7 @@ namespace TacticsGame.Core
                 slot++;   // its notes remember which Etching they are, and what it gave (EtchingSuppression)
                 var e = config.Etching(p.Id);
                 if (e == null) continue;
-                // A unit-wide one aimed at a slot (Basic, Vault, Suppress) goes on that ability as a One Ability one would.
+                // A unit-wide one aimed at a slot (Basic, Suppress) goes on that ability as a One Ability one would.
                 // One that puts another ability in the slot (Suppress) goes on that ability.
                 var slotted = e.Scope == EtchingScope.Unit && e.Slot != EtchingSlot.None ? e.SlotAbility(def) : null;
                 if (e.Scope == EtchingScope.Unit && e.Slot != EtchingSlot.None && slotted == null) continue;   // nothing in that slot

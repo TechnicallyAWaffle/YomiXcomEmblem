@@ -141,12 +141,12 @@ namespace TacticsGame.Presentation
 
         // ------------------------------------------------------------------ the document
 
-        private VisualElement root, layer, panel, notice, hoverAbilities;
+        private VisualElement root, layer, panel, notice;
+        private AbilityTipGroup hoverAbilities;
         private EtchingFxLayer etchingFx;   // the animation of the Etching button the cursor is on
         private Label noticeText, hoverText;
         private StatusTipStack hoverStatuses;
         private Button noticeOk;
-        private readonly AbilityTipElement[] hoverTips = new AbilityTipElement[2];
         private readonly List<ScrollView> scrolls = new List<ScrollView>();   // the shown screen's scrolling lists, in the order they were built
         private bool dirty = true, resetScroll;
         private int shownStamp;
@@ -169,9 +169,7 @@ namespace TacticsGame.Presentation
             hoverText = layer.Q<Label>("hoverText");
             hoverText.enableRichText = true;
             hoverStatuses = layer.Q<StatusTipStack>("hoverStatuses");
-            hoverAbilities = layer.Q("hoverAbilities");
-            hoverTips[0] = hoverAbilities.Q<AbilityTipElement>("hoverTip0");
-            hoverTips[1] = hoverAbilities.Q<AbilityTipElement>("hoverTip1");
+            hoverAbilities = layer.Q<AbilityTipGroup>("hoverAbilities");
             dirty = true;
             UiPointer.Register(r.panel);   // a click on a screen is not a click in the battle behind it
             return true;
@@ -315,7 +313,7 @@ namespace TacticsGame.Presentation
         // ------------------------------------------------------------------ hover popups
 
         /// <summary>What a control shows on hover: text (a ritual, a button...), an ability's popups like the battle's
-        /// (AbilityTipElement; two for one with a Diverged form), or an Etching's stats beside it. Built when they come up. A
+        /// (AbilityTipGroup: with its Diverged form's, and those of the abilities it casts or opens), or an Etching's stats beside it. Built when they come up. A
         /// string converts to one.
         /// Text that names statuses has their popups beside it (StatusTipStack).</summary>
         private sealed class Hover
@@ -329,11 +327,10 @@ namespace TacticsGame.Presentation
         // The shown screen's elements with hover text, and the one the popup is up for.
         private readonly Dictionary<VisualElement, Hover> tips = new Dictionary<VisualElement, Hover>();
         private Hover hoverTip;
+        private bool hoverDetails;      // its popups are up with the details key held
         private bool hoverOff;          // no popup until the cursor moves: the picker's own tile can come up under it
         private Vector2? hoverOffAt;    // where the cursor was then
-        private int hoverCount;
-        private bool hoverAcross;
-        private const float PopupWidth = 360f, PopupPairGap = 6f;
+        private const float PopupWidth = 360f;
 
         private T Tip<T>(T e, Hover tip) where T : VisualElement
         {
@@ -362,7 +359,7 @@ namespace TacticsGame.Presentation
                 if (hoverOff) tip = null;
             }
             UiSpace.Show(hoverText, tip != null && tip.Popups == null && tip.Side == null);
-            UiSpace.Show(hoverAbilities, tip != null && tip.Popups != null);
+            if (tip == null || tip.Popups == null) hoverAbilities.Show(null);
             bool fresh = tip != hoverTip;
             hoverTip = tip;
             if (fresh)
@@ -390,33 +387,13 @@ namespace TacticsGame.Presentation
         private void ShowPopups(Hover tip, Vector2 at, bool fresh)
         {
             var size = UiSpace.Size(root);
-            if (fresh)
-            {
-                var popups = tip.Popups();
-                hoverCount = popups.Count;
-                hoverAcross = hoverCount * AbilityTipPanel.Width + (hoverCount - 1) * PopupPairGap <= size.x - 8f;
-                hoverAbilities.EnableInClassList("campaign__hover-abilities--column", !hoverAcross);
-                for (int i = 0; i < hoverTips.Length; i++) hoverTips[i].Show(i < hoverCount ? popups[i] : null);
-                // A pair's statuses (both forms', once each) beside the pair, so they never cover the second popup.
-                bool pair = hoverCount > 1;
-                hoverTips[1].StatusesBeside = !pair;
-                hoverTips[0].SetStatuses(pair ? popups.SelectMany(p => p.Statuses).Distinct().ToList() : null, pair ? hoverAbilities : null);
-                hoverAbilities.style.visibility = Visibility.Hidden;
-                return;
-            }
-            float maxWidth = hoverAcross ? (size.x - 8f - (hoverCount - 1) * PopupPairGap) / hoverCount : size.x - 8f;
-            float maxHeight = hoverAcross ? size.y - 8f : (size.y - 8f - (hoverCount - 1) * PopupPairGap) / hoverCount;
-            bool widened = false;
-            for (int i = 0; i < hoverCount; i++)
-            {
-                float h = hoverTips[i].resolvedStyle.height;
-                if (float.IsNaN(h) || h <= 0f) return;   // not laid out yet
-                if (h > maxHeight && hoverTips[i].Widen(Mathf.Min(AbilityTipPanel.MaxWidth, maxWidth))) widened = true;
-            }
-            if (widened) return;   // laid out again next frame
-            float w = hoverAbilities.resolvedStyle.width, ht = hoverAbilities.resolvedStyle.height;
-            if (float.IsNaN(w) || float.IsNaN(ht)) return;
-            Place(hoverAbilities, PopupRect(at, hoverSize.Of(hoverAbilities, w, ht)));
+            if (fresh || AbilityDetails.Held != hoverDetails) { hoverDetails = AbilityDetails.Held; hoverAbilities.Show(tip.Popups()); }
+            if (!hoverAbilities.Fit(size - new Vector2(8f, 8f))) return;   // laid out again next frame
+            var r = PopupRect(at, hoverAbilities.Size);
+            r.x = hoverAbilities.KeepRoom(r.x, size.x);
+            var place = UiSpace.Snap(hoverAbilities, r.position);
+            hoverAbilities.style.left = place.x;
+            hoverAbilities.style.top = place.y;
         }
 
         private static void Place(VisualElement e, Rect r)
@@ -482,10 +459,15 @@ namespace TacticsGame.Presentation
                 Text(s, GameText.Get("campaign.classes.starting", "Starting abilities"), "campaign__head");
                 var start = Config != null ? Config.StartFor(u) : null;
                 var row = Box(s, "campaign-abilities");
-                if (u.BasicAttack != null) Tip(AbilityTile(row, u.BasicAttack, GameText.Get("upgrades.basic_attack_note", "basic")), AbilityTip(u.BasicAttack, null));
+                foreach (var id in u.Passives)   // first: it has them whatever it starts with
+                {
+                    string passive = id;
+                    if (!PassiveDisplay.IsHidden(id)) Tip(Tile(row, PassiveCatalog.IconOf(id), PassiveDisplay.NameOf(id), GameText.Get("campaign.classes.passive_note", "passive")), new Hover { Popups = () => TipContent.Passive(passive, AbilityDetails.Held, u) });
+                }
+                if (u.BasicAttack != null) Tip(AbilityTile(row, u.BasicAttack, GameText.Get("upgrades.basic_attack_note", "basic")), AbilityTip(u.BasicAttack, null, u));
                 if (F.PendingStart == LoadoutStart.Default && start != null && start.DefaultAbilities.Count > 0)
                 {
-                    foreach (var a in start.DefaultAbilities) if (a != null) Tip(AbilityTile(row, a, null), AbilityTip(a, null));
+                    foreach (var a in start.DefaultAbilities) if (a != null) Tip(AbilityTile(row, a, null), AbilityTip(a, null, u));
                 }
                 else   // which ones isn't known yet: all it draws from
                 {
@@ -493,7 +475,7 @@ namespace TacticsGame.Presentation
                     Space(s, true);
                     Text(s, GameText.Get("campaign.classes.all", "All its abilities"), "campaign__head");
                     var all = Box(s, "campaign-abilities");
-                    foreach (var a in u.Actions) if (a != null && a != u.BasicAttack) Tip(AbilityTile(all, a, null), AbilityTip(a, null));
+                    foreach (var a in u.Actions) if (a != null && a != u.BasicAttack) Tip(AbilityTile(all, a, null), AbilityTip(a, null, u));
                 }
                 bool inSquad = F.PickedClasses.Contains(u);
                 bool full = F.PickedClasses.Count >= size;
@@ -574,9 +556,9 @@ namespace TacticsGame.Presentation
             Act(p, lost ? GameText.Get("finished.new_run", "New run") : GameText.Get("finished.new_campaign", "New campaign"), () => F.Screen = CampaignScreen.NewCampaign, "campaign__button--tall");
         }
 
-        // ------------------------------------------------------------------ upgrades: Form, Cognition, Knowledge
+        // ------------------------------------------------------------------ upgrades: Knowledge, Cognition, Form
 
-        private enum UpgradeTab { Form, Cognition, Knowledge }
+        private enum UpgradeTab { Knowledge, Cognition, Form }   // in the order of their buttons
         private UpgradeTab upgradeTab = UpgradeTab.Cognition;
 
         /// <summary>
@@ -795,10 +777,17 @@ namespace TacticsGame.Presentation
         /// and 'note' in the corner (null: none).</summary>
         private static VisualElement AbilityTile(VisualElement into, ActionDefinition a, string note)
         {
+            return Tile(into, a.Icon, PairName(a), note, a.DisplayName);
+        }
+
+        /// <summary>A tile of an ability or a passive: its icon (none: the initials of 'initials', or of its name), its name, and a
+        /// small note in the corner.</summary>
+        private static VisualElement Tile(VisualElement into, Texture2D picture, string name, string note, string initials = null)
+        {
             var tile = Box(into, "campaign-ability");
-            var icon = Text(tile, a.Icon == null ? UnitPanel.Initials(a.DisplayName) : "", "campaign-ability__icon");
-            if (a.Icon != null) icon.style.backgroundImage = Background.FromTexture2D(a.Icon);
-            Text(tile, PairName(a), "campaign-ability__name");
+            var icon = Text(tile, picture == null ? UnitPanel.Initials(initials ?? name) : "", "campaign-ability__icon");
+            if (picture != null) icon.style.backgroundImage = Background.FromTexture2D(picture);
+            Text(tile, name, "campaign-ability__name");
             if (note != null) Text(tile, note, "campaign-ability__note");
             tile.Query<Label>().ForEach(l => l.pickingMode = PickingMode.Ignore);
             return tile;
@@ -1093,9 +1082,6 @@ namespace TacticsGame.Presentation
                 case TranscendGrant.ShieldOnCast:
                     what = GameText.Format("etch.grant.shield_on_cast", "a {0:0} health shield for {1}", g.Param("shield", 40f), Number(ActionStat.Duration, g.Param("seconds", 1.5f)));
                     break;
-                case TranscendGrant.Warp:
-                    what = GameText.Format("etch.grant.warp", "Warp: a {0} windup, no recovery, teleports up to {1:0}m", Number(ActionStat.Windup, g.Param("windup", 1f)), g.Param("range", 20f));
-                    break;
                 case TranscendGrant.NoCooldown:
                     what = GameText.Format("etch.grant.no_cooldown", "Cooldown {0} -> 0s", Number(ActionStat.Cooldown, u != null ? u.ActionStat(a, ActionStat.Cooldown) : Stats.Base(a, ActionStat.Cooldown)));
                     break;
@@ -1135,21 +1121,9 @@ namespace TacticsGame.Presentation
 
         /// <summary>An ability's hover popup: the battle's popup for it (AbilityTipPanel), its numbers the member's own, its
         /// Etchings and rituals in (no member: the ability's own numbers); both forms' when it has a Diverged one.</summary>
-        private Hover AbilityTip(ActionDefinition a, RosterMember m)
+        private Hover AbilityTip(ActionDefinition a, RosterMember m, UnitDefinition user = null)
         {
-            return new Hover
-            {
-                Popups = () =>
-                {
-                    var u = m != null ? PreviewFor(m) : null;
-                    if (a.DivergedVersion == null) return new List<TipContent> { TipContent.For(a, u) };
-                    return new List<TipContent>
-                    {
-                        TipContent.For(a, u, null, GameText.Get("campaign.form.composed", "Composed")),
-                        TipContent.For(a.DivergedVersion, u, null, GameText.Get("campaign.form.diverged", "Diverged")),
-                    };
-                }
-            };
+            return new Hover { Popups = () => TipContent.Group(a, AbilityDetails.Held, m != null ? PreviewFor(m) : null, null, user) };
         }
 
         /// <summary>An ability's name in the campaign's lists: with a Diverged form, both ("Divulge / Devour").</summary>

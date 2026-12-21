@@ -104,6 +104,7 @@ static partial class Program
             var e = U(gunner, "e", Team.Enemy, -5f, 0f); e.MoveSpeed = 1f; e.MaxHealth = e.Health = 500f;
             var sim = DSim(p, e);
             bool cast = false;
+            sim.Rules.TranscendedMoves.AiMaxDistance = 1f;   // it walks there
             RunWithAI(sim, 4.5f, new WalkerAI { To = new Vector3(5f, 0f, 0f) }, u => { if (u.Id == "p" && !cast) { cast = true; return UnitCommand.UseActionAt("p", zone, Vector3.zero); } return UnitCommand.Idle(u.Id, 0.2f); });
             var moves = Ev(sim, EventType.MoveStarted).Where(x => x.ActorId == "e").ToList();
             float escapeAt = moves.Count > 1 ? moves[1].SimTime : -1f;

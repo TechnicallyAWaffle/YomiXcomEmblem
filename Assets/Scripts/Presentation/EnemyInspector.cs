@@ -7,7 +7,7 @@ namespace TacticsGame.Presentation
     /// <summary>
     /// A close look at one enemy: clicked while orders are being given and nothing is being aimed (PlayerOrdersUI), the camera
     /// glides in on it, the scene darkens around it (FocusedView) and its abilities are listed down the right side
-    /// (BattleHUD.Inspect): its own first, the ones every unit has (Block, Dash, Vault) folded away under them. Any press
+    /// (BattleHUD.Inspect): its own first, the ones every unit has (Block, Dash) folded away under them. Any press
     /// (GameInput.Inspect.Close) ends it, and does nothing else: the camera glides back to where it was. The wheel scrolls
     /// the list.
     /// </summary>
@@ -110,7 +110,7 @@ namespace TacticsGame.Presentation
 
         /// <summary>Everything the unit can do, as the orders' ability popups show it: its own abilities (the basic attack
         /// first, its moves last), then its passives. 'universal': the ones every unit has (its definition's Universal guard,
-        /// Dash and Vault), listed apart.</summary>
+        /// and Dash), listed apart.</summary>
         public static List<TipContent> Abilities(Unit unit, BattleSimulation sim, out List<TipContent> universal)
         {
             string passive = GameText.Get("hud.inspect.passive", "passive");
@@ -124,11 +124,14 @@ namespace TacticsGame.Presentation
                 if (a == null) continue;
                 var tip = TipContent.For(a, unit, sim, a.InnatePassive ? passive : null);
                 if (a.InnatePassive) passives.Add(tip);
-                else if (d != null && (a == d.Universal || a == d.Dash || a == d.Vault)) universal.Add(tip);
+                else if (d != null && (a == d.Universal || a == d.Dash)) universal.Add(tip);
                 else if (OrderInputState.IsMove(a)) moves.Add(tip);
                 else if (a.Id == unit.BasicAttackId) list.Insert(0, tip);
                 else list.Add(tip);
             }
+            // What isn't among its own actions: the ability it gives the squad near it (Overwrite), the one it casts instead of dying (ANAMNESIS).
+            if (d != null && d.ProximityAction != null) list.Add(TipContent.For(d.ProximityAction, unit, sim, GameText.Get("hud.inspect.proximity", "used on it, up close")));
+            if (d != null && d.LastStandAction != null) list.Add(TipContent.For(d.LastStandAction, unit, sim, GameText.Get("hud.inspect.last_stand", "when struck down")));
             if (unit.Passives != null)
                 foreach (var id in unit.Passives)
                     if (!PassiveDisplay.IsHidden(id)) passives.Add(new TipContent { Title = PassiveDisplay.NameOf(id), Tag = passive, Body = PassiveDisplay.DescriptionOf(id) });

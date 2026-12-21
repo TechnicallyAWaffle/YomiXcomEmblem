@@ -257,7 +257,7 @@ namespace TacticsGame.Core
             u.PhaseEndsAt = channel.EndsAt;
             u.ActiveAction = null;   // the channel holds it
             if (ChannelsFirst(a)) a.ResolveAt = channel.EndsAt;
-            Emit(EventType.ChannelStarted, u.Id, a.TargetUnitId, new ChannelInfo { ActionId = a.Definition.Id, Seconds = seconds, LandsAfter = ChannelsFirst(a) });
+            Emit(EventType.ChannelStarted, u.Id, a.TargetUnitId, new ChannelInfo { ActionId = a.Definition.Id, Seconds = seconds, LandsAfter = ChannelsFirst(a), Heavy = a.MadeHeavy });
         }
 
         /// <summary>Is 'a' still to be channeled before it lands?</summary>

@@ -30,9 +30,10 @@ namespace TacticsGame.Presentation
         /// <param name="note">What its granted Transcend changes on that ability.</param>
         public static EtchingStats Stats(EtchingDefinition e, string body, IEnumerable<ActionDefinition> on = null, string note = null, bool scorched = false, bool owned = false)
         {
+            var cells = Cells(e);
             var s = new EtchingStats
             {
-                Body = owned ? body : null, Cells = Cells(e), Note = note, Statuses = StatusRichText.PopupIds(new[] { body }),
+                Body = owned ? body : null, Cells = cells, Note = note, Statuses = StatusRichText.PopupIds(new[] { body }, StatusRichText.TermsIn(cells.Select(c => c.Label))),
                 Warning = scorched ? GameText.Get("tip.etching_scorched", "(mindscorched: no effect)") : null,
             };
             if (on != null) s.On.AddRange(on.Where(a => a != null));

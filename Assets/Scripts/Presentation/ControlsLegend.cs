@@ -1,14 +1,16 @@
 using UnityEngine;
 using TacticsGame.Core;
 using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
 
 namespace TacticsGame.Presentation
 {
     /// <summary>
     /// Top-right panel listing the battle's controls: each row's key is what its GameControls action is bound to now
-    /// (GameInput), so a rebinding shows at once. The ToggleControls action (H) shows or hides it (it starts open). Whether it
-    /// is open is kept for the rest of the session: the scene reloads between screens (the upgrade phase), and a panel hidden
-    /// once stays hidden.
+    /// (GameInput), read as it comes up. The ToggleControls action (H) shows or hides it; it starts hidden, a note in the
+    /// corner naming the key. Whether it is open is kept for the rest of the session: the scene reloads between screens (the
+    /// upgrade phase). UI Toolkit (Assets/UI/Controls/ControlsLegend.uxml, a document of its own): under the orders and their
+    /// popups in a battle, over the campaign's screens.
     /// </summary>
     public class ControlsLegend : MonoBehaviour, IBattleBound
     {
@@ -21,7 +23,9 @@ namespace TacticsGame.Presentation
 
         private bool Upgrading { get { return campaign != null && campaign.isActiveAndEnabled && campaign.Flow.Screen == CampaignScreen.Upgrades; } }
 
-        public bool StartOpen = true;
+        public bool StartOpen = false;
+        [Tooltip("Its UI document (Assets/UI/Controls/ControlsLegend.uxml).")]
+        public UIDocument Document;
 
         /// <summary>One row: its key column is GameText 'KeyId' formatted with the action's bindings ({0}; a text without
         /// {0} is shown as written), its description GameText 'TextId' (an empty one hides the row).</summary>
@@ -45,7 +49,6 @@ namespace TacticsGame.Presentation
             return new Row { KeyId = id + ".key", KeyDefault = keyDefault, TextId = id, TextDefault = textDefault, Action = action, Action2 = action2 };
         }
 
-        // Read each time, so wording edits and rebindings show at once.
         private static Row[] CameraKeys()
         {
             var c = GameInput.Camera;
@@ -69,12 +72,13 @@ namespace TacticsGame.Presentation
             {
                 R("controls.orders.ability", "{0}", () => null, "Use ability (again: repeat a follow-up)"),
                 R("controls.orders.move", "{0}", () => o.Move, "Move"),
+                R("controls.orders.transcended_move", "Hold {0}", () => o.Move, "Transcended Move"),
                 R("controls.orders.dash", "{0}", () => o.Dash, "Dash"),
                 R("controls.orders.block", "{0}", () => o.Block, "Block (or your class's own guard)"),
-                R("controls.orders.vault", "{0}", () => o.Vault, "Vault (leap onto ledges)"),
                 R("controls.orders.focus", "Hold {0}", () => o.Focus, "Focus or keep charging (time slows)"),
                 R("controls.orders.pick", "{0}", () => o.Select, "Pick target / point / dash spot"),
                 R("controls.orders.free_aim", "Hold {0} 1s", () => o.Select, "Aim a single-target ability that way (hits the closest in a 90\u00b0 cone)"),
+                R("controls.orders.details", "Hold {0}", () => GameInput.UI.Details, "Over an ability: its stats and related abilities"),
                 R("controls.orders.queue", "{0}", () => o.Queue, "Planning Mode: queue several orders (again: send them)"),
                 R("controls.orders.confirm", "{0}", () => o.Confirm, "Send the plan"),
                 R("controls.orders.undo", "{0}", () => o.Undo, "Undo the last planned order"),
@@ -102,73 +106,98 @@ namespace TacticsGame.Presentation
             return row.Key;
         }
 
+        private const float UnderOrders = -7f, OverCampaign = 5f;   // the document's sorting: the HUD is -10, the orders -5, the campaign 1, Controls 10
+
         private bool open;
         private static bool? remembered;   // open or not, across scene loads (null: not yet decided this session)
-        private GUIStyle keyStyle, textStyle, headStyle;
+
+        private VisualElement root, layer, closed, panel;
+        private float keptClear;   // the room left at the bottom
+        private Label closedText, hideText;
+        private ScrollView rows;
+        private Button change;
+        private VisualElement up;   // the one of the two showing
 
         private void Awake() { open = remembered ?? StartOpen; }
+
+        private bool Ready()
+        {
+            var r = Document != null ? Document.rootVisualElement : null;
+            if (r == null) return false;
+            if (r == root) return true;
+            root = r;
+            closed = closedText = r.Q<Label>("closed");
+            layer = r.Q("legendLayer");
+            keptClear = 0f;
+            panel = r.Q("open");
+            rows = r.Q<ScrollView>("rows");
+            hideText = r.Q<Label>("hide");
+            change = r.Q<Button>("change");
+            change.clicked += () => screen.Open();
+            up = null;
+            UiPointer.Register(r.panel);
+            return true;
+        }
 
         private void Update()
         {
             if (!Upgrading && GameInput.Take(GameInput.UI.ToggleControls)) { open = !open; remembered = open; }
         }
 
-        private void OnGUI()
+        private void LateUpdate()
         {
-            if (UiModal.Open || UiModal.InputHeld) return;   // a UI Toolkit screen (Controls...) is up over the battle, or an enemy's abilities are where this goes (EnemyInspector)
-            if (UiDeclutter.On) return;   // the tactical view (Alt) hides the UI, this panel too
-            if (Upgrading) return;
-            UiScale.Begin();
-            if (keyStyle == null)
-            {
-                keyStyle = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, fontSize = 13 };
-                keyStyle.normal.textColor = new Color(1f, 0.9f, 0.45f);
-                textStyle = new GUIStyle(GUI.skin.label) { fontSize = 13 };
-                headStyle = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, fontSize = 13 };
-                headStyle.normal.textColor = new Color(0.7f, 0.85f, 1f);
-            }
-
-            const float width = 360f, line = 19f, keyWidth = 130f;
-            float x = UiScale.Width - width - 10f, y = 10f;
-            if (!open)
-            {
-                UiPointer.Block(new Rect(x + width - 130f, y, 130f, 24f));   // clicks on it are not clicks in the battle
-                GUI.Box(new Rect(x + width - 130f, y, 130f, 24f), GUIContent.none);
-                GUI.Label(new Rect(x + width - 122f, y + 3f, 120f, line), GameText.Format("controls.show", "{0}: show controls", GameInput.Display(GameInput.UI.ToggleControls)), textStyle);
-                return;
-            }
-
-            var cameraKeys = CameraKeys(); var orderKeys = OrderKeys();
-            float height = 16f + (Shown(cameraKeys) + Shown(orderKeys) + 3) * line;
-            UiPointer.Block(new Rect(x, y, width, height));
-            GUI.Box(new Rect(x, y, width, height), GUIContent.none);
-            float cy = y + 6f;
-            GUI.Label(new Rect(x + 8f, cy, width - 16f, line), GameText.Get("controls.camera", "Camera"), headStyle); cy += line;
-            cy = Rows(cameraKeys, x + 8f, cy, keyWidth, width - 16f, line);
-            GUI.Label(new Rect(x + 8f, cy, width - 16f, line), GameText.Get("controls.orders", "Orders"), headStyle); cy += line;
-            cy = Rows(orderKeys, x + 8f, cy, keyWidth, width - 16f, line);
-            GUI.Label(new Rect(x + 8f, cy, width - 16f, line), GameText.Format("controls.hide", "{0}: hide this panel", GameInput.Display(GameInput.UI.ToggleControls)), textStyle);
-            if (screen != null && GUI.Button(new Rect(x + width - 118f, cy, 110f, line), GameText.Get("controls.change", "Change keys..."))) screen.Open();
+            if (!Ready()) return;
+            // Not under a screen (Controls...), where an enemy's abilities go (EnemyInspector), or in the tactical view (Alt).
+            bool shown = !UiModal.Open && !UiModal.InputHeld && !UiDeclutter.On && !Upgrading;
+            var now = !shown ? null : open ? panel : closed;
+            bool battle = campaign == null || !campaign.isActiveAndEnabled || campaign.Flow.Screen == CampaignScreen.Battle;
+            float order = battle ? UnderOrders : OverCampaign;
+            if (Document.sortingOrder != order) Document.sortingOrder = order;
+            // It ends above the order bar (and scrolls if it must).
+            float bottom = battle ? PlayerOrdersUI.BottomReserved * UiSpace.GuiToPanel(root) : 0f;
+            if (bottom != keptClear) { keptClear = bottom; layer.style.bottom = bottom; }
+            if (now == up) return;
+            up = now;
+            UiSpace.Show(closed, now == closed);
+            UiSpace.Show(panel, now == panel);
+            // Written as it comes up: the Controls screen, which rebinds, hides it while it is open.
+            if (now == closed) closedText.text = GameText.Format("controls.show", "{0}: show controls", GameInput.Display(GameInput.UI.ToggleControls));
+            else if (now == panel) Fill();
         }
 
-        private static int Shown(Row[] rows)
+        private void Fill()
         {
-            int n = 0;
-            foreach (var row in rows) if (GameText.Shown(row.Text)) n++;
-            return n;
+            rows.Clear();
+            Section(GameText.Get("controls.camera", "Camera"), CameraKeys());
+            Section(GameText.Get("controls.orders", "Orders"), OrderKeys());
+            hideText.text = GameText.Format("controls.hide", "{0}: hide this panel", GameInput.Display(GameInput.UI.ToggleControls));
+            change.text = GameText.Get("controls.change", "Change keys...");
+            UiSpace.Show(change, screen != null);
         }
 
-        private float Rows(Row[] rows, float x, float y, float keyWidth, float width, float line)
+        private void Section(string heading, Row[] keys)
         {
-            foreach (var row in rows)
+            Text(rows, heading, "legend__heading");
+            foreach (var key in keys)
             {
-                string text = row.Text;
+                string text = key.Text;
                 if (!GameText.Shown(text)) continue;
-                GUI.Label(new Rect(x, y, keyWidth, line), KeyOf(row), keyStyle);
-                GUI.Label(new Rect(x + keyWidth, y, width - keyWidth, line), text, textStyle);
-                y += line;
+                var row = new VisualElement();
+                row.AddToClassList("legend__row");
+                Text(row, KeyOf(key), "legend__key");
+                Text(row, text, "legend__text");
+                rows.Add(row);
             }
-            return y;
         }
+
+        private static void Text(VisualElement to, string text, string style)
+        {
+            var label = new Label(text);
+            label.AddToClassList(style);
+            to.Add(label);
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetOnLoad() { remembered = null; }
     }
 }

@@ -35,9 +35,26 @@ namespace TacticsGame.Core
             float speed = Mathf.Max(0.1f, u.EffectiveMoveSpeed());
             float travel = Mathf.Min(dist - stop, speed * left);
             if (travel < 0.05f) return;
+            // Straight at it or not at all: with someone in the way it stops short of them, never off to a free spot round the target.
+            Vector3 to = StepSpot(u, Paths.ClampDash(u.Position, u.Position + d / dist * travel));
+            travel = FlatDistance(u.Position, to);
+            if (travel < 0.05f) return;
             a.ApproachAim = t.Position;
-            Relocate(u, u.Position + d / dist * travel, travel / speed, false, null, null, true);
+            Relocate(u, to, travel / speed, false, null, null, true);
             a.ApproachGlideEnd = u.GlideEnd;
+        }
+
+        /// <summary>The farthest point along the straight line from 'u' to 'to' where it can stand (where it is, if none is free).</summary>
+        private Vector3 StepSpot(Unit u, Vector3 to)
+        {
+            Vector3 d = to - u.Position; d.y = 0f;
+            float len = d.magnitude;
+            for (float left = len; left >= 0.05f; left -= 0.1f)
+            {
+                Vector3 p = u.Position + d / len * left;
+                if (IsSpotFree(u, p)) return p;
+            }
+            return u.Position;
         }
 
         /// <summary>

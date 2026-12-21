@@ -58,6 +58,15 @@ namespace TacticsGame.Presentation
             return e != null && e.Color.a > 0f ? e.Color : Palette.StatusWord;
         }
 
+        /// <summary>The catalog's terms (Weakpoints, Transcend, Dodge) named by a popup's stat labels: "Dodge", "Weakpoints
+        /// Exposed". Only terms: a status its numbers name is one it applies.</summary>
+        public static IEnumerable<string> TermsIn(IEnumerable<string> labels)
+        {
+            var catalog = StatusCatalog.Current;
+            if (catalog == null || labels == null) yield break;
+            foreach (var l in labels) foreach (var id in StatusKeywords.IdsIn(l)) if (catalog.IsTerm(id)) yield return id;
+        }
+
         /// <summary>
         /// The statuses to pop up beside a popup: those its 'texts' name, then 'applied' (statuses the ability puts out that
         /// its words don't name), then those their descriptions name in turn. Only statuses with something to say: not

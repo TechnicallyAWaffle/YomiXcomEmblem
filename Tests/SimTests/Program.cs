@@ -26,7 +26,7 @@ static class Fake
             a.Range = 15f; a.IsRanged = true; a.Windup = 0.5f; a.Recovery = 0.5f; a.RequiredStatus = ""; a.ProjectileHoming = ProjectileHoming.ClosestEnemy; a.ProjectileHomingDelay = 0.25f; a.ProjectileTurnRate = 200f; a.ProjectileTurnGrowth = 500f;
             a.Damage = 10f; a.BaseAccuracy = 1f; a.StunDuration = 0.5f; a.LineWidth = 1f; a.TrapArmDelay = 1f; a.TrapLifetime = 30f;
             a.SelfStatuses = new List<StatusSpec>(); a.TargetStatusesOnHit = new List<StatusSpec>(); a.TargetStatusesDuringWindup = new List<StatusSpec>();
-            a.StunnedDamageMultiplier = 1f; a.AuraStatuses = new List<StatusSpec>(); a.Params = new List<BehaviorParam>(); a.AirRiseSeconds = 0.75f; a.AirHoldSeconds = 0.75f; a.AirSlamSeconds = 0.5f;
+            a.StunnedDamageMultiplier = 1f; a.AuraStatuses = new List<StatusSpec>(); a.Params = new List<BehaviorParam>(); a.AirRiseSeconds = 0.75f; a.AirHoldSeconds = 0.75f; a.AirSlamSeconds = 0.5f; a.TranscendCooldown = -1f; a.TranscendRecovery = -1f;
         }
         if (o is UnitDefinition u)
         {
@@ -77,7 +77,7 @@ class RandomAI : IUnitAI
                     break;
                 case TargetType.Position:
                     if (nearest == null) break;
-                    if (def.Shape == AreaShape.Line || Vector3.Distance(unit.Position, nearest.Position) <= def.Range)
+                    if (def.Shape == AreaShape.Line || ActionBehaviors.Get(def.BehaviorId).AimsDirection || Vector3.Distance(unit.Position, nearest.Position) <= def.Range)
                         options.Add(UnitCommand.UseActionAt(unit.Id, def, nearest.Position).Transcended(tr));
                     break;
             }
@@ -145,7 +145,9 @@ static partial class Program
         if (Environment.GetEnvironmentVariable("ONLY") == "plan") { RoundPlanTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
         if (Environment.GetEnvironmentVariable("ONLY") == "kw") { StatusKeywordTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
         if (Environment.GetEnvironmentVariable("ONLY") == "ca") { RoundCATests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
+        if (Environment.GetEnvironmentVariable("ONLY") == "cb") { RoundCBTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
         if (Environment.GetEnvironmentVariable("ONLY") == "mv") { MovementTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
+        if (Environment.GetEnvironmentVariable("ONLY") == "gd") { GuardTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
         if (Environment.GetEnvironmentVariable("ONLY") == "bq") { RoundBQTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
         if (Environment.GetEnvironmentVariable("ONLY") == "bn") { RoundBNTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
         if (Environment.GetEnvironmentVariable("ONLY") == "bm") { RoundBMTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
@@ -310,7 +312,9 @@ static partial class Program
         RoundBYTests();
         RoundBZTests();
         RoundCATests();
+        RoundCBTests();
         MovementTests();
+        GuardTests();
         StatusKeywordTests();
         RoundPlanTests();
         DeterminismTests();

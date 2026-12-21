@@ -60,7 +60,7 @@ namespace TacticsGame.Core
             u.Waiting = false;
             s.ExpiresAt = Now + seconds;   // shown for as long as the walk lasts
             u.AddState(new CompelledState { EndsAt = Now + seconds, TowardId = toward.Id });
-            StartMove(u, path);
+            StartMove(u, path, MoveRamp);
             return true;
         }
 

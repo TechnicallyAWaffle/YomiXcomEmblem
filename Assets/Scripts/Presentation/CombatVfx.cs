@@ -55,7 +55,7 @@ namespace TacticsGame.Presentation
 
         // Range, Radius: the ability's as its user had them when it started (ActionStartedInfo): what the sim will use.
         // Locked: a hitscan shot stopped tracking (AimLocked): its aim line stays on LockedAt.
-        private class Windup { public ActionDefinition Def; public string ActorId, TargetId; public Vector3 TargetPos; public float Start, Duration, Range, Radius; public bool Locked; public Vector3 LockedAt; }
+        private class Windup { public bool MadeHeavy; public bool Heavy { get { return MadeHeavy || Def.ShowsHeavyWindup; } } public ActionDefinition Def; public string ActorId, TargetId; public Vector3 TargetPos; public float Start, Duration, Range, Radius; public bool Locked; public Vector3 LockedAt; }
         /// <summary>Per actor: the range and radius of the ability it started last, for its resolve (an instant one has no windup entry).</summary>
         private readonly Dictionary<string, Vector2> lastReach = new Dictionary<string, Vector2>();
 
@@ -101,7 +101,6 @@ namespace TacticsGame.Presentation
         private readonly Dictionary<string, WallInfo> walls = new Dictionary<string, WallInfo>();   // Obstruction's walls standing now
         private readonly Dictionary<string, Unit> summoned = new Dictionary<string, Unit>();       // units that joined mid-battle, as they arrived
         private readonly Dictionary<string, KeyValuePair<string, string>> beams = new Dictionary<string, KeyValuePair<string, string>>();   // channeling unit -> (the unit its channel links to, its ability)
-        private readonly Dictionary<string, KeyValuePair<float, VaultArc>> vaults = new Dictionary<string, KeyValuePair<float, VaultArc>>();   // who is on a vault, since when
         private readonly Dictionary<string, DomeFx> domes = new Dictionary<string, DomeFx>();   // aura id -> its dome (Sanctity, Chronosphere)
         private readonly Dictionary<string, KeyValuePair<string, QueuedActionInfo>> orders = new Dictionary<string, KeyValuePair<string, QueuedActionInfo>>();   // unit -> (target, order)
         private readonly List<LineFx> lines = new List<LineFx>();
@@ -155,6 +154,8 @@ namespace TacticsGame.Presentation
             Director.OnCaughtUp += ClearMomentary;
         }
 
+        private void OnDestroy() { DestroyRushes(); DestroyGuards(); }
+
         private void OnDisable()
         {
             if (Director == null) return;
@@ -194,7 +195,7 @@ namespace TacticsGame.Presentation
             foreach (var v in meldHidden) if (v != null) foreach (var r in Renderers(v)) if (r != null) r.enabled = true;
             meldHidden.Clear();
             bullets.Clear(); chains.Clear(); splinters.Clear(); sparkClouds.Clear(); glimpses.Clear(); windups.Clear(); lines.Clear(); rings.Clear(); texts.Clear(); lastAim.Clear(); lastReach.Clear(); slashRun.Clear(); slashAt.Clear();
-            statuses.Clear(); stunned.Clear(); flashes.Clear(); orders.Clear(); charges.Clear(); vaults.Clear(); domes.Clear(); blasts.Clear(); links.Clear(); territories.Clear(); beams.Clear(); summoned.Clear(); walls.Clear(); teamNow.Clear();
+            statuses.Clear(); stunned.Clear(); flashes.Clear(); orders.Clear(); charges.Clear(); ClearRushes(); ClearGuards(); domes.Clear(); blasts.Clear(); links.Clear(); territories.Clear(); beams.Clear(); summoned.Clear(); walls.Clear(); teamNow.Clear();
             foreach (var c in placedCover.Values) if (c != null) Destroy(c);
             placedCover.Clear();
             sparks.Clear(); puffs.Clear();
@@ -299,7 +300,7 @@ namespace TacticsGame.Presentation
                     lastReach[evt.ActorId] = new Vector2(info.Range, info.Radius);
                     ActionDefinition def;
                     if (actor == null || info.Windup <= 0f || !defs.TryGetValue(info.ActionId, out def)) break;
-                    windups.Add(new Windup { Def = def, ActorId = evt.ActorId, TargetId = evt.TargetId, TargetPos = info.TargetPos, Start = evt.SimTime, Duration = info.Windup, Range = info.Range, Radius = info.Radius });
+                    windups.Add(new Windup { MadeHeavy = info.Heavy, Def = def, ActorId = evt.ActorId, TargetId = evt.TargetId, TargetPos = info.TargetPos, Start = evt.SimTime, Duration = info.Windup, Range = info.Range, Radius = info.Radius });
                     break;
                 }
                 case TacticsGame.Core.EventType.ActionResolved:
@@ -357,10 +358,10 @@ namespace TacticsGame.Presentation
                         Burst(puffs, target.transform.position + Vector3.up * 0.1f, 14, new Color(0.7f, 0.65f, 0.55f, 0.7f), 1.5f, 0.4f, 0.6f);
                         rings.Add(new RingFx { Center = target.transform.position, From = 0.3f, To = 1.4f, Width = 0.08f, Life = 0.35f, Color = new Color(1f, 0.6f, 0.3f) });
                     }
-                    HashSet<string> guard;
-                    if (statuses.TryGetValue(evt.TargetId, out guard) && guard.Contains(StatusIds.Blocking))
+                    if (d.BlockedAmount > 0.01f) StrikeGuard(evt.TargetId, evt.SimTime);
+                    if (d.BlockedAmount > 0.01f && Holds(evt.TargetId, StatusIds.Blocking))
                     {
-                        // Hit while guarding: the blocker gets to act again.
+                        // Its guard met it.
                         rings.Add(new RingFx { Center = target.transform.position, From = 1.2f, To = 0.4f, Width = 0.12f, Life = 0.3f, Color = new Color(0.55f, 0.85f, 1f), Segments = 6 });
                         AddText(Head(target) + Vector3.up * 0.7f, GameText.Get("float.guarded", "GUARDED!"), new Color(0.55f, 0.85f, 1f), 18f);
                     }
@@ -408,7 +409,7 @@ namespace TacticsGame.Presentation
                 {
                     if (actor == null) break;
                     var dash = (DashInfo)evt.Payload;
-                    if (dash.Fall || dash.Teleport) vaults.Remove(evt.ActorId);   // knocked or taken out of it
+                    if (!dash.Settle && !dash.Step) EndRush(evt.ActorId);   // knocked or taken out of a Transcended Move
                     if (dash.Settle || dash.Step) break;   // a small shuffle out of someone's body, or a step in behind a strike: no effect
                     if (dash.Teleport)
                     {
@@ -445,22 +446,26 @@ namespace TacticsGame.Presentation
                     EndTrail();
                     break;
                 }
-                case TacticsGame.Core.EventType.Vault:
-                {
-                    var arc = ((VaultInfo)evt.Payload).Arc;
-                    vaults[evt.ActorId] = new KeyValuePair<float, VaultArc>(evt.SimTime, arc);
-                    if (actor == null) break;
-                    Burst(puffs, arc.From + Vector3.up * 0.1f, 12, Palette.Dust, 1.5f, 0.4f, 0.5f);
-                    BeginTrail(actor, arc.To, arc.Seconds);
+                case TacticsGame.Core.EventType.MoveStarted:
+                    BeginRush(evt.ActorId, (MoveInfo)evt.Payload, evt.SimTime);
                     break;
-                }
+                case TacticsGame.Core.EventType.TranscendedFlight:
+                    BeginRush(evt.ActorId, (MoveInfo)evt.Payload, evt.SimTime);
+                    if (actor != null) Burst(puffs, actor.transform.position + Vector3.up * 0.1f, 12, Palette.Dust, 1.5f, 0.4f, 0.5f);
+                    break;
+                case TacticsGame.Core.EventType.MoveEnded:
+                    EndRush(evt.ActorId);
+                    break;
                 case TacticsGame.Core.EventType.Landed:
-                {
-                    KeyValuePair<float, VaultArc> vault;
-                    if (vaults.TryGetValue(evt.ActorId, out vault) && actor != null) Burst(puffs, vault.Value.To + Vector3.up * 0.1f, 10, Palette.Dust, 1.3f, 0.4f, 0.5f);
-                    vaults.Remove(evt.ActorId);
+                    EndRush(evt.ActorId);
+                    if (actor != null) Burst(puffs, actor.transform.position + Vector3.up * 0.1f, 10, Palette.Dust, 1.3f, 0.4f, 0.5f);
                     break;
-                }
+                case TacticsGame.Core.EventType.GuardRaised:
+                    RaiseShield(evt.ActorId, (GuardInfo)evt.Payload, evt.SimTime);
+                    break;
+                case TacticsGame.Core.EventType.GuardBroke:
+                    BreakShield(evt.ActorId, evt.SimTime);
+                    break;
                 case TacticsGame.Core.EventType.Jump:
                     if (actor != null) Burst(puffs, ((JumpInfo)evt.Payload).From + Vector3.up * 0.1f, 6, new Color(0.7f, 0.65f, 0.55f, 0.6f), 0.8f, 0.3f, 0.45f);
                     break;
@@ -952,6 +957,11 @@ namespace TacticsGame.Presentation
                 {
                     // A chain grew (Flowing Death): its count pops over the unit.
                     var st = (StatusStacksInfo)evt.Payload;
+                    if (st.Id == StatusIds.Blocking)   // Transcended: all round (not a count of anything)
+                    {
+                        if (st.Stacks >= BlockBehavior.TranscendedGuard) RaisePrism(evt.ActorId, evt.SimTime);
+                        break;
+                    }
                     if (st.Id == StatusIds.Splinter && evt.ActorId != null) splinters[evt.ActorId] = st.Stacks;   // drawn lodged in it (DrawSplinters)
                     if (st.Id == StatusIds.Sparks && evt.ActorId != null)
                     {
@@ -1014,7 +1024,8 @@ namespace TacticsGame.Presentation
                     if (target == null) break;
                     windups.RemoveAll(x => x.ActorId == evt.TargetId);
                     charges.Remove(evt.TargetId);
-                    vaults.Remove(evt.TargetId);
+                    EndRush(evt.TargetId);
+                    shields.Remove(evt.TargetId);
                     statuses.Remove(evt.TargetId);
                     splinters.Remove(evt.TargetId);
                     orders.Remove(evt.TargetId);
@@ -1512,6 +1523,8 @@ namespace TacticsGame.Presentation
             DrawBlastsAndBeams();
             DrawWalls();
             DrawFormShifts();
+            DrawRushes(dt);
+            DrawGuards();
             DrawBullets();
             DrawChains();
             DrawLinks();
@@ -1789,12 +1802,12 @@ namespace TacticsGame.Presentation
         private void ShowChannelWindup(TimelineEvent evt, ChannelInfo ch)
         {
             ActionDefinition def;
-            if (!defs.TryGetValue(ch.ActionId ?? "", out def) || !(ch.LandsAfter || (def.ShowsHeavyChannel && def.Shape == AreaShape.None))) return;
+            if (!defs.TryGetValue(ch.ActionId ?? "", out def) || !(ch.LandsAfter || ((def.ShowsHeavyChannel || (ch.Heavy && def.ChannelEndsInHit)) && def.Shape == AreaShape.None))) return;
             Vector3 aim; Vector2 reach;
             lastAim.TryGetValue(evt.ActorId, out aim);
             lastReach.TryGetValue(evt.ActorId, out reach);
             windups.RemoveAll(x => x.ActorId == evt.ActorId && x.Def.Id == def.Id);
-            windups.Add(new Windup { Def = def, ActorId = evt.ActorId, TargetId = evt.TargetId, TargetPos = aim, Start = evt.SimTime, Duration = ch.Seconds, Range = reach.x, Radius = reach.y });
+            windups.Add(new Windup { MadeHeavy = ch.Heavy, Def = def, ActorId = evt.ActorId, TargetId = evt.TargetId, TargetPos = aim, Start = evt.SimTime, Duration = ch.Seconds, Range = reach.x, Radius = reach.y });
         }
 
         private void DrawWindups()
@@ -1807,13 +1820,13 @@ namespace TacticsGame.Presentation
                 float p = Mathf.Clamp01((now - w.Start) / Mathf.Max(0.01f, w.Duration));
                 var def = w.Def;
                 var s = StyleFor(def);
-                Color c = def.ShowsHeavyWindup ? HeavyColor : LightColor;
+                Color c = w.Heavy ? HeavyColor : LightColor;
 
                 // Charge ring at the feet fills up to the moment it fires; heavy windups read orange. Inked: a rune circle
                 // that opens and turns faster as it charges, trembling bright at the end.
                 if (Inked)
                 {
-                    bool heavyWindup = def.ShowsHeavyWindup;
+                    bool heavyWindup = w.Heavy;
                     float spin = (heavyWindup ? -1f : 1f) * (40f + 260f * p * p) * (now - w.Start);
                     kit.Decal(VfxKit.Tex.Sigil, VfxKit.Mode.Glow, actor.transform.position, Mathf.Lerp(1.5f, 2.6f, p), spin, WithAlpha(c, 0.35f + 0.6f * p));
                     if (p > 0.7f) kit.Decal(VfxKit.Tex.Ring, VfxKit.Mode.Glow, actor.transform.position, Mathf.Lerp(3.4f, 2.8f, (p - 0.7f) / 0.3f), -spin, WithAlpha(c, (p - 0.7f) * 3f));
@@ -1924,7 +1937,7 @@ namespace TacticsGame.Presentation
             Vector3 from = Chest(view);
             if (w != null)
             {
-                Color c = w.Def.ShowsHeavyWindup ? HeavyColor : WithAlpha(StyleFor(w.Def).Color, 1f);
+                Color c = w.Heavy ? HeavyColor : WithAlpha(StyleFor(w.Def).Color, 1f);
                 var target = Director.FindView(w.TargetId);
                 if (target != null && target != view)
                 {
@@ -1966,7 +1979,7 @@ namespace TacticsGame.Presentation
                 if (w.ActorId == view.UnitId || !Threatens(w, view)) continue;
                 var attacker = Director.FindView(w.ActorId);
                 if (attacker == null) continue;
-                Color c = w.Def.ShowsHeavyWindup ? HeavyColor : WithAlpha(StyleFor(w.Def).Color, 1f);
+                Color c = w.Heavy ? HeavyColor : WithAlpha(StyleFor(w.Def).Color, 1f);
                 Color line = WithAlpha(c, Mathf.Lerp(0.45f, 1f, pulse));
                 markers.Line(new[] { Chest(attacker), to }, line, line, width, width);
                 markers.Circle(attacker.transform.position, Mathf.Lerp(0.8f, 1.05f, pulse), line, 0.07f, 40);
@@ -2059,6 +2072,7 @@ namespace TacticsGame.Presentation
                 {
                     StatusDisplay.Look look;
                     if (!StatusDisplay.TryGet(id, out look) || look.Word == null) continue;
+                    if (id == StatusIds.Blocking || id == StatusIds.SaviorsGuard) continue;   // its shield or prism shows it (DrawGuards)
                     if (id == StatusIds.Perplexity) { DrawPerplexity(view, now); continue; }
                     if (id == StatusIds.Nemesis) { DrawNemesisSigil(view, look.Color, now); continue; }
                     if (id == StatusIds.Marked)
@@ -2076,7 +2090,7 @@ namespace TacticsGame.Presentation
                         continue;
                     }
                     float pulse = 0.75f + 0.25f * Mathf.Sin(now * 5f + r * 7f);
-                    int segments = id == StatusIds.Braced || id == StatusIds.Blocking ? 6 : id == StatusIds.Rooted ? 8 : 36;   // shield hexagon, chain octagon
+                    int segments = id == StatusIds.Braced ? 6 : id == StatusIds.Rooted ? 8 : 36;   // shield hexagon, chain octagon
                     if (Inked && segments > 8) kit.Decal(VfxKit.Tex.Ring, VfxKit.Mode.Paint, feet, r * 2f / 0.86f, now * (r > 0.8f ? -25f : 25f) + r * 90f, WithAlpha(look.Color, 0.8f * pulse));
                     else markers.Circle(feet, r, WithAlpha(look.Color, 0.8f * pulse), 0.05f, segments);
                     r += 0.15f;

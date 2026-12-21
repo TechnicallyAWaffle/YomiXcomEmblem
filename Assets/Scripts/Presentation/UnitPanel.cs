@@ -108,7 +108,7 @@ namespace TacticsGame.Presentation
 
             ShowStatuses(unit, sim);
             float shield = unit.ShieldTotal();
-            healthLabel.text = GameText.Format("unit_panel.health", "Health  {0:0} / {1:0}", unit.Health, unit.MaxHealth) + (shield > 0f ? GameText.Format("unit_panel.shield", "  <color=#5AA6FF>+{0:0} shield</color>", shield) : "");
+            healthLabel.text = GameText.Format("unit_panel.health", "Health  {0:0} / {1:0}", StatText.ShownHealth(unit.Health), unit.MaxHealth) + (shield > 0f ? GameText.Format("unit_panel.shield", "  <color=#5AA6FF>+{0:0} shield</color>", shield) : "");
             health.Health(unit.Health, shield, unit.MaxHealth, unit.Team == Team.Player ? TemperanceDisplay.ExecuteThreshold : 0f);   // the shield as the bar's blue stretch
             strainLabel.text = GameText.Format("unit_panel.strain", "{2}  {0:0} / {1:0}", unit.Strain, unit.MaxStrain, string.IsNullOrEmpty(unit.StrainName) ? GameText.Get("unit_panel.strain_name", "Strain") : unit.StrainName);
             strain.Strain(unit.Strain, unit.MaxStrain);

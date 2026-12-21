@@ -24,8 +24,11 @@ MonoBehaviour:
     AlertAiTargets: 1
     FocusDelay: 0.5
     ChargeMoveSpeedMultiplier: 0.2
+    MoveRampStartShare: 0.25
+    MoveRampSeconds: 0.25
+    AiRampKeepAngle: 60
     MinFocusDelay: 0.1
-    FocusStrainPerSecond: 40
+    FocusStrainPerSecond: 50
     HeavyBlockCooldown: 2
     BlockKnockbackPerDamage: 0.1
     ReactionWindup: 0.1
@@ -59,6 +62,7 @@ MonoBehaviour:
       MeleeDropDistance: 4
       RangedDropClearance: 10
       RandomDropClearance: 5
+      LoneEnemySeconds: 1
     Temperance:
       BlastEvery: 1
       BlastDelay: 0.75
@@ -66,7 +70,7 @@ MonoBehaviour:
       BlastSpread: 10
       BlastDamage: 20
       BlastStun: 1
-      WarningSeconds: 15
+      WarningSeconds: 10
       ExecuteThreshold: 0.15
       ExecuteGrowth: 0.01
       ExecuteWindup: 1
@@ -76,6 +80,27 @@ MonoBehaviour:
       Seconds: 1.5
       Bonus: 0.3
       Arc: 45
+    Guards:
+      Arc: 90
+      TurnSeconds: 0.1
+    TranscendedMoves:
+      Strain: 20
+      WindupSeconds: 1
+      WindupPerMetre: 0.025
+      SpeedMultiplier: 6
+      JagStepMin: 2
+      JagStepMax: 4.7
+      JagMin: 0.4
+      JagMax: 1.2
+      JagRise: 0.8
+      AirClearance: 0.15
+      DetourRatio: 1.5
+      DetourMin: 4
+      AiPack: 2
+      AiSecondsSaved: 0.25
+      AiMinDistance: 5
+      AiMaxDistance: 20
+      AiMaxStrain: 0.4
     Deliverance:
       FreedomsEmbraceSeconds: 20
       FreedomsEmbraceStun: 1.5
@@ -100,8 +125,7 @@ MonoBehaviour:
       WexAuraBlock: 0.5
     Passives:
       AscensionHealth: 0.3
-      AscensionHeight: 8
-      AscensionSeconds: 2.5
+      TerritoryRadius: 15
+      TerritoryGrowth: 0.5
       NemesisSeconds: 5
       NemesisDamageBonus: 0.3
-  Overrides: []

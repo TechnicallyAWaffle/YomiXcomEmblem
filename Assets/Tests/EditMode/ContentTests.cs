@@ -27,18 +27,50 @@ namespace TacticsGame.ContentTests
             Assert.IsEmpty(errors, "Validate Content errors:\n" + string.Join("\n", errors));
         }
 
-        /// <summary>An Etching's numbers are in its popup, not its Description: none has a digit, and every Param its rule
-        /// reads has a line (EtchingNumbers).</summary>
+        /// <summary>Etchings whose wording gives a number on purpose.</summary>
+        private static readonly string[] NumberInWords = { "void_move" };
+
+        /// <summary>An Etching's numbers are in its popup, not its Description: none has a digit (but NumberInWords), and every
+        /// Param its rule reads has a line (EtchingNumbers).</summary>
         [Test]
         public void EtchingNumbersAreInTheirPopups()
         {
             var problems = new List<string>();
             foreach (var e in All<EtchingDefinition>())
             {
-                if ((e.Description ?? "").Any(char.IsDigit)) problems.Add(e.Name + ": a number in its Description");
+                if ((e.Description ?? "").Any(char.IsDigit) && !NumberInWords.Contains(e.Id)) problems.Add(e.Name + ": a number in its Description");
                 foreach (var p in EtchingNumbers.Of(e).Unread()) problems.Add(e.Name + ": no popup line for " + p);
             }
             Assert.IsEmpty(problems, string.Join("\n", problems));
+        }
+
+        /// <summary>A class's passives show on the class selection screen: each has its text and a slot for its icon.</summary>
+        [Test]
+        public void ClassPassivesCanBeShown()
+        {
+            var catalog = Resources.Load<PassiveCatalog>(PassiveCatalog.ResourceName);
+            Assert.IsNotNull(catalog, "no Resources/" + PassiveCatalog.ResourceName);
+            var problems = new List<string>();
+            foreach (var u in All<CampaignDefinition>().SelectMany(c => c.Classes).Where(u => u != null).Distinct())
+                foreach (var id in u.Passives.Where(p => !PassiveDisplay.IsHidden(p)))
+                {
+                    if (string.IsNullOrEmpty(PassiveDisplay.DescriptionOf(id))) problems.Add(u.DisplayName + ": no text for " + id + " (PassiveDisplay)");
+                    if (!catalog.Passives.Exists(p => p.Id == id)) problems.Add(u.DisplayName + ": no icon slot for " + id + " (PassiveCatalog)");
+                }
+            Assert.IsEmpty(problems, string.Join("\n", problems));
+        }
+
+        /// <summary>An ability's popups show the ones it casts or opens too (RelatedAbilities).</summary>
+        [Test]
+        public void AbilitiesShowWhatTheyCastAndOpen()
+        {
+            var all = All<ActionDefinition>();
+            foreach (var pair in new[] { "lead>follow", "berserk>blind_rampage", "predestination>closure", "opening_theorem>conjecture", "karraerms_hedron>omen", "destiny_closes_in>witness_to_the_end" })
+            {
+                var ids = pair.Split('>');
+                var related = RelatedAbilities.Of(all.First(a => a.Id == ids[0])).Select(r => r.Def.Id).ToList();
+                Assert.Contains(ids[1], related, ids[0] + " doesn't show " + ids[1]);
+            }
         }
 
         [Test]

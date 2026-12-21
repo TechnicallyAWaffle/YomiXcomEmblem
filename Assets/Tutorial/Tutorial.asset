@@ -208,7 +208,7 @@ MonoBehaviour:
     RetryText: Not quite. Try again!
     ShowChecklist: 0
   - Title: 'Blocking'
-    Text: 'Gregor will attack you again. Block this attack by selecting the Block button or pressing ({ability:block}). Block reduces incoming Damage and Stun by half.'
+    Text: 'Gregor will attack you again. Block this attack by selecting the Block button or pressing ({ability:block}), then aiming your shield toward him. Block reduces Damage and Stun from that direction by half, but Heavy Impacts break it.'
     Goal: 19
     AbilityId: most_mediocre_attack_ever
     UnitClass: 
@@ -469,8 +469,8 @@ MonoBehaviour:
     MustTranscend: 0
     RetryText: Not quite. Try again!
     ShowChecklist: 0
-  - Title: 'Vaulting'
-    Text: 'Backup has arrived, but they''re quite far away. Use Vault to move a unit great distances, and even onto higher elevation. Be wary however, as taking damage while vaulting knocks the unit out of the air.'
+  - Title: 'Transcended Move'
+    Text: 'Backup has arrived, but they''re quite far away. Hold ({key:Orders/Move}) and pick a location to use Transcended Move, crossing great distances at high speed, and even flying onto higher elevation. Be wary however, as taking damage while in the air knocks the unit down.'
     Goal: 20
     AbilityId: 
     UnitClass: Paradigm
@@ -496,7 +496,7 @@ MonoBehaviour:
     Place: 0
     FreeOrders: 0
     Reveal:
-    - vault
+    - move
     Highlight: []
     EnemyOrders: []
     AutoWait: 0

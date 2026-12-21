@@ -63,7 +63,6 @@ MonoBehaviour:
     Get near it and Overwrite its mind to have it work for you instead.
   Universal: {fileID: 0}
   Dash: {fileID: 0}
-  Vault: {fileID: 0}
   Flies: 0
   FlightHeight: 4
   MaxFlightHeight: 10

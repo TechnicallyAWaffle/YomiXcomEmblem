@@ -20,6 +20,7 @@ namespace TacticsGame.Presentation
                     if (actor != null) { var m = (MoveInfo)evt.Payload; actor.BeginMotion(m, evt.SimTime); }
                     break;
                 case TacticsGame.Core.EventType.MoveEnded:
+                case TacticsGame.Core.EventType.Landed:
                     if (actor != null) actor.EndMotion(((MoveEndedInfo)evt.Payload).Position);
                     break;
                 case TacticsGame.Core.EventType.SpeedChanged:
@@ -34,7 +35,7 @@ namespace TacticsGame.Presentation
                         bool ownDash = !d.Forced && !d.Step && !d.Teleport && !d.Fall;
                         bool keepFacing = ownDash && actor.PlayDash(d.From, d.To);
                         if (d.Teleport) actor.EndMotion(d.To);   // gone, and there
-                        else if (d.Curve.Seconds > 0f) actor.BeginVault(d.Curve, evt.SimTime, true);
+                        else if (d.Curve.Seconds > 0f) actor.BeginLeap(d.Curve, evt.SimTime, true);
                         else if (d.Fall) actor.BeginFall(d.From, d.To, d.Duration, evt.SimTime);
                         else actor.BeginGlide(d.From, d.To, d.Duration, evt.SimTime, d.Arc, keepFacing);
                         if (!ownDash && !d.Forced && !d.Step) actor.PlayDodge();
@@ -43,8 +44,8 @@ namespace TacticsGame.Presentation
                 case TacticsGame.Core.EventType.Jump:
                     if (actor != null) { var j = (JumpInfo)evt.Payload; actor.BeginJump(j.From, j.To, j.Duration, evt.SimTime); }
                     break;
-                case TacticsGame.Core.EventType.Vault:
-                    if (actor != null) actor.BeginVault(((VaultInfo)evt.Payload).Arc, evt.SimTime);
+                case TacticsGame.Core.EventType.TranscendedFlight:
+                    if (actor != null) actor.BeginMotion((MoveInfo)evt.Payload, evt.SimTime);
                     break;
                 case TacticsGame.Core.EventType.Altitude:
                     if (actor != null)
@@ -54,7 +55,7 @@ namespace TacticsGame.Presentation
                     }
                     break;
                 case TacticsGame.Core.EventType.Lift:
-                    if (target != null) { var l = (LiftInfo)evt.Payload; if (l.Curve.Seconds > 0f) target.BeginVault(l.Curve, evt.SimTime, true); else target.BeginLift(l.From, l.To, l.RiseSeconds, evt.SimTime); }
+                    if (target != null) { var l = (LiftInfo)evt.Payload; if (l.Curve.Seconds > 0f) target.BeginLeap(l.Curve, evt.SimTime, true); else target.BeginLift(l.From, l.To, l.RiseSeconds, evt.SimTime); }
                     break;
                 case TacticsGame.Core.EventType.DropStarted:   // a reinforcement coming down from the sky
                     if (target != null) { var d = (DropInfo)evt.Payload; target.BeginLift(d.From, d.To, d.Seconds, evt.SimTime); }

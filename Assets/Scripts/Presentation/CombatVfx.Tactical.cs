@@ -17,7 +17,7 @@ namespace TacticsGame.Presentation
     ///   Projectiles: an arrowhead at each one, and its predicted course in small running arrows (ProjectilePath.Predict):
     ///              a homing one's toward where its target is now, as if it stays there; any other straight on, until it
     ///              would meet the ground or a wall, or fall apart.
-    ///   Vaults:    the rest of the way of every unit in the middle of one, in small running dots.
+    ///   Flights:   the rest of the way of every unit flying on a Transcended Move, in small running dots.
     /// Arrows move on real time, so they keep running while the world is held for orders.
     /// </summary>
     public partial class CombatVfx
@@ -71,35 +71,36 @@ namespace TacticsGame.Presentation
                 TacticalArrow(Chest(actor), Chest(target), TeamColor(TeamOf(pair.Key)), 0.45f, 0.6f);
             }
             DrawTacticalProjectiles();
-            DrawTacticalVaults();
+            DrawTacticalFlights();
             DrawTacticalWeakpoints();
         }
 
         private const float DotSpacing = 0.45f, DotLength = 0.14f, DotSpeed = 1.5f;
 
-        /// <summary>The way still ahead of every unit on a vault: a dotted line, running along it.</summary>
-        private void DrawTacticalVaults()
+        /// <summary>The way still ahead of every unit in the air on a Transcended Move: a dotted line, running along it.</summary>
+        private void DrawTacticalFlights()
         {
             const int steps = 48;
-            foreach (var pair in vaults)
+            foreach (var pair in rushes)
             {
-                var arc = pair.Value.Value;
-                float k = (Clock - pair.Value.Key) / Mathf.Max(0.01f, arc.Seconds);
+                var move = pair.Value.Move;
                 var view = Director.FindView(pair.Key);
-                if (k < 0f || k >= 1f || view == null || view.IsDead) continue;
+                if (!move.Fly || view == null || view.IsDead) continue;
+                float length = FlightSystem.Length(move.Path), at = Mathf.Max(0f, move.DistanceAt(Clock - pair.Value.At));
+                if (at >= length) continue;
                 Color c = TeamColor(TeamOf(pair.Key));
-                Vector3 up = Vector3.up * 0.1f, last = arc.At(k) + up;
+                Vector3 up = Vector3.up * 0.1f, last = FlightSystem.Along(move.Path, at) + up;
                 float next = Mathf.Repeat(Time.unscaledTime * DotSpeed, DotSpacing), gone = 0f;
                 for (int i = 1; i <= steps; i++)
                 {
-                    Vector3 p = arc.At(Mathf.Lerp(k, 1f, i / (float)steps)) + up, d = p - last;
-                    float length = d.magnitude;
-                    for (; length > 1e-4f && next <= gone + length; next += DotSpacing)
+                    Vector3 p = FlightSystem.Along(move.Path, Mathf.Lerp(at, length, i / (float)steps)) + up, d = p - last;
+                    float step = d.magnitude;
+                    for (; step > 1e-4f && next <= gone + step; next += DotSpacing)
                     {
-                        Vector3 dot = last + d * ((next - gone) / length);
-                        markers.Line(new[] { dot, dot + d / length * DotLength }, c, c, 0.07f, 0.07f);
+                        Vector3 dot = last + d * ((next - gone) / step);
+                        markers.Line(new[] { dot, dot + d / step * DotLength }, c, c, 0.07f, 0.07f);
                     }
-                    gone += length;
+                    gone += step;
                     last = p;
                 }
             }

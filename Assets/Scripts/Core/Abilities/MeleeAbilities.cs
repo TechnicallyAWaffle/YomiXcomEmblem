@@ -593,7 +593,7 @@ namespace TacticsGame.Core
     /// Mindscorching Kinesion (mindscorch): an extremely powerful melee strike. As its windup starts the user pays for it:
     /// one of its abilities, picked at random, is burned out for the rest of the battle (MINDSCORCHED forbids it), and so is
     /// one of its Etchings (EtchingSuppression). Never this ability, nor the basic attack, Block (or a guard in its place),
-    /// Dash or Vault, nor what is already gone. With nothing left to take, that part is skipped.
+    /// Dash, nor what is already gone. With nothing left to take, that part is skipped.
     /// </summary>
     public class MindscorchBehavior : BasicAttackBehavior
     {
@@ -628,7 +628,7 @@ namespace TacticsGame.Core
             {
                 if (x == null || x == self || x.Id == u.BasicAttackId || x.RequiresLink || u.TemporaryActions.Contains(x.Id)) continue;
                 var b = ActionBehaviors.Get(x.BehaviorId);
-                if (b.TakesBlockSlot || x.BehaviorId == "dash" || x.BehaviorId == "vault") continue;
+                if (b.TakesBlockSlot || x.BehaviorId == "dash") continue;
                 if (scorched != null && scorched.ForbidsActions != null && scorched.ForbidsActions.Contains(x.Id)) continue;
                 if (pool.Exists(p => p.Id == x.Id)) continue;
                 pool.Add(x);

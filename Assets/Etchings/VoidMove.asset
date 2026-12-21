@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: void_move
   Name: Voidstep
-  Description: 'Movement can be Transcended for Strain over time, VOIDING you while moving. You don''t react to danger while VOIDED this way.'
+  Description: Transcended Move costs +15 Strain, but causes you to become VOIDED after its initial windup.
   Category: 4
   Icon: {fileID: 0}
   Weight: 1
@@ -23,8 +23,8 @@ MonoBehaviour:
   ActionModifiers: []
   Trait: void_move
   Params:
-  - Key: strain_per_second
-    Value: 5
+  - Key: strain
+    Value: 15
   Grant: 0
   GrantStrain: 15
   GrantsFollowup: 0

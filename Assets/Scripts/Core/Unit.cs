@@ -137,7 +137,8 @@ namespace TacticsGame.Core
         public int NextIndex;
         public float Speed;
         public bool Flying;   // a flight through the air at its height (a hover that flies: HoverState.Flies), no ground path
-        public float RampFrom;   // when its speed started building up (BattleRules.MoveRampSeconds): the walk's order
+        public WalkRamp Ramp;    // how its speed builds up...
+        public float RampFrom;   // ...and when that started: the walk's order
     }
 
     /// <summary>
@@ -266,8 +267,8 @@ namespace TacticsGame.Core
         /// <summary>Lifted or hovering: its lift, or null.</summary>
         public LiftState Lift { get { return GetState<LiftState>(); } }
         public HoverState Hover { get { return GetState<HoverState>(); } }
-        /// <summary>In the air on a vault, or null.</summary>
-        public VaultState Vault { get { return GetState<VaultState>(); } }
+        /// <summary>In the air on a Transcended Move, or null.</summary>
+        public TranscendedFlightState Flight { get { return GetState<TranscendedFlightState>(); } }
         /// <summary>It flies: always in the air, moving about up there. So it was made (UnitDefinition.Flies), unless an ability has changed it since (FlightModeState).</summary>
         public bool IsFlyer { get { var m = GetState<FlightModeState>(); return m != null ? m.Flies : Definition != null && Definition.Flies; } }
         public bool Hovering { get { return Hover != null; } }
@@ -528,8 +529,6 @@ namespace TacticsGame.Core
         }
 
         /// <summary>The unit's Dash ability (BehaviorId "dash"), or null.</summary>
-        public ActionDefinition VaultAction() { return Actions.Find(a => a != null && a.BehaviorId == "vault"); }
-
         public ActionDefinition DashAction() { return Actions.Find(a => a != null && a.BehaviorId == "dash"); }
 
         /// <summary>
@@ -550,7 +549,6 @@ namespace TacticsGame.Core
             if (def.BasicAttack != null && !actions.Contains(def.BasicAttack)) actions.Add(def.BasicAttack);
             if (def.Universal != null && !def.Makina && !def.CannotBlock && !actions.Contains(def.Universal)) actions.Add(def.Universal);   // Block (a Makina has none)
             if (def.Dash != null && !def.Makina && !def.CannotDash && !actions.Contains(def.Dash)) actions.Add(def.Dash);
-            if (def.Vault != null && !def.Makina && !def.CannotMove && !def.Flies && !actions.Contains(def.Vault)) actions.Add(def.Vault);
             // Follow-up chains and linked abilities come with the ability that opens them (Destiny Closes In -> Fate Encumbers Its Prey -> ...).
             for (int i = 0; i < actions.Count; i++)
             {

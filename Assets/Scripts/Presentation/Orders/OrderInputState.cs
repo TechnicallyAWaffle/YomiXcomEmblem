@@ -43,6 +43,7 @@ namespace TacticsGame.Presentation
             public string Label;
             public Vector3 EndPosition;
             public List<Vector3> Path;   // moves only
+            public TranscendedRoute Transcended;   // Transcended Moves only
         }
 
         public BattleSimulation Sim { get; private set; }
@@ -361,7 +362,8 @@ namespace TacticsGame.Presentation
             return def != null && (def.IsCharge || ActionBehaviors.Get(def.BehaviorId) is IRedirectable);
         }
 
-        /// <summary>The plan as it is sent: back-to-back moves as one walk through their points (UnitCommand.MoveVia).</summary>
+        /// <summary>The plan as it is sent: back-to-back moves as one walk through their points (UnitCommand.MoveVia). Each
+        /// Transcended Move is an order of its own.</summary>
         public List<UnitCommand> PlanCommands()
         {
             var cmds = new List<UnitCommand>();
@@ -369,13 +371,15 @@ namespace TacticsGame.Presentation
             for (int i = 0; i < Plan.Count; i++)
             {
                 var cmd = Plan[i].Command;
-                if (cmd.Type == CommandType.Move && i + 1 < Plan.Count && Plan[i + 1].Command.Type == CommandType.Move) { points.Add(cmd.TargetPos); continue; }
-                var c = cmd.Type == CommandType.Move && points.Count > 0 ? UnitCommand.MoveVia(cmd.UnitId, points, cmd.TargetPos).Transcended(cmd.Transcend) : cmd.Clone();
+                if (Walks(cmd) && i + 1 < Plan.Count && Walks(Plan[i + 1].Command)) { points.Add(cmd.TargetPos); continue; }
+                var c = Walks(cmd) && points.Count > 0 ? UnitCommand.MoveVia(cmd.UnitId, points, cmd.TargetPos) : cmd.Clone();
                 points.Clear();
                 cmds.Add(c);
             }
             return cmds;
         }
+
+        private static bool Walks(UnitCommand cmd) { return cmd.Type == CommandType.Move && !cmd.Transcend; }
 
         /// <summary>Play the plan out again in a fork (the ghost, and where the next order goes from). An order it would fail as
         /// things stand is warned of; it stays in the plan (it is checked again when the unit comes to it).</summary>
@@ -408,7 +412,7 @@ namespace TacticsGame.Presentation
             ChooseAction(unit, def);
         }
 
-        /// <summary>The abilities on the number keys, in order: the basic attack always first (key 1), then the rest as the unit has them. Dash and Vault have their own keys.
+        /// <summary>The abilities on the number keys, in order: the basic attack always first (key 1), then the rest as the unit has them. Dash has its own key.
         /// Chain follow-ups (another of its abilities' FollowUps: Fate Encumbers Its Prey, Witness To The End) have no slot of
         /// their own: while one is open it takes its opener's slot (and key), and the slot is framed as a follow-up.
         public static List<ActionDefinition> Slots(Unit unit)
@@ -468,14 +472,30 @@ namespace TacticsGame.Presentation
             return a;
         }
 
-        /// <summary>Is 'a' a way of getting about (Dash, Vault): aimed at open ground, with a key of its own?</summary>
+        /// <summary>Is 'a' a way of getting about (Dash): aimed at open ground, with a key of its own?</summary>
         public static bool IsMove(ActionDefinition a) { return ActionBehaviors.Get(a.BehaviorId).CountsAsMove; }
 
-        /// <summary>The notice for why 'unit' can't be told to Move now: it is on a vault, or immobilized. Null: it can.</summary>
+        /// <summary>The notice for why 'unit' can't be told to Move now: it is flying on a Transcended Move, or immobilized. Null: it can.</summary>
         public string CantMove(Unit unit)
         {
-            if (unit.Vault != null) return GameText.Get("orders.notice.vaulting", "Can't move while vaulting");
+            if (unit.Flight != null) return GameText.Get("orders.notice.flying", "Can't move while flying");
             return Plan.Count == 0 && unit.IsRooted ? GameText.Get("orders.notice.immobilized", "Can't move: immobilized") : null;
+        }
+
+        /// <summary>Start picking where to walk to or, 'transcend', where a Transcended Move goes (not if it can't be used: the notice says why).</summary>
+        public void ChooseMove(Unit unit, bool transcend = false)
+        {
+            Message = null;
+            string why;
+            if (transcend && Plan.Count == 0 && !Sim.TranscendedMoves.CanUse(unit, out why))
+            {
+                Message = GameText.Format("orders.notice.cant_transcend", "Can't Transcend {0}: {1}", GameText.Get("orders.plan.move", "Move"), ReasonText.Of(why));
+                return;
+            }
+            if (transcend && Transcended != null) Transcended();
+            Mode = OrderMode.PickMove;
+            Selected = null;
+            MoveTranscend = transcend;
         }
 
         public static ActionDefinition DashOf(Unit unit) { return unit.Actions.FirstOrDefault(a => a.BehaviorId == "dash"); }
@@ -574,10 +594,10 @@ namespace TacticsGame.Presentation
         /// ghost plays the longer plan out (after a move, the next click is another stop on the walk); an order nothing can
         /// queue behind (EndsPlan) sends the plan with it.
         /// </summary>
-        public void AddOrder(UnitCommand cmd, string label, Vector3 endPosition, List<Vector3> path = null)
+        public void AddOrder(UnitCommand cmd, string label, Vector3 endPosition, List<Vector3> path = null, TranscendedRoute transcended = null)
         {
             if (cmd.Transcend) label = GameText.Format("orders.plan.transcended", "Transcended {0}", label);
-            Plan.Add(new PlannedOrder { Command = cmd, Label = label, EndPosition = endPosition, Path = path });
+            Plan.Add(new PlannedOrder { Command = cmd, Label = label, EndPosition = endPosition, Path = path, Transcended = transcended });
             Selected = null;
             SelectedTranscend = false;
             Message = null;
@@ -585,7 +605,7 @@ namespace TacticsGame.Presentation
             {
                 bool walk = cmd.Type == CommandType.Move;
                 Mode = walk ? OrderMode.PickMove : OrderMode.ChooseAction;
-                if (!walk) MoveTranscend = false;
+                MoveTranscend = false;   // each Transcended Move is asked for
                 RefreshPreview();
                 return;
             }
@@ -653,6 +673,22 @@ namespace TacticsGame.Presentation
             {
                 // Its follow-up is open (Baneful Domain, its zone up): no aiming, it goes straight in.
                 AddOrder(UnitCommand.UseActionAt(unit.Id, def, ActionBehaviors.Get(def.BehaviorId).FollowupPoint(Sim, unit, def, planned.Position)).Transcended(transcend), GameText.Format("orders.plan.followup", "{0} (follow-up)", def.DisplayName), planned.Position);
+                return;
+            }
+            if (!ActionBehaviors.Get(def.BehaviorId).NeedsAim(def, transcend))   // a Transcended Block: all round, so it goes at once
+            {
+                Selected = def; SelectedTranscend = transcend;
+                TryAddAction(unit, def, unit, transcend);
+                if (Mode == OrderMode.ChooseAction) { Selected = null; SelectedTranscend = false; }
+                return;
+            }
+            // Lent for one unit alone (Follow: the enemy Lead marked): nothing to aim, it goes at that one.
+            var only = def.Targeting == TargetType.Enemy ? Sim.Grants.TargetFor(unit, def) : null;
+            if (only != null)
+            {
+                Selected = def; SelectedTranscend = transcend;
+                TryAddAction(unit, def, only, transcend);
+                if (Mode == OrderMode.ChooseAction) { Selected = null; SelectedTranscend = false; }
                 return;
             }
             switch (def.Targeting)
@@ -730,16 +766,14 @@ namespace TacticsGame.Presentation
                     }
                     if (Selected.Targeting == TargetType.Position)
                     {
-                        bool move = IsMove(Selected), vault = Selected.BehaviorId == "vault";
+                        bool move = IsMove(Selected);
                         Vector3 point = move ? pick.Floor : pick.Aim;
-                        string blocked;
-                        bool warp = vault && SelectedTranscend && unit.GrantOf(Selected) == TranscendGrant.Warp;   // Transcend Vault: a blink, straight there
-                        if (vault && !ActionBehaviors.Get(Selected.BehaviorId).CanStart(Sim, PlannedUnit(unit), UnitCommand.UseActionAt(unit.Id, Selected, point).Transcended(SelectedTranscend), out blocked)) { Message = GameText.Format("orders.notice.cant", "Can't: {0}", blocked); return; }
-                        if (Selected.Shape != AreaShape.Line && Selected.Shape != AreaShape.Cone && Vector3.Distance(from, point) > Sim.ReachNow(unit, Selected)) { Message = GameText.Get("orders.notice.out_of_range", "Out of range."); return; }
+                        if (Selected.Shape != AreaShape.Line && Selected.Shape != AreaShape.Cone && !ActionBehaviors.Get(Selected.BehaviorId).AimsDirection
+                            && Vector3.Distance(from, point) > Sim.ReachNow(unit, Selected)) { Message = GameText.Get("orders.notice.out_of_range", "Out of range."); return; }
                         var at = UnitCommand.UseActionAt(unit.Id, Selected, point).Transcended(SelectedTranscend);
                         if (ActionBehaviors.Get(Selected.BehaviorId).Rotatable(Selected)) at.Facing = PlaceFacing(from, point);   // Obstruction: as the preview showed it
                         AddOrder(at, (move ? Selected.DisplayName : GameText.Format("orders.plan.point", "{0} (point)", Selected.DisplayName)),
-                            warp ? Sim.WalkablePointNear(point, from) : vault ? Sim.Vaults.Plan(PlannedUnit(unit), from, point).To : move ? Sim.DashDestination(PlannedUnit(unit), point, SelectedTranscend) : from);
+                            move ? Sim.DashDestination(PlannedUnit(unit), point, SelectedTranscend) : from);
                     }
                     else if (clickedUnit != null && ActionBehaviors.Get(Selected.BehaviorId).PicksSecondUnit(Selected)) { BeginDestination(unit, clickedUnit); PickingSecond = Mode == OrderMode.PickDestination; }
                     else if (clickedUnit != null && ActionBehaviors.Get(Selected.BehaviorId).PicksDestination(Sim, PlannedUnit(unit), Selected)) { PickingSecond = false; BeginDestination(unit, clickedUnit); }
@@ -775,9 +809,17 @@ namespace TacticsGame.Presentation
                     var path = new List<Vector3>();
                     from = PlannedPosition(unit);
                     Vector3 to = pick.Floor;   // the exact point: under a floating platform, that ground; on it, its top
+                    if (MoveTranscend && !Releasing)
+                    {
+                        string blocked;
+                        var route = Sim.TranscendedMoves.Plan(PlannedUnit(unit), from, to, out blocked);
+                        if (route == null) { Message = CantMessage(blocked); return; }
+                        AddOrder(UnitCommand.MoveTo(unit.Id, to).Transcended(), GameText.Get("orders.plan.move", "Move"), route.End, route.Plain, route);
+                        break;
+                    }
                     if (!Sim.PlanPath(unit, from, Sim.FreeSpotNear(unit, to, from, true), path)) { Message = GameText.Get("orders.notice.cant_get_there", "Can't get there."); return; }
                     if (Releasing) { Sim.SubmitCommand(UnitCommand.MoveTo(unit.Id, to)); Next(); return; }   // walking on charging: one walk, sent now
-                    AddOrder(UnitCommand.MoveTo(unit.Id, to).Transcended(MoveTranscend), GameText.Get("orders.plan.move", "Move"), path[path.Count - 1], path);
+                    AddOrder(UnitCommand.MoveTo(unit.Id, to), GameText.Get("orders.plan.move", "Move"), path[path.Count - 1], path);
                     break;
                 }
 

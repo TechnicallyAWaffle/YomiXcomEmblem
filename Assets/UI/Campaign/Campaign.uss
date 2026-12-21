@@ -510,26 +510,3 @@
     border-radius: 3px;
 }
 
-.campaign__hover-abilities {
-    position: absolute;
-    flex-direction: row;
-    align-items: flex-start;
-}
-
-.campaign__hover-abilities--column {
-    flex-direction: column;
-}
-
-/* The popups sit side by side (or one over the other) in the row instead of where each would be placed alone. */
-.campaign__hover-abilities .ability-tip {
-    position: relative;
-}
-
-.campaign__hover-second {
-    margin-left: 6px;
-}
-
-.campaign__hover-abilities--column .campaign__hover-second {
-    margin-left: 0;
-    margin-top: 6px;
-}

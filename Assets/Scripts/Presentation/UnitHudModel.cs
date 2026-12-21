@@ -149,7 +149,7 @@ namespace TacticsGame.Presentation
                         actor.WindupEnd = evt.SimTime + a.Windup;
                         actor.WindupId = a.ActionId;
                         actor.WindupName = def.WindupLabel;   // its WindupName if it has one (Grasp and Impel: Grasp)
-                        actor.WindupHeavy = def.ShowsHeavyWindup;   // its impact, or its WindupDisplay override
+                        actor.WindupHeavy = a.Heavy || def.ShowsHeavyWindup;   // made Heavy (DENSITY), its impact, or its WindupDisplay override
                         actor.WindupAttack = KindOf(def);
                     }
                     break;
@@ -199,7 +199,7 @@ namespace TacticsGame.Presentation
                     actor.WindupFull = Mathf.Max(0.01f, c.Seconds);
                     actor.WindupEnd = evt.SimTime + c.Seconds;
                     ActionDefinition def;
-                    actor.WindupHeavy = Defs.TryGetValue(c.ActionId ?? "", out def) && def.ShowsHeavyChannel;   // a heavy hit at its end
+                    actor.WindupHeavy = Defs.TryGetValue(c.ActionId ?? "", out def) && (def.ShowsHeavyChannel || (c.Heavy && def.ChannelEndsInHit));   // a heavy hit at its end
                     actor.WindupAttack = actor.WindupHeavy ? KindOf(def) : WindupKind.None;
                     actor.Channeling = true;
                     break;
@@ -221,11 +221,11 @@ namespace TacticsGame.Presentation
                     if (actor != null) actor.Holding = null;
                     if (target != null) target.HeldBy = null;
                     break;
-                case TacticsGame.Core.EventType.Vault:
-                    if (actor != null) actor.Activity = GameText.Get("hud.activity.vaulting", "vaulting");
+                case TacticsGame.Core.EventType.TranscendedFlight:
+                    if (actor != null) actor.Activity = GameText.Get("hud.activity.flying", "flying");
                     break;
                 case TacticsGame.Core.EventType.Landed:
-                    if (actor != null && actor.WindupName == null) actor.Activity = GameText.Get("hud.activity.recovering", "recovering");
+                    if (actor != null && actor.WindupName == null) actor.Activity = "";
                     break;
                 case TacticsGame.Core.EventType.DropStarted:
                     if (target != null) target.Activity = GameText.Get("hud.activity.dropping_in", "dropping in");

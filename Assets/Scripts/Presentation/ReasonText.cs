@@ -21,7 +21,7 @@ namespace TacticsGame.Presentation
                 case "Temperance is already here": return GameText.Get("reason.temperance_is_already_here", "Temperance is already here");
                 case "Temperance isn't coming": return GameText.Get("reason.temperance_isnt_coming", "Temperance isn't coming");
                 case "a Makina can't move": return GameText.Get("reason.a_makina_cant_move", "a Makina can't move");
-                case "a Transcended walk can't be stopped": return GameText.Get("reason.a_transcended_walk_cant_be_stopped", "a Transcended walk can't be stopped");
+                case "a Transcended Move can't be stopped": return GameText.Get("reason.a_transcended_move_cant_be_stopped", "a Transcended Move can't be stopped");
                 case "already holding someone": return GameText.Get("reason.already_holding_someone", "already holding someone");
                 case "always on": return GameText.Get("reason.always_on", "always on");
                 case "can't be aimed freely": return GameText.Get("reason.cant_be_aimed_freely", "can't be aimed freely");
@@ -38,7 +38,7 @@ namespace TacticsGame.Presentation
                 case "invalid target": return GameText.Get("reason.invalid_target", "invalid target");
                 case "invalid unit": return GameText.Get("reason.invalid_unit", "invalid unit");
                 case "it can't move": return GameText.Get("reason.it_cant_move", "it can't move");
-                case "it can't vault": return GameText.Get("reason.it_cant_vault", "it can't vault");
+                case "it can't Transcend its Move": return GameText.Get("reason.it_cant_transcend_its_move", "it can't Transcend its Move");
                 case "it just hit them": return GameText.Get("reason.it_just_hit_them", "it just hit them");
                 case "mid-jump": return GameText.Get("reason.mid_jump", "mid-jump");
                 case "needs a PERPLEXED target": return GameText.Get("reason.needs_a_perplexed_target", "needs a PERPLEXED target");

@@ -371,13 +371,13 @@ namespace TacticsGame.Core
             a.Swing = new SwingAim
             {
                 Direction = d.sqrMagnitude > 1e-6f ? d.normalized : Vector3.zero,
-                Leaping = a.FromVault,
-                OnTarget = ReachTo(a.Actor, t, a.FromVault) <= a.Stat(ActionStat.Range) * RangeTolerance,
+                Leaping = a.FromFlight,
+                OnTarget = ReachTo(a.Actor, t, a.FromFlight) <= a.Stat(ActionStat.Range) * RangeTolerance,
             };
             return a.Swing.OnTarget;
         }
 
-        /// <summary>How far 'src' has to reach for 'target'. Leaping (a strike begun on a vault): only over the ground, so it follows
+        /// <summary>How far 'src' has to reach for 'target'. Leaping (a strike begun in a Transcended Move's flight): only over the ground, so it follows
         /// through on its way down.</summary>
         private static float ReachTo(Unit src, Unit target, bool leaping)
         {
@@ -513,6 +513,7 @@ namespace TacticsGame.Core
             hit.Negated = target.HasFlag(StatusFlags.NegatesDamage);
             RunHitRules(HitStage.Damage, hit);
             Weakpoints.BreakOnHit(hit);
+            Guards.Meet(hit);
             // A critical strike: CritDamage more. No roll at all for an ability that can't crit, so other battles' draws don't move.
             float crit = atk.CritChance >= 0f ? atk.CritChance : CritChanceFor(src, def, false);
             if (crit > 0f && !hit.Negated && rng.NextDouble() < crit)
@@ -548,6 +549,7 @@ namespace TacticsGame.Core
                 ActionId = def.Id, Amount = lost, BlockedAmount = hit.Raw - hit.Dealt - hit.Shielded, ShieldedAmount = hit.Shielded, Impact = hit.Impact,
                 RemainingHealth = target.Health, CausedUnravel = hit.Unravel, Critical = hit.Critical, WeakpointsBroken = hit.WeakpointsBroken, AsStrain = asStrain,
             });
+            Guards.Met(hit);
             Triggers.Fire(new TriggerContext { Type = TriggerType.DamageTaken, Sim = this, Subject = target, Other = src, Amount = hit.Dealt, Impact = hit.Impact, Action = def });
 
             // Taking damage breaks fragile statuses (Marking Shot's stealth); a seal that breaks (BreakStun) stuns the enemy who broke it.
@@ -593,13 +595,15 @@ namespace TacticsGame.Core
             if (atk.HasPush) { if (!steady) Relocate(target, atk.PushTo, DisplaceDuration, true, src, null, false, 0f, atk.PushHeight); }
             else if (!steady && !MovesWhatItHits(def)) GuardKnockback(hit);
             // Any damage breaks a charge or a channel, and a Heavy one a windup, unless the unit is Unstoppable (Unravel, below,
-            // still does) or, for a windup or a channel, its shields soaked the hit whole.
-            bool unstoppable = target.IsUnstoppable;
+            // still does) or, for a windup or a channel, its shields soaked the hit whole. A Heavy one a Block's shield met breaks
+            // the shield, not the windup.
+            bool unstoppable = target.IsUnstoppable, heavy = hit.Impact == ImpactType.Heavy && !hit.Guarded;
             if (target.Phase == UnitPhase.Charging && !unstoppable) Interrupt(target, "charge broken", !willStun);
             foreach (var s in target.States.ToArray()) s.OnDamaged(this, hit);   // breaks a channel, knocks a slam out of the air (ControlState.OnDamaged)
             if (target.Phase == UnitPhase.Windup && target.ActiveAction != null && !unstoppable && !hit.Soaked &&
-                (hit.Impact == ImpactType.Heavy || target.ActiveAction.Definition.InterruptedByDamage))
-                Interrupt(target, hit.Impact == ImpactType.Heavy ? "heavy impact" : "damage", !willStun);
+                (heavy || target.ActiveAction.Definition.InterruptedByDamage))
+                Interrupt(target, heavy ? "heavy impact" : "damage", !willStun);
+            if (heavy && !unstoppable && !hit.Soaked) TranscendedMoves.BreakWindup(target);
         }
 
         /// <summary>Does 'def' move what it hits by itself (a pull, a knockback, a line push)? Its own move is all a Block gets.</summary>
@@ -611,14 +615,13 @@ namespace TacticsGame.Core
         }
 
         /// <summary>
-        /// A hit on a raised Block (StatusIds.Blocking) shoves its holder straight away from the attacker,
-        /// BlockKnockbackPerDamage metres per point of the hit's damage before block. A Transcended Block stands firm
-        /// (ResistsKnockback, in Relocate), as does an Unstoppable unit.
+        /// A hit a shield met (HitContext.Guarded) shoves its holder straight away from the attacker, BlockKnockbackPerDamage
+        /// metres per point of the hit's damage before block (not an Unstoppable unit, nor one behind a Transcended Block).
         /// </summary>
         private void GuardKnockback(HitContext hit)
         {
             var target = hit.Target; var src = hit.Source;
-            if (src == null || src == target || hit.Raw <= 0f || !target.HasStatus(StatusIds.Blocking)) return;
+            if (src == null || src == target || hit.Raw <= 0f || !hit.Guarded) return;
             Vector3 away = target.Position - src.Position; away.y = 0f;
             if (away.sqrMagnitude < 1e-6f) return;
             float distance = hit.Raw * Rules.BlockKnockbackPerDamage;

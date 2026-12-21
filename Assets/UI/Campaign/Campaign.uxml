@@ -8,10 +8,7 @@
             <ui:Button name="saveNoticeOk" text="OK" class="campaign__notice-ok" />
         </ui:VisualElement>
         <ui:Label name="hoverText" class="campaign__hover-text hidden" picking-mode="Ignore" />
-        <ui:VisualElement name="hoverAbilities" class="campaign__hover-abilities hidden" picking-mode="Ignore">
-            <tg:AbilityTipElement name="hoverTip0" class="hidden" />
-            <tg:AbilityTipElement name="hoverTip1" class="campaign__hover-second hidden" />
-        </ui:VisualElement>
+        <tg:AbilityTipGroup name="hoverAbilities" picking-mode="Ignore" />
         <tg:StatusTipStack name="hoverStatuses" picking-mode="Ignore" />
     </ui:VisualElement>
 </ui:UXML>

@@ -19,6 +19,7 @@ namespace TacticsGame.Core
             AdvanceSettles();
             TickSweeps();     // after glides: a thrown unit's front is where it has flown to
             AdvanceMovement();
+            TranscendedMoves.Tick();   // after movement: windups over, attacks whose target is in reach now, moves that have ended
             Flights.Tick();   // flying units keep their height over wherever they are now
             Grapples.Tick();   // after movement, so the held unit is carried to where the grappler walked
             Walls.Tick();     // after movement: who is inside a wall now (Obstruction)
@@ -54,6 +55,7 @@ namespace TacticsGame.Core
             TickShields();   // last of the rules: what a unit's shields came to this tick, for the health bars
             AddSpawns();
             Hooks.Tick.Run(this, this);   // the rules that run every tick (Etchings)
+            if (State.Units.Any(u => u.Health <= 0f && u.Phase != UnitPhase.Dead)) ProcessDeaths();   // killed since the actions landed (a scheduled strike, a blast, a status running out): it falls this tick too, before anyone is asked for orders
         }
 
         /// <summary>Is this tick one of every 'ticks' (for rules that run in steps)?</summary>
@@ -252,14 +254,15 @@ namespace TacticsGame.Core
                 if (!a.Definition.SelfStatusesOnWindup)
                     foreach (var spec in a.Definition.SelfStatuses)
                         effects.Add(new ApplyStatusEffect { Source = a.Actor, TargetId = a.Actor.Id, Status = SelfStatus(a.Actor, a.Definition, spec) });
-                float recovery = a.IsFree || a.NoRecovery ? 0f : a.Stat(ActionStat.Recovery) * a.RecoveryScale / a.Actor.EffectiveActionSpeed();
+                float recovery = a.IsFree || a.NoRecovery ? 0f
+                    : (a.Transcended && a.Definition.TranscendRecovery >= 0f ? a.Definition.TranscendRecovery : a.Stat(ActionStat.Recovery)) * a.RecoveryScale / a.Actor.EffectiveActionSpeed();
                 Emit(EventType.ActionResolved, a.Actor.Id, a.TargetUnitId, new ActionResolvedInfo { ActionId = a.Definition.Id, Recovery = recovery, Free = a.IsFree });
                 if (!a.IsFree && !a.Behavior.CountsAsMove) OpenLinks(a);   // what it links to is open now
                 if (!a.IsFree)
                 {
                     a.Actor.ActiveAction = null;
                     a.Actor.Phase = UnitPhase.Recovery;
-                    a.Actor.PhaseEndsAt = Vaults.RecoveredBy(a.Actor, Now + recovery);
+                    a.Actor.PhaseEndsAt = Now + recovery;
                     if (a.Definition.ChannelSeconds > 0f && !a.Channeled && a.Actor.IsAlive) StartChannel(a);   // the recovery waits for the channel
                 }
                 Triggers.Fire(new TriggerContext { Type = TriggerType.ActionResolved, Sim = this, Subject = a.Actor, Action = a.Definition });
@@ -362,6 +365,7 @@ namespace TacticsGame.Core
                 RiseInStorm(u);   // died in a storm (Mnemonic Storm): it rises on the enemies' side
             }
 
+            if (Outcome != BattleOutcome.InProgress) return;   // decided earlier this tick
             bool playersAlive = State.Units.Any(u => (u.Team == Team.Player || u.HomeTeam == Team.Player) && u.IsAlive && !u.AIControlled && !u.IsMakina);   // AI-played summons and Makina don't hold the field for a fallen squad; an INSANE squad member still does
             // With a boss in the fight, beating the bosses wins it (the endless reinforcements don't count); else every foe must fall.
             bool bossFight = State.Units.Any(u => u.IsBoss) || Reinforcements.Pending.Any(d => d.Definition.Boss) || spawns.Exists(s => s.Definition.Boss);

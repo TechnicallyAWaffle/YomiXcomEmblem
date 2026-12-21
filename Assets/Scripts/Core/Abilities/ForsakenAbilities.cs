@@ -634,6 +634,13 @@ namespace TacticsGame.Core
     /// </summary>
     public class MadnessSpillsBehavior : ActionBehavior
     {
+        public override IEnumerable<ActionDefinition> AlsoCasts(ActionDefinition def, UnitDefinition user) 
+        {
+            if (user == null || user.BasicAttack == null) yield break;
+            yield return user.BasicAttack;   // the one of the form it is in
+            if (user.BasicAttack.DivergedVersion != null) yield return user.BasicAttack.DivergedVersion;
+        }
+
         public override IEnumerable<BehaviorParam> Parameters
         {
             get { yield return new BehaviorParam("hysteria", 5f); yield return new BehaviorParam("strikes", 3f); }
@@ -810,6 +817,7 @@ namespace TacticsGame.Core
     public class WretchedVisionsBehavior : AreaAttackBehavior
     {
         public override IEnumerable<BehaviorParam> Parameters { get { yield return new BehaviorParam("hysteria_per_second", 3f); } }
+        public override IEnumerable<ActionDefinition> AlsoCasts(ActionDefinition def, UnitDefinition user) { if (user != null) yield return user.DivergeAction; }
 
         public override void Describe(AbilityTip tip)
         {

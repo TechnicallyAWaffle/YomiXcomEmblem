@@ -17,7 +17,7 @@ MonoBehaviour:
   MaxHealth: 80
   BaseDodge: 0.1
   BaseBlock: 0
-  MaxStrain: 75
+  MaxStrain: 80
   StrainRecoveryPerSecond: 6
   StrainRecoveryDelay: 1
   ActionSpeed: 1
@@ -33,6 +33,7 @@ MonoBehaviour:
   CannotFocus: 0
   CannotMove: 0
   CannotDash: 0
+  CannotTranscendMove: 0
   CannotDodge: 0
   MapObjective: 0
   StrainPerSecond: 0
@@ -68,7 +69,6 @@ MonoBehaviour:
     guiding hand. "
   Universal: {fileID: 11400000, guid: 8d752144b2c92e640a8570bb313d0a88, type: 2}
   Dash: {fileID: 11400000, guid: af957ff18056eb34eb52cf0373026d02, type: 2}
-  Vault: {fileID: 11400000, guid: 7c1e5b0a94d84f2e9b63a1f0d25c8e47, type: 2}
   Flies: 0
   FlightHeight: 4
   MaxFlightHeight: 10
@@ -103,6 +103,8 @@ MonoBehaviour:
   - conscience_flows_into_a_shell
   - shared_force
   AIProfile: 
+  Tactics: {fileID: 0}
+  StyleWeights: {fileID: 0}
   Boss: 0
   ViewPrefab: {fileID: 2525647911054256709, guid: b57f9a915ba94bb468bedf8d04e76ee2, type: 3}
   Model: {fileID: 919132149155446097, guid: 02d193023ce8e144d80d60676cf3e665, type: 3}
