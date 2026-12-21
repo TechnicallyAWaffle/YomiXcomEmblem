@@ -130,15 +130,10 @@ namespace TacticsGame.Presentation
                 }
                 case TacticsGame.Core.EventType.ChargeStarted:   // a charging unit decides (keep charging or release) all the time
                 case TacticsGame.Core.EventType.MoveEnded:
+                case TacticsGame.Core.EventType.Landed:
                 case TacticsGame.Core.EventType.UnitReady:
                     readyAt[e.ActorId] = e.SimTime;
                     break;
-                case TacticsGame.Core.EventType.Landed:
-                {
-                    float until = e.SimTime + (float)e.Payload, current;
-                    readyAt[e.ActorId] = readyAt.TryGetValue(e.ActorId, out current) ? Mathf.Max(current, until) : until;
-                    break;
-                }
                 case TacticsGame.Core.EventType.Dash:
                 {
                     float until = e.SimTime + ((DashInfo)e.Payload).Duration, current;

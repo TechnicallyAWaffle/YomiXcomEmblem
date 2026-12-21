@@ -9,8 +9,8 @@ namespace TacticsGame.Presentation
     /// The ability popup (the element; Core.AbilityTip is the data) (TipContent: AbilityTipView's sections), the one look it
     /// has in the orders UI (OrdersView) and on the campaign screens (CampaignScreens). A title (and tag), the words, then
     /// each section: USE chips, big headline cells, the stat grid, notes and text; a plain button's line of stats and warning
-    /// last. Styled in Assets/UI/Theme/AbilityTip.uss. Beside it, a popup for each status it names or applies
-    /// (StatusTipStack, its child: it hides and shows with the popup).
+    /// last. Styled in Assets/UI/Theme/AbilityTip.uss. The popups that come up for an ability, and those of the statuses they
+    /// name, are an AbilityTipGroup of these.
     /// The owner places it (style.left/top) and sets its width (Width): it starts at AbilityTipPanel.Width and widens
     /// (Widen) while it is taller than the room it has.
     /// </summary>
@@ -22,9 +22,6 @@ namespace TacticsGame.Presentation
         private readonly Label title, body, stats, warning;
         private readonly VisualElement sections;
         private TipContent shown;
-        private readonly StatusTipStack statusTips;
-        private bool statusesBeside = true;
-        private List<string> statusesOverride;
         private float width = AbilityTipPanel.Width;
 
         public AbilityTipElement()
@@ -38,39 +35,11 @@ namespace TacticsGame.Presentation
             Add(sections);
             stats = Text("ability-tip__stats");
             warning = Text("ability-tip__warning");
-            statusTips = new StatusTipStack();
-            Add(statusTips);
-            statusTips.Beside(this);
             style.width = width;
         }
 
-        /// <summary>
-        /// Whether the popups for its statuses (TipContent.Statuses) show beside it (default yes). Off where something else
-        /// shows them: a list of popups whose clipping would cut them off (the enemy inspect list), or the first of a pair
-        /// whose second shows both forms' (SetStatuses).
-        /// </summary>
-        public bool StatusesBeside
-        {
-            get { return statusesBeside; }
-            set { statusesBeside = value; ShowStatuses(); }
-        }
-
-        /// <summary>Show these statuses beside it instead of its content's (null: its content's again), and beside 'e'
-        /// instead of itself (null: itself): a pair of popups shows both forms' statuses beside the pair.</summary>
-        public void SetStatuses(List<string> ids, VisualElement e = null)
-        {
-            statusesOverride = ids;
-            statusTips.Beside(e ?? this);
-            ShowStatuses();
-        }
-
-        /// <summary>The statuses it has popups for (shown beside it or not); null when it shows nothing.</summary>
-        public List<string> Statuses { get { return shown != null ? statusesOverride ?? shown.Statuses : null; } }
-
-        private void ShowStatuses()
-        {
-            statusTips.Show(statusesBeside && shown != null ? statusesOverride ?? shown.Statuses : null);
-        }
+        /// <summary>The statuses it has something to say about, for popups beside it (StatusTipStack); null when it shows nothing.</summary>
+        public List<string> Statuses { get { return shown != null ? shown.Statuses : null; } }
 
         private Label Text(string cls, VisualElement into = null)
         {
@@ -83,16 +52,16 @@ namespace TacticsGame.Presentation
         /// <summary>The width it is laid out at.</summary>
         public float Width { get { return width; } }
 
-        /// <summary>Show 'c' (null hides it). The same content again keeps the width it widened to.</summary>
-        public void Show(TipContent c)
+        /// <summary>Show 'c' (null hides it); true if that changed anything. The same content again keeps the width it widened to.</summary>
+        public bool Show(TipContent c)
         {
             EnableInClassList("hidden", c == null);
-            if (c == null) { shown = null; ShowStatuses(); return; }
-            if (Same(c, shown)) return;
+            if (c == null) { bool was = shown != null; shown = null; return was; }
+            if (Same(c, shown)) return false;
             shown = c;
             SetWidth(AbilityTipPanel.Width);
             Build(c);
-            ShowStatuses();
+            return true;
         }
 
         /// <summary>A step wider (up to 'maxWidth'): for a popup taller than the room above its button.</summary>

@@ -27,7 +27,7 @@
                 <ui:Label name="plan" class="orders__plan hidden" />
                 <ui:VisualElement name="planButtons" class="orders__row orders__plans hidden" />
             </ui:VisualElement>
-            <tg:AbilityTipElement name="tip" class="hidden" />
+            <tg:AbilityTipGroup name="tip" picking-mode="Ignore" />
             <ui:Label name="cursorBox" class="orders__cursor-box hidden" />
             <tg:TargetPopup name="targetPopup" class="hidden" />
         </ui:VisualElement>

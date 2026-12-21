@@ -33,6 +33,11 @@ static partial class Program
         Check(ids("{haste} <hasted>") == "", "a word inside a token or tag doesn't count");
         Check(ids("Deal <50% damage, gain haste") == "quickened", "a '<' that opens no tag is plain text");
 
+        // Terms (Weakpoints, Transcend, Dodge) are found like statuses, after them; they are never a status content can apply.
+        catalog.Terms = new List<StatusCatalog.Entry> { new StatusCatalog.Entry { Id = "term_weakpoints", Name = "Weakpoints", Keywords = new List<string> { "Weakpoint" }, Description = "A weak spot." } };
+        catalog.Changed();
+        Check(ids("Expose a weakpoint, then HASTE.") == "term_weakpoints,quickened" && catalog.IsTerm("term_weakpoints") && !catalog.IsTerm("quickened"), "a term is named in text (" + ids("Expose a weakpoint, then HASTE.") + ")");
+
         // Styled text (a status already coloured) is skipped when finding words to style, read when listing popups.
         string styled = "Gain <b><color=#FFFFFF>HASTE</color></b> and crippling.";
         var toStyle = StatusKeywords.Find(styled, catalog);

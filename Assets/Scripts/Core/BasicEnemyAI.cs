@@ -225,18 +225,26 @@ namespace TacticsGame.Core
                     return UnitCommand.UseActionAt(unit.Id, dash, to).Transcended();
             }
 
-            // Otherwise guard, timed so the block is still up when the hit lands. A heavy blow (which would put a plain
-            // Block on cooldown, or unravel at max strain) gets a Transcended guard when the strain allows.
+            // Otherwise guard, timed so the block is still up when the hit lands. A heavy blow (which would break a plain
+            // Block, or unravel at max strain) gets a Transcended guard when the strain allows.
             var block = AbilityRoles.Find(unit, AbilityRole.Guard);
-            if (block != null && Affordable(sim, unit, block, false))
+            if (block != null && !GuardedAgainst(sim, unit, incoming) && Affordable(sim, unit, block, false))
             {
                 float guard = GuardSeconds(block);
                 float until = incoming.ResolveAt - sim.Now;
                 if (until > guard * 0.85f) return UnitCommand.Idle(unit.Id, Mathf.Max(BattleSimulation.TickLength, until - guard * 0.6f));
                 bool transcend = incoming.Definition.Impact == ImpactType.Heavy && Affordable(sim, unit, block, true);
-                return UnitCommand.UseAction(unit.Id, block, unit.Id).Transcended(transcend);
+                return UnitCommand.Guard(unit, block, incoming.Actor).Transcended(transcend);
             }
             return null;
+        }
+
+        /// <summary>Has 'unit' a shield up already that will meet 'incoming' as it lands? (Nothing more to do about it: Block costs it no time.)</summary>
+        protected static bool GuardedAgainst(BattleSimulation sim, Unit unit, ActionInstance incoming)
+        {
+            var g = sim.Guards.Of(unit);
+            var up = g != null ? unit.GetStatus(g.StatusId) : null;
+            return up != null && up.ExpiresAt > incoming.ResolveAt && sim.Guards.Covers(unit, incoming.Actor.Position);
         }
 
         // ------------------------------------------------------------------ getting out of the way (BattleSimulation.Evasion)
@@ -335,16 +343,18 @@ namespace TacticsGame.Core
                 }
             }
 
-            // Can't get out: guard, timed so the block is still up when it lands. Nothing to guard against in a zone.
+            // Can't get out: guard, timed so the block is still up when it lands (areas go round a shield: only a Transcended Block
+            // meets one). Nothing to guard against in a zone.
             if (zonesOnly) return null;
             var block = AbilityRoles.Find(unit, AbilityRole.Guard);
-            if (block != null && Affordable(sim, unit, block, false))
+            bool shield = block != null && ActionBehaviors.Get(block.BehaviorId).AimsDirection;
+            if (block != null && Affordable(sim, unit, block, shield))
             {
                 float guard = GuardSeconds(block);
                 float until = landsAt - sim.Now;
                 if (until > guard * 0.85f) return UnitCommand.Idle(unit.Id, Mathf.Max(BattleSimulation.TickLength, until - guard * 0.6f));
-                bool transcend = first.Definition != null && first.Definition.Impact == ImpactType.Heavy && Affordable(sim, unit, block, true);
-                return UnitCommand.UseAction(unit.Id, block, unit.Id).Transcended(transcend);
+                bool transcend = shield || (first.Definition != null && first.Definition.Impact == ImpactType.Heavy && Affordable(sim, unit, block, true));
+                return UnitCommand.Guard(unit, block, null).Transcended(transcend);
             }
             return null;
         }
@@ -495,7 +505,7 @@ namespace TacticsGame.Core
             Vector3 want = sim.ApproachSpot(unit, target, standOff);
             Vector3 step = sim.StepToward(unit, want, W(unit).ApproachStepLength);
             if (Flat(step, unit.Position) > 0.3f) return UnitCommand.MoveTo(unit.Id, step);
-            return unit.VaultAction() != null ? UnitCommand.MoveTo(unit.Id, want) : UnitCommand.Idle(unit.Id, 0.4f);   // no nearer on foot: up there, if it can vault
+            return TranscendedMoveSystem.Has(unit) ? UnitCommand.MoveTo(unit.Id, want) : UnitCommand.Idle(unit.Id, 0.4f);   // no nearer on foot: up there, if it can Transcend its Move
         }
 
         /// <summary>
@@ -515,37 +525,36 @@ namespace TacticsGame.Core
             Vector3 spot;
             if (BestSpot(sim, unit, p => EscapeScore(sim, unit, p, pursued), out spot) &&
                 SecondsUntilStruck(sim, unit, spot) - WalkCost(sim, unit, spot, pursued) - here >= W(unit).EscapeGain) return UnitCommand.MoveTo(unit.Id, spot);
-            return pursued ? VaultAway(sim, unit, here) : null;
+            return pursued ? TranscendAway(sim, unit, here) : null;
         }
 
         /// <summary>
-        /// No getting away from a brawler on foot: a vault, if there is the strain for one and the time to take off ('here':
-        /// seconds until it is struck), to wherever leaves the most time, up on a ledge best of all. Null: it isn't worth it.
+        /// No getting away from a brawler on foot: a Transcended Move, if there is the strain for one and the time to set off
+        /// ('here': seconds until it is struck), to wherever leaves the most time, up on a ledge best of all. Null: it isn't worth it.
         /// </summary>
-        private UnitCommand VaultAway(BattleSimulation sim, Unit unit, float here)
+        private UnitCommand TranscendAway(BattleSimulation sim, Unit unit, float here)
         {
-            var vault = unit.VaultAction();
-            if (vault == null || unit.IsLifted || !sim.Vaults.CanSpare(unit, vault) || here < sim.WindupOf(unit, vault) * 0.5f) return null;
+            var moves = sim.TranscendedMoves;
+            var rules = sim.Rules.TranscendedMoves;
+            if (!moves.CanSpare(unit) || here < rules.WindupSeconds * 0.25f) return null;
             UnitCommand best = null;
-            float most = here + VaultGain, reach = unit.RangeOf(vault) * 0.9f;
+            float most = here + TranscendGain, reach = rules.AiMaxDistance * 0.9f;
             string why;
             for (int i = 0; i < 12; i++)
             {
                 float a = i * Mathf.PI / 6f;
                 Vector3 p = unit.Position + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * reach;
-                var arc = sim.Vaults.Plan(unit, unit.Position, sim.Terrain.NearestFloor(p + Vector3.up * 2f));
-                if (Flat(arc.To, unit.Position) < reach * 0.5f) continue;
-                float left = SecondsUntilStruck(sim, unit, arc.To) - sim.WindupOf(unit, vault);   // it can shoot from the moment it is up
-                if (arc.To.y > unit.Position.y + TerrainMap.StepHeight) left += LedgeSeconds;
+                var route = moves.Plan(unit, unit.Position, sim.Terrain.NearestFloor(p + Vector3.up * 2f), out why, null, false);
+                if (route == null || Flat(route.End, unit.Position) < reach * 0.5f) continue;
+                float left = SecondsUntilStruck(sim, unit, route.End) - moves.SecondsFor(unit, route) * 0.5f;   // those after it are on their way meanwhile, but have to turn
+                if (route.End.y > unit.Position.y + TerrainMap.StepHeight) left += LedgeSeconds;
                 if (left <= most) continue;
-                var cmd = UnitCommand.UseActionAt(unit.Id, vault, arc.To);
-                if (!ActionBehaviors.Get(vault.BehaviorId).CanStart(sim, unit, cmd, out why)) continue;
-                most = left; best = cmd;
+                most = left; best = UnitCommand.MoveTo(unit.Id, route.End).Transcended();
             }
             return best;
         }
-        private const float VaultGain = 0.4f;     // seconds a vault has to win it
-        private const float LedgeSeconds = 1f;   // ...and what being up on a ledge is worth: it has to be vaulted or walked around to
+        private const float TranscendGain = 0.4f;   // seconds it has to win it
+        private const float LedgeSeconds = 1f;      // ...and what being up on a ledge is worth: it has to be flown up to or walked around to
 
         /// <summary>A spot to step away to: the seconds it leaves before a brawler could strike once the walk there is paid for
         /// (WalkCost; capped: past 4s all are safe), and a little for still having someone in range and sight from it.</summary>

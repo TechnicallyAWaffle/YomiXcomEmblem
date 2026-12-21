@@ -509,13 +509,14 @@ namespace TacticsGame.Presentation
                 case TutorialGoal.Move:
                 case TutorialGoal.MoveWithWaypoints:
                     return cmd.Type == CommandType.Move;
+                case TutorialGoal.TranscendedMoveOnto:
+                    return cmd.Type == CommandType.Move && cmd.Transcend;
                 case TutorialGoal.Focus:
                     return cmd.Type == CommandType.Wait && !cmd.NoFocus;
                 case TutorialGoal.UseAbility:
                 case TutorialGoal.HitEnemy:
                 case TutorialGoal.Transcend:
-                case TutorialGoal.VaultOnto:
-                    return actionId != null && (step.Goal == TutorialGoal.VaultOnto ? actionId == "vault" : AbilityMatches(actionId));
+                    return actionId != null && AbilityMatches(actionId);
                 default:
                     return false;
             }
@@ -643,7 +644,7 @@ namespace TacticsGame.Presentation
                     break;
                 case Core.EventType.Landed:
                 {
-                    if (!Is(TutorialGoal.VaultOnto) || !IsPlayer(e.ActorId) || !ClassMatches(e.ActorId)) break;
+                    if (!Is(TutorialGoal.TranscendedMoveOnto) || !IsPlayer(e.ActorId) || !ClassMatches(e.ActorId)) break;
                     var u = sim.GetUnit(e.ActorId);
                     if (u != null && u.Position.y >= Amount(Current, 1f) - 0.3f) Count();
                     else locked = false;   // came down short of it: try again
@@ -728,7 +729,7 @@ namespace TacticsGame.Presentation
 
         /// <summary>
         /// The text with its keys filled in as they are bound now: {key:Map/Action} (a GameControls action) and {ability:id}
-        /// (the key of the first squad member's slot holding that ability; Dash, Vault and the guard (Block) have keys of their own).
+        /// (the key of the first squad member's slot holding that ability; Dash and the guard (Block) have keys of their own).
         /// </summary>
         private string Fill(string text)
         {
@@ -764,7 +765,6 @@ namespace TacticsGame.Presentation
             {
                 if (u.Team != Team.Player || !u.IsAlive) continue;
                 if (what == "dash" && OrderInputState.DashOf(u) != null) return GameInput.DisplayFirst(GameInput.Orders.Dash);
-                if (what == "vault" && u.VaultAction() != null) return GameInput.DisplayFirst(GameInput.Orders.Vault);
                 var guard = OrderInputState.GuardOf(u);
                 if (guard != null && (what == "block" || what == guard.Id)) return GameInput.DisplayFirst(GameInput.Orders.Block);
                 var slots = OrderInputState.Slots(u);

@@ -739,7 +739,7 @@ namespace TacticsGame.Core
     /// <summary>
     /// Lead (lead): dash to an enemy within Range and strike it (A Duet's dash). If it lands, the target gets the ability's
     /// TargetStatusesOnHit (FATED), and for as long as it is FATED by the Duelist, the Duelist's squad allies within
-    /// 'ally_radius' (15m) of it are lent Follow (its LinkedAction: GrantSystem), usable on it alone.
+    /// 'ally_radius' (15m) of it, and in Follow's own range of it, are lent Follow (its LinkedAction: GrantSystem), usable on it alone.
     /// </summary>
     public class LeadBehavior : DuetBehavior
     {
@@ -764,7 +764,7 @@ namespace TacticsGame.Core
                 OnLanded = (s, t) =>
                 {
                     if (def.LinkedAction == null || FatedBy(t, actor, def) == null) return;
-                    s.Grants.Lend(actor, def, def.LinkedAction, t, t.Position, radius, BattleSimulation.UntimedStatus, t.Id, () => FatedBy(t, actor, def) != null);
+                    s.Grants.Lend(actor, def, def.LinkedAction, t, t.Position, radius, BattleSimulation.UntimedStatus, t.Id, () => FatedBy(t, actor, def) != null, false, true);
                 },
             });
         }
@@ -835,7 +835,7 @@ namespace TacticsGame.Core
             var actor = a.Actor; var def = a.Definition;
             var target = sim.GetUnit(a.TargetUnitId);
             if (target == null || !target.IsAlive || target.Team == actor.Team || !sim.InReach(actor, def, target)) return;
-            bool blocked = sim.ForceBlock(target);
+            bool blocked = sim.ForceBlock(target, a.Actor);
             if (!blocked) sim.AddStrain(target, Param(def, "strain") * actor.StrainDealtMult());
             sim.EmitFx(actor, target, "feint", def, target.Position, blocked ? 1f : 0f, actor.Position);
         }

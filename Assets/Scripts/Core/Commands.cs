@@ -19,8 +19,8 @@ namespace TacticsGame.Core
         public List<Vector3> Waypoints;   // Move: walk through these first, then on to TargetPos (UnitCommand.MoveVia)
         public float WaitSeconds = 0.5f;
         public bool WaitForRange;   // out of range when ordered: chase the target until it is in range
-        internal bool Vaulted;      // it has been vaulted for already (VaultSystem.At): not again
-        public bool Transcend;      // use the ability's Transcended version (ActionDefinition.CanTranscend), for its extra strain
+        internal bool AfterTranscendedMove;   // it has had a Transcended Move made for it already (TranscendedMoveSystem.At): not again
+        public bool Transcend;      // use the ability's Transcended version (ActionDefinition.CanTranscend), or a Transcended Move, for its extra strain
         public bool Aimed;          // ReleaseGrapple: throw toward TargetPos
         public bool NoFocus;        // Wait: a pause, not a Focus (UnitCommand.Idle)
         public bool Stoppable;      // Wait: the player may stop it early on a friendly unit's turn (BattleSimulation.StopWait)
@@ -57,6 +57,11 @@ namespace TacticsGame.Core
         public static UnitCommand UseActionAt(string unitId, ActionDefinition action, Vector3 pos)
         {
             return new UnitCommand { UnitId = unitId, Type = CommandType.Action, Action = action, TargetPos = pos };
+        }
+        /// <summary>'unit' uses its guard 'guard' against 'attacker': toward it, if it is one held toward a side (Block).</summary>
+        public static UnitCommand Guard(Unit unit, ActionDefinition guard, Unit attacker)
+        {
+            return ActionBehaviors.Get(guard.BehaviorId).AimsDirection && attacker != null ? UseActionAt(unit.Id, guard, attacker.Position) : UseAction(unit.Id, guard, unit.Id);
         }
         /// <summary>A unit and a point (ActionDefinition.DestinationRange: Wrinkles of Reality sends 'targetUnitId' to 'destination').
         /// Out of range, it is queued like any ranged order.</summary>

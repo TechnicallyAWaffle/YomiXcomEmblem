@@ -56,7 +56,7 @@ namespace TacticsGame.Core
             Vector3 from = airborne ? u.Position : ground + Vector3.up * fromHeight;
             u.Position = ground;
             u.GlideFrom = from; u.GlideTo = ground; u.GlideStart = Now; u.GlideEnd = Now + Mathf.Max(TickLength, seconds);
-            Emit(EventType.Dash, u.Id, null, new DashInfo { From = from, To = ground, Duration = seconds, Fall = true, Curve = VaultArc.Crash(from, ground, seconds) });
+            Emit(EventType.Dash, u.Id, null, new DashInfo { From = from, To = ground, Duration = seconds, Fall = true, Curve = LeapArc.Crash(from, ground, seconds) });
             return ground;
         }
     }

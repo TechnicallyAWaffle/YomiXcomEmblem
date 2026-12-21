@@ -1,5 +1,31 @@
 /* The ability popup (AbilityTip): the same look as the IMGUI AbilityTipPanel. In the theme, so every screen has it. */
 
+.ability-tips {
+    position: absolute;
+}
+
+.ability-tips__popups {
+    transform-origin: left top;
+}
+
+/* Its own box under the ability's popup. */
+.ability-tips__prompt {
+    position: absolute;
+    left: 0;
+    padding: 4px 9px;
+    background-color: rgb(20, 20, 26);
+    border-width: 1px;
+    border-color: rgb(70, 72, 84);
+    border-radius: 3px;
+}
+
+.ability-tips__prompt .unity-label {
+    margin: 0;
+    font-size: 12px;
+    -unity-text-align: middle-center;
+    color: rgb(191, 217, 255);
+}
+
 .ability-tip {
     position: absolute;
     left: 0;

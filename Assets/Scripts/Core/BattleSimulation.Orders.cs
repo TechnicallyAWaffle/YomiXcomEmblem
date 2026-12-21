@@ -90,7 +90,7 @@ namespace TacticsGame.Core
                 }
 
                 UnitCommand cmd = null;
-                if (!charging && Vaults.Holds(unit, out cmd)) continue;   // on a vault: no orders until it lands
+                if (!charging && TranscendedMoves.Holds(unit, out cmd)) continue;   // in the air on a Transcended Move: no orders until it lands
                 if (!charging && TryCompel(unit)) continue;   // Beckoned: it walks where it was called, not where it would go
 
                 bool isPlayer = unit.PlayerOrdered;   // an AI-played summon on the squad's side decides for itself, and so does a Maddened unit
@@ -114,7 +114,7 @@ namespace TacticsGame.Core
                     cmd = (charging ? null : EvadeHazards(unit, ai))   // out of an area or a projectile's way first (BattleSimulation.Evasion)
                           ?? ai.Decide(this, unit) ?? (charging ? UnitCommand.ContinueCharge(unit.Id, 0.25f) : UnitCommand.Idle(unit.Id, 0.5f));
                     cmd = Weakpoints.Flank(unit, cmd) ?? cmd;   // a weakpoint on its target, on another side: dash round to it first
-                    if (Vaults.Takes(unit, cmd)) continue;      // somewhere it does better to vault to
+                    if (TranscendedMoves.Takes(unit, cmd)) continue;   // somewhere it does better to Transcend its way to
                 }
 
                 if (cmd == null)
@@ -199,7 +199,7 @@ namespace TacticsGame.Core
             if (u.Grapple != null) Grapples.End(u);
             if (u.HeldById != null) Grapples.ReleaseHeld(u);
             ClearHover(u);
-            if (u.Vault != null) u.Position = Terrain.OnGround(u.Position);
+            if (u.Flight != null) u.Position = Terrain.OnGround(u.Position);
             u.RemoveState<LiftState>();
             if (u.IsJumping) { u.Position = u.JumpTo; u.JumpEnd = -1f; }
             if (u.FallLandAt >= 0f || u.GlideEnd >= 0f) { u.Position = Terrain.OnGround(u.GlideEnd >= 0f ? u.GlideTo : u.Position); u.FallLandAt = -1f; u.GlideEnd = -1f; }
@@ -235,11 +235,11 @@ namespace TacticsGame.Core
         }
 
         /// <summary>
-        /// Feint: 'u' Blocks right now if it can act (standing, walking, or waiting out a recovery) and its Block can be used
+        /// Feint: 'u' Blocks toward 'against' right now if it can act (standing, walking, or waiting out a recovery) and its Block can be used
         /// (the shared Block, or what takes its slot: Unsigned Rebuttal). What it was doing (a walk, a chase, a queued order)
         /// is dropped. False: it couldn't.
         /// </summary>
-        public bool ForceBlock(Unit u)
+        public bool ForceBlock(Unit u, Unit against)
         {
             if (u == null || !u.IsAlive || u.Grapple != null || u.IsLifted) return false;
             bool free = u.Phase == UnitPhase.Ready || u.Phase == UnitPhase.Moving || (u.Phase == UnitPhase.Recovery && u.Waiting);
@@ -253,7 +253,7 @@ namespace TacticsGame.Core
             if (u.Phase == UnitPhase.Recovery) EndRecoveryNow(u);
             ClearChase(u);
             Plans.Drop(u);
-            return TryStartCommand(u, UnitCommand.UseAction(u.Id, block, u.Id), out why);
+            return TryStartCommand(u, UnitCommand.Guard(u, block, against), out why);
         }
 
         internal bool TryStartCommand(Unit unit, UnitCommand cmd, out string reason)
@@ -307,14 +307,18 @@ namespace TacticsGame.Core
                     if (unit.IsRooted) { reason = "immobilized"; return false; }
                     if (unit.CannotMove) { reason = unit.IsMakina ? "a Makina can't move" : "it can't move"; return false; }
                     if (unit.CanFly) { StartFlight(unit, cmd.TargetPos, FollowOnRamp(unit, cmd.TargetPos - unit.Position)); return true; }
+                    if (cmd.Transcend)
+                    {
+                        if (!TranscendedMoves.CanUse(unit, out reason)) return false;
+                        var route = TranscendedMoves.Plan(unit, unit.Position, cmd.TargetPos, out reason, cmd.Waypoints);
+                        if (route == null) return false;
+                        TranscendedMoves.Start(unit, route);
+                        return true;
+                    }
                     var path = new List<Vector3>();
                     if (!PlanMove(unit, cmd, path)) { reason = "no path"; return false; }
-                    bool transcendWalk = cmd.Transcend && Hooks.WalkTranscends.Run(this, new UnitCheck { Unit = unit }).Result;
-                    var walk = unit.GetState<TranscendedWalkState>();   // one from the walk before (its rules end it on WalkStarting, unless this one goes on Transcended)
-                    if (walk != null) walk.Ending = !transcendWalk;
-                    else if (transcendWalk) unit.AddState(new TranscendedWalkState());
                     Hooks.WalkStarting.Run(this, unit);   // a new walk (before it starts, so a burst of speed from it counts: Avidous March)
-                    StartMove(unit, path, FollowOnRamp(unit, path[path.Count > 1 ? 1 : 0] - path[0]));   // an AI's next leg the same way keeps its build-up
+                    StartMove(unit, path, MoveRamp, FollowOnRamp(unit, path[path.Count > 1 ? 1 : 0] - path[0]));   // an AI's next leg the same way keeps its build-up
                     return true;
                 }
 
@@ -347,9 +351,12 @@ namespace TacticsGame.Core
                         return cmd.WaitForRange && ChaseMends(reason) && StartChase(unit, cmd, target, out reason);
                     }
                     // Point-targeted actions must land in range; a line only takes its direction from the point.
-                    if (cmd.Action.Targeting == TargetType.Position && cmd.Action.Shape != AreaShape.Line &&
-                        Vector3.Distance(unit.Position, cmd.TargetPos) > unit.ActionStat(cmd.Action, ActionStat.Range)) { reason = "out of range"; return false; }
                     var behavior = ActionBehaviors.Get(cmd.Action.BehaviorId);
+                    if (PointOutOfRange(unit, cmd, behavior))
+                    {
+                        reason = "out of range";
+                        return cmd.WaitForRange && target != null && StartChase(unit, cmd, target, out reason);   // aimed at a unit's feet (an automatic follow-up): it walks in
+                    }
                     // A unit and a point (when this use of it takes one): the point must be within DestinationRange of the unit.
                     if (behavior.PicksDestination(this, unit, cmd.Action) && FlatDistance(target.Position, cmd.TargetPos) > cmd.Action.DestinationRange + 1e-3f) { reason = "destination out of range"; return false; }
                     if (!behavior.CanStart(this, unit, cmd, out reason)) return false;
@@ -359,6 +366,13 @@ namespace TacticsGame.Core
             }
             reason = "unknown command";
             return false;
+        }
+
+        /// <summary>Is a point-targeted order's point too far for it? A line, or one that only takes a direction, never is.</summary>
+        private static bool PointOutOfRange(Unit unit, UnitCommand cmd, ActionBehavior behavior)
+        {
+            return cmd.Action.Targeting == TargetType.Position && cmd.Action.Shape != AreaShape.Line && !behavior.AimsDirection
+                   && Vector3.Distance(unit.Position, cmd.TargetPos) > unit.ActionStat(cmd.Action, ActionStat.Range);
         }
 
         /// <summary>A Move order's whole walk: through each of its waypoints, then to a free spot at its target, as one path.</summary>

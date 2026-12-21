@@ -98,7 +98,7 @@ static partial class Program
             var sim = new BattleSimulation(st, 3, enemyAI: new WaitAI());
             var savior = A(sim.GetUnit("t"), "savior");
             bool blocked = false; float guardBlock = -1f;
-            sim.Triggers.Subscribe(TriggerType.ActionStarted, ctx => { if (ctx.Subject.Id == "s" && ctx.Action.BehaviorId == "block") blocked = true; if (ctx.Subject.Id == "t" && guardBlock < 0f) { var g = sim.GetUnit("s").GetStatus(StatusIds.SaviorsGuard); if (g != null) guardBlock = g.Modifiers.Where(m => m.Stat == StatId.Block).Sum(m => m.Value); } });
+            sim.Triggers.Subscribe(TriggerType.ActionStarted, ctx => { if (ctx.Subject.Id == "s" && ctx.Action.BehaviorId == "block") blocked = true; if (ctx.Subject.Id == "t" && guardBlock < 0f) { var g = sim.Guards.Of(sim.GetUnit("s")); if (g != null && g.StatusId == StatusIds.SaviorsGuard && sim.Guards.Covers(sim.GetUnit("s"), near1.Position)) guardBlock = g.Block; } });
             int n = 0;
             Run(sim, u => u.Id == "t" && n++ == 0 ? UnitCommand.UseAction(u.Id, savior, "s") : UnitCommand.Wait(u.Id, 0.5f), 10);
             var tank = sim.GetUnit("t");

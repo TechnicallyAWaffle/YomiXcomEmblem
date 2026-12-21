@@ -124,17 +124,22 @@ namespace TacticsGame.Core
 
         private static FlightState StateOf(Unit u) { return u.GetState<FlightState>() ?? u.AddState(new FlightState { Shown = u.Position.y }); }
 
-        /// <summary>
-        /// The way through the air from 'from' to over 'to': a straight line to the height it keeps there, bent only over what is
-        /// solid in between (like a string pulled tight over it), MinGroundClearance above it.
-        /// </summary>
+        /// <summary>The way through the air from 'from' to over 'to', at the height it keeps there (PlanOver), MinGroundClearance above anything solid.</summary>
         public void PlanPath(Unit u, Vector3 from, Vector3 to, List<Vector3> path)
+        {
+            PlanOver(from, TerrainMap.Level(to, HeightOver(u, to)), u.BodyRadius, u.Definition.MinGroundClearance, path);
+        }
+
+        /// <summary>
+        /// The way through the air from 'from' to 'end' for a body of 'radius': a straight line, bent only over what is solid in
+        /// between (like a string pulled tight over it), 'clearance' above it.
+        /// </summary>
+        public void PlanOver(Vector3 from, Vector3 end, float radius, float clearance, List<Vector3> path)
         {
             path.Clear();
             path.Add(from);
-            var end = TerrainMap.Level(to, HeightOver(u, to));
             Vector3 d = end - from; d.y = 0f;
-            float length = d.magnitude, radius = u.BodyRadius, clearance = u.Definition.MinGroundClearance;
+            float length = d.magnitude;
             if (length > 1e-3f)
             {
                 d /= length;
@@ -178,6 +183,18 @@ namespace TacticsGame.Core
             float length = 0f;
             for (int i = 1; i < path.Count; i++) length += Vector3.Distance(path[i - 1], path[i]);
             return length;
+        }
+
+        /// <summary>The point 'distance' metres along 'path', up and down included (its end, past that).</summary>
+        public static Vector3 Along(IList<Vector3> path, float distance)
+        {
+            for (int i = 1; i < path.Count; i++)
+            {
+                float leg = Vector3.Distance(path[i - 1], path[i]);
+                if (distance < leg) return Vector3.Lerp(path[i - 1], path[i], Mathf.Max(0f, distance) / leg);
+                distance -= leg;
+            }
+            return path[path.Count - 1];
         }
 
         /// <summary>One tick along its way (BattleSimulation.AdvanceMovement).</summary>

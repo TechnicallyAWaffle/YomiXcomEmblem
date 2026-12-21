@@ -121,8 +121,10 @@ namespace TacticsGame.Core
         public readonly VoidSystem Voids;
         /// <summary>Weakpoints opened on units and broken by hits (WeakpointSystem).</summary>
         public readonly WeakpointSystem Weakpoints;
-        /// <summary>Leaps onto ledges and across gaps (VaultSystem).</summary>
-        public readonly VaultSystem Vaults;
+        /// <summary>Shields held toward one side: Block's (GuardSystem).</summary>
+        public readonly GuardSystem Guards;
+        /// <summary>Moves made Transcended, on the ground and up to where there is no walking (TranscendedMoveSystem).</summary>
+        public readonly TranscendedMoveSystem TranscendedMoves;
         /// <summary>Units that fly (FlightSystem).</summary>
         public readonly FlightSystem Flights;
         /// <summary>Walls raised on the field for a while (Obstruction: WallSystem).</summary>
@@ -188,7 +190,8 @@ namespace TacticsGame.Core
             Grapples = new GrappleSystem(this);
             Voids = new VoidSystem(this);
             Weakpoints = new WeakpointSystem(this);
-            Vaults = new VaultSystem(this);
+            Guards = new GuardSystem(this);
+            TranscendedMoves = new TranscendedMoveSystem(this);
             Flights = new FlightSystem(this);
             Walls = new WallSystem(this);
             Melds = new MeldSystem(this);
@@ -307,7 +310,7 @@ namespace TacticsGame.Core
             if (u == null || !u.IsAlive || u.Team != Team.Player || u.AIControlled) { reason = "invalid unit"; return false; }   // AI-played summons aren't the player's to stop
             if (u.Phase != UnitPhase.Moving || u.Move == null) { reason = "not moving"; return false; }
             if (u.IsJumping) { reason = "mid-jump"; return false; }
-            if (u.GetState<TranscendedWalkState>() != null) { reason = "a Transcended walk can't be stopped"; return false; }
+            if (u.GetState<TranscendedMoveState>() != null) { reason = "a Transcended Move can't be stopped"; return false; }
             if (!playerTurnOpen) { reason = "only on a friendly unit's turn"; return false; }
             return true;
         }
@@ -416,9 +419,6 @@ namespace TacticsGame.Core
             if (dash.Blink) { TeleportUnit(unit, to, unit); return; }   // a blink (Acceleration Bypass)
             Relocate(unit, to, DashSeconds(transcended, dash.Speedup), false);
         }
-
-        /// <summary>Can 'u''s walks be Transcended now (Transcend Move, Void Move: BattleHooks.WalkTranscends)?</summary>
-        public bool CanTranscendWalk(Unit u) { return u != null && u.IsAlive && !u.CanFly && Hooks.WalkTranscends.Run(this, new UnitCheck { Unit = u }).Result; }
 
         /// <summary>How long a dash takes: DashDuration (Transcended: the rules' TranscendDashSeconds), divided by its speedup.</summary>
         public float DashSeconds(bool transcended, float speedup = 1f) { return (transcended ? Rules.TranscendDashSeconds : DashDuration) / Mathf.Max(1e-3f, speedup); }
@@ -730,7 +730,6 @@ namespace TacticsGame.Core
             freeActions.Add(inst);
             Emit(EventType.ActionStarted, actor.Id, targetId,
                 new ActionStartedInfo { ActionId = def.Id, Windup = windup, Recovery = 0f, Free = true, Range = actor.RangeOf(def), Radius = actor.ActionStat(def, ActionStat.AreaRadius) });
-            NoticeAimedAt(targetId);   // a walking player unit it is aimed at rolls its reaction now
             return inst;
         }
     }

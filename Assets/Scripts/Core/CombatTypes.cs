@@ -73,7 +73,7 @@ namespace TacticsGame.Core
         public const string Ascended = "ascended";      // Monarch's Ascension happened (once a battle): its LowHealthAction landed
         public const string Decayed = "decayed";        // inside an Abstract Decay zone: slowed
         public const string Unmake = "unmake";          // Mark of the Unmaker's marks (Stacks); at the limit the next one Fates and Unravels
-        public const string SaviorsGuard = "saviors_guard";   // Savior: the Tank's ally guarded (+Block) as it comes to them
+        public const string SaviorsGuard = "saviors_guard";   // Savior: a shield (GuardSystem) for the ally the Tank comes to
         public const string SoulLink = "soul_link";     // Deluge of Creation: heals over time while the Healers it is linked to live (Stacks: how many)
         public const string Ghost = "ghost";             // Alio's ghost: one cast, then gone
         public const string Perplexity = "perplexity";   // Deliverance's Disassociate: lets it step behind its holder at once (Slip)

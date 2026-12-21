@@ -358,7 +358,7 @@ namespace TacticsGame.Presentation
             hud.Q<Label>("inspectHint").text = GameText.Get("hud.inspect.hint", "Scroll for more. Any other key or click returns to the battle.");
             foreach (var a in abilities)
             {
-                var tip = new AbilityTipElement { StatusesBeside = false };   // the list clips: its statuses show beside it from the HUD (ShowInspectStatuses)
+                var tip = new AbilityTipElement();   // its statuses show beside it from the HUD (ShowInspectStatuses)
                 tip.Show(a);
                 inspectList.Add(tip);
             }
@@ -380,7 +380,7 @@ namespace TacticsGame.Presentation
             body.AddToClassList("hidden");
             foreach (var a in universal)
             {
-                var tip = new AbilityTipElement { StatusesBeside = false };   // the list clips: its statuses show beside it from the HUD (ShowInspectStatuses)
+                var tip = new AbilityTipElement();   // its statuses show beside it from the HUD (ShowInspectStatuses)
                 tip.Show(a);
                 body.Add(tip);
             }

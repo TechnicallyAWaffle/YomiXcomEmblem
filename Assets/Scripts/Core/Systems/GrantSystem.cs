@@ -26,6 +26,7 @@ namespace TacticsGame.Core
             public float EndsAt;
             public System.Func<bool> Holds;   // it lasts only while this holds (null: until EndsAt)
             public bool OneUse;               // each unit can use it once
+            public bool InRangeOnly;          // only units with TargetId within the lent ability's own range have it (Follow)
             internal readonly HashSet<string> Spent = new HashSet<string>();
             internal bool Ended;
 
@@ -58,14 +59,14 @@ namespace TacticsGame.Core
         /// and while 'holds' does. The first units get it straight away.
         /// </summary>
         public Grant Lend(Unit source, ActionDefinition from, ActionDefinition action, Unit around, Vector3 point, float radius, float seconds,
-                          string targetId = null, System.Func<bool> holds = null, bool oneUse = false)
+                          string targetId = null, System.Func<bool> holds = null, bool oneUse = false, bool inRangeOnly = false)
         {
             if (source == null || action == null) return null;
             var g = new Grant
             {
                 Source = source, From = from, Action = action, TargetId = targetId, Around = around, Point = point, Radius = radius,
                 EndsAt = seconds >= BattleSimulation.UntimedStatus ? float.MaxValue : sim.Now + Mathf.Max(BattleSimulation.TickLength, seconds),
-                Holds = holds, OneUse = oneUse,
+                Holds = holds, OneUse = oneUse, InRangeOnly = inRangeOnly,
             };
             grants.Add(g);   // what it lends is the lending ability's LinkedAction, whose behavior attached with it
             Tick();
@@ -92,6 +93,13 @@ namespace TacticsGame.Core
             return g == null || g.TargetId == null || targetId == null || targetId == g.TargetId;
         }
 
+        /// <summary>The one unit 'def', lent to 'u', can be used on (so there is nothing to aim), or null: not lent, or at anyone.</summary>
+        public Unit TargetFor(Unit u, ActionDefinition def)
+        {
+            var g = IsLent(u, def) ? For(u, def) : null;
+            return g != null && g.TargetId != null ? sim.GetUnit(g.TargetId) : null;
+        }
+
         /// <summary>Was 'def' lent to 'u' here (rather than being one of its own)?</summary>
         public bool IsLent(Unit u, ActionDefinition def)
         {
@@ -112,7 +120,10 @@ namespace TacticsGame.Core
         {
             if (u == g.Source || !u.IsAlive || u.Team != g.Source.Team || !u.PlayerOrdered || u.CannotMove) return false;
             if (g.OneUse && g.Spent.Contains(u.Id)) return false;
-            return g.Reaches(u);
+            if (!g.Reaches(u)) return false;
+            if (!g.InRangeOnly) return true;
+            var t = sim.GetUnit(g.TargetId);
+            return t != null && Vector3.Distance(u.Position, t.Position) <= u.ActionStat(g.Action, ActionStat.Range);   // as CanUse measures it
         }
 
         /// <summary>Every tick, after movement: grants running out, and who is in reach of the rest.</summary>

@@ -15,9 +15,9 @@ namespace TacticsGame.Core
     /// <summary>
     /// A unit-wide Etching aimed at one of the abilities every unit has (EtchingDefinition.Slot): its Action Modifiers with no
     /// Action Id, its granted Transcend and its Slot Replacement go on that ability, with no picking (Basic: the basic attack;
-    /// Vault; Suppress: the Block slot, whatever the class's guard is). New values go at the end: assets store the number.
+    /// Suppress: the Block slot, whatever the class's guard is). New values go at the end: assets store the number.
     /// </summary>
-    public enum EtchingSlot { None, BasicAttack, Block, Dash, Vault }
+    public enum EtchingSlot { None, BasicAttack, Block, Dash }
 
     /// <summary>
     /// When a One Ability Etching's conditional changes (EtchingDefinition.When, WhenModifiers) are on its ability, read off the
@@ -59,11 +59,9 @@ namespace TacticsGame.Core
     /// BreakWeakpoints: each hit breaks up to 'breaks' (2) of the target's weakpoints from any side (Brute Force).
     /// ExposeWeakpoints: each hit opens 'count' (4) weakpoints on an enemy for 'seconds' (3) (Unwind Their Self).
     /// ShieldOnCast: a shield of 'shield' (40) health for 'seconds' (1.5) from when it starts (Guarded Approach; StatusIds.Shielded).
-    /// Warp (Transcend Vault, on the Vault): instead of leaping, a blink to the point, up to 'range' (20m) away, after a
-    /// 'windup' (1s) windup and with no recovery.
     /// Their numbers are the Etching's Params. New values go at the end: assets store the number.
     /// </summary>
-    public enum TranscendGrant { None, UnstoppableWindup, NoRecovery, NoCooldown, DodgeOnCast, QuickWindup, CritChance, BreakWeakpoints, ExposeWeakpoints, ShieldOnCast, Warp }
+    public enum TranscendGrant { None, UnstoppableWindup, NoRecovery, NoCooldown, DodgeOnCast, QuickWindup, CritChance, BreakWeakpoints, ExposeWeakpoints, ShieldOnCast }
 
     /// <summary>A granted Transcend on one ability of a unit in battle: what it does, its extra strain, and its numbers
     /// (the Etching's Params).</summary>
@@ -747,7 +745,8 @@ namespace TacticsGame.Core
         public static void SufferPastMax(BattleSimulation sim, Unit u, ActionDefinition def, float cost)
         {
             if (cost <= 0f || u.Strain + cost <= u.MaxStrain + 1e-4f || !SuffersPastMax(u)) return;
-            if (def.UnravelsOverMaxStrain || ActionBehaviors.Get(def.BehaviorId).AllowsStrainOverflow || ForsakenRules.CapsEntropy(u)) return;
+            if (ForsakenRules.CapsEntropy(u)) return;
+            if (def != null && (def.UnravelsOverMaxStrain || ActionBehaviors.Get(def.BehaviorId).AllowsStrainOverflow)) return;   // null: a Transcended Move
             float share = 0f, less = 0f;
             int copies = 0;
             foreach (var t in u.Traits)
@@ -758,7 +757,7 @@ namespace TacticsGame.Core
                 less = Mathf.Max(less, t.Param("per_copy", 0.2f));
             }
             share = Mathf.Max(0f, share - less * (copies - 1));
-            sim.LoseHealth(u, cost * share, def.Id);
+            sim.LoseHealth(u, cost * share, def != null ? def.Id : TranscendedMoveSystem.Status);
         }
 
         /// <summary>What the windup of 'def' aimed at 'targetPoint' is scaled by (Senses of Closure): 1 = unchanged.</summary>

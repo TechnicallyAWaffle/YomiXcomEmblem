@@ -4,21 +4,26 @@ using UnityEngine;
 namespace TacticsGame.Core
 {
     /// <summary>
-    /// Block, every unit's universal option: an instant guard (SelfStatusesOnWindup "blocking": +block, stuns that land last
-    /// half as long: StatId.StunTaken) held
-    /// through the action's short recovery, paid for in strain. Taking a hit while guarding hands the turn straight
-    /// back (the recovery ends), so the unit can block again (Block is a follow-up: Space) or punish.
+    /// Block, every unit's universal option: a shield held toward the side it is aimed at (SelfStatusesOnWindup "blocking":
+    /// +block, stuns last half as long; GuardSystem holds them to hits from that side), up at once and with no recovery: used
+    /// again, it moves over there and lasts anew. Areas go round it; a Heavy hit on it breaks it (Guard Broken: no Block for
+    /// BattleRules.HeavyBlockCooldown).
     /// Blocking is always allowed: past max strain it just leaves you at max (and so open to Unravel, which pierces Block).
-    /// A Heavy hit that lands on the guard puts Block on cooldown for BattleSimulation.HeavyBlockCooldown.
-    /// Transcended: the guard raises Block to 100% (block pierce still gets that share through), makes the unit stun immune
-    /// (Unravel aside), isn't worn down by hits, and heavy hits don't put Block on cooldown.
+    /// Transcended: all round, held through a recovery (TranscendRecovery) that any hit on it ends. It raises Block to 100%
+    /// (block pierce still gets that share through), makes the unit stun immune (Unravel aside), stops areas too, and
+    /// nothing breaks it.
     /// </summary>
     public class BlockBehavior : SelfBuffBehavior
     {
+        public override bool AimsDirection { get { return true; } }
+        public override bool NeedsAim(ActionDefinition def, bool transcended) { return !transcended; }
+
         public override void Describe(AbilityTip tip)
         {
             base.Describe(tip);
-            tip.Stat("heavy_block_cooldown", tip.Sim != null ? tip.Sim.Rules.HeavyBlockCooldown : 1f);
+            var rules = tip.Sim != null ? tip.Sim.Rules : new BattleRules();
+            tip.Stat("shield_arc", rules.Guards.Arc);
+            tip.Stat("heavy_block_cooldown", rules.HeavyBlockCooldown);
         }
 
         public override AbilityRole DefaultRoles(ActionDefinition def) { return base.DefaultRoles(def) | AbilityRole.Guard; }
@@ -26,18 +31,22 @@ namespace TacticsGame.Core
 
         public override bool AllowsStrainOverflow { get { return true; } }
 
-        /// <summary>The guard's Stacks once it is Transcended (1 marks a guard already scaled by GuardBlock).</summary>
+        /// <summary>The guard's Stacks when it is Transcended.</summary>
         public const int TranscendedGuard = 2;
+
+        /// <summary>The Transcended Block 'u' has up, or null.</summary>
+        public static StatusEffect FullGuard(Unit u)
+        {
+            var guard = u != null ? u.GetStatus(StatusIds.Blocking) : null;
+            return guard != null && guard.Stacks >= TranscendedGuard ? guard : null;
+        }
 
         public override void Attach(BattleSimulation sim)
         {
             sim.Triggers.Subscribe(TriggerType.DamageTaken, ctx =>
             {
                 var u = ctx.Subject;
-                var guard = u.GetStatus(StatusIds.Blocking);
-                if (guard == null) return;
-                if (ctx.Impact == ImpactType.Heavy && guard.Stacks < TranscendedGuard) sim.BlockDownFor(u, sim.Rules.HeavyBlockCooldown);
-                if (u.IsAlive && u.Phase == UnitPhase.Recovery) sim.EndRecoveryNow(u);
+                if (FullGuard(u) != null && u.IsAlive && u.Phase == UnitPhase.Recovery) sim.EndRecoveryNow(u);
             });
         }
 
@@ -45,23 +54,21 @@ namespace TacticsGame.Core
         {
             var guard = a.Actor.GetStatus(StatusIds.Blocking);   // put up as the windup started (SelfStatusesOnWindup)
             if (guard == null) return;
-            // Its Block is scaled by the unit's GuardBlock (Living Carapace), once: Stacks marks a guard already scaled.
-            float more = a.Actor.Stat(StatId.GuardBlock, 1f);
-            if (guard.Stacks == 0 && guard.Modifiers != null && Mathf.Abs(more - 1f) > 1e-4f)
-                for (int i = 0; i < guard.Modifiers.Count; i++)
-                    if (guard.Modifiers[i].Stat == StatId.Block && guard.Modifiers[i].Op == ModOp.Add)
-                        guard.Modifiers[i] = Modifier.Add(StatId.Block, guard.Modifiers[i].Value * more);
-            guard.Stacks = 1;
-            if (a.Transcended)
+            if (!a.Transcended)
             {
-                // Block raised to 100% (clamped there, so block pierce still gets through), stun immune, not worn down, and
-                // not knocked back, by its hits or anyone's shove.
-                if (guard.Modifiers == null) guard.Modifiers = new List<Modifier>();
-                guard.Modifiers.Add(Modifier.Add(StatId.Block, 1f));
-                guard.Flags |= StatusFlags.StunImmune | StatusFlags.KeepsBlock | StatusFlags.ResistsKnockback;
-                guard.Stacks = TranscendedGuard;
-                sim.Hooks.TranscendedGuardRaised.Run(sim, a.Actor);   // rules that wait on one (Revenge Maxim)
+                sim.Guards.Raise(a.Actor, guard, a.TargetUnitId == a.Actor.Id ? Vector3.zero : a.TargetPos - a.Actor.Position);
+                return;
             }
+            // Block raised to 100% (clamped there, so block pierce still gets through), stun immune, not worn down, and
+            // not knocked back, by its hits or anyone's shove.
+            var held = a.Actor.GetState<GuardState>();
+            if (held != null && held.StatusId == guard.Id) a.Actor.RemoveState(held);   // in place of the Block it held
+            if (guard.Modifiers == null) guard.Modifiers = new List<Modifier>();
+            guard.Modifiers.Add(Modifier.Add(StatId.Block, 1f));
+            guard.Flags |= StatusFlags.StunImmune | StatusFlags.KeepsBlock | StatusFlags.ResistsKnockback;
+            guard.Stacks = TranscendedGuard;
+            sim.Emit(EventType.StatusStacks, a.Actor.Id, a.Actor.Id, new StatusStacksInfo { Id = guard.Id, Stacks = TranscendedGuard });   // the views: all round
+            sim.Hooks.TranscendedGuardRaised.Run(sim, a.Actor);   // rules that wait on one (Revenge Maxim)
         }
     }
 
@@ -96,50 +103,5 @@ namespace TacticsGame.Core
         {
             sim.DashUnitTo(a.Actor, a.TargetPos, a.Transcended);
         }
-    }
-
-    /// <summary>
-    /// Vault, every unit's way up (key V): leap to a point in a high arc (VaultSystem), over anything no taller than it and onto ledges
-    /// that can't be walked up. The unit can't be given orders in the air; its recovery comes once it lands.
-    /// </summary>
-    public class VaultBehavior : ActionBehavior
-    {
-        public override AbilityRole DefaultRoles(ActionDefinition def) { return AbilityRole.None; }   // the AI has its own sense of when (VaultSystem.Instead)
-        public override bool MovesUser { get { return true; } }
-        public override bool CountsAsMove { get { return true; } }
-        public override bool RollsToHit(ActionDefinition def) { return false; }
-
-        public override bool CanStart(BattleSimulation sim, Unit actor, UnitCommand cmd, out string reason)
-        {
-            reason = actor.IsRooted ? "immobilized" : actor.CannotMove || actor.IsFlyer ? "it can't vault" : null;
-            if (reason == null && Warps(actor, cmd))   // Transcend Vault: a blink, over anything
-            {
-                Vector3 d = cmd.TargetPos - actor.Position; d.y = 0f;
-                if (d.magnitude > actor.GrantParam(cmd.Action, "range", 20f) + 1e-3f) reason = "out of range";
-                return reason == null;
-            }
-            if (reason == null && cmd.TargetUnitId == null && !sim.Vaults.IsClear(actor, sim.Vaults.Plan(actor, actor.Position, cmd.TargetPos))) reason = "something in the way";
-            return reason == null;
-        }
-
-        /// <summary>Is this use a Warp (TranscendGrant.Warp, Transcended): a blink to the point instead of a leap?</summary>
-        private static bool Warps(Unit actor, UnitCommand cmd) { return cmd.Transcend && cmd.Action != null && actor.CanTranscend(cmd.Action) && actor.GrantOf(cmd.Action) == TranscendGrant.Warp; }
-
-        public override void OnWindupStart(BattleSimulation sim, ActionInstance a) { a.NoRecovery = true; }   // it recovers when it lands
-
-        public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
-        {
-            if (a.Transcended && a.Actor.GrantOf(a.Definition) == TranscendGrant.Warp)
-            {
-                Vector3 d = a.TargetPos - a.Actor.Position; d.y = 0f;
-                float reach = a.Actor.GrantParam(a.Definition, "range", 20f);
-                if (d.magnitude > reach) d = d.normalized * reach;
-                sim.TeleportUnit(a.Actor, sim.WalkablePointNear(a.Actor.Position + d, a.Actor.Position), a.Actor);   // no recovery: it is there, ready
-                return;
-            }
-            sim.Vaults.Start(a);
-        }
-
-        public override void OnInterrupted(BattleSimulation sim, ActionInstance a) { if (a.Then != null) sim.Vaults.Forget(a.Actor); }
     }
 }

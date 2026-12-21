@@ -121,7 +121,6 @@ MonoBehaviour:
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
   ExtraCinematic: 0
-  NoWalkReaction: 1
   Visuals:
     Kind: 3
     Color: {r: 0.55, g: 0.45, b: 0.85, a: 1}

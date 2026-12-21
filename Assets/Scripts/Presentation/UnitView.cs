@@ -38,14 +38,14 @@ namespace TacticsGame.Presentation
         private float motionStart;
         private float motionLength;
         // Timed two-point motions (dash/shove, jump, fall) run over motionSeconds instead of at a speed.
-        private enum TimedKind { None, Glide, Jump, Fall, Lift, Slam, Vault }
+        private enum TimedKind { None, Glide, Jump, Fall, Lift, Slam, Leap }
         private TimedKind timedKind;
         private float motionArc;   // a glide that bounds through the air: its peak height
         // Aerial slam (Heretic's Ascent) in progress: the shared flight, and whether this unit carries or is carried.
         private AerialSlamInfo slamPath;
         private bool slamCarrier;
         private float motionSeconds;
-        private VaultArc vaultArc;
+        private LeapArc leapArc;
         // A flying unit's height (EventType.Altitude): it goes from 'altitudeFrom' to 'altitudeTo' from altitudeStart on, whatever it does over the ground.
         private bool flies;
         private float altitudeFrom, altitudeTo, altitudeStart, altitudeSeconds;
@@ -140,12 +140,12 @@ namespace TacticsGame.Presentation
         /// <summary>Raised straight up from 'from' to 'to' over 'seconds' (Amblivate), then held there until the next motion (its fall).</summary>
         public void BeginLift(Vector3 from, Vector3 to, float seconds, float startSimTime) { BeginTimed(TimedKind.Lift, from, to, seconds, startSimTime); }
 
-        /// <summary>Leaping along a curve (a vault, Crash Down). keepFacing: it doesn't turn to where it goes.</summary>
-        public void BeginVault(VaultArc arc, float startSimTime, bool keepFacing = false)
+        /// <summary>Leaping along a curve (Crash Down, a hover's rise). keepFacing: it doesn't turn to where it goes.</summary>
+        public void BeginLeap(LeapArc arc, float startSimTime, bool keepFacing = false)
         {
             glideKeepsFacing = keepFacing;
-            BeginTimed(TimedKind.Vault, arc.From, arc.To, arc.Seconds, startSimTime);
-            vaultArc = arc;
+            BeginTimed(TimedKind.Leap, arc.From, arc.To, arc.Seconds, startSimTime);
+            leapArc = arc;
         }
 
         /// <summary>It doesn't fly any more: its moves take it up and down again.</summary>
@@ -328,7 +328,7 @@ namespace TacticsGame.Presentation
             if (mirrored && Director != null && (Clock >= mirrorUntil || Clock < mirrorUntil - 1f)) Unmirror();
             if (Animator == null || Director == null || dead) return;
             bool walking = motionPath != null && timedKind == TimedKind.None && carrier == null
-                           && motionWalk.DistanceAt(Clock - motionStart) < motionLength;
+                           && !motionWalk.StandsAt(Clock - motionStart) && motionWalk.DistanceAt(Clock - motionStart) < motionLength;
             if (HasParam("Moving")) Animator.SetBool("Moving", walking);
             if (HasParam("Stunned")) Animator.SetBool("Stunned", Clock < stunnedUntil);
         }
@@ -370,9 +370,9 @@ namespace TacticsGame.Presentation
             {
                 Vector3 from = motionPath[0], to = motionPath[1];
                 float k = Mathf.Clamp01((Clock - motionStart) / motionSeconds);
-                if (timedKind == TimedKind.Vault)
+                if (timedKind == TimedKind.Leap)
                 {
-                    transform.position = vaultArc.At(k);
+                    transform.position = leapArc.At(k);
                     Vector3 way = to - from; way.y = 0f;
                     if (way.sqrMagnitude > 1e-4f && !glideKeepsFacing) transform.rotation = Quaternion.LookRotation(way);
                     return;

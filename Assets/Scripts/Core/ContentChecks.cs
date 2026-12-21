@@ -37,7 +37,7 @@ namespace TacticsGame.Core
             var actionIds = new HashSet<string>(actions.Select(a => a.Id).Where(id => !string.IsNullOrEmpty(id)));
             var etchingIds = new HashSet<string>(etchings.Select(e => e.Id).Where(id => !string.IsNullOrEmpty(id)));
             if (catalog == null) problems.Add(new Problem { IsError = true, Message = "No status catalog (Resources/" + StatusCatalog.ResourceName + "): every status looks plain and has no description." });
-            System.Func<string, bool> inCatalog = id => string.IsNullOrEmpty(id) || id.EndsWith("_chain") || (catalog != null && catalog.Find(id) != null);
+            System.Func<string, bool> inCatalog = id => string.IsNullOrEmpty(id) || id.EndsWith("_chain") || (catalog != null && catalog.Find(id) != null && !catalog.IsTerm(id));
 
             System.Action<Object, string> error = (o, m) => problems.Add(new Problem { IsError = true, Message = describe(o) + ": " + m, Asset = o });
             System.Action<Object, string> warn = (o, m) => problems.Add(new Problem { IsError = false, Message = describe(o) + ": " + m, Asset = o });
@@ -89,7 +89,7 @@ namespace TacticsGame.Core
                 foreach (var e in g) error(e, "Etching id '" + g.Key + "' is shared with " + string.Join(", ", g.Where(x => x != e).Select(describe)) + " (saves name Etchings by id).");
 
             if (catalog != null)
-                foreach (var g in catalog.Statuses.Where(e => e != null).GroupBy(e => e.Id).Where(g => g.Count() > 1))
+                foreach (var g in catalog.Named.Where(e => e != null).GroupBy(e => e.Id).Where(g => g.Count() > 1))
                     error(catalog, "status id '" + g.Key + "' is listed " + g.Count() + " times.");
             if (catalog != null)
                 foreach (var c in StatusKeywords.Conflicts(catalog))

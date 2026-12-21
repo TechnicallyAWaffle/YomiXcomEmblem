@@ -40,7 +40,7 @@ namespace TacticsGame.Core
         /// <summary>A walk starts at this share of the unit's move speed and builds up to all of it, in a straight line, over
         /// MoveRampSeconds. Every new walk ordered starts it again (WalkRamp).</summary>
         public float MoveRampStartShare = 0.25f;
-        public float MoveRampSeconds = 0.75f;
+        public float MoveRampSeconds = 0.25f;
         /// <summary>An AI-played unit's walk ordered within a tick of its last one ending keeps that one's build-up, if it turns
         /// by no more than this many degrees (an approach in legs); a sharper turn (a step out of danger) builds up afresh.</summary>
         public float AiRampKeepAngle = 60f;
@@ -107,7 +107,8 @@ namespace TacticsGame.Core
         public TemperanceRules Temperance = new TemperanceRules();
         public TetherRules Tethers = new TetherRules();
         public WeakpointRules Weakpoints = new WeakpointRules();
-        public VaultRules Vaults = new VaultRules();
+        public GuardRules Guards = new GuardRules();
+        public TranscendedMoveRules TranscendedMoves = new TranscendedMoveRules();
         public DeliveranceRules Deliverance = new DeliveranceRules();
         public DeliverancePartRules DeliveranceParts = new DeliverancePartRules();
         public PassiveRules Passives = new PassiveRules();
@@ -121,7 +122,8 @@ namespace TacticsGame.Core
             c.Temperance = Copy(Temperance);
             c.Tethers = Copy(Tethers);
             c.Weakpoints = Copy(Weakpoints);
-            c.Vaults = Copy(Vaults);
+            c.Guards = Copy(Guards);
+            c.TranscendedMoves = Copy(TranscendedMoves);
             c.Deliverance = Copy(Deliverance);
             c.DeliveranceParts = Copy(DeliveranceParts);
             c.Passives = Copy(Passives);
@@ -186,23 +188,39 @@ namespace TacticsGame.Core
         public float YankSeconds = 0.15f;
     }
 
-    /// <summary>Vaults (BattleSimulation.Vaults).</summary>
+    /// <summary>Shields held toward one side: Block's (BattleSimulation.Guards).</summary>
     [System.Serializable]
-    public class VaultRules : RuleSettings
+    public class GuardRules : RuleSettings
     {
-        /// <summary>How fast a vault flies along its curve, in m/s (StatId.VaultSpeed changes it per unit), and the least time one takes.</summary>
-        public float Speed = 18.2f, MinSeconds = 0.27f;
-        /// <summary>How high it goes: this far above the highest ground on its way, and this much more for every metre it covers.</summary>
-        public float ApexClearance = 1.2f, ApexPerMeter = 0.12f;
-        /// <summary>The kick it starts with (0..1): the more, the faster it sets off and the later its highest point comes.</summary>
-        public float Impulse = 0.3f;
-        /// <summary>How much it slows down toward its highest point, off the ground and onto it at full speed (0: not at all, 1: to a stop).</summary>
-        public float ApexSlowdown = 0.4f;
-        /// <summary>An enemy that could walk there vaults at a unit only while this many others are going at it.</summary>
+        /// <summary>How wide it covers, in degrees (90: 45 to each side of where it faces).</summary>
+        public float Arc = 90f;
+        /// <summary>How long one already up takes to move to a new side.</summary>
+        public float TurnSeconds = 0.1f;
+    }
+
+    /// <summary>Transcended Moves (BattleSimulation.TranscendedMoves).</summary>
+    [System.Serializable]
+    public class TranscendedMoveRules : RuleSettings
+    {
+        /// <summary>What one costs in strain.</summary>
+        public float Strain = 20f;
+        /// <summary>It gathers speed up to the unit's move speed over WindupSeconds, and WindupPerMetre more for every metre it goes
+        /// (a Heavy impact breaks it off until then), and from then on goes SpeedMultiplier times as fast.</summary>
+        public float WindupSeconds = 1f, WindupPerMetre = 0.05f, SpeedMultiplier = 6f;
+        /// <summary>It strays from its way every so many metres (between these), this far to a side (between these)...</summary>
+        public float JagStepMin = 2f, JagStepMax = 4.7f, JagMin = 0.4f, JagMax = 1.2f;
+        /// <summary>...and in the air up to this far up or down too.</summary>
+        public float JagRise = 0.8f;
+        /// <summary>In the air it keeps this far above what is solid on its way.</summary>
+        public float AirClearance = 0.15f;
+        /// <summary>It flies to higher or lower ground it could walk to when walking is this many times as long as straight there, and this
+        /// many metres longer.</summary>
+        public float DetourRatio = 1.5f, DetourMin = 4f;
+        /// <summary>An enemy that could walk there goes at a unit this way only while this many others are going at it.</summary>
         public int AiPack = 2;
-        /// <summary>An enemy vaults instead of walking when that gets it there this many seconds sooner, it is at least this far, and it
-        /// would be left with no more than this share of its strain.</summary>
-        public float AiSecondsSaved = 0.25f, AiMinDistance = 5f, AiMaxStrain = 0.4f;
+        /// <summary>An enemy uses one instead of walking when that gets it there this many seconds sooner, it is between this near and
+        /// this far, and it would be left with no more than this share of its strain.</summary>
+        public float AiSecondsSaved = 0.25f, AiMinDistance = 5f, AiMaxDistance = 20f, AiMaxStrain = 0.4f;
     }
 
     /// <summary>Weakpoints (BattleSimulation.Weakpoints).</summary>

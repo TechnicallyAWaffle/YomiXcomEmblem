@@ -468,7 +468,7 @@
     margin-bottom: 8px;
 }
 
-/* The universal abilities (Block, Dash, Vault) folded under the enemy's own: opened while the pointer is over the tab. */
+/* The universal abilities (Block, Dash) folded under the enemy's own: opened while the pointer is over the tab. */
 .hud__inspect-universal {
     margin-bottom: 8px;
     padding: 4px 8px;

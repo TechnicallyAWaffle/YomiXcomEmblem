@@ -547,8 +547,8 @@ Everything here is a deletion, guarded by the golden timelines. Energy is 0 and 
       - Hover text: elements registered with their `Hover` (text, or an ability with the member's numbers); each frame the element under the cursor is picked and its popup placed by it. A two-form ability shows both `AbilityTipElement`s side by side.
       - Hold to destroy: pointer down on the row starts it, up or leaving stops it, and the red fill grows in Update.
       - The IMGUI `AbilityTipPanel` drawing and `ImguiBars` are gone (only the popup's width constants remain).
-      - `ControlsLegend` (IMGUI) still draws over the campaign screens' right side, as it did before.
-    - **Still IMGUI:** `ControlsLegend`, `DevMenu`, `ReplayControls`, `TutorialRunner`'s popups, and the editor windows.
+      - `ControlsLegend` is UI Toolkit since 2026-12-21 (`Assets/UI/Controls/ControlsLegend.uxml`, UI/ControlsLegend on the BattleRoot prefab): hidden until its key is pressed.
+    - **Still IMGUI:** `DevMenu`, `ReplayControls`, `TutorialRunner`'s popups, and the editor windows.
 
 **Phase 8: Content pipeline**
 27. ~~EditMode content tests on real assets; tests use their own fixtures; retire the `SquadAssets` init code, `ProgressionConfig.DefaultEtchings` and the `DataVersion` fields (Q3).~~ **Done 2026-12-02.**

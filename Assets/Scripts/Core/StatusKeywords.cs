@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace TacticsGame.Core
 {
     /// <summary>
-    /// The statuses named in a piece of text (an ability's, an Etching's or a status's own description). The words for a
+    /// The statuses, and the catalog's Terms (Weakpoints, Transcend, Dodge), named in a piece of text (an ability's, an Etching's or a status's own description). The words for a
     /// status are its catalog name (or its id with spaces when it has none), as its NameInText allows, and its Keywords. They
     /// match as whole words in any case (a CapsOnly name: only in ALL CAPS). The longest word wins ("Guard Broken" before "Guard"). Rich-text tags (<b>,
     /// <size=...>), tokens ({block}) and coloured text (<color=...>...</color>: already styled) are skipped, so styling
@@ -113,7 +113,7 @@ namespace TacticsGame.Core
             var problems = new List<string>();
             if (catalog == null) return problems;
             var owner = new Dictionary<string, string>(System.StringComparer.OrdinalIgnoreCase);
-            foreach (var e in catalog.Statuses)
+            foreach (var e in catalog.Named)
                 foreach (var w in WordsOf(e))
                 {
                     string first;
@@ -131,7 +131,7 @@ namespace TacticsGame.Core
             if (catalog == builtFor && builtVersion == StatusCatalog.Version && words != null) return words;
             var claimed = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
             var built = new Dictionary<char, List<Word>>();
-            foreach (var e in catalog.Statuses)
+            foreach (var e in catalog.Named)
                 foreach (var w in WordsOf(e))
                 {
                     if (!claimed.Add(w.Text)) continue;   // the first status in the catalog has it

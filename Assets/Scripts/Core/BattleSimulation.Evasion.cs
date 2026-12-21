@@ -16,8 +16,6 @@ namespace TacticsGame.Core
         public Unit Source;
         public ActionDefinition Definition;
         public float LandsAt;
-        public Vector3 Point;   // where it comes down: an area's centre, a projectile's place now, the unit aimed at
-        public bool IsArea;     // a circle (or blast) on the ground, not something aimed or flying at the unit
         /// <summary>A zone on the ground that hurts whoever stays in it (an anchored aura): it is on them from the moment they are
         /// inside (LandsAt is now) until EndsAt. Only units whose AI Tactics have HazardAwareness notice these.</summary>
         public bool IsLingering;
@@ -35,13 +33,11 @@ namespace TacticsGame.Core
     /// moment to react to: its ReactionSpeed times a roll (x0.5-1.5 for an area, x1-2 for a projectile). Once that has
     /// passed, if it is still inside, it is woken (if only walking or waiting) and its AI decides how to get out
     /// (IHazardEvader). The rolls are a hash of the unit and the hazard: they leave the battle's random numbers alone.
-    /// A player unit walking on the player's orders looks out the same way (WatchesWalk), with the same rolls; once one comes
-    /// due its walk stops and it is the player's to order again (StopWalkForDanger).
     /// </summary>
     public partial class BattleSimulation
     {
 
-        private class Noticed { public float NoticedAt, ReactAt; public bool Answered; }
+        private class Noticed { public float ReactAt; public bool Answered; }
         // Per unit: the hazards it has noticed (by Hazard.Id), when it reacts to each, and whether its AI has answered it.
         private readonly Dictionary<string, Dictionary<string, Noticed>> noticed = new Dictionary<string, Dictionary<string, Noticed>>();
         private readonly Dictionary<string, float> nextHazardCheck = new Dictionary<string, float>();
@@ -51,23 +47,6 @@ namespace TacticsGame.Core
         {
             return u != null && u.IsAlive && u.Team != Team.Player && !u.PlayerOrdered && !u.IsMaddened && !u.IsMakina;
         }
-
-        /// <summary>
-        /// Does this player unit look out for hazards now? While it walks on the player's orders (not VOIDED: nothing reaches
-        /// it there, as on a Void Move). It notices them as an enemy does, and once its reaction time is up its walk stops,
-        /// its plan is dropped and it is the player's to order again (TickEvasion).
-        /// </summary>
-        public bool WatchesWalk(Unit u)
-        {
-            return u != null && u.IsAlive && u.PlayerOrdered && !u.IsMakina && u.Phase == UnitPhase.Moving && !IsVoided(u);
-        }
-
-        /// <summary>Does 'u' look out for hazards now (Evades, WatchesWalk)?</summary>
-        private bool Notices(Unit u) { return Evades(u) || WatchesWalk(u); }
-
-        /// <summary>Seconds it takes 'u' to react to a hazard, before the roll: its ReactionSpeed, as statuses change it
-        /// (StatId.ReactionSpeed: a Transcended walk's 0).</summary>
-        public float ReactionSecondsOf(Unit u) { return Mathf.Max(0f, u.Stat(StatId.ReactionSpeed, u.ReactionSpeed)); }
 
         /// <summary>Every hazard from 'u''s enemies that would catch it where it stands now.</summary>
         public List<Hazard> Hazards(Unit u) { return CollectHazards(u, false); }
@@ -90,17 +69,11 @@ namespace TacticsGame.Core
             {
                 if (b.At <= Now || (!b.World && (b.Source == null || b.Source.Team == u.Team))) continue;   // a world blast (Temperance's) is everyone's
                 var blast = b;
-                var h = new Hazard { Id = b.Id, Source = b.Source, Definition = b.Definition, LandsAt = b.At, EndsAt = b.At, Point = b.Center, IsArea = true,
+                var h = new Hazard { Id = b.Id, Source = b.Source, Definition = b.Definition, LandsAt = b.At, EndsAt = b.At,
                     catches = (p, who) => Flat(p, blast.Center) <= blast.Radius + who.BodyRadius };
                 if (all || h.Catches(u.Position, u)) list.Add(h);
             }
             foreach (var p in Projectiles.Flying) AddProjectileHazard(list, u, p, all);
-            if (u.PlayerOrdered)   // the player's units also see the attacks winding up on them (enemies meet those as hits: AlertTarget)
-            {
-                foreach (var other in State.Units)
-                    if (other.IsAlive && other.Phase == UnitPhase.Windup) AddTargetedHazard(list, u, other.ActiveAction);
-                foreach (var f in freeActions) AddTargetedHazard(list, u, f);
-            }
             if (Evades(u) && AITactics.Of(u).HazardAwareness > 0f)   // zones that hurt: only an AI with an eye for them
                 foreach (var a in auras) AddZoneHazard(list, u, a, all);
             return list;
@@ -122,28 +95,9 @@ namespace TacticsGame.Core
             float radius = a.Source.ActionStat(def, ActionStat.AreaRadius), height = def.AreaHeight;
             Vector3 center = a.Center;
             float dps = def.AuraDamagePerSecond > 0f ? a.Source.ActionStat(def, ActionStat.Damage, AuraDamageNow(a)) * a.Source.DamageDealtMult() : 0f;
-            var h = new Hazard { Id = a.Id, Source = a.Source, Definition = def, LandsAt = Now, EndsAt = a.EndsAt, Point = center, IsArea = true, IsLingering = true, DamagePerSecond = dps,
+            var h = new Hazard { Id = a.Id, Source = a.Source, Definition = def, LandsAt = Now, EndsAt = a.EndsAt, IsLingering = true, DamagePerSecond = dps,
                 catches = (p, who) => InDome(center, radius, height, p, who.BodyRadius, who.BodyHeight) };
             if (all || h.Catches(u.Position, u)) list.Add(h);
-        }
-
-        /// <summary>An enemy's attack winding up on 'u' itself: it follows 'u' wherever it goes, so it catches it anywhere until it
-        /// lands (or is cut short).</summary>
-        private void AddTargetedHazard(List<Hazard> list, Unit u, ActionInstance a)
-        {
-            if (a == null || a.Actor == null || a.Actor.Team == u.Team || a.TargetUnitId != u.Id || a.ResolveAt <= Now) return;
-            if (a.Definition.NoWalkReaction) return;   // comes too often to stop for (ActionDefinition.NoWalkReaction)
-            if (a.Stat(ActionStat.Damage) <= 0f && a.Definition.StunDuration <= 0f) return;   // not an attack
-            list.Add(new Hazard { Id = "aim_" + a.Actor.Id + "_" + a.StartedAt.ToString("0.000") + "_" + a.Definition.Id, Source = a.Actor, Definition = a.Definition,
-                LandsAt = a.ResolveAt, EndsAt = a.ResolveAt, Point = u.Position, catches = (p, who) => true });
-        }
-
-        /// <summary>An enemy started winding up an attack on 'target': a player unit walking sees it at once and rolls its
-        /// reaction time now, not at its next look.</summary>
-        internal void NoticeAimedAt(string targetId)
-        {
-            var t = GetUnit(targetId);
-            if (WatchesWalk(t)) NoticeHazards(t);
         }
 
         /// <summary>An area attack winding up that would catch 'u' (not one aimed at 'u' itself: that follows it wherever it goes,
@@ -157,7 +111,7 @@ namespace TacticsGame.Core
             var aimed = GetUnit(a.TargetUnitId);
             Vector3 at = def.Targeting != TargetType.Position && aimed != null ? aimed.Position : a.TargetPos;   // as IncomingTargets lays it out
             var actor = a.Actor;
-            var h = new Hazard { Id = "act_" + actor.Id + "_" + a.StartedAt.ToString("0.000"), Source = actor, Definition = def, LandsAt = a.ResolveAt, EndsAt = a.ResolveAt, Point = at, IsArea = true,
+            var h = new Hazard { Id = "act_" + actor.Id + "_" + a.StartedAt.ToString("0.000"), Source = actor, Definition = def, LandsAt = a.ResolveAt, EndsAt = a.ResolveAt,
                 catches = (p, who) => AreaCatches(actor, def, at, p, who.BodyRadius, who.BodyHeight) };
             if (all || h.Catches(u.Position, u)) list.Add(h);
         }
@@ -188,7 +142,7 @@ namespace TacticsGame.Core
                 if (!all) return;
                 hitAt = Mathf.Clamp(Vector3.Dot(u.Position + Vector3.up * (u.BodyHeight * 0.5f) - from, dir), 0f, reach);
             }
-            list.Add(new Hazard { Id = "proj_" + pr.Path.Id, IsProjectile = true, Source = pr.Owner, Definition = pr.Definition, LandsAt = Now + hitAt / speed, EndsAt = Now + hitAt / speed, Point = pr.Position,
+            list.Add(new Hazard { Id = "proj_" + pr.Path.Id, IsProjectile = true, Source = pr.Owner, Definition = pr.Definition, LandsAt = Now + hitAt / speed, EndsAt = Now + hitAt / speed,
                 catches = (p, who) => along(p, who) >= 0f });
         }
 
@@ -200,7 +154,7 @@ namespace TacticsGame.Core
         {
             var due = new List<Hazard>();
             Dictionary<string, Noticed> seen;
-            if (!Notices(u) || !noticed.TryGetValue(u.Id, out seen) || seen.Count == 0) return due;
+            if (!Evades(u) || !noticed.TryGetValue(u.Id, out seen) || seen.Count == 0) return due;
             foreach (var h in Hazards(u))
             {
                 Noticed n;
@@ -221,7 +175,7 @@ namespace TacticsGame.Core
         /// <summary>'u' looks around: each hazard on it that it hasn't seen yet gets its reaction time. Ones that are over are forgotten.</summary>
         private void NoticeHazards(Unit u)
         {
-            if (!Notices(u)) return;
+            if (!Evades(u)) return;
             var now = Hazards(u);
             Dictionary<string, Noticed> seen;
             if (!noticed.TryGetValue(u.Id, out seen)) noticed[u.Id] = seen = new Dictionary<string, Noticed>();
@@ -231,7 +185,7 @@ namespace TacticsGame.Core
                 live.Add(h.Id);
                 if (seen.ContainsKey(h.Id)) continue;
                 float lo = h.IsProjectile ? Rules.ProjectileReactionMin : Rules.AreaReactionMin, hi = h.IsProjectile ? Rules.ProjectileReactionMax : Rules.AreaReactionMax;
-                seen[h.Id] = new Noticed { NoticedAt = Now, ReactAt = Now + ReactionSecondsOf(u) * Mathf.Lerp(lo, hi, HashRoll(u.Id, h.Id)) };
+                seen[h.Id] = new Noticed { ReactAt = Now + Mathf.Max(0f, u.ReactionSpeed) * Mathf.Lerp(lo, hi, HashRoll(u.Id, h.Id)) };
             }
             // Forget what no longer threatens it (landed, gone, or it is out of it), so a later one is noticed afresh.
             var stale = new List<string>();
@@ -247,8 +201,7 @@ namespace TacticsGame.Core
         {
             foreach (var u in State.Units)
             {
-                bool watches = WatchesWalk(u);
-                if (!watches && !Evades(u)) { nextHazardCheck.Remove(u.Id); continue; }
+                if (!Evades(u)) { nextHazardCheck.Remove(u.Id); continue; }
                 if (u.Phase == UnitPhase.Moving)
                 {
                     float next;
@@ -265,40 +218,9 @@ namespace TacticsGame.Core
                 bool wake = false;
                 foreach (var n in seen.Values) if (!n.Answered && n.ReactAt <= Now + 1e-4f) { wake = true; break; }
                 if (!wake || DueHazards(u).Count == 0) continue;
-                if (watches) { if (!u.IsJumping && !IsGliding(u)) StopWalkForDanger(u); continue; }
                 if (u.Phase == UnitPhase.Recovery && u.Waiting) EndRecoveryNow(u);
                 else if (u.Phase == UnitPhase.Moving && !u.IsJumping && !IsGliding(u)) EndMove(u);
             }
-        }
-
-        /// <summary>
-        /// A player unit's reaction to a hazard on it came due mid-walk: the walk stops where it is, its plan is dropped, and it
-        /// is ready for the player's orders. The hazards it reacted to don't stop it again (a walk out of them goes on).
-        /// </summary>
-        private void StopWalkForDanger(Unit u)
-        {
-            EmitDangerReaction(u);   // before the walk ends: the views film the reaction from its window's start (ShowcaseCamera)
-            AnswerHazards(u);
-            Plans.Drop(u.Id);
-            EndMove(u);
-        }
-
-        /// <summary>What 'u' stopped for: of the due hazards it has just reacted to (not answered before), the one landing
-        /// soonest (where it comes down, its source, and when 'u' saw it).</summary>
-        private void EmitDangerReaction(Unit u)
-        {
-            Dictionary<string, Noticed> seen;
-            if (!noticed.TryGetValue(u.Id, out seen)) return;
-            Hazard first = null;
-            Noticed n;
-            foreach (var h in DueHazards(u))
-                if (seen.TryGetValue(h.Id, out n) && !n.Answered && n.ReactAt <= Now + 1e-4f && (first == null || h.LandsAt < first.LandsAt)) first = h;
-            if (first == null) return;
-            float at = seen[first.Id].NoticedAt;
-            Emit(EventType.DangerReaction, u.Id, first.Source != null ? first.Source.Id : null, new DangerReactionInfo
-            {
-                NoticedAt = at, Point = first.Point, Area = first.IsArea, ActionId = first.Definition != null ? first.Definition.Id : null,
-            });
         }
 
         /// <summary>A unit about to decide (ready after an action) looks around first, then its AI may get it out of the way.</summary>

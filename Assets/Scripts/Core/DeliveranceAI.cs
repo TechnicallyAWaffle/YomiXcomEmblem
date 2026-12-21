@@ -138,13 +138,13 @@ namespace TacticsGame.Core
             var incoming = IncomingAttack(sim, unit);
             if (incoming == null) return null;
             var block = Find(unit, AbilityRole.Guard);
-            if (block != null && Affordable(sim, unit, block, false))
+            if (block != null && !GuardedAgainst(sim, unit, incoming) && Affordable(sim, unit, block, false))
             {
                 float guard = GuardSeconds(block);
                 float until = incoming.ResolveAt - sim.Now;
                 if (until > guard * 0.85f) return UnitCommand.Idle(unit.Id, Mathf.Max(BattleSimulation.TickLength, until - guard * 0.6f));
                 bool transcend = Affordable(sim, unit, block, true) && Room(sim, unit, block, true);
-                return UnitCommand.UseAction(unit.Id, block, unit.Id).Transcended(transcend);
+                return UnitCommand.Guard(unit, block, incoming.Actor).Transcended(transcend);
             }
             return null;
         }

@@ -47,7 +47,7 @@ namespace TacticsGame.Core
             {
                 var lift = u.Lift;   // lifts and hovers (an aerial slam moves itself: TickAerialSlams)
                 if (lift == null || !u.IsAlive) continue;
-                if (lift is VaultState) { Vaults.Tick((VaultState)lift); continue; }
+                if (lift is TranscendedFlightState) { TranscendedMoves.Fly((TranscendedFlightState)lift); continue; }
                 float k = Mathf.Clamp01((Now - lift.Start) / Mathf.Max(1e-4f, lift.RiseEnd - lift.Start));
                 u.Position = lift.Curve.Seconds > 0f ? lift.Curve.At(k) : Vector3.Lerp(lift.From, lift.To, k * k * (3f - 2f * k));
                 if (Now + 1e-4f < lift.DropAt) continue;
@@ -79,7 +79,7 @@ namespace TacticsGame.Core
             unit.GlideEnd = -1f;
             float rise = riseSeconds > 0f ? riseSeconds : Rules.HoverRiseSeconds;
             var hover = unit.AddState(new HoverState { From = unit.Position, To = to, Start = Now, RiseEnd = Now + rise, SourceId = unit.Id, Statuses = statuses, DescendSeconds = descendSeconds, OutlastsActions = outlastsActions, Flies = flies });
-            if (curved) hover.Curve = VaultArc.Rise(unit.Position, to, rise);
+            if (curved) hover.Curve = LeapArc.Rise(unit.Position, to, rise);
             hover.DropAt = Mathf.Max(hover.RiseEnd, until);
             Emit(EventType.Lift, unit.Id, unit.Id,
                 new LiftInfo { From = hover.From, To = hover.To, RiseSeconds = rise, DropAt = hover.DropAt, Hover = true, Curve = hover.Curve });
@@ -124,7 +124,7 @@ namespace TacticsGame.Core
             Vector3 end = new Vector3(to.x, hover.To.y, to.z);
             unit.Phase = UnitPhase.Moving;
             float speed = WalkSpeedOf(unit);
-            unit.Move = new ActiveMove { Path = new List<Vector3> { unit.Position, end }, NextIndex = 1, Speed = speed, Flying = true, RampFrom = rampFrom >= 0f ? rampFrom : Now };
+            unit.Move = new ActiveMove { Path = new List<Vector3> { unit.Position, end }, NextIndex = 1, Speed = speed, Flying = true, Ramp = MoveRamp, RampFrom = rampFrom >= 0f ? rampFrom : Now };
             Emit(EventType.MoveStarted, unit.Id, null, WalkInfo(unit, new List<Vector3>(unit.Move.Path)));
         }
 

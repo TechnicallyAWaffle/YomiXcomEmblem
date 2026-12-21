@@ -1,0 +1,13 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="ControlsLegend.uss" />
+    <ui:VisualElement name="legendLayer" class="legend" picking-mode="Ignore">
+        <ui:Label name="closed" class="legend__closed hidden" />
+        <ui:VisualElement name="open" class="legend__panel hidden">
+            <ui:ScrollView name="rows" class="legend__rows" />
+            <ui:VisualElement class="legend__bottom">
+                <ui:Label name="hide" class="legend__hide" />
+                <ui:Button name="change" class="legend__change" focusable="false" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

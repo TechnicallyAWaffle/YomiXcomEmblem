@@ -103,7 +103,8 @@ static partial class Program
             sim.Triggers.Subscribe(TriggerType.ActionStarted, ctx =>   // the guard is up as the windup starts
             {
                 if (ctx.Action != block) return;
-                if (ctx.Subject.Id == "p") guarded = ctx.Subject.EffectiveBlock(); else plainGuard = ctx.Subject.EffectiveBlock();
+                float held = ctx.Subject.EffectiveBlock() + sim.Guards.Of(ctx.Subject).Block;
+                if (ctx.Subject.Id == "p") guarded = held; else plainGuard = held;
             });
             var used = new HashSet<string>();
             Run(sim, u => used.Add(u.Id) ? UnitCommand.UseAction(u.Id, A(u, block.Id), u.Id) : UnitCommand.Wait(u.Id, 1f), 4);

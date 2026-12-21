@@ -94,7 +94,7 @@ namespace TacticsGame.Core
         public Vector3 From, To;
         public float Start, RiseEnd, DropAt;
         public float FallDamage = 1f;   // scales what the fall afterwards does to it
-        public VaultArc Curve;          // the way it rises; without one (no Seconds), straight
+        public LeapArc Curve;           // the way it rises; without one (no Seconds), straight
         public string SourceId;
 
         public override bool Airborne { get { return true; } }

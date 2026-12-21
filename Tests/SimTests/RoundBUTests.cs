@@ -17,7 +17,7 @@ static partial class Program
 
     static void RoundBUTests()
     {
-        Console.WriteLine("\nRound BU: melee cones, chasing shots, step height, vaults, flying enemies");
+        Console.WriteLine("\nRound BU: melee cones, chasing shots, step height, flying enemies");
 
         // --- A melee strike commits to a cone 0.1s before it lands: a target that dashes out of it is missed, one that dashes
         //     straight away (still in the cone) or doesn't dodge is hit.
@@ -70,9 +70,8 @@ static partial class Program
                 "Dodge: the windup it interrupts nothing of lands on time (" + (done.SimTime - start.SimTime).ToString("0.00") + "s of " + windup.ToString("0.00") + "s)");
         }
 
-        VaultTests();
+        NextWaveTests();
         FlyerTests();
-        VaultBattles(24);
 
         // --- The route grid: quick enough, and it gets around everything on the arena.
         {
@@ -92,22 +91,6 @@ static partial class Program
         }
     }
 
-    /// <summary>The universal Vault, as its asset has it.</summary>
-    static ActionDefinition TestVault()
-    {
-        var d = Fake.Make<ActionDefinition>();
-        d.Id = "vault"; d.BehaviorId = "vault"; d.IsRanged = false; d.Range = 15f; d.Windup = 0.75f; d.Recovery = 0.5f; d.StrainOnSelf = 10f; d.Targeting = TargetType.Position;
-        return d;
-    }
-
-    static Unit Vaulter(string id, Team team, float x, float z)
-    {
-        var u = U(squad.Melee, id, team, x, z);
-        u.BaseDodge = 0f; u.MaxHealth = u.Health = 5000f;
-        u.Actions.Insert(0, TestStrike(0.2f)); u.Actions.Add(TestVault());
-        return u;
-    }
-
     /// <summary>A battle with a 2m high block from z = 5 to z = 11.</summary>
     static BattleSimulation LedgeSim(params Unit[] units)
     {
@@ -116,63 +99,8 @@ static partial class Program
         return new BattleSimulation(st, 7, enemyAI: new ScriptAI()) { HoldVictory = true };
     }
 
-    static void VaultTests()
+    static void NextWaveTests()
     {
-        // --- Onto a ledge: windup, leap, recovery after landing; no orders in the air.
-        {
-            var p = Vaulter("p", Team.Player, 0, 0);
-            var sim = LedgeSim(p, Dummy("e", Team.Enemy, 20, 20, 5000f));
-            float top = 0f, readyAt = -1f, asked = -1f;
-            bool given = false;
-            RunTo(sim, 4f, u =>
-            {
-                if (u.Id != "p") return null;
-                if (!given) { given = true; return UnitCommand.UseActionAt("p", u.VaultAction(), new Vector3(0, 2, 8)); }
-                if (u.Vault != null && asked < 0f) asked = sim.Now;
-                if (u.Vault == null && readyAt < 0f) readyAt = sim.Now;
-                return UnitCommand.Idle("p", 0.1f);
-            }, () => top = Mathf.Max(top, sim.GetUnit("p").Position.y));
-            var leap = Ev(sim, EventType.Vault).Single(); var land = Ev(sim, EventType.Landed).Single();
-            float strain = Ev(sim, EventType.StrainChanged).First(x => x.ActorId == "p").Payload is StrainInfo si ? si.Amount : 0f;
-            var arc = ((VaultInfo)leap.Payload).Arc;
-            Check(Mathf.Abs(leap.SimTime - 0.75f) < 0.05f && Mathf.Abs(strain - 10f) < 0.01f && top > 3f && Mathf.Abs(land.SimTime - leap.SimTime - arc.Seconds) < 0.03f,
-                "Vault: 0.75s windup, 10 strain, then up (" + top.ToString("0.0") + "m) and onto the ledge in " + arc.Seconds.ToString("0.00") + "s");
-            Check(asked < 0f && Mathf.Abs(readyAt - land.SimTime - 0.5f) < 0.05f && Mathf.Abs(sim.GetUnit("p").Position.y - 2f) < 0.01f,
-                "Vault: no orders in the air, the next " + (readyAt - land.SimTime).ToString("0.00") + "s after the landing (" + sim.GetUnit("p").Position + ")");
-        }
-
-        // --- Off at full speed, slower up to its highest point, faster down again.
-        foreach (var to in new[] { new Vector3(0, 2, 8), new Vector3(12, 0, 0), new Vector3(0, 0, -5) })
-        {
-            var sim = LedgeSim(Vaulter("p", Team.Player, 0, 0), Dummy("e", Team.Enemy, 20, 20, 5000f));
-            var arc = sim.Vaults.Plan(sim.GetUnit("p"), Vector3.zero, to);
-            var speeds = new List<float>(); int top = 0, slow = 0;
-            for (int i = 0; i < 40; i++)
-            {
-                speeds.Add(Vector3.Distance(arc.At(i / 40f), arc.At((i + 1) / 40f)));
-                if (arc.At(i / 40f).y > arc.At(top / 40f).y) top = i;
-                if (speeds[i] < speeds[slow]) slow = i;
-            }
-            bool falls = true; for (int i = 1; i <= slow; i++) falls &= speeds[i] <= speeds[i - 1] + 1e-4f;
-            bool rises = true; for (int i = slow + 1; i < 40; i++) rises &= speeds[i] >= speeds[i - 1] - 1e-4f;
-            Check(falls && rises && Mathf.Abs(slow - top) <= 3 && speeds[0] > 2f * speeds[slow] && speeds[39] > 1.4f * speeds[slow],
-                "Vault to " + to + ": speed " + speeds[0].ToString("0.00") + " > " + speeds[slow].ToString("0.00") + " > " + speeds[39].ToString("0.00") + ", slowest at " + slow + " (top " + top + ")");
-        }
-
-        // --- An enemy that could walk vaults at its prey only with two others already on it; one that can't walk there vaults alone.
-        foreach (int others in new[] { 0, 1, 2 })
-            foreach (bool ledge in new[] { false, true })
-            {
-                if (ledge && others > 0) continue;
-                var units = new List<Unit> { Dummy("p", Team.Player, 0, ledge ? 7 : -12, 5000f), Vaulter("v", Team.Enemy, 0, 0) };
-                for (int i = 0; i < others; i++) { var o = Vaulter("o" + i, Team.Enemy, 18 - 36 * i, -12); o.Actions.RemoveAll(a => a.Id == "vault"); units.Add(o); }
-                var st = State(units.ToArray()); st.Terrain.Blocks.Add(Block(-6, 5, 6, 11, 2f));
-                var sim = new BattleSimulation(st, 7, enemyAI: new ScriptAI()) { HoldVictory = true };
-                RunTo(sim, 2.5f, u => u.Id == "p" || (u.Id == "v" && sim.Now < 0.25f) ? UnitCommand.Idle(u.Id, 0.3f) : UnitCommand.UseActionWhenInRange(u.Id, u.Actions[0], "p"));
-                bool vaulted = Ev(sim, EventType.Vault).Any(x => x.ActorId == "v");
-                Check(vaulted == (ledge || others == 2), "Vault: an enemy " + (ledge ? "that can't walk to its prey" : "with " + others + " others on its prey") + (vaulted ? " vaults" : " walks") + " at it");
-            }
-
         // --- One enemy left (not counting a map objective): the next wave comes a second later, the one after that when it was due.
         {
             var shrine = Made("shrine", Team.Enemy, 15, 15, 5000f, d => d.MapObjective = true);
@@ -184,93 +112,6 @@ static partial class Program
             Check(early == 30f && came.Count == 2 && came.All(t => Mathf.Abs(t - 3.05f) < 0.15f) && sim.Reinforcements.Pending.Count == 1 && sim.Reinforcements.Pending[0].At == 60f,
                 "Reinforcements: with one enemy left the next wave comes a second later (" + string.Join(", ", came.Select(t => t.ToString("0.00"))) + "), the last one still at 60s");
         }
-
-        // --- A plan queued behind a vault goes on once it has landed and recovered.
-        {
-            var p = Vaulter("p", Team.Player, 0, 0);
-            var guard = Fake.Make<ActionDefinition>(); guard.Id = "test_self"; guard.BehaviorId = "self_buff"; guard.Targeting = TargetType.Self; guard.Windup = 0.1f; guard.Recovery = 0.1f;
-            p.Actions.Add(guard);
-            var sim = LedgeSim(p, Dummy("e", Team.Enemy, 20, 20, 5000f));
-            sim.SubmitCommand(UnitCommand.UseActionAt("p", p.VaultAction(), new Vector3(0, 2, 8)));
-            sim.SubmitCommand(UnitCommand.UseAction("p", guard, "p"));
-            RunTo(sim, 4f, u => UnitCommand.Idle(u.Id, 0.1f));
-            float land = Ev(sim, EventType.Landed).Single().SimTime, used = Ev(sim, EventType.ActionStarted).Last(x => x.ActorId == "p" && ((ActionStartedInfo)x.Payload).ActionId == "test_self").SimTime;
-            Check(Mathf.Abs(used - land - 0.5f) < 0.06f, "Vault: an ability queued behind it starts " + (used - land).ToString("0.00") + "s after the landing");
-        }
-
-        // --- A melee order on an enemy up on a ledge vaults at it and strikes before it lands; one that can be walked to is walked to.
-        foreach (bool high in new[] { true, false })
-        {
-            var p = Vaulter("p", Team.Player, 0, 0);
-            var e = Dummy("e", Team.Enemy, 0, high ? 7 : -7, 5000f); e.BaseDodge = 0f;
-            var sim = LedgeSim(p, e);
-            RunTo(sim, 4f, ThenIdle(UnitCommand.UseActionWhenInRange("p", p.Actions[0], "e")));
-            var hit = Ev(sim, EventType.Damage).FirstOrDefault(x => x.TargetId == "e");
-            var start = Ev(sim, EventType.ActionStarted).FirstOrDefault(x => x.ActorId == "p" && ((ActionStartedInfo)x.Payload).ActionId == "test_strike");
-            var land = Ev(sim, EventType.Landed).FirstOrDefault();
-            Check(hit.TargetId == "e" && Ev(sim, EventType.Vault).Any() == high && (!high || start.SimTime < land.SimTime),
-                "Vault: a melee order on an enemy " + (high ? "on a ledge vaults at it, striking from the air (" + start.SimTime.ToString("0.00") + " < " + land.SimTime.ToString("0.00") + ")" : "on the level walks"));
-        }
-
-        // --- Hit in the air: straight down, stunned until it lands, fall damage; no dodging up there.
-        {
-            var p = Vaulter("p", Team.Player, 0, 0); p.BaseDodge = 1f;
-            var sim = LedgeSim(p, Dummy("e", Team.Enemy, 20, 20, 5000f));
-            Vector3 at = Vector3.zero; bool struck = false; float dodge = 1f;
-            RunTo(sim, 3f, ThenIdle(UnitCommand.UseActionAt("p", p.VaultAction(), new Vector3(0, 2, 8))), () =>
-            {
-                var u = sim.GetUnit("p");
-                if (struck || u.Vault == null || u.Position.z < 2f) return;
-                struck = true; at = u.Position; dodge = u.EffectiveDodge();
-                sim.ScheduleStrike(new AttackEffect { Source = sim.GetUnit("e"), Definition = TestStrike(), TargetId = "p", IgnoreRange = true, Unerring = true }, 0f);
-            });
-            Vector3 d = sim.GetUnit("p").Position - at; d.y = 0f;
-            Check(struck && dodge == 0f && d.magnitude < 0.6f && !Ev(sim, EventType.Landed).Any() && Ev(sim, EventType.Fall).Any() && Ev(sim, EventType.Damage).Any(x => x.TargetId == "p" && ((DamageInfo)x.Payload).ActionId == "fall"),
-                "Vault: hit in mid-air (no dodge there) it falls straight down and is hurt (" + at + " > " + sim.GetUnit("p").Position + ")");
-        }
-
-        // --- An enemy in the middle of a vault is gone after once it lands.
-        {
-            var p = Vaulter("p", Team.Player, 0, 0);
-            var e = Vaulter("e", Team.Enemy, 8, 0);
-            var sim = LedgeSim(p, e);
-            bool ordered = false, vaulted = false;
-            RunTo(sim, 6f, u =>
-            {
-                if (u.Id == "e") { if (vaulted) return null; vaulted = true; return UnitCommand.UseActionAt("e", u.VaultAction(), new Vector3(8, 0, -12)); }
-                if (!ordered && sim.GetUnit("e").Vault != null) { ordered = true; return UnitCommand.UseActionWhenInRange("p", u.Actions[0], "e"); }
-                return UnitCommand.Idle(u.Id, 0.05f);
-            });
-            float land = Ev(sim, EventType.Landed).First().SimTime;
-            var first = Ev(sim, EventType.MoveStarted).FirstOrDefault(x => x.ActorId == "p" && ((MoveInfo)x.Payload).Path.Count > 1 && Vector3.Distance(((MoveInfo)x.Payload).Path[0], ((MoveInfo)x.Payload).Path.Last()) > 0.5f);
-            Check(ordered && first.ActorId == "p" && first.SimTime >= land - 0.02f && Ev(sim, EventType.Damage).Any(x => x.TargetId == "e"), "Vault: an enemy in mid-vault is chased once it lands (" + first.SimTime.ToString("0.00") + ", landed " + land.ToString("0.00") + ")");
-        }
-    }
-
-    /// <summary>Whole battles on the raised arena between AI sides that can vault: nobody gets stuck, and vaults are used, not spammed.</summary>
-    static void VaultBattles(int count)
-    {
-        int unfinished = 0, vaults = 0, struck = 0, broken = 0, actions = 0, forks = 0;
-        for (int seed = 0; seed < count; seed++)
-        {
-            var defs = new[] { squad.Sharpshooter, squad.Melee, squad.Tank, squad.Melee, enemies.Sniper, enemies.Assassin, squad.Sharpshooter, squad.Melee };
-            var st = new BattleState { Terrain = ArenaTerrain() };
-            for (int i = 0; i < defs.Length; i++)
-            {
-                var u = U(defs[i], (i < 4 ? "P_" : "E_") + i, i < 4 ? Team.Player : Team.Enemy, -6 + 4 * (i % 4), i < 4 ? -10 : 10);
-                u.Actions.Add(TestVault());
-                st.Units.Add(u);
-            }
-            var sim = new BattleSimulation(st, 400 + seed, null, new BoxedPaths());
-            var players = new AIRouter();
-            Run(sim, u => players.Decide(sim, u), 3000);
-            if (sim.Outcome == BattleOutcome.InProgress) unfinished++;
-            vaults += Ev(sim, EventType.Vault).Count();
-            struck += Ev(sim, EventType.Vault).Count(x => x.TargetId != null);
-            broken += Ev(sim, EventType.Vault).Count() - Ev(sim, EventType.Landed).Count();
-            actions += Ev(sim, EventType.ActionStarted).Count(x => ((ActionStartedInfo)x.Payload).ActionId != "idle" && ((ActionStartedInfo)x.Payload).ActionId != "wait");
-        }
-        Check(unfinished == 0 && vaults > 0 && vaults < actions / 4, "Vault: " + count + " AI battles with it: " + unfinished + " unfinished, " + vaults + " vaults (" + struck + " at someone, " + broken + " knocked down) of " + actions + " abilities");
     }
 
     static Unit Flyer(string id, float x, float z, float height = 4f, float max = 10f, float min = 1f)
@@ -287,7 +128,7 @@ static partial class Program
         // What 'move' does to a flyer 4m up at the origin, the player 'pz' metres in front of it: how low and high it got, where it was right after, and where it ended.
         Vector3 Moved(float pz, string what, System.Action<BattleSimulation, Unit, Unit> move, out float low, out float high, out bool hurt, out Unit player)
         {
-            var sim = LedgeSim(Vaulter("p", Team.Player, 0, pz), Flyer("e", 0, 0));
+            var sim = LedgeSim(Runner("p", Team.Player, 0, pz), Flyer("e", 0, 0));
             var e = sim.GetUnit("e"); var p = player = sim.GetUnit("p");
             float lo = 9f, hi = 0f; int n = 0; Vector3 after = Vector3.zero;
             RunTo(sim, 8f, u => null, () =>
@@ -327,7 +168,7 @@ static partial class Program
     {
         // --- It flies over a ledge it clears without rising; its clearance counts for more than its highest height.
         {
-            var sim = LedgeSim(Vaulter("p", Team.Player, 20, -20), Flyer("e", 0, 0), Flyer("low", 4, 8, 4f, 2.5f, 1.5f));
+            var sim = LedgeSim(Runner("p", Team.Player, 20, -20), Flyer("e", 0, 0), Flyer("low", 4, 8, 4f, 2.5f, 1.5f));
             float start = sim.GetUnit("e").Position.y, over = 0f;
             RunTo(sim, 8f, ThenIdle(UnitCommand.MoveTo("e", new Vector3(0, 0, 14))), () => { var q = sim.GetUnit("e").Position; if (Mathf.Abs(q.z - 10f) < 0.3f) over = q.y; });
             var e = sim.GetUnit("e").Position;
@@ -337,7 +178,7 @@ static partial class Program
 
         // --- Onto a ledge: straight up the diagonal, at its move speed along it.
         {
-            var sim = LedgeSim(Vaulter("p", Team.Player, 20, -20), Flyer("e", 0, 0));
+            var sim = LedgeSim(Runner("p", Team.Player, 20, -20), Flyer("e", 0, 0));
             var e = sim.GetUnit("e"); float bend = 0f, fast = 0f, at = 0f, speed = e.EffectiveMoveSpeed(); Vector3 from = e.Position, was = from, end = new Vector3(0, 6, 8);
             RunTo(sim, 6f, ThenIdle(UnitCommand.MoveTo("e", new Vector3(0, 0, 8))), () =>
             {
@@ -353,7 +194,7 @@ static partial class Program
             int inside = 0, arrived = 0, runs = 0; float top = 0f;
             for (int a = 0; a < 12; a++)
             {
-                var st = State(Vaulter("p", Team.Player, 20, -20), Flyer("e", 0, 0, 3f, 10f, 1.5f));
+                var st = State(Runner("p", Team.Player, 20, -20), Flyer("e", 0, 0, 3f, 10f, 1.5f));
                 var grid = new HeightGrid { MinX = -20, MinZ = -20, Cell = 0.25f, Width = 160, Depth = 160, Heights = new float[160 * 160] };
                 for (int i = 0; i < 160; i++) for (int j = 0; j < 160; j++) { var c = grid.Center(i, j); float r = Mathf.Max(Mathf.Abs(c.x), Mathf.Abs(c.z)); if (r > 4f && r < 5f) grid.Heights[j * 160 + i] = 6.5f; }
                 st.Terrain.Solids = grid;
@@ -376,7 +217,7 @@ static partial class Program
 
         // --- Damage doesn't bring it down, a shove moves it along; it dodges along the ground plane.
         {
-            var sim = LedgeSim(Vaulter("p", Team.Player, 0, -3), Flyer("e", 0, 0));
+            var sim = LedgeSim(Runner("p", Team.Player, 0, -3), Flyer("e", 0, 0));
             var e = sim.GetUnit("e"); e.BaseDodge = 1f;
             var tap = TestStrike(); tap.StunDuration = 0f;
             float dodge = e.EffectiveDodge(), low = 9f;
@@ -392,7 +233,7 @@ static partial class Program
         // --- Stunned it drops: briefly and it catches itself, long enough and it hits the ground, hurt; then it climbs back up.
         foreach (float stun in new[] { 0.4f, 2f })
         {
-            var sim = LedgeSim(Vaulter("p", Team.Player, 0, -20), Flyer("e", 0, 0));
+            var sim = LedgeSim(Runner("p", Team.Player, 0, -20), Flyer("e", 0, 0));
             var e = sim.GetUnit("e");
             float low = 9f, back = -1f; bool done = false;
             RunTo(sim, 6f, u => null, () =>
@@ -406,12 +247,12 @@ static partial class Program
                 "Flyer: stunned for " + stun + "s it drops to " + low.ToString("0.0") + "m" + (hurt ? ", hurt," : "") + " and is back up at " + back.ToString("0.00"));
         }
 
-        // --- Melee gets at one out of reach by vaulting at it.
+        // --- Melee gets at one out of reach on a Transcended Move.
         {
-            var p = Vaulter("p", Team.Player, 0, -6);
+            var p = Runner("p", Team.Player, 0, -6);
             var sim = LedgeSim(p, Flyer("e", 0, 0));
             RunTo(sim, 4f, ThenIdle(UnitCommand.UseActionWhenInRange("p", p.Actions[0], "e")));
-            Check(Ev(sim, EventType.Vault).Count() == 1 && Ev(sim, EventType.Damage).Any(x => x.TargetId == "e"), "Flyer: a melee order vaults at it and strikes it in the air");
+            Check(Ev(sim, EventType.TranscendedFlight).Count() == 1 && Ev(sim, EventType.Damage).Any(x => x.TargetId == "e"), "Flyer: a melee order flies at it and strikes it in the air");
         }
     }
 

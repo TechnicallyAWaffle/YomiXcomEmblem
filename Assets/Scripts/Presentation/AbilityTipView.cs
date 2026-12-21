@@ -81,7 +81,7 @@ namespace TacticsGame.Presentation
             if (def.Shape == AreaShape.Cone) { useStat("cone", def.ConeAngle, null); useStat("range", V(ActionStat.AreaRadius), ActionStat.AreaRadius); }
             if (def.Shape == AreaShape.Line && def.Targeting == TargetType.Position) useStat("width", def.LineWidth, null);
             if (def.Shape == AreaShape.Circle && def.AreaHeight > 0f) useStat("dome_height", def.AreaHeight, null);
-            if (def.Targeting != TargetType.Self && def.Targeting != TargetType.None && def.BehaviorId != "dash" && def.Shape != AreaShape.Cone) useStat("range", V(ActionStat.Range), ActionStat.Range);
+            if (def.Targeting != TargetType.Self && !ActionBehaviors.Get(def.BehaviorId).AimsDirection && def.Targeting != TargetType.None && def.BehaviorId != "dash" && def.Shape != AreaShape.Cone) useStat("range", V(ActionStat.Range), ActionStat.Range);
             if (def.IsCharge) tip.UnitStat("max_charge", u => def.MaxChargeSeconds / u.EffectiveActionSpeed(), def.MaxChargeSeconds, true);
             if (def.ChannelSeconds > 0f) useStat("max_channel", def.ChannelSeconds, null);
             useStat("windup", V(ActionStat.Windup), ActionStat.Windup);
@@ -233,7 +233,7 @@ namespace TacticsGame.Presentation
                 case TargetType.Enemy: return def.IsRanged ? GameText.Get("tip.target.ranged_enemy", "Ranged enemy") : GameText.Get("tip.target.melee_enemy", "Melee enemy");
                 case TargetType.Ally: return def.CannotTargetSelf ? GameText.Get("tip.target.another_ally", "Another ally") : GameText.Get("tip.target.ally", "Ally");
                 case TargetType.AnyUnit: return def.CannotTargetSelf ? GameText.Get("tip.target.ally_or_enemy", "Ally or enemy") : GameText.Get("tip.target.any_unit", "Any unit");
-                case TargetType.Position: return def.Shape == AreaShape.Line && def.BehaviorId != "dash" ? GameText.Get("tip.target.line", "Line") : def.Shape == AreaShape.Circle && def.BehaviorId != "dash" ? GameText.Get("tip.target.area", "Area") : GameText.Get("tip.target.point", "Point");
+                case TargetType.Position: return ActionBehaviors.Get(def.BehaviorId).AimsDirection ? GameText.Get("tip.target.direction", "Direction") : def.Shape == AreaShape.Line && def.BehaviorId != "dash" ? GameText.Get("tip.target.line", "Line") : def.Shape == AreaShape.Circle && def.BehaviorId != "dash" ? GameText.Get("tip.target.area", "Area") : GameText.Get("tip.target.point", "Point");
                 default: return GameText.Get("tip.target.none", "None");
             }
         }

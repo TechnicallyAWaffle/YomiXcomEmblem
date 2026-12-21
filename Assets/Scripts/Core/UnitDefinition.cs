@@ -45,6 +45,8 @@ namespace TacticsGame.Core
         public bool CannotMove;
         [Tooltip("It has no Dash.")]
         public bool CannotDash;
+        [Tooltip("It has no Transcended Move (nor has anything that flies, can't move, or is a Makina).")]
+        public bool CannotTranscendMove;
         [Tooltip("It never dodges: no dodge rolls at all, whatever raises its dodge.")]
         public bool CannotDodge;
         [Tooltip("A map objective (the Omen): placed on a map with the Map Builder rather than listed in an encounter, and it doesn't count toward victory (the battle is won with only objectives left).")]
@@ -106,8 +108,6 @@ namespace TacticsGame.Core
         public ActionDefinition Universal;
         [Tooltip("The universal Dash (shared asset; key G). Every unit has it alongside Block.")]
         public ActionDefinition Dash;
-        [Tooltip("The universal Vault (shared asset; key V). Every unit that walks has it.")]
-        public ActionDefinition Vault;
         [Header("Flying")]
         [Tooltip("It flies: it moves about in the air and never touches the ground unless it is stunned. Damage can't knock it down.")]
         public bool Flies;

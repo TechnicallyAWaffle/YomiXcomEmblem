@@ -147,8 +147,11 @@ namespace TacticsGame.Core
         /// <summary>Does its channel show as Heavy (like a Heavy windup)? One that ends in the ability's hit, where that hit is Heavy.</summary>
         public bool ShowsHeavyChannel
         {
-            get { return ChannelSeconds > 0f && ShowsHeavyWindup && ActionBehaviors.Get(BehaviorId).ChannelEndsInHit(this); }
+            get { return ShowsHeavyWindup && ChannelEndsInHit; }
         }
+
+        /// <summary>Does it channel toward a hit of its own at the end?</summary>
+        public bool ChannelEndsInHit { get { return ChannelSeconds > 0f && ActionBehaviors.Get(BehaviorId).ChannelEndsInHit(this); } }
 
         public float Damage = 10f;
         public float BaseAccuracy = 1f;
@@ -331,14 +334,14 @@ namespace TacticsGame.Core
         public float TranscendWindupMultiplier = 1f;
         [Tooltip("Its cooldown when Transcended, in seconds, in place of Cooldown (Unsigned Rebuttal: 4). -1 = unchanged.")]
         public float TranscendCooldown = -1f;
+        [Tooltip("Its recovery when Transcended, in seconds, in place of Recovery (Block: 1). -1 = unchanged.")]
+        public float TranscendRecovery = -1f;
 
         [Header("Presentation")]
         [Tooltip("Its button's picture in the order panel: alone in the top row (the basic attack, Dash, the guard, abilities had for now), over a small line of its name for the class's abilities. Empty: the name is shown.")]
         public Texture2D Icon;
         [Tooltip("Signature move: the cinematic camera always films it, in battle and in replays, and slows time around its impact.")]
         public bool ExtraCinematic = false;
-        [Tooltip("A player unit walking doesn't stop to react when this winds up on it (an attack that comes many times in a short while, which would stop every walk).")]
-        public bool NoWalkReaction = false;
         [Tooltip("How it looks when it lands (and its dome, for an aura). Kind Auto: worked out from the ability (shape, range, heal...).")]
         public ActionVisuals Visuals = new ActionVisuals();
 

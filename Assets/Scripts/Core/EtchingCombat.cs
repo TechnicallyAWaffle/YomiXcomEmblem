@@ -16,14 +16,9 @@ namespace TacticsGame.Core
         public void Add(string key) { Counts[key] = Count(key) + 1; }
     }
 
-    /// <summary>
-    /// The walk under way was Transcended (UnitCommand.Transcend on a Move, allowed by BattleHooks.WalkTranscends): it can't be
-    /// cancelled (BattleSimulation.CanCancelMove), and rules give it its effects while it lasts (EtchingCombat).
-    /// </summary>
-    public class TranscendedWalkState : ControlState
+    /// <summary>VOIDED by Void Move until its Transcended Move is over.</summary>
+    public class VoidMoveState : ControlState
     {
-        public bool Voided;   // Void Move put it in the void for the walk
-        public bool Ending;   // a new walk, not Transcended, starts: this one's effects end (WalkStarting)
         public override void OnDeath(BattleSimulation sim) { Unit.RemoveState(this); }
     }
 
@@ -39,14 +34,11 @@ namespace TacticsGame.Core
     ///   break            its Heavy impacts lose 'force_loss' (0.2) FORCE and stun 'stun_bonus' (0.4) longer.
     ///   commitment       a plan of 'min_abilities' (3) or more abilities (walks don't count; a dash isn't one) gives them all
     ///                    'haste' (0.5) HASTE (StatusIds.Committed, spent by each).
-    ///   transcend_move   a Transcended walk: 'speed' (1: +100%) move speed, reaction time 0 (it stops for danger at once), and it
-    ///                    can't be cancelled.
-    ///   void_move        a Transcended walk: VOIDED while it lasts, for 'strain_per_second' (5) strain a second; VOIDED, it doesn't
-    ///                    look out for danger (BattleSimulation.WatchesWalk), so nothing stops the walk.
+    ///   void_move        a Transcended Move costs 'strain' (15) more, and VOIDS it from the end of its windup until it is over.
     ///   void_dash        VOIDED while it dashes.
     ///   heavy_dash       a Transcended Dash hits every enemy along its path with a Heavy impact, stunning 'stun' (1s).
     /// Lifesteal and Strain Heal on hits (StatId.Lifesteal, ActionStat.Lifesteal, ActionStat.StrainHeal) and Followup Link's
-    /// auto follow-up (FollowupGrant.Auto) are here too.
+    /// auto follow-up (FollowupGrant.Auto: it goes for the same unit, chasing it if need be) are here too.
     /// </summary>
     public static class EtchingCombat
     {
@@ -57,14 +49,12 @@ namespace TacticsGame.Core
         public const string Weights = "weights";
         public const string Break = "break";
         public const string Commitment = "commitment";
-        public const string TranscendMove = "transcend_move";
         public const string VoidMove = "void_move";
         public const string VoidDash = "void_dash";
         public const string HeavyDash = "heavy_dash";
 
         public const string ClearMindedStatus = "clear_minded";
         public const string RedHazeStatus = "red_haze";
-        public const string TranscendedWalkStatus = "transcended_walk";
 
         public static void Attach(BattleSimulation sim)
         {
@@ -77,19 +67,19 @@ namespace TacticsGame.Core
             var h = sim.Hooks;
             h.AbilityStarting.Add((s, c) => Empowerment.Tick(s, c.Unit));   // conditions as they stand now, before its windup (a use at the start, before any tick)
             h.AbilityStarting.Add((s, c) => Commit(s, c.Unit, c.Def));
-            h.WalkTranscends.Add((s, c) => { if (Has(c.Unit, TranscendMove) || Has(c.Unit, VoidMove)) c.Result = true; });
-            h.WalkStarting.Add((s, u) => BeginTranscendedWalk(s, u));
+            h.TranscendedMoveCost.Add((s, c) => c.Strain += Sum(c.Unit, VoidMove, "strain", 15f));
+            h.TranscendedMoveReady.Add((s, u) => VoidWalk(s, u));
+            h.TranscendedMoveEnded.Add((s, u) => EndVoidWalk(s, u));
             h.Dashing.Add((s, c) => Dash(s, c));
         }
 
         /// <summary>Every tick: the effects that follow the unit's state (HASTE and FORCE from strain or health, LIFESTEAL,
-        /// Buffer Overflow, a Transcended walk's), and EMPOWERED (Empowerment).</summary>
+        /// Buffer Overflow), and EMPOWERED (Empowerment).</summary>
         public static void Tick(BattleSimulation sim)
         {
             foreach (var u in sim.State.Units)
             {
                 if (!u.IsAlive) continue;
-                TickWalk(sim, u);
                 if (u.Traits.Count > 0)
                 {
                     TickLifesteal(sim, u);
@@ -275,35 +265,18 @@ namespace TacticsGame.Core
 
         // ------------------------------------------------------------------ Transcended walks and dashes
 
-        private static void BeginTranscendedWalk(BattleSimulation sim, Unit u)
+        /// <summary>A Transcended Move's windup is over: Void Move VOIDS it from here on.</summary>
+        private static void VoidWalk(BattleSimulation sim, Unit u)
         {
-            var walk = u.GetState<TranscendedWalkState>();
-            if (walk == null) return;
-            if (walk.Ending) { EndWalk(sim, u, walk); return; }
-            if (Has(u, TranscendMove) && !u.HasStatus(TranscendedWalkStatus))
-                sim.ApplyStatus(u, new StatusEffect { Id = TranscendedWalkStatus, SourceId = u.Id, ExpiresAt = float.MaxValue,
-                    Modifiers = new List<Modifier> { Modifier.Mult(StatId.MoveSpeed, 1f + Sum(u, TranscendMove, "speed", 1f)), Modifier.Mult(StatId.ReactionSpeed, 0f) } }, u);   // and it reacts to danger at once (BattleSimulation.WatchesWalk)
-            if (Has(u, VoidMove) && !sim.IsVoided(u)) walk.Voided = sim.Voids.Begin(u, float.MaxValue, u);
+            if (Has(u, VoidMove) && !sim.IsVoided(u) && sim.Voids.Begin(u, float.MaxValue, u)) u.AddState(new VoidMoveState());
         }
 
-        /// <summary>A Transcended walk: strain while VOIDED by it; all of it ends with the walk.</summary>
-        private static void TickWalk(BattleSimulation sim, Unit u)
+        private static void EndVoidWalk(BattleSimulation sim, Unit u)
         {
-            var walk = u.GetState<TranscendedWalkState>();
+            var walk = u.GetState<VoidMoveState>();
             if (walk == null) return;
-            if (u.Move != null && u.Phase == UnitPhase.Moving)
-            {
-                if (walk.Voided) sim.AddStrain(u, First(u, VoidMove, "strain_per_second", 5f) * BattleSimulation.TickLength);
-                return;
-            }
-            EndWalk(sim, u, walk);
-        }
-
-        private static void EndWalk(BattleSimulation sim, Unit u, TranscendedWalkState walk)
-        {
             u.RemoveState(walk);
-            sim.RemoveStatus(u, TranscendedWalkStatus);
-            if (walk.Voided) sim.Voids.End(u);
+            sim.Voids.End(u);
         }
 
         private static void Dash(BattleSimulation sim, Dashing c)
@@ -354,16 +327,69 @@ namespace TacticsGame.Core
         private static void FireAutoLink(BattleSimulation sim, Unit u)
         {
             var uses = u != null ? u.GetState<EtchingUseState>() : null;
-            if (uses == null || uses.AutoPending == null) return;
-            var cmd = uses.AutoPending;
+            if (uses == null) return;
+            if (u.GetState<TranscendedMoveState>() == null) uses.AutoUse = null;   // ready with it over, landed or not (cut short, never in reach): the next use counts as its own
+            if (uses.AutoPending == null) return;
+            var pending = uses.AutoPending;
             uses.AutoPending = null;
             if (!u.IsAlive || !u.PlayerOrdered) return;
-            var target = cmd.TargetUnitId != null ? sim.GetUnit(cmd.TargetUnitId) : null;
-            if (cmd.TargetUnitId != null && (target == null || !target.IsAlive || sim.IsVoided(target))) return;   // its target is gone
-            string why;
-            if (!sim.CanUse(u, cmd.Action, target, out why)) return;   // on cooldown, unaffordable, out of reach
+            var cmd = AutoFollowup(sim, u, pending);
+            if (cmd == null) return;
             uses.AutoUse = cmd.Action.Id;
             sim.Plans.PushFront(cmd);
+        }
+
+        /// <summary>
+        /// The auto follow-up 'pending' (the partner, at the unit or point the first ability went for) as an order that can start:
+        /// at that unit if the partner can go for it, else at the nearest one it can. Out of reach, the unit chases it. Null: it
+        /// can't be used now (on cooldown, unaffordable), or there is no one for it.
+        /// </summary>
+        private static UnitCommand AutoFollowup(BattleSimulation sim, Unit u, UnitCommand pending)
+        {
+            var def = pending.Action;
+            var last = pending.TargetUnitId != null ? sim.GetUnit(pending.TargetUnitId) : null;
+            string why;
+            if (def.Targeting == TargetType.None || def.Targeting == TargetType.Self)
+                return sim.CanUse(u, def, u, out why) ? UnitCommand.UseAction(u.Id, def, def.Targeting == TargetType.Self ? u.Id : null) : null;
+            // The unit it went for; without one (aimed at a point, at itself, or down since), the nearest to where it went.
+            Vector3 near = last != null && last != u ? last.Position : pending.TargetPos;
+            Unit target = Suits(sim, u, def, last) ? last : null;
+            if (target == null)
+            {
+                bool point = def.Targeting == TargetType.Position;
+                if (point && last == null) return Startable(sim, u, UnitCommand.UseActionAt(u.Id, def, pending.TargetPos), null);
+                if (!point && def.Targeting != TargetType.Enemy && Suits(sim, u, def, u)) target = u;   // a help to its own side: itself
+                else
+                {
+                    float best = float.MaxValue;
+                    foreach (var o in sim.State.Units)
+                    {
+                        if (o == u || !Suits(sim, u, def, o)) continue;
+                        float d = BattleSimulation.FlatDistance(o.Position, near);
+                        if (d < best) { best = d; target = o; }
+                    }
+                }
+            }
+            if (target == null) return null;
+            var cmd = UnitCommand.UseActionOn(u.Id, def, target.Id, target.Position);   // chases it if it is out of reach
+            return Startable(sim, u, cmd, target);
+        }
+
+        /// <summary>Can 'def' go for 't' (alive, seen, on the right side), wherever it stands? A point-aimed one goes for enemies.</summary>
+        private static bool Suits(BattleSimulation sim, Unit u, ActionDefinition def, Unit t)
+        {
+            if (t == null || !t.IsAlive || sim.IsVoided(t)) return false;
+            if (def.Targeting == TargetType.Position) return t.Team != u.Team && sim.IsTargetableBy(t, u);
+            string why;
+            return sim.CanUse(u, def, t, out why, false) || BattleSimulation.ChaseMends(why);
+        }
+
+        /// <summary>'cmd', if its unit can start it now or once in reach; else null (its other orders go on).</summary>
+        private static UnitCommand Startable(BattleSimulation sim, Unit u, UnitCommand cmd, Unit target)
+        {
+            string why;
+            if (!sim.CanUse(u, cmd.Action, target, out why)) return cmd.WaitForRange && BattleSimulation.ChaseMends(why) ? cmd : null;
+            return ActionBehaviors.Get(cmd.Action.BehaviorId).CanStart(sim, u, cmd, out why) || (cmd.WaitForRange && BattleSimulation.ChaseMends(why)) ? cmd : null;
         }
     }
 }

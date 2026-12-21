@@ -118,9 +118,9 @@ namespace TacticsGame.Presentation
                 case EventType.Lift:
                     if (((LiftInfo)evt.Payload).Hover) return GameText.Format("log.leaps", "{0} leaps into the air", Who(evt.TargetId, "a leap by an unknown unit"));
                     return GameText.Format("log.lifts", "{0} lifts {1} into the air", Who(evt.ActorId, "a lift with no one lifting (the source is gone)"), Who(evt.TargetId, "a lift of an unknown unit"));
-                case EventType.Vault:
-                    return evt.TargetId != null ? GameText.Format("log.vaults_at", "{0} vaults at {1}", Who(evt.ActorId, "a vault by an unknown unit"), Who(evt.TargetId, "a vault at an unknown unit"))
-                                                : GameText.Format("log.vaults", "{0} vaults", Who(evt.ActorId, "a vault by an unknown unit"));
+                case EventType.TranscendedFlight:
+                    return evt.TargetId != null ? GameText.Format("log.transcends_at", "{0} Transcends its way at {1}", Who(evt.ActorId, "a Transcended Move by an unknown unit"), Who(evt.TargetId, "a Transcended Move at an unknown unit"))
+                                                : GameText.Format("log.transcends", "{0} Transcends its way there", Who(evt.ActorId, "a Transcended Move by an unknown unit"));
                 case EventType.Dash:
                 {
                     var dash = (DashInfo)evt.Payload;

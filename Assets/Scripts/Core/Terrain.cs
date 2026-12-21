@@ -306,7 +306,7 @@ namespace TacticsGame.Core
     /// Wraps the flat path service (the navmesh only covers the base ground: raised blocks are left out of the bake)
     /// with the terrain: queries go in at ground level and come back with real heights. Walks drop off ledges freely but
     /// climb nothing higher than TerrainMap.StepHeight: they go around it (TerrainLattice), or there is no path (getting up
-    /// there takes a Vault). Dashes (ClampDash) go up what a walk does; shoves and pulls (ClampShove) stop at any LowLedge. All can drop off one.
+    /// there takes a Transcended Move). Dashes (ClampDash) go up what a walk does; shoves and pulls (ClampShove) stop at any LowLedge. All can drop off one.
     /// </summary>
     public class TerrainPaths : IPathService
     {

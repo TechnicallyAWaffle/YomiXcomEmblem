@@ -47,17 +47,32 @@ namespace TacticsGame.Core
         public enum NameMatch { AnyCase, CapsOnly, Never }
 
         public List<Entry> Statuses = new List<Entry>();
+        [Tooltip("Words of the rules that aren't statuses but read the same in text: coloured, with a popup saying what they mean (Weakpoints, Transcend, Dodge). Only their Id, Name, Color, Description, Name In Text and Keywords count.")]
+        public List<Entry> Terms = new List<Entry>();
+
+        /// <summary>Everything text can name: the statuses, then the terms.</summary>
+        public IEnumerable<Entry> Named
+        {
+            get
+            {
+                foreach (var e in Statuses) yield return e;
+                if (Terms != null) foreach (var e in Terms) yield return e;
+            }
+        }
+
+        /// <summary>Is 'id' a term (not a status)?</summary>
+        public bool IsTerm(string id) { return Terms != null && Terms.Exists(e => e != null && e.Id == id); }
 
         private Dictionary<string, Entry> byId;
 
-        /// <summary>The entry for 'id', or null.</summary>
+        /// <summary>The entry for 'id' (a status or a term), or null.</summary>
         public Entry Find(string id)
         {
             if (id == null) return null;
             if (byId == null)
             {
                 byId = new Dictionary<string, Entry>();
-                foreach (var e in Statuses) if (e != null && !string.IsNullOrEmpty(e.Id)) byId[e.Id] = e;
+                foreach (var e in Named) if (e != null && !string.IsNullOrEmpty(e.Id)) byId[e.Id] = e;
             }
             Entry entry;
             return byId.TryGetValue(id, out entry) ? entry : null;

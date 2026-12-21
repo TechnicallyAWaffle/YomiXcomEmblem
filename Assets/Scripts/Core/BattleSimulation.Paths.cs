@@ -73,7 +73,8 @@ namespace TacticsGame.Core
             return d.sqrMagnitude < radius * radius && da.sqrMagnitude >= radius * radius && db.sqrMagnitude >= radius * radius;
         }
 
-        /// <summary>Inserts two waypoints that skirt 'blocker' after path[i], on whichever side is walkable and clear.</summary>
+        /// <summary>Inserts the waypoints (two, or one with path[i] already past the first) that skirt 'blocker' after path[i], on
+        /// whichever side is walkable and clear.</summary>
         private bool TryDetour(Unit unit, List<Vector3> path, int i, Unit blocker, float clearance, Vector3 closest)
         {
             Vector3 a = path[i], b = path[i + 1];
@@ -85,13 +86,21 @@ namespace TacticsGame.Core
             {
                 Vector3 p1 = Terrain.OnGround(blocker.Position + n * r - dir * r * 0.75f);
                 Vector3 p2 = Terrain.OnGround(blocker.Position + n * r + dir * r * 0.75f);
-                if (!Walkable(a, p1) || !Walkable(p1, p2) || !Walkable(p2, b)) continue;
-                if (InsideStandingBody(unit, p1) || InsideStandingBody(unit, p2)) continue;
+                // Already past the first corner (a chase re-planned beside the blocker): straight on to the second, never back to it.
+                bool past = Vector3.Dot(p1 - a, dir) <= 0.05f;
+                if (past ? !Walkable(a, p2) : !Walkable(a, p1) || !Walkable(p1, p2)) continue;
+                if (!Walkable(p2, b) || (!past && InsideStandingBody(unit, p1, b)) || InsideStandingBody(unit, p2, b)) continue;
                 path.Insert(i + 1, p2);
-                path.Insert(i + 1, p1);
+                if (!past) path.Insert(i + 1, p1);
                 return true;
             }
             return false;
+        }
+
+        /// <summary>Is it a straight walk from 'a' to 'b' for 'unit': nothing in between, nobody standing at 'b', and ('drops' false) no ledge to jump off?</summary>
+        internal bool WalksStraight(Unit unit, Vector3 a, Vector3 b, bool drops)
+        {
+            return Walkable(a, b) && (drops || Terrain.FirstEdge(a, b, Terrain.HeightAt(a)) < 0f) && !InsideStandingBody(unit, b);
         }
 
         private bool Walkable(Vector3 a, Vector3 b)
@@ -100,14 +109,15 @@ namespace TacticsGame.Core
             return gap.sqrMagnitude < 0.01f;
         }
 
-        private bool InsideStandingBody(Unit unit, Vector3 p)
+        /// <summary>Is 'p' inside someone standing? 'bound': where the way leads; a body it ends in (a chase's target) isn't one to keep out of.</summary>
+        private bool InsideStandingBody(Unit unit, Vector3 p, Vector3? bound = null)
         {
             foreach (var u in State.Units)
             {
                 if (!u.IsAlive || u == unit || u.Phase == UnitPhase.Moving || Holds(unit, u)) continue;
                 Vector3 d = u.Position - p; d.y = 0f;
                 float min = unit.BodyRadius + u.BodyRadius;
-                if (d.sqrMagnitude < min * min) return true;
+                if (d.sqrMagnitude < min * min && !(bound.HasValue && Flat(u.Position, bound.Value) < min)) return true;
             }
             return false;
         }
@@ -189,7 +199,7 @@ namespace TacticsGame.Core
             {
                 if (!u.IsAlive || u == unit || Holds(unit, u) || Holds(u, unit)) continue;
                 var settling = u.GetState<SettleState>();
-                Vector3 spot = IsGliding(u) ? u.GlideTo : settling != null ? settling.To : u.Vault != null ? u.Vault.To
+                Vector3 spot = IsGliding(u) ? u.GlideTo : settling != null ? settling.To : u.Flight != null ? u.Flight.To
                     : u.Phase == UnitPhase.Moving && u.Move != null && u.Move.Path.Count > 0 ? u.Move.Path[u.Move.Path.Count - 1] : u.Position;
                 float dx = spot.x - p.x, dz = spot.z - p.z, min = unit.BodyRadius + u.BodyRadius + StandingGap;
                 if (dx * dx + dz * dz < min * min) return false;
@@ -269,7 +279,7 @@ namespace TacticsGame.Core
 
         private void Relocate(Unit unit, Vector3 to, float duration, bool forced, Unit source = null, Vector3? phaseFrom = null, bool step = false, float arc = 0f, float? height = null)
         {
-            if (forced && unit.Vault != null && CanDisplace(unit, source)) { BreakJump(unit, source); return; }   // shoved off its vault
+            if (forced && unit.Flight != null && CanDisplace(unit, source)) { BreakJump(unit, source); return; }   // shoved out of its flight
             if (unit.FallLandAt >= 0f || unit.IsLifted) return;   // falling or held up in the air: nothing moves it
             if (forced && !CanDisplace(unit, source)) return;     // Unstoppable: shoves, pulls and knockbacks don't move it
             if (forced && Withstands(unit, to, source)) return;    // Transcended Block: nothing knocks it back
@@ -283,7 +293,7 @@ namespace TacticsGame.Core
             Vector3 from = unit.Position, wanted = to;
             unit.GlideFollowId = null;   // a new move: any dash it was following a unit with is over
             to = forced ? ClampShove(phaseFrom ?? from, to) : Paths.ClampDash(phaseFrom ?? from, to);   // a slide or shove stops at the map's edge, whoever picked the spot
-            to = Terrain.OnGround(FreeSpotNear(unit, to, phaseFrom ?? from, false));
+            to = Terrain.OnGround(step ? to : FreeSpotNear(unit, to, phaseFrom ?? from, false));   // a step (StepIntoMelee) has picked a free spot on its own line
             if (IsWalking(unit)) EndMove(unit, false);   // assumption: being relocated ends a walk in progress (charging or not)
             float drop = from.y - to.y;
             if (forced && drop > TerrainMap.LowLedge && !unit.IsFlyer)

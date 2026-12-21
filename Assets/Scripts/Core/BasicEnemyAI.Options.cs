@@ -315,7 +315,7 @@ namespace TacticsGame.Core
             var busy = act != null ? act.Definition : null;
             if (busy != null && e.Phase != UnitPhase.Recovery && busy.Shape != AreaShape.None && (busy.Damage > 0f || busy.StunDuration > 0f)) v += w.CasterBonus;
             bool breaks = !e.IsUnstoppable && (e.Phase == UnitPhase.Charging || e.Phase == UnitPhase.Channeling ||
-                          (e.Phase == UnitPhase.Windup && act != null && lands < act.ResolveAt && (def.Impact == ImpactType.Heavy || busy.InterruptedByDamage)));
+                          (e.Phase == UnitPhase.Windup && act != null && lands < act.ResolveAt && (busy.InterruptedByDamage || (def.Impact == ImpactType.Heavy && !sim.Guards.Meets(e, def, unit.Position)))));
             if (breaks) v += w.InterruptBonus;
             return v;
         }

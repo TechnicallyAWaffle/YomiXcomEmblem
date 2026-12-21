@@ -9,6 +9,9 @@ namespace TacticsGame.Presentation
     /// </summary>
     public static class StatText
     {
+        /// <summary>A health readout's number: never negative, and never 0 for a unit still standing (0.3 health rounds to 1).</summary>
+        public static float ShownHealth(float health) { return health <= 0f ? 0f : UnityEngine.Mathf.Max(1f, health); }
+
         public static string Name(StatId stat)
         {
             switch (stat)
@@ -30,10 +33,8 @@ namespace TacticsGame.Presentation
                 case StatId.FocusStrainRelief: return GameText.Get("stat.unit.focus_strain_relief", "Clear Mind strain relief");
                 case StatId.StrainDealt: return GameText.Get("stat.unit.strain_dealt", "Strain dealt");
                 case StatId.StunTaken: return GameText.Get("stat.unit.stun_taken", "Stuns taken");
-                case StatId.VaultSpeed: return GameText.Get("stat.unit.vault_speed", "Vault speed");
                 case StatId.FlightHeight: return GameText.Get("stat.unit.flight_height", "Flight height");
                 case StatId.Lifesteal: return GameText.Get("stat.unit.lifesteal", "LIFESTEAL");
-                case StatId.ReactionSpeed: return GameText.Get("stat.unit.reaction_speed", "Reaction time");
             }
             return stat.ToString();
         }

@@ -62,7 +62,6 @@ MonoBehaviour:
     down.
   Universal: {fileID: 0}
   Dash: {fileID: 0}
-  Vault: {fileID: 0}
   Flies: 0
   FlightHeight: 4
   MaxFlightHeight: 10

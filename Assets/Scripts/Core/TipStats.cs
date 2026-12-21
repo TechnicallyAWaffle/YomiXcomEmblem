@@ -100,6 +100,7 @@ namespace TacticsGame.Core
             K("shield", "Shield", StatUnit.Plain, StatGroup.Effect, 88);
             K("reflect", "Damage Reflected", StatUnit.Percent, StatGroup.Effect, 50);
             K("block_bonus", "Block Bonus", StatUnit.PercentSigned, StatGroup.Effect, 45);
+            K("shield_arc", "Shield Arc", StatUnit.Degrees, StatGroup.Effect, 44);
             K("knockback", "Knockback", StatUnit.Metres, StatGroup.Effect, 30);
             K("pull", "Pull", StatUnit.Metres, StatGroup.Effect, 30);
             K("shove", "Shove", StatUnit.Metres);
@@ -257,7 +258,7 @@ namespace TacticsGame.Core
             K("min_queued", "Abilities Queued", StatUnit.Count, StatGroup.Effect, 50);
             K("uses", "Uses per Battle", StatUnit.Count, StatGroup.Effect, 50);
             K("ready_for", "Time off Cooldown", StatUnit.Percent, StatGroup.Effect, 50);
-            K("transcend_walk_cost", "Transcended Move", StatUnit.PerSecond, StatGroup.Cost);
+            K("transcend_walk_cost", "Transcended Move", StatUnit.Signed, StatGroup.Cost);
 
             // ---- what it costs
             K("strain_cost", "Strain", StatUnit.Signed, StatGroup.Cost);

@@ -2412,19 +2412,19 @@ public static class TestKits
         return a;
     }
 
-    /// <summary>Universal Block (one of the two UnitDefinition.Universal options): a stun-proof guard paid for in strain.</summary>
+    /// <summary>Universal Block (one of the two UnitDefinition.Universal options): a shield toward one side, paid for in strain.</summary>
     public static ActionDefinition UniversalBlock()
     {
         return Action("Universal", "Block", a =>
         {
-            // The guard goes up as the order starts and lasts through the recovery; one extra tick covers the tick
-            // the instant windup takes to resolve.
-            SelfBuff(a, "block", "Block", "block", windup: 0f, recovery: BlockSeconds, cooldown: 0f,
+            // The guard goes up as the order starts; one extra tick covers the tick the instant windup takes to resolve.
+            SelfBuff(a, "block", "Block", "block", windup: 0f, recovery: 0f, cooldown: 0f,
                 new StatusSpec { Id = StatusIds.Blocking, Duration = BlockSeconds + BattleSimulation.TickLength }.Add(StatId.Block, 0.5f).Mult(StatId.StunTaken, 0.5f));   // stuns on it last half as long
+            a.Targeting = TargetType.Position; a.Range = 0f;
             a.SelfStatusesOnWindup = true;
-            a.StrainOnSelf = 20f;
+            a.StrainOnSelf = 10f;
             a.IsFollowup = true;
-            a.CanTranscend = true; a.TranscendStrain = 15f;   // 100% block, stun immune, and heavy hits don't put it on cooldown
+            a.CanTranscend = true; a.TranscendStrain = 20f; a.TranscendRecovery = BlockSeconds;   // all round: 100% block, stun immune, unbroken by heavy hits
         });
     }
 

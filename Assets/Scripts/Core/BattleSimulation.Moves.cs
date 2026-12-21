@@ -96,10 +96,10 @@ namespace TacticsGame.Core
             });
         }
 
-        /// <summary>Hit, stunned or shoved mid-jump: the jump fails and the unit falls to the lower of its two sides (off a vault, straight down).</summary>
+        /// <summary>Hit, stunned or shoved mid-jump: the jump fails and the unit falls to the lower of its two sides (out of a Transcended Move's flight, straight down).</summary>
         private void BreakJump(Unit u, Unit source)
         {
-            if (Vaults.Break(u, source)) return;
+            if (TranscendedMoves.Break(u, source)) return;
             if (!u.IsJumping) return;
             Vector3 low = u.JumpFrom.y <= u.JumpTo.y ? u.JumpFrom : u.JumpTo;
             float drop = u.Position.y - low.y;
@@ -133,40 +133,42 @@ namespace TacticsGame.Core
         /// <summary>Walking now: on a walk of its own (Moving), or walking while it charges (Charging, with a Move).</summary>
         public static bool IsWalking(Unit u) { return u.Move != null && (u.Phase == UnitPhase.Moving || u.Phase == UnitPhase.Charging); }
 
-        /// <param name="rampFrom">When its speed started building up (WalkRamp), for a walk that goes on from another (a chase's
+        /// <param name="ramp">How its speed builds up (MoveRamp, or a Transcended Move's).</param>
+        /// <param name="rampFrom">When it started building up, for a walk that goes on from another (a chase's
         /// re-path, an AI's follow-on walk: FollowOnRamp). Below 0: now, a new walk.</param>
-        private void StartMove(Unit unit, List<Vector3> path, float rampFrom = -1f)
+        internal ActiveMove StartMove(Unit unit, List<Vector3> path, WalkRamp ramp, float rampFrom = -1f)
         {
             // A charging unit walks on charging (slowed); its next keep-or-release choice comes when the walk ends.
             if (unit.Phase == UnitPhase.Charging) unit.ChargeDecisionAt = float.MaxValue;
             else unit.Phase = UnitPhase.Moving;
             float moveSpeed = WalkSpeedOf(unit);
             if (rampFrom < 0f) rampFrom = Now;
-            unit.Move = new ActiveMove { Path = path, NextIndex = 1, Speed = moveSpeed, Flying = unit.IsFlyer, RampFrom = rampFrom };
+            unit.Move = new ActiveMove { Path = path, NextIndex = 1, Speed = moveSpeed, Flying = unit.IsFlyer, Ramp = ramp, RampFrom = rampFrom };
             Emit(EventType.MoveStarted, unit.Id, null, WalkInfo(unit, new List<Vector3>(path)));
+            return unit.Move;
         }
 
-        /// <summary>How a walk's speed builds up (BattleRules.MoveRampStartShare, MoveRampSeconds).</summary>
+        /// <summary>How an ordinary walk's speed builds up (BattleRules.MoveRampStartShare, MoveRampSeconds).</summary>
         public WalkRamp MoveRamp { get { return new WalkRamp { StartShare = Rules.MoveRampStartShare, Seconds = Rules.MoveRampSeconds }; } }
 
         /// <summary>The views' account of 'u''s walk from here along 'path': its speed now and how far into the ramp it is.</summary>
         internal MoveInfo WalkInfo(Unit u, List<Vector3> path)
         {
-            return new MoveInfo { Path = path, Speed = u.Move.Speed, Fly = u.Move.Flying, Ramp = MoveRamp, RampElapsed = Mathf.Max(0f, Now - u.Move.RampFrom) };
+            return new MoveInfo { Path = path, Speed = u.Move.Speed, Fly = u.Move.Flying, Ramp = u.Move.Ramp, RampElapsed = Mathf.Max(0f, Now - u.Move.RampFrom) };
         }
 
         /// <summary>Metres 'u' walks (or flies) along its way this tick: its speed, built up from the walk's start (WalkRamp).</summary>
         internal float WalkStepLength(Unit u)
         {
             float into = Now - u.Move.RampFrom;
-            return MoveRamp.Covered(u.Move.Speed, Mathf.Max(0f, into - TickLength), Mathf.Max(0f, into));
+            return u.Move.Ramp.Covered(u.Move.Speed, Mathf.Max(0f, into - TickLength), Mathf.Max(0f, into));
         }
 
         /// <summary>An AI-played unit's walk is ending: remember its build-up and heading for a walk it orders straight after
         /// (FollowOnRamp). The player's units don't carry it: each walk ordered builds up afresh.</summary>
         private void RememberWalk(Unit u)
         {
-            if (u.Move == null || u.PlayerOrdered || u.Move.Path == null || u.Move.Path.Count < 2) return;
+            if (u.Move == null || u.PlayerOrdered || u.Move.Ramp.Boost > 1f || u.Move.Path == null || u.Move.Path.Count < 2) return;
             int i = Mathf.Clamp(u.Move.NextIndex, 1, u.Move.Path.Count - 1);   // the leg it was on
             Vector3 d = u.Move.Path[i] - u.Move.Path[i - 1]; d.y = 0f;
             if (d.sqrMagnitude < 1e-8f) return;
@@ -192,7 +194,7 @@ namespace TacticsGame.Core
         /// <summary>Seconds 'u''s walk takes to cover 'length' more metres from now.</summary>
         internal float WalkSecondsLeft(Unit u, float length)
         {
-            return MoveRamp.SecondsToCover(u.Move.Speed, Now - u.Move.RampFrom, length);
+            return u.Move.Ramp.SecondsToCover(u.Move.Speed, Now - u.Move.RampFrom, length);
         }
 
         /// <summary>windupLeft &gt;= 0 resumes an action a dodge cut short: that much windup, and no costs (already paid).</summary>
@@ -216,7 +218,6 @@ namespace TacticsGame.Core
             float windup = resuming ? windupLeft : WindupOf(unit, def) * (transcend && def.CanTranscend ? def.TranscendWindupMultiplier : 1f) * etched
                 * (grant == TranscendGrant.QuickWindup ? Mathf.Max(0f, unit.GrantParam(def, "windup_mult", 0.25f)) : 1f)   // Quickness And Lethargy
                 * link;
-            if (!resuming && grant == TranscendGrant.Warp) windup = Mathf.Max(0f, unit.GrantParam(def, "windup", 1f)) / speed;   // Transcend Vault: a set windup
             if (start != null) Hooks.AbilityWindupSet.Run(this, start);   // what the windup spent (Revenge Maxim)
             var carried = !resuming && !behavior.CountsAsMove ? SpendOnAbility(unit, def) : null;   // Clear and Steady, INTENTION (a Dash doesn't spend them)
             unit.Waiting = false;
@@ -226,11 +227,11 @@ namespace TacticsGame.Core
                 TargetUnitId = cmd.TargetUnitId, TargetPos = cmd.TargetPos, SecondTargetId = cmd.SecondTargetId,
                 StartedAt = Now, ResolveAt = Now + windup, Charge = charge, FreeAimed = cmd.FreeAim,
                 Transcended = transcend,
-                NoRecovery = grant == TranscendGrant.NoRecovery || grant == TranscendGrant.Warp,
+                NoRecovery = grant == TranscendGrant.NoRecovery,
                 RecoveryScale = (grant == TranscendGrant.QuickWindup ? Mathf.Max(0f, unit.GrantParam(def, "recovery_mult", 1.25f)) : 1f) * link,
             };
             if (carried != null) inst.Carried = carried;
-            inst.FromVault = unit.Vault != null;
+            inst.FromFlight = unit.Flight != null;
             inst.Facing = cmd.Facing;
             inst.LinkedUse = linkedUse;
             inst.LinkDepth = linkedUse ? unit.LinkDepth + 1 : 0;
@@ -269,15 +270,16 @@ namespace TacticsGame.Core
                     Id = StatusIds.FlowState, SourceId = unit.Id, ExpiresAt = Now + Mathf.Max(TickLength, unit.GrantParam(def, "seconds", 2f)),
                     Modifiers = new List<Modifier> { Modifier.Add(StatId.Dodge, unit.GrantParam(def, "dodge", 0.75f)) },
                 }, unit);
+            inst.MadeHeavy = !behavior.CountsAsMove && unit.HasFlag(StatusFlags.HeavyAbilities) && ImpactOf(unit, def) == ImpactType.Heavy;   // before the status is spent (AbilityStarted)
             behavior.OnWindupStart(this, inst);
             StepIntoMelee(inst);
             if (!resuming) Weakpoints.OpenOwn(inst);
             Emit(EventType.ActionStarted, unit.Id, cmd.TargetUnitId,
                 new ActionStartedInfo { ActionId = def.Id, Windup = windup, Recovery = inst.NoRecovery ? 0f : inst.Stat(ActionStat.Recovery) * inst.RecoveryScale / speed, TargetPos = inst.TargetPos, Transcended = inst.Transcended,
-                    Range = unit.RangeOf(def) * behavior.ChargeRangeScale(def, charge), Radius = unit.ActionStat(def, ActionStat.AreaRadius) });   // inst.TargetPos: where OnWindupStart aimed it (the smite's circle); a released charge's reach as charged
+                    Range = unit.RangeOf(def) * behavior.ChargeRangeScale(def, charge), Radius = unit.ActionStat(def, ActionStat.AreaRadius), Heavy = inst.MadeHeavy });   // inst.TargetPos: where OnWindupStart aimed it (the smite's circle); a released charge's reach as charged
             ApplyWindupStatuses(inst);
             Triggers.Fire(new TriggerContext { Type = TriggerType.ActionStarted, Sim = this, Subject = unit, Action = def });
-            if (!resuming) { AlertTarget(unit, cmd.TargetUnitId); NoticeAimedAt(cmd.TargetUnitId); }   // an AI target may guard or get away; a walking player unit rolls its reaction
+            if (!resuming) AlertTarget(unit, cmd.TargetUnitId);   // an AI target may guard or get away
             if (start != null) Hooks.AbilityStarted.Run(this, start);   // a ghost cast (Plight Upon Structure)
         }
 

@@ -125,7 +125,7 @@ static partial class Program
             Check(expiredEarly && stun.Payload != null && Math.Abs(((StunInfo)stun.Payload).Duration - 1f) < 0.05f, "Regeneration Seal: broken by the hit, the attacker stunned " + (stun.Payload != null ? ((StunInfo)stun.Payload).Duration.ToString("0.00") : "-") + "s");
         }
 
-        // --- True Inversion: the ally's Block (20 strain) takes 20 off instead while the channel lasts.
+        // --- True Inversion: the ally's Block (10 strain) takes 10 off instead while the channel lasts.
         {
             var p = U(para, "p", Team.Player, 0, 0);
             var q = U(fighter, "q", Team.Player, 3, 0); q.Strain = 50f; q.StrainRecoveryPerSecond = 0f;
@@ -139,7 +139,7 @@ static partial class Program
             }, 8);
             var blockStrain = Ev(sim, EventType.StrainChanged).Where(x => x.ActorId == "q" && x.SimTime > 0.4f && x.SimTime < 0.6f).Select(x => ((StrainInfo)x.Payload).Amount).ToList();
             bool off = !sim.GetUnit("q").HasStatus(StatusIds.TrueInversion);
-            Check(blockStrain.Count > 0 && Math.Abs(blockStrain[0] + 20f) < 0.5f && off, "True Inversion: Block's 20 strain became " + (blockStrain.Count > 0 ? blockStrain[0].ToString("0") : "-") + "; the status left with the channel");
+            Check(blockStrain.Count > 0 && Math.Abs(blockStrain[0] + 10f) < 0.5f && off, "True Inversion: Block's 10 strain became " + (blockStrain.Count > 0 ? blockStrain[0].ToString("0") : "-") + "; the status left with the channel");
         }
 
         // --- Etchings

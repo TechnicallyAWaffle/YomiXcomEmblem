@@ -374,6 +374,15 @@ public class TuningWindow : EditorWindow
         var list = so.FindProperty("Statuses");
         string s = (search ?? "").Trim();
         var shownRows = new List<CulledRows.Row>();
+        var terms = so.FindProperty("Terms");   // first: the rules' own words (Weakpoints, Transcend, Dodge)
+        for (int i = 0; i < terms.arraySize; i++)
+        {
+            var e = terms.GetArrayElementAtIndex(i);
+            string id = e.FindPropertyRelative("Id").stringValue, name = e.FindPropertyRelative("Name").stringValue;
+            if (s.Length > 0 && (id ?? "").IndexOf(s, System.StringComparison.OrdinalIgnoreCase) < 0 && (name ?? "").IndexOf(s, System.StringComparison.OrdinalIgnoreCase) < 0) continue;
+            int index = i;
+            shownRows.Add(new CulledRows.Row("term:" + id, () => DrawStatus(terms.GetArrayElementAtIndex(index), null)));
+        }
         for (int i = 0; i < list.arraySize; i++)
         {
             var e = list.GetArrayElementAtIndex(i);
@@ -416,20 +425,20 @@ public class TuningWindow : EditorWindow
     }
 
     /// <summary>One status of the catalog: its look, its description, and the abilities that apply it.</summary>
-    private static void DrawStatus(SerializedProperty e, Dictionary<string, List<string>> users)
+    private static void DrawStatus(SerializedProperty e, Dictionary<string, List<string>> users)   // 'users' null: a term
     {
         string id = e.FindPropertyRelative("Id").stringValue;
-        List<string> by;
-        users.TryGetValue(id ?? "", out by);
+        List<string> by = null;
+        if (users != null) users.TryGetValue(id ?? "", out by);
         EditorGUILayout.BeginVertical(EditorStyles.helpBox);
-        EditorGUILayout.LabelField(StatusDisplay.NameOf(id).ToUpperInvariant() + "   (" + id + ")" + (by != null ? "   used by " + string.Join(", ", by.ToArray()) : "   not applied by any ability asset"), EditorStyles.miniBoldLabel);
+        EditorGUILayout.LabelField(StatusDisplay.NameOf(id).ToUpperInvariant() + "   (" + id + ")" + (by != null ? "   used by " + string.Join(", ", by.ToArray()) : users == null ? "   a word of the rules, not a status" : "   not applied by any ability asset"), EditorStyles.miniBoldLabel);
         EditorGUILayout.BeginHorizontal();
         EditorGUILayout.PropertyField(e.FindPropertyRelative("Name"), GUIContent.none);
-        EditorGUILayout.PropertyField(e.FindPropertyRelative("Word"), GUIContent.none, GUILayout.Width(140f));
+        if (users != null) EditorGUILayout.PropertyField(e.FindPropertyRelative("Word"), GUIContent.none, GUILayout.Width(140f));
         EditorGUILayout.PropertyField(e.FindPropertyRelative("Color"), GUIContent.none, GUILayout.Width(70f));
         EditorGUIUtility.labelWidth = 62f;
-        EditorGUILayout.PropertyField(e.FindPropertyRelative("CountsUp"), new GUIContent("Counts up"), GUILayout.Width(80f));
-        EditorGUILayout.PropertyField(e.FindPropertyRelative("Important"), new GUIContent("Important"), GUILayout.Width(80f));
+        if (users != null) EditorGUILayout.PropertyField(e.FindPropertyRelative("CountsUp"), new GUIContent("Counts up"), GUILayout.Width(80f));
+        if (users != null) EditorGUILayout.PropertyField(e.FindPropertyRelative("Important"), new GUIContent("Important"), GUILayout.Width(80f));
         EditorGUILayout.PropertyField(e.FindPropertyRelative("Hidden"), new GUIContent("Hidden"), GUILayout.Width(80f));
         EditorGUIUtility.labelWidth = 0f;
         EditorGUILayout.EndHorizontal();

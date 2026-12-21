@@ -81,13 +81,12 @@ namespace TacticsGame.Presentation
         private readonly UIDocument document;
         private VisualElement root, orders, panel, tiles, actions, planButtons, labels, veil, vignette, flash;
         private Label header, hint, note, plan, banner, holdTimer, marker, moveLabel, cursorBox, measure;
-        private AbilityTipElement tip;
+        private AbilityTipGroup tip;
         private TargetPopup targetPopup;
         private readonly List<OrderTile> tileViews = new List<OrderTile>();
         private readonly List<Label> combos = new List<Label>();
         private readonly Dictionary<List<OrderButtonSpec>, List<Label>> buttonViews = new Dictionary<List<OrderButtonSpec>, List<Label>>();
         private OrdersFrame lastFrame;
-        private bool tipPlaced;
 
         public OrdersView(UIDocument document) { this.document = document; }
 
@@ -118,7 +117,7 @@ namespace TacticsGame.Presentation
             marker = orders.Q<Label>("marker");
             moveLabel = orders.Q<Label>("moveLabel");
             cursorBox = orders.Q<Label>("cursorBox");
-            tip = orders.Q<AbilityTipElement>("tip");
+            tip = orders.Q<AbilityTipGroup>("tip");
             targetPopup = orders.Q<TargetPopup>("targetPopup");
             measure = orders.Q<Label>("measure");
             vignette.style.backgroundImage = Background.FromTexture2D(Vignette());
@@ -287,33 +286,24 @@ namespace TacticsGame.Presentation
         // ------------------------------------------------------------------ the ability popup
 
         /// <summary>
-        /// The popup ('c': null hides it) just above 'anchor' (panel units) and the order panel, kept on screen. A long one
+        /// The popups ('c', the ability's own first: null hides them) just above 'anchor' (panel units) and the order panel, kept on screen. A long one
         /// widens a step a frame to fit above them; if even the widest is too tall it comes down over the panel, and at worst
         /// it starts at the top of the screen. Hidden until it has been placed, so it never shows where it isn't going.
         /// </summary>
-        private UiSpace.SteadySize tipSize;
-
-        public void ShowTip(TipContent c, Rect anchor)
+        public void ShowTip(List<TipContent> c, Rect anchor)
         {
             if (tip == null) return;
-            bool wasShown = !tip.ClassListContains("hidden");
             tip.Show(c);
-            if (c == null) { tipPlaced = false; return; }
-            if (!wasShown) { tipPlaced = false; tip.style.visibility = Visibility.Hidden; }
-            float height = tip.resolvedStyle.height;
-            if (float.IsNaN(height) || height <= 0f) return;   // not laid out yet: next frame
-            height = tipSize.Of(tip, tip.Width, height).y;
+            if (c == null) return;
             var pb = PanelBounds;
             float above = Mathf.Min(anchor.y, pb.height > 0f ? pb.y : anchor.y) - 10f;
-            float max = Mathf.Min(AbilityTipPanel.MaxWidth, Width - 8f);
-            if (height > above && tip.Widen(max)) return;   // wider is shorter: laid out again next frame
-            float width = tip.Width;
-            float x = Mathf.Clamp(anchor.x, 4f, Width - width - 4f);
+            if (!tip.Fit(new Vector2(Width - 8f, above))) return;   // laid out again next frame
+            float width = tip.Size.x, height = tip.Size.y;
+            float x = tip.KeepRoom(Mathf.Clamp(anchor.x, 4f, Width - width - 4f), Width);
             float y = height <= above ? above + 4f - height : Mathf.Max(4f, Height - height - 4f);
             var at = UiSpace.Snap(tip, new Vector2(x, y));
             tip.style.left = at.x;
             tip.style.top = at.y;
-            if (!tipPlaced) { tipPlaced = true; tip.style.visibility = StyleKeyword.Null; }
         }
 
         // ------------------------------------------------------------------ helpers

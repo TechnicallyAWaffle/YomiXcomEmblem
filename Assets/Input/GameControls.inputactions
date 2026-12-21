@@ -150,15 +150,6 @@
                     "initialStateCheck": false
                 },
                 {
-                    "name": "Vault",
-                    "type": "Button",
-                    "expectedControlType": "Button",
-                    "id": "5d0c7e36-94f1-4a3b-8f6e-2b7d1c90ae54",
-                    "processors": "",
-                    "interactions": "",
-                    "initialStateCheck": false
-                },
-                {
                     "name": "Block",
                     "type": "Button",
                     "expectedControlType": "Button",
@@ -562,17 +553,6 @@
                     "processors": "",
                     "groups": "Keyboard&Mouse",
                     "action": "Block",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
-                    "id": "b1f64a0e-3c58-4d27-9e0b-7a5c82d316f9",
-                    "path": "<Keyboard>/v",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "Keyboard&Mouse",
-                    "action": "Vault",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
@@ -1374,6 +1354,15 @@
                     "processors": "",
                     "interactions": "",
                     "initialStateCheck": false
+                },
+                {
+                    "name": "Details",
+                    "type": "Button",
+                    "expectedControlType": "Button",
+                    "id": "5c1f0f0a-6f0e-4d5b-9b57-2f4c6b1f7a31",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
                 }
             ],
             "bindings": [
@@ -1528,6 +1517,17 @@
                     "processors": "",
                     "groups": "Keyboard&Mouse",
                     "action": "Declutter",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "e2b7a9c4-3d18-4a6f-8c02-91d5f7b0c6e8",
+                    "path": "<Keyboard>/alt",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "Details",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

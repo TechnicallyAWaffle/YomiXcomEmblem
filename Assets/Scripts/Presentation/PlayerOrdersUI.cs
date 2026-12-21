@@ -22,7 +22,7 @@ namespace TacticsGame.Presentation
     ///                    under way can have it stopped (the queue goes; a walk or Focus ends at once); one mid-action with
     ///                    nothing queued is only looked at. While the battle plays on, Tab only pans the camera.
     ///   Dodge dash:      click any point inside the dash ring (or a compass button for a full-range dash).
-    /// Keys: 1-0 abilities, F move, G dash, V vault, hold Space focus, Shift Planning Mode, Enter send the plan, Backspace undo, Z re-center, Esc / right-click back
+    /// Keys: 1-0 abilities, F move (hold: Transcended), G dash, hold Space focus, Shift Planning Mode, Enter send the plan, Backspace undo, Z re-center, Esc / right-click back
     /// (a right-drag rotates the camera instead). The camera glides to each unit as it comes up for orders. Ground markers show the unit, its plan, ranges and targets.
     /// Transcend: holding an ability that can be Transcended (its key or its button) for TranscendHoldSeconds picks its
     /// Transcended version (extra strain) instead; a quick press is the normal one. The screen darkens as the hold builds
@@ -40,6 +40,7 @@ namespace TacticsGame.Presentation
             predictionView = s.Prediction;
             inspector = s.Inspector;
             hud = s.Hud;
+            vfx = s.Vfx;
         }
 
         public BattleContext Context;
@@ -60,6 +61,7 @@ namespace TacticsGame.Presentation
         [Range(0f, 1f)] public float PlanningFade = 0.55f;
 
         private BattleHUD hud;
+        private CombatVfx vfx;
         private PlanGhost ghost;
         private float planningDim;
         private readonly SceneDim planningFade = new SceneDim();
@@ -214,11 +216,11 @@ namespace TacticsGame.Presentation
             Rig.FocusOn(views[lookIndex].transform.position, false, true);
         }
 
-        /// <summary>The order hotkeys, in the order they are checked: re-center, move, undo, dash, vault, block, then the ability slots.</summary>
+        /// <summary>The order hotkeys, in the order they are checked: re-center, move, undo, dash, block, then the ability slots.</summary>
         private static IEnumerable<InputAction> Hotkeys()
         {
             var keys = GameInput.Orders;
-            yield return keys.Recenter; yield return keys.Move; yield return keys.Undo; yield return keys.Dash; yield return keys.Vault; yield return keys.Block;
+            yield return keys.Recenter; yield return keys.Move; yield return keys.Undo; yield return keys.Dash; yield return keys.Block;
             for (int i = 0; i < GameInput.AbilitySlots; i++) yield return GameInput.AbilitySlot(i);
         }
 
@@ -253,9 +255,9 @@ namespace TacticsGame.Presentation
 
             int slot = AbilitySlot(key);
             var slots = OrderInputState.Slots(unit);
-            if (slot >= 0 || key == keys.Dash || key == keys.Vault || key == keys.Block)
+            if (slot >= 0 || key == keys.Dash || key == keys.Block)
             {
-                var def = key == keys.Dash ? OrderInputState.DashOf(unit) : key == keys.Vault ? unit.VaultAction() : key == keys.Block ? OrderInputState.GuardOf(unit)
+                var def = key == keys.Dash ? OrderInputState.DashOf(unit) : key == keys.Block ? OrderInputState.GuardOf(unit)
                           : slot < slots.Count ? slots[slot] : null;
                 if (def == null) return slot >= 0;
                 if (Access(unit, def.Id) != TileAccess.Shown) return true;   // not on the panel yet: its key does nothing
@@ -274,8 +276,8 @@ namespace TacticsGame.Presentation
                     string cantMove = S.CantMove(unit);
                     if (cantMove != null) { S.Message = cantMove; return true; }
                     if (moveHoldStart >= 0f) return true;   // the key repeating while it is held
-                    if (sim.CanTranscendWalk(unit)) { moveHoldStart = Time.unscaledTime; moveHoldKey = key; return true; }   // walks on release, Transcended if held
-                    S.Mode = Mode.PickMove; S.Selected = null; S.Message = null; S.MoveTranscend = false;
+                    if (TranscendedMoveSystem.Has(unit)) { moveHoldStart = Time.unscaledTime; moveHoldKey = key; return true; }   // walks on release, Transcended if held
+                    S.ChooseMove(unit);
                     return true;
             }
             if (key == keys.Undo) return S.Undo();
@@ -304,9 +306,8 @@ namespace TacticsGame.Presentation
             if (!full && down) return;
             moveHoldStart = -1f;
             if (unit == null) return;
-            S.Mode = Mode.PickMove; S.Selected = null; S.Message = null;
-            S.MoveTranscend = full;
-            if (full) transcendFlashUntil = Time.unscaledTime + 0.4f;
+            S.ChooseMove(unit, full);
+            if (S.MoveTranscend) transcendFlashUntil = Time.unscaledTime + 0.4f;
         }
 
         /// <summary>
@@ -437,13 +438,12 @@ namespace TacticsGame.Presentation
         {
             unit = Current; def = S.Selected; target = hovered; resolveAt = 0f;
             if (unit == null || def == null || (S.Mode != Mode.PickTarget && S.Mode != Mode.PickDestination) || S.Plan.Count > 0) return false;
-            if (def.BehaviorId == "vault") return false;   // drawn as a move: to when the unit is free again (TryGetMovePreview)
             if (S.Mode == Mode.PickDestination) target = S.DestinationFor;
             resolveAt = sim.Now + sim.LandsIn(unit, def);
             return true;
         }
 
-        /// <summary>While aiming a move or a vault (nothing queued before it) at a reachable point: who and when it would be free to act
+        /// <summary>While aiming a move (nothing queued before it) at a reachable point: who and when it would be free to act
         /// again (the walk's end). The battle timeline draws it like an aimed ability.</summary>
         public bool TryGetMovePreview(out Unit unit, out float readyAt)
         {
@@ -467,7 +467,6 @@ namespace TacticsGame.Presentation
         {
             if (def.BehaviorId == "dash") return GameInput.DisplayFirst(GameInput.Orders.Dash);
             if (def == OrderInputState.GuardOf(unit)) return GameInput.DisplayFirst(GameInput.Orders.Block);
-            if (def.BehaviorId == "vault") return GameInput.DisplayFirst(GameInput.Orders.Vault);
             int slot = OrderInputState.Slots(unit).IndexOf(def);
             string key = slot >= 0 ? SlotKey(slot) : null;
             return key ?? def.DisplayName;
@@ -515,7 +514,7 @@ namespace TacticsGame.Presentation
             return true;
         }
 
-        /// <summary>Picking the point for a point-targeted ability (not Dash or Vault, which go wherever the ground is).</summary>
+        /// <summary>Picking the point for a point-targeted ability (not Dash, which goes wherever the ground is).</summary>
         private bool AimingPoint
         {
             get { return S.Mode == Mode.PickTarget && S.Selected != null && S.Selected.Targeting == TargetType.Position && !OrderInputState.IsMove(S.Selected); }
@@ -743,7 +742,7 @@ namespace TacticsGame.Presentation
             markers.Begin();
             sightEnemies = -1;
             moveSeconds = -1f;
-            moveVaults = false;
+            moveTranscended = null;
             var unit = Current;
             UpdateKeys();
             unit = Current;   // a key may have moved orders on to the next unit
@@ -772,8 +771,14 @@ namespace TacticsGame.Presentation
         {
             planTags.Clear();
             if (!S.Planning || S.Preview == null || S.Plan.Count == 0) return false;
-            if (trailOf != S.Preview) { trailOf = S.Preview; trail = PlanTrail.From(S.Preview, unit); }
-            if (trail.Route.Count > 1) markers.Polyline(sim.Terrain.Drape(trail.Route), PlanColor, 0.1f);
+            if (trailOf != S.Preview) { trailOf = S.Preview; trail = PlanTrail.From(S.Preview, unit, S.Plan.Where(p => p.Transcended != null).Select(p => p.Transcended)); }
+            for (int i = 1, first = 0; i < trail.Route.Count; i++)   // along the ground, or straight through the air
+            {
+                bool flown = trail.Flown.Contains(i - 1);
+                if (i + 1 < trail.Route.Count && trail.Flown.Contains(i) == flown) continue;
+                DrawWay(trail.Route.GetRange(first, i - first + 1), flown, PlanColor, 0.1f);
+                first = i;
+            }
             Vector3 last = trail.Route[trail.Route.Count - 1];
             int ability = 0; bool failed = false;
             for (int i = 0; i < S.Plan.Count && !failed; i++)
@@ -911,9 +916,9 @@ namespace TacticsGame.Presentation
 
         private bool Transcending { get { return Active && (S.Mode == Mode.PickTarget || S.Mode == Mode.PickDestination) && S.Selected != null && S.SelectedTranscend; } }
 
-        // The hovered move's (or vault's) time (-1 = none) and where along the route its label goes (refreshed every Update).
+        // The hovered move's time (-1 = none) and where along the route its label goes (refreshed every Update).
         private float moveSeconds = -1f;
-        private bool moveVaults;   // it is a vault
+        private TranscendedRoute moveTranscended;   // it is a Transcended Move, going this way
         private Vector3 moveLabelAt;
 
         private void UpdateHover()
@@ -977,7 +982,7 @@ namespace TacticsGame.Presentation
 
             // The plan so far: the ghost's route with each order numbered on it (or, with no preview, routes for queued moves)
             // and a ring where the unit will end up.
-            if (!DrawPlanTrail(unit)) foreach (var p in S.Plan) if (p.Path != null) markers.Polyline(sim.Terrain.Drape(p.Path), PlanColor);
+            if (!DrawPlanTrail(unit)) foreach (var p in S.Plan) if (p.Path != null) DrawWay(p.Path, p.Transcended != null && p.Transcended.Air, PlanColor, 0.06f);
             if (S.Plan.Count > 0) markers.Circle(from, unit.BodyRadius + 0.2f, PlanColor, 0.05f);
             // Enemies already picked as targets in the plan stay lit.
             foreach (var p in S.Plan)
@@ -1010,14 +1015,9 @@ namespace TacticsGame.Presentation
                         }
                         break;
                     }
-                    if (S.Selected.BehaviorId == "vault")
+                    if (ActionBehaviors.Get(S.Selected.BehaviorId).AimsDirection)
                     {
-                        RangeRing(from, sim.ReachNow(unit, S.Selected), hoverOnGround ? hoverPoint : (Vector3?)null, false, RangeColor, 0.05f);
-                        if (!hoverOnGround) break;
-                        var arc = sim.Vaults.Plan(S.PlannedUnit(unit), from, hoverPoint);
-                        bool fine = Vector3.Distance(from, hoverPoint) <= sim.ReachNow(unit, S.Selected) && sim.Vaults.IsClear(unit, arc);
-                        DrawVault(unit, S.Selected, arc, fine ? aim : InvalidTargetColor);
-                        if (!fine) moveSeconds = -1f;
+                        if (hoverOnGround) DrawShield(unit, from, hoverPoint - from, aim);
                         break;
                     }
                     if (S.Redirecting) { DrawRedirectMarkers(unit); break; }
@@ -1044,10 +1044,10 @@ namespace TacticsGame.Presentation
                         markers.Circle(other.Position, other.BodyRadius + 0.3f, ok ? ValidTargetColor : hold ? HoldColor : InvalidTargetColor, isHovered ? 0.12f : 0.05f);
                         if (isHovered && hold)
                         {
-                            // Out of reach: it walks in, or (melee, on a ledge or in the air) vaults at it.
-                            VaultArc leap; string no;
-                            if (!S.Selected.IsRanged && S.Plan.Count == 0 && other.Vault == null && !sim.WalksInReach(unit, other, S.Selected, pathScratch) && sim.Vaults.CanReach(unit, other, out leap, out no))
-                                DrawVault(unit, unit.VaultAction(), leap, HoldColor);
+                            // Out of reach: it walks in, or (melee, on a ledge or in the air) goes at it on a Transcended Move.
+                            TranscendedRoute way; string no;
+                            if (!S.Selected.IsRanged && S.Plan.Count == 0 && other.Flight == null && !sim.WalksInReach(unit, other, S.Selected, pathScratch) && sim.TranscendedMoves.CanReach(unit, other, out way, out no))
+                                DrawTranscendedMove(unit, way, HoldColor);
                             else markers.Segment(from, other.Position, HoldColor, 0.03f);
                         }
                         float? combo = ok ? ComboMargin(planned, S.Selected, other) : null;
@@ -1107,6 +1107,14 @@ namespace TacticsGame.Presentation
 
                 case Mode.PickMove:
                     from = S.PlannedPosition(unit);
+                    if (S.MoveTranscend)
+                    {
+                        string blocked;
+                        var way = hoverOnGround ? sim.TranscendedMoves.Plan(S.PlannedUnit(unit), from, hoverPoint, out blocked) : null;
+                        if (way != null) { DrawTranscendedMove(unit, way, TranscendColor); DrawSightFrom(unit, way.End); }
+                        else if (hoverOnGround) markers.Circle(hoverPoint, unit.BodyRadius, InvalidTargetColor, 0.05f);
+                        break;
+                    }
                     if (hoverOnGround && sim.PlanPath(unit, from, sim.FreeSpotNear(unit, hoverPoint, from, true), pathScratch))
                     {
                         Vector3 dest = pathScratch[pathScratch.Count - 1];
@@ -1135,18 +1143,41 @@ namespace TacticsGame.Presentation
             }
         }
 
-        /// <summary>A vault's curve, where it lands, and (its label) how long it takes with its windup and recovery.</summary>
-        private void DrawVault(Unit unit, ActionDefinition vault, VaultArc arc, Color color)
+        /// <summary>A Transcended Move's jagged way, where it ends, and (its label) how long it takes.</summary>
+        private void DrawTranscendedMove(Unit unit, TranscendedRoute way, Color color)
         {
-            vaultScratch.Clear();
-            for (int i = 0; i <= 24; i++) vaultScratch.Add(arc.At(i / 24f));
-            markers.Polyline(vaultScratch, color, 0.06f);
-            markers.Circle(arc.To, unit.BodyRadius, color, 0.05f);
-            moveSeconds = sim.Vaults.TotalSeconds(unit, vault, arc);
-            moveLabelAt = arc.At(0.5f);
-            moveVaults = true;
+            DrawWay(way.Plain, way.Air, color, 0.06f);   // it will stray from it, but that isn't for the player to work out
+            markers.Circle(way.End, unit.BodyRadius, color, 0.05f);
+            moveSeconds = sim.TranscendedMoves.SecondsFor(unit, way);
+            moveLabelAt = way.Air ? FlightSystem.Along(way.Plain, FlightSystem.Length(way.Plain) * 0.5f) : Midway(way.Plain);
+            moveTranscended = way;
         }
-        private readonly List<Vector3> vaultScratch = new List<Vector3>();
+
+        /// <summary>A way to somewhere: over the ground, or 'air', straight from point to point.</summary>
+        private void DrawWay(List<Vector3> path, bool air, Color color, float width)
+        {
+            markers.Polyline(air ? path : sim.Terrain.Drape(path), color, width);
+        }
+
+        /// <summary>A shield held toward 'toward': the shield itself as it would hover there (CombatVfx.ShowShield), and the side it
+        /// covers (GuardRules.Arc): its arc in front of the unit, and faint lines out along its edges.</summary>
+        private void DrawShield(Unit unit, Vector3 from, Vector3 toward, Color color)
+        {
+            toward.y = 0f;
+            if (toward.sqrMagnitude < 0.01f) return;
+            toward.Normalize();
+            if (vfx != null && Director != null) vfx.ShowShield(Director.FindView(unit.Id), from, toward);
+            float half = sim.Rules.Guards.Arc * 0.5f, near = unit.BodyRadius + 0.45f, far = near + 2.5f;
+            var arc = new List<Vector3>();
+            for (int i = 0; i <= 16; i++) arc.Add(from + Quaternion.Euler(0f, Mathf.Lerp(-half, half, i / 16f), 0f) * toward * near);
+            markers.Polyline(arc, color, 0.1f);
+            var faint = color; faint.a *= 0.4f;
+            foreach (float side in new[] { -half, half })
+            {
+                Vector3 way = Quaternion.Euler(0f, side, 0f) * toward;
+                markers.Segment(from + way * near, from + way * far, faint, 0.04f);
+            }
+        }
 
         /// <summary>The point halfway along a path (by ground distance), on the terrain.</summary>
         private Vector3 Midway(List<Vector3> path)
@@ -1427,35 +1458,31 @@ namespace TacticsGame.Presentation
         }
 
         /// <summary>
-        /// The ability popup: while picking a target, the chosen ability's (its rules stay in view), over the panel; else the
-        /// hovered control's (an ability's numbers are this unit's, upgrades and statuses in). Hovering an ability with no
-        /// aiming stage also shows its reach in the world (DrawHoveredReach).
+        /// The ability popups: the hovered control's (an ability's numbers are this unit's, upgrades and statuses in), with
+        /// the details key held, its numbers and the abilities it casts or opens (AbilityDetails); none while
+        /// an ability is being aimed, so the battle stays in view. Hovering an ability with no aiming stage also shows its reach
+        /// in the world (DrawHoveredReach).
         /// </summary>
         private void ShowTip(Unit unit)
         {
-            TipContent tip = null;
+            List<TipContent> tips = null;
             var anchor = new Rect();
             var c = unit != null ? View.ControlAtPointer(true) : null;
             HoveredTile = c is OrderTileSpec ? ((OrderTileSpec)c).Id : null;
             if (c != null && c.TipDef != null && NoAiming(c.TipDef)) { hoverReachDef = c.TipDef; hoverReachFrame = Time.frameCount; }
-            if (unit != null && (S.Mode == Mode.PickTarget || S.Mode == Mode.PickDestination) && S.Selected != null)
+            bool aiming = (S.Mode == Mode.PickTarget || S.Mode == Mode.PickDestination) && S.Selected != null;
+            if (c != null && c.TipDef != null && !aiming)
             {
-                tip = TipContent.For(S.Selected, unit, sim);
-                var pb = View.PanelBounds;
-                anchor = new Rect(pb.x, pb.y, 0f, 0f);
-            }
-            else if (c != null && c.TipDef != null)
-            {
-                tip = TipContent.For(c.TipDef, unit, sim);
-                tip.Warning = c.TipWarning;
+                tips = TipContent.Group(c.TipDef, AbilityDetails.Held, unit, sim);
+                tips[0].Warning = c.TipWarning;
                 anchor = View.BoundsOf(c);
             }
-            else if (c != null && c.TipTitle != null)
+            else if (c != null && c.TipTitle != null && !aiming)
             {
-                tip = new TipContent { Title = c.TipTitle, Body = c.TipBody, Stats = c.TipStats, Warning = c.TipWarning };
+                tips = new List<TipContent> { new TipContent { Title = c.TipTitle, Body = c.TipBody, Stats = c.TipStats, Warning = c.TipWarning } };
                 anchor = View.BoundsOf(c);
             }
-            View.ShowTip(tip, anchor);
+            View.ShowTip(tips, anchor);
         }
 
         private string Header(Unit unit)
@@ -1472,7 +1499,8 @@ namespace TacticsGame.Presentation
                     string name = S.SelectedTranscend ? GameText.Format("orders.header.transcended", "TRANSCENDED {0}", S.Selected.DisplayName) : S.Selected.DisplayName;
                     float range = S.Selected.BehaviorId == "dash" ? sim.DashReach(S.PlannedUnit(unit), S.SelectedTranscend) : sim.ReachNow(unit, S.Selected);
                     return S.Selected.Targeting == TargetType.Position
-                        ? GameText.Format("orders.header.pick_point", "{0}: click a point for {1} (range {2:0.#}m)", unit.DisplayName, name, range)
+                        ? ActionBehaviors.Get(S.Selected.BehaviorId).AimsDirection ? GameText.Format("orders.header.pick_direction", "{0}: click a direction for {1}", unit.DisplayName, name)
+                        : GameText.Format("orders.header.pick_point", "{0}: click a point for {1} (range {2:0.#}m)", unit.DisplayName, name, range)
                         : GameText.Format("orders.header.pick_target", "{0}: click a target for {1} (range {2:0.#}m)", unit.DisplayName, name, range);
                 }
                 case Mode.PickMove:
@@ -1556,15 +1584,14 @@ namespace TacticsGame.Presentation
             return def.Id == unit.BasicAttackId || ActionBehaviors.Get(def.BehaviorId).TakesBlockSlot || unit.TemporaryActions.Contains(def.Id);
         }
 
-        /// <summary>The top row's tiles: its slots, then Move (not for a Makina), Dash, Vault, Focus / Wait (those TileFilter shows).</summary>
+        /// <summary>The top row's tiles: its slots, then Move (not for a Makina), Dash, Focus / Wait (those TileFilter shows).</summary>
         private int TopTileCount(Unit unit)
         {
             int focus = Hidden(unit, FocusTile) ? 0 : 1;
             if (OrderInputState.AbilitySetStatus(unit) != null) return focus;   // a swapped-in set (PEERING): Focus only, its abilities below
             var dash = OrderInputState.DashOf(unit);
-            var vault = unit.VaultAction();
             return OrderInputState.Slots(unit).Count(a => InTopRow(unit, a) && !Hidden(unit, a.Id)) + (dash != null && !Hidden(unit, dash.Id) ? 1 : 0)
-                   + (vault != null && !Hidden(unit, vault.Id) ? 1 : 0) + (unit.IsMakina || Hidden(unit, MoveTile) ? 0 : 1) + focus;
+                   + (unit.IsMakina || Hidden(unit, MoveTile) ? 0 : 1) + focus;
         }
 
         /// <summary>The class abilities' tiles (the rows under the top one).</summary>
@@ -1707,7 +1734,7 @@ namespace TacticsGame.Presentation
                 AbilityTile(unit, def, ButtonRect(classIndex++), SlotKey(s), followup);
             }
             string cantMove = S.CantMove(unit);
-            bool swappedSet = OrderInputState.AbilitySetStatus(unit) != null;   // PEERING: its abilities and Focus, no Move, Dash or Vault
+            bool swappedSet = OrderInputState.AbilitySetStatus(unit) != null;   // PEERING: its abilities and Focus, no Move or Dash
             if (!unit.IsMakina && !swappedSet && !Hidden(unit, MoveTile))   // a Makina can't move
             {
                 var t = frame.Tile();
@@ -1721,19 +1748,17 @@ namespace TacticsGame.Presentation
                 t.TipBody = GameText.Format("orders.button.move_tip", "Walk to any point on the navmesh. In Planning Mode ({0}), queue several moves to walk through each on the way.", GameInput.Display(GameInput.Orders.Queue));
                 t.TipStats = GameText.Format("orders.button.move_speed", "speed {0:0.#} m/s", unit.EffectiveMoveSpeed());
                 t.TipWarning = cantMove;
-                if (cantMove == null && sim.CanTranscendWalk(unit))   // hold it for a Transcended walk
+                if (cantMove == null && TranscendedMoveSystem.Has(unit))   // hold it for a Transcended Move
                 {
                     t.Transcendable = true;
                     t.Hold = MoveHoldProgress;
                     t.Down = () => { moveHoldStart = Time.unscaledTime; moveHoldKey = null; };
                 }
-                else t.Click = () => { S.Mode = Mode.PickMove; S.Message = null; S.MoveTranscend = false; };
+                else t.Click = () => S.ChooseMove(unit);
                 Filtered(t, unit, MoveTile);
             }
             var dash = swappedSet ? null : OrderInputState.DashOf(unit);
             if (dash != null && !Hidden(unit, dash.Id)) AbilityTile(unit, dash, TopRect(index++), GameInput.DisplayFirst(GameInput.Orders.Dash), followup);
-            var vault = swappedSet ? null : unit.VaultAction();
-            if (vault != null && !Hidden(unit, vault.Id)) AbilityTile(unit, vault, TopRect(index++), GameInput.DisplayFirst(GameInput.Orders.Vault), followup);
             for (int s = 0; s < slots.Count; s++)   // the guard (Block), then anything had only for now (Overwrite)
             {
                 var def = slots[s];
@@ -1924,12 +1949,14 @@ namespace TacticsGame.Presentation
             }
         }
 
-        /// <summary>Picking a move or a vault: the time it takes, over the middle of the way.</summary>
+        /// <summary>Picking a move: the time it takes (and a Transcended one's strain), over the middle of the way.</summary>
         private void MoveLabel()
         {
             Vector2 at;
             if (moveSeconds < 0f || !View.WorldToPanel(Cam, moveLabelAt + Vector3.up * 0.6f, out at)) return;
-            frame.MoveLabel = moveVaults ? GameText.Format("orders.preview.vault", "Vault {0:0.00}s", moveSeconds) : GameText.Format("orders.preview.walk", "{0:0.00}s walk", moveSeconds);
+            frame.MoveLabel = moveTranscended != null && Current != null
+                ? GameText.Format("orders.preview.transcended_move", "Transcended Move {0:0.00}s, {1:+0;-0} {2}", moveSeconds, sim.TranscendedMoves.StrainCostOf(Current), OrderInputState.StrainWord(Current))
+                : GameText.Format("orders.preview.walk", "{0:0.00}s walk", moveSeconds);
             frame.MoveLabelAt = at;
         }
     }

@@ -23,6 +23,7 @@ namespace TacticsGame.Core
         public float ChargeBanked;
         public float ChargeSince;
         public bool Transcended;   // ordered Transcended (and the definition allows it): the behavior's stronger version
+        public bool MadeHeavy;     // a status makes its hits Heavy (StatusFlags.HeavyAbilities: DENSITY): its windup shows so
         public bool UnravelsActor; // its strain cost took the actor past max (ActionDefinition.UnravelsOverMaxStrain): it Unravels once this lands
         // Behavior bookkeeping for actions that keep going after they land (a channel's strikes, a pull): a count and a time.
         public int Steps;
@@ -42,9 +43,8 @@ namespace TacticsGame.Core
         public bool DodgesRolled;            // the units it is about to hit have rolled their dodges (BattleSimulation.RollIncomingDodges)
         public bool AimLocked;               // a hitscan shot stopped tracking its target then (ActionBehavior.IsHitscan) ...
         public Vector3 AimPoint;             // ... at this point: the target's chest as it stood
-        public UnitCommand Then;             // a vault at a target that can't be reached on foot: what it does once it gets there (VaultSystem.At)
         public bool Channeled;               // its channel has run its course: it lands now (ActionDefinition.LandsAfterChannel)
-        public bool FromVault;               // started in the air on a vault: its reach is measured over the ground
+        public bool FromFlight;              // started in the air on a Transcended Move: its reach is measured over the ground
         public SwingAim Swing;               // a melee strike: the cone it committed to then (BattleSimulation.LockSwing); null: not yet
 
         /// <summary>One of this action's numbers for its actor, upgrades and statuses included (Unit.ActionStat), with what it carries.</summary>
@@ -53,7 +53,7 @@ namespace TacticsGame.Core
 
     /// <summary>Where a melee strike is going, from DodgeLead before it lands: a FreeAimCone toward where its target stood.
     /// OnTarget: the target was in it then (else the strike misses, and nobody has to dodge it).
-    /// Leaping: begun in the air on a vault, its reach is measured over the ground.</summary>
+    /// Leaping: begun in the air on a Transcended Move, its reach is measured over the ground.</summary>
     public class SwingAim { public Vector3 Direction; public bool OnTarget, Leaping; }
 
     /// <summary>
@@ -310,6 +310,11 @@ namespace TacticsGame.Core
 
         /// <summary>True for dashes (the Dash, Phantom Strike's, Savior's): a CRIPPLED unit can't use them (StatusFlags.NoDash).</summary>
         public virtual bool Dashes { get { return false; } }
+        /// <summary>Aimed at a point (TargetType.Position) only for the way there, however far it is (Block's side)?</summary>
+        public virtual bool AimsDirection { get { return false; } }
+        /// <summary>Is there something to aim about this use of it (Transcended or not)? False: it is used at once (a Transcended Block).</summary>
+        public virtual bool NeedsAim(ActionDefinition def, bool transcended) { return true; }
+
         /// <summary>True for guards that can stand in a unit's Block slot (UnitDefinition.Universal): Block, and a class's own guard
         /// in its place (the Duelist's Unsigned Rebuttal). The editor keeps such an ability there instead of the shared Block.</summary>
         public virtual bool TakesBlockSlot { get { return false; } }
@@ -378,6 +383,10 @@ namespace TacticsGame.Core
         /// Its roles when the definition sets none (AbilityRoles.Of). The base reads the data alone: marking someone (Mark),
         /// a damaging circle at a point (AreaBlast), a melee strike that needs a status first (Combo). Behaviors add theirs.
         /// </summary>
+        /// <summary>Other abilities it casts in code, beyond its LinkedAction (Madness Spills Forth: 'user''s basic attack), for
+        /// the popups beside its own (RelatedAbilities). 'user' may be null.</summary>
+        public virtual IEnumerable<ActionDefinition> AlsoCasts(ActionDefinition def, UnitDefinition user) { yield break; }
+
         /// <summary>Statuses it puts on units in code rather than through the ability's StatusSpec lists (Countersign's
         /// COUNTERSIGN), so its popup can say what they do (StatusGlossary.For).</summary>
         public virtual IEnumerable<string> StatusesApplied(ActionDefinition def) { yield break; }
@@ -700,7 +709,6 @@ namespace TacticsGame.Core
             // Universal
             { "block", new BlockBehavior() },
             { "dash", new DashBehavior() },
-            { "vault", new VaultBehavior() },
             { "suppress", new SuppressBehavior() },   // the Suppress Etching's guard (Block slot)
             // Duelist and Strategist additions
             { "vindication", new VindicationBehavior() },

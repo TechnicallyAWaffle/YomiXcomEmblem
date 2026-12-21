@@ -171,7 +171,7 @@ namespace TacticsGame.Presentation
         AvoidAttack,       // the enemy attack AbilityId comes and goes without hurting the squad (a dodge, a dash out, an interrupt,
                            // a Transcended Block); a hit restarts the step (RetryText). MustTranscend: only with a Transcended ability
         BlockAttack,       // the enemy attack AbilityId lands on a squad member who is blocking; a hit through no guard, or none, restarts it
-        VaultOnto,         // a squad member (UnitClass) lands from a vault at least Amount metres up (onto raised ground)
+        TranscendedMoveOnto,   // a squad member (UnitClass) lands from a Transcended Move at least Amount metres up (onto raised ground)
     }
 
     /// <summary>Whether the enemies act while a step is up.</summary>
@@ -220,7 +220,7 @@ namespace TacticsGame.Presentation
         public bool FreeOrders;
 
         [Header("Order tiles")]
-        [Tooltip("Order tiles added to the panel as the step starts, outlined and pulsing while it is up: an ability's id (slash, praas_truth, dash, block, vault...), move, focus, or * for every tile. A tile no step has added stays off the panel, and its key does nothing.")]
+        [Tooltip("Order tiles added to the panel as the step starts, outlined and pulsing while it is up: an ability's id (slash, praas_truth, dash, block...), move, focus, or * for every tile. A tile no step has added stays off the panel, and its key does nothing.")]
         public List<string> Reveal = new List<string>();
         [Tooltip("Tiles (already on the panel) that pulse until the player hovers over each of them, to draw the eye.")]
         [UnityEngine.Serialization.FormerlySerializedAs("HoverFirst")]

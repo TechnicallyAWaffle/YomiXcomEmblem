@@ -58,6 +58,10 @@ namespace TacticsGame.Core
                 SettleOutOfBodies(target);
             }
 
+            // A stun gives a hidden unit away as damage does (HIDDEN).
+            for (int i = target.Statuses.Count - 1; i >= 0; i--)
+                if (i < target.Statuses.Count && target.Statuses[i].Has(StatusFlags.Untargetable) && target.Statuses[i].Has(StatusFlags.BreaksOnDamage)) RemoveStatus(target, target.Statuses[i]);
+
             float end = Now + duration;
             var held = target.GetState<HeldState>();
             bool locked = held != null && held.Locked && target.Phase == UnitPhase.Recovery;   // Grasp's hold is an open-ended recovery: no part of a stun

@@ -45,8 +45,11 @@ namespace TacticsGame.Core
         public bool Ghost;      // Plight Upon Structure: a ghost casts it again (AbilityStarted summons it)
     }
 
+    /// <summary>What a Transcended Move costs the unit: rules add to Strain.</summary>
+    public class TranscendedMoveCosting { public Unit Unit; public float Strain; }
+
     /// <summary>Can this cost of strain take the unit past its maximum? Overflows: its behavior lets it (Block); PastMaxAllowed:
-    /// a rule lets it anyway.</summary>
+    /// a rule lets it anyway. Def: null for a Transcended Move.</summary>
     public class StrainLimit
     {
         public Unit Unit; public ActionDefinition Def; public float Cost;
@@ -54,7 +57,7 @@ namespace TacticsGame.Core
         public bool PastMaxAllowed;
     }
 
-    /// <summary>Strain about to be paid for starting an ability (before it lands on the unit).</summary>
+    /// <summary>Strain about to be paid for starting an ability, or a Transcended Move (Def null), before it lands on the unit.</summary>
     public class StrainSpend { public Unit Unit; public ActionDefinition Def; public float Cost; }
 
     /// <summary>What Block stopped of a hit (its damage before block, less after).</summary>
@@ -115,7 +118,9 @@ namespace TacticsGame.Core
         public readonly Hook<Dashing> Dashing = new Hook<Dashing>();
         public readonly Hook<CooldownScaling> CooldownScale = new Hook<CooldownScaling>();
         public readonly Hook<Unit> WalkStarting = new Hook<Unit>();     // a new walk (or chase) is about to start
-        public readonly Hook<UnitCheck> WalkTranscends = new Hook<UnitCheck>();   // can the unit's walk be Transcended (UnitCommand.Transcend on a Move)?
+        public readonly Hook<TranscendedMoveCosting> TranscendedMoveCost = new Hook<TranscendedMoveCosting>();
+        public readonly Hook<Unit> TranscendedMoveReady = new Hook<Unit>();   // a Transcended Move's windup is over
+        public readonly Hook<Unit> TranscendedMoveEnded = new Hook<Unit>();   // one is over, wherever that leaves its unit
         public readonly Hook<Unit> UnitArriving = new Hook<Unit>();     // a unit takes the field (a summon arriving; units already there when a module attaches are its own to see to)
         public readonly Hook<BattleSimulation> Tick = new Hook<BattleSimulation>();   // the end of every tick
         public readonly Hook<BattleSimulation> TimersExpired = new Hook<BattleSimulation>();   // each tick, once timers ran out and before strain recovers

@@ -111,8 +111,7 @@ namespace TacticsGame.Core
                 case EtchingCombat.Weights: Add("move_speed", -P("move_slow", 0.3f)); Add("climb_speed", -P("height_slow", 0.6f)); Add("duration", P("seconds", 1f)); break;
                 case EtchingCombat.Break: Add("stun_change", P("stun_bonus", 0.4f)); Add("force", -P("force_loss", 0.2f)); break;
                 case EtchingCombat.Commitment: Add("haste", P("haste", 0.3f)); Add("min_queued", P("min_abilities", 3f)); break;
-                case EtchingCombat.TranscendMove: Add("move_speed", P("speed", 1f)); Add("transcend_walk_cost", P("strain_per_second", 5f)); break;
-                case EtchingCombat.VoidMove: Add("transcend_walk_cost", P("strain_per_second", 5f)); break;
+                case EtchingCombat.VoidMove: Add("transcend_walk_cost", P("strain", 15f)); break;
                 case EtchingCombat.HeavyDash: Add("stun", P("stun", 1f)); break;
             }
         }
@@ -128,7 +127,6 @@ namespace TacticsGame.Core
                 case TranscendGrant.BreakWeakpoints: Add("weakpoints_broken", P("breaks", 2f)); break;
                 case TranscendGrant.ExposeWeakpoints: Add("weakpoints", P("count", 4f)); Add("weakpoint_duration", P("seconds", 3f)); break;
                 case TranscendGrant.ShieldOnCast: Add("shield", P("shield", 40f)); Add("duration", P("seconds", 1.5f)); break;
-                case TranscendGrant.Warp: Add("teleport", P("range", 20f)); Add("windup", P("windup", 1f)); break;
             }
             Add("transcend_cost", etching.GrantStrain);
         }

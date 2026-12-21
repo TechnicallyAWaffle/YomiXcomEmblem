@@ -147,7 +147,6 @@ MonoBehaviour:
   TranscendCooldown: -1
   Icon: {fileID: 0}
   ExtraCinematic: 0
-  NoWalkReaction: 0
   Visuals:
     Kind: 1
     Color: {r: 0.85, g: 0.55, b: 1, a: 1}
