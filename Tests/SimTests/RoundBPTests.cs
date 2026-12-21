@@ -63,6 +63,31 @@ static partial class Program
                 "Modified: " + slash.DisplayName + "'s Damage " + (dmg != null ? dmg.Value : "-") + " is marked upgraded, nothing else");
         }
 
+        // --- Live: numbers are the unit's as it stands, and a status's changes are told from an upgrade's, better from worse.
+        {
+            var hit = squad.Melee.Actions.First(a => a.Damage > 0f && a.Windup > 0f && a.Recovery > 0f);
+            Func<Unit, string, TipStat> line = (u, kind) =>
+            {
+                var t = new AbilityTip(hit, u);
+                ActionBehavior.DescribeNumbers(t, ActionBehaviors.Get(hit.BehaviorId));
+                return t.Lines.First(l => l.Kind == kind);
+            };
+            var g = new UnitGrowth(); g.ActionModifiers.Add(new ActionModifier(hit.Id, ActionStat.Damage, ModOp.Add, 5f));
+            var who = Unit.FromDefinition(squad.Melee, "m", Team.Player, Vector3.zero, null, g);
+            float windup = new AbilityTip(hit, who).V(ActionStat.Windup);
+            who.Statuses.Add(new StatusSpec { Id = "buff", Duration = 5f }.Mult(StatId.DamageDealt, 1.5f).Mult(StatId.ActionSpeed, 2f).Create(0f, "m"));
+            var tip = new AbilityTip(hit, who);
+            Check(line(who, "damage").Change == TipChange.Better && Math.Abs(line(who, "damage").Number - (hit.Damage + 5f) * 1.5f) < 0.01f
+                  && Math.Abs(tip.V(ActionStat.Windup) - windup / 2f) < 0.01f && tip.ChangeOf(ActionStat.Windup) == TipChange.Better,
+                "Live: FORCE and HASTE show in Damage (" + line(who, "damage").Value + ") and Windup, as better");
+            who.Statuses.Clear();
+            who.Statuses.Add(new StatusSpec { Id = "curse", Duration = 5f }.Mult(StatId.DamageDealt, 0.5f).Mult(StatId.ActionSpeed, 0.5f).Create(0f, "x"));
+            tip = new AbilityTip(hit, who);
+            Check(line(who, "damage").Change == TipChange.Worse && tip.ChangeOf(ActionStat.Windup) == TipChange.Worse, "Live: less damage and a longer windup show as worse");
+            who.Statuses.Clear();
+            Check(line(who, "damage").Change == TipChange.Upgraded, "Live: with the status gone, only the upgrade shows");
+        }
+
         // --- Overrides: a TipOverride renames or hides a line by its standard label.
         {
             var d = CloneDef(squad.Paradigm.Actions.First(a => a.Id == "trammels"));
@@ -70,6 +95,9 @@ static partial class Program
             var tip = new AbilityTip(d, null);
             ActionBehavior.DescribeNumbers(tip, ActionBehaviors.Get(d.BehaviorId));
             Check(tip.Lines.Any(l => l.Label == "Crush") && !tip.Lines.Any(l => l.Label == "Strain Dealt" || l.Label == "Damage"), "Overrides: Trammels' Damage shows as Crush, its Strain Dealt hidden");
+            string label = "Damage", value = "+30%";
+            var own = new List<ActionDefinition.TipOverride> { new ActionDefinition.TipOverride { Label = "damage", NewLabel = "Force", Text = "{value} more" } };
+            Check(ActionDefinition.TipOverride.Apply(own, ref label, ref value) && label == "Force" && value == "+30% more", "Overrides: a line's label and text can both change, the value kept in the text");
         }
 
         // --- Descriptions are words: none of the squad's or enemies' ability descriptions has a number in it.

@@ -22,13 +22,13 @@ MonoBehaviour:
   HeadlineStats: []
   WindupName: 
   Targeting: 4
-  Range: 10
+  Range: 14
   IsRanged: 1
   CannotTargetSelf: 0
   DestinationRange: 0
   Windup: 1
   Recovery: 0.5
-  Cooldown: 6
+  Cooldown: 4
   RequiredStatus: 
   ConsumesRequiredStatus: 0
   RequiredStatusOnTarget: 0
@@ -123,6 +123,7 @@ MonoBehaviour:
   TranscendCooldown: -1
   Icon: {fileID: 0}
   ExtraCinematic: 0
+  NoWalkReaction: 0
   Visuals:
     Kind: 5
     Color: {r: 0.55, g: 0.3, b: 1, a: 1}

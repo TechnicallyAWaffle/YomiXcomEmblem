@@ -16,7 +16,7 @@ namespace TacticsGame.Presentation
         public List<TipSection> Sections;
         public List<string> Statuses;
 
-        /// <summary>An ability's popup: its name, Description and numbers ('who': that unit's, upgrades in; 'tag': after the name).</summary>
+        /// <summary>An ability's popup: its name, Description and numbers ('who': that unit's as it stands, upgrades and statuses in; 'tag': after the name).</summary>
         public static TipContent For(ActionDefinition def, Unit who = null, BattleSimulation sim = null, string tag = null)
         {
             var c = new TipContent

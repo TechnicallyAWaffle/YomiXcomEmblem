@@ -493,7 +493,7 @@ namespace TacticsGame.Presentation
         public void Transcend(Unit unit, ActionDefinition def)
         {
             string why;
-            if (Plan.Count == 0 && !Sim.CanAfford(unit, def, out why, null, true)) { Message = GameText.Format("orders.notice.cant_transcend", "Can't Transcend {0}: {1}", def.DisplayName, why); return; }
+            if (Plan.Count == 0 && !Sim.CanAfford(unit, def, out why, null, true)) { Message = GameText.Format("orders.notice.cant_transcend", "Can't Transcend {0}: {1}", def.DisplayName, ReasonText.Of(why)); return; }
             if (Transcended != null) Transcended();
             Mode = OrderMode.ChooseAction;
             ChooseAction(unit, def, true);
@@ -756,7 +756,7 @@ namespace TacticsGame.Presentation
                         if (clickedUnit == null || clickedUnit.Id == who.Id) { Message = GameText.Get("orders.notice.click_second", "Click the second unit."); return; }
                         var two = UnitCommand.UseActionOnTwo(unit.Id, Selected, who.Id, clickedUnit.Id).Transcended(SelectedTranscend);
                         string why;
-                        if (!ActionBehaviors.Get(Selected.BehaviorId).CanStart(Sim, PlannedUnit(unit), two, out why)) { Message = GameText.Format("orders.notice.cant", "Can't: {0}", why); return; }
+                        if (!ActionBehaviors.Get(Selected.BehaviorId).CanStart(Sim, PlannedUnit(unit), two, out why)) { Message = GameText.Format("orders.notice.cant", "Can't: {0}", ReasonText.Of(why)); return; }
                         DestinationFor = null; PickingSecond = false;
                         AddOrder(two, GameText.Format("orders.plan.pair", "{0} > {1} and {2}", Selected.DisplayName, who.DisplayName, clickedUnit.DisplayName), from);
                         break;
@@ -859,7 +859,7 @@ namespace TacticsGame.Presentation
         /// <summary>The notice for an order that can't be given: "Can't from there: ..." with a plan queued, else "Can't: ...".</summary>
         public string CantMessage(string reason)
         {
-            return Plan.Count > 0 ? GameText.Format("orders.notice.cant_from_there", "Can't from there: {0}", reason) : GameText.Format("orders.notice.cant", "Can't: {0}", reason);
+            return Plan.Count > 0 ? GameText.Format("orders.notice.cant_from_there", "Can't from there: {0}", ReasonText.Of(reason)) : GameText.Format("orders.notice.cant", "Can't: {0}", ReasonText.Of(reason));
         }
     }
 }

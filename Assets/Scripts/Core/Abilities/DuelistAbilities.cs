@@ -905,7 +905,7 @@ namespace TacticsGame.Core
 
         public override void Describe(AbilityTip tip)
         {
-            tip.Stat("status_duration", Param(tip.Def, "seconds") * (tip.Who != null ? tip.Who.DurationScale(tip.Def) : 1f), "Countersign");
+            tip.Lasting("status_duration", Param(tip.Def, "seconds"), "Countersign");
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)

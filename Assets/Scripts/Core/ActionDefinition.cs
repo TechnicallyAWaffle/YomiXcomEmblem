@@ -58,7 +58,7 @@ namespace TacticsGame.Core
         [Tooltip("Up to three stats shown big at the top of its popup, by their label as the popup shows them (Damage, Root Duration, Strikes...). Empty: picked from its numbers by how telling each kind is (StatKinds).")]
         public List<string> HeadlineStats = new List<string>();
 
-        /// <summary>One change to a line of the ability's hover popup (ActionDefinition.TipOverrides).</summary>
+        /// <summary>One change to a line of a hover popup: an ability's (TipOverrides) or an Etching's (EtchingDefinition.TipOverrides).</summary>
         [System.Serializable]
         public class TipOverride
         {
@@ -70,25 +70,29 @@ namespace TacticsGame.Core
             [TextArea(1, 3)] public string Text = "";
             [Tooltip("Leave the line out of the popup.")]
             public bool Hide;
+
+            /// <summary>A popup line with 'overrides' applied: false if it is hidden, else 'label' and 'value' as they are to be shown.</summary>
+            public static bool Apply(List<TipOverride> overrides, ref string label, ref string value)
+            {
+                if (overrides == null || overrides.Count == 0 || label == null) return true;
+                foreach (var o in overrides)
+                {
+                    if (o == null || string.IsNullOrEmpty(o.Label) || !string.Equals(o.Label.Trim(), label.Trim(), System.StringComparison.OrdinalIgnoreCase)) continue;
+                    if (o.Hide) return false;
+                    if (!string.IsNullOrEmpty(o.Text)) value = o.Text.Replace("{value}", value ?? "");
+                    if (!string.IsNullOrEmpty(o.NewLabel)) label = o.NewLabel;
+                    return true;
+                }
+                return true;
+            }
         }
 
         /// <summary>
         /// A popup line with this ability's TipOverrides applied: false if it is hidden, else 'label' and 'value' as they are
         /// to be shown. Every hover popup of an ability goes through this (AbilityTip.Add, the orders panel's own lines).
         /// </summary>
-        public bool ApplyTipOverride(ref string label, ref string value)
-        {
-            if (TipOverrides == null || TipOverrides.Count == 0 || label == null) return true;
-            foreach (var o in TipOverrides)
-            {
-                if (o == null || string.IsNullOrEmpty(o.Label) || !string.Equals(o.Label.Trim(), label.Trim(), System.StringComparison.OrdinalIgnoreCase)) continue;
-                if (o.Hide) return false;
-                if (!string.IsNullOrEmpty(o.Text)) value = o.Text.Replace("{value}", value ?? "");
-                if (!string.IsNullOrEmpty(o.NewLabel)) label = o.NewLabel;
-                return true;
-            }
-            return true;
-        }
+        public bool ApplyTipOverride(ref string label, ref string value) { return TipOverride.Apply(TipOverrides, ref label, ref value); }
+
         [Tooltip("What its windup bar reads while it winds up (Grasp and Impel: Grasp). Empty: Display Name.")]
         public string WindupName = "";
 

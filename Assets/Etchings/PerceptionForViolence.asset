@@ -14,7 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: perception_for_violence
   Name: Perception for Violence
-  Description: Your abilities wind up 30% faster against stunned enemies.
+  Description: Your abilities wind up faster against stunned enemies.
+  Category: 1
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 0
   UnitModifiers: []

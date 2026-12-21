@@ -24,15 +24,20 @@ namespace TacticsGame.Core
         { Id = id; Label = label; Unit = unit; Group = group; Headline = headline; }
     }
 
-    /// <summary>One number in an ability's popup: its kind, its label and value as shown, and whether the unit's upgrades
-    /// (Etchings, rituals) changed it from the ability's own.</summary>
+    /// <summary>How a popup's number differs from the ability's own: Upgraded, for good (Etchings, rituals); Better or Worse
+    /// for its user, for now (a status on the unit).</summary>
+    public enum TipChange { None, Upgraded, Better, Worse }
+
+    /// <summary>One number in an ability's popup: its kind, its label and value as shown, and what changed it from the
+    /// ability's own.</summary>
     public class TipStat
     {
         public string Kind, Label, Value;
         public float Number;
         public StatGroup Group;
         public int Headline;
-        public bool Modified;
+        public TipChange Change;
+        public bool Modified { get { return Change != TipChange.None; } }
     }
 
     /// <summary>
@@ -97,7 +102,6 @@ namespace TacticsGame.Core
             K("block_bonus", "Block Bonus", StatUnit.PercentSigned, StatGroup.Effect, 45);
             K("knockback", "Knockback", StatUnit.Metres, StatGroup.Effect, 30);
             K("pull", "Pull", StatUnit.Metres, StatGroup.Effect, 30);
-            K("pull_speed", "Pull Speed", StatUnit.MetresPerSecond);
             K("shove", "Shove", StatUnit.Metres);
             K("knock_up", "Knock-up Height", StatUnit.Metres);
             K("lift", "Lift Height", StatUnit.Metres);
@@ -213,6 +217,48 @@ namespace TacticsGame.Core
             K("full_charge_sparks", "Sparks at Full Charge", StatUnit.Count, StatGroup.Effect, 55);
             K("max_sparks", "Most Sparks Held", StatUnit.Count);
 
+            // ---- what an Etching does (EtchingNumbers)
+            K("haste", "HASTE", StatUnit.PercentSigned, StatGroup.Effect, 80);
+            K("force", "FORCE", StatUnit.PercentSigned, StatGroup.Effect, 78);
+            K("lifesteal", "LIFESTEAL", StatUnit.Percent, StatGroup.Effect, 76);
+            K("dodge", "Dodge", StatUnit.PercentSigned, StatGroup.Effect, 70);
+            K("speed_start", "Starting Speed", StatUnit.PercentSigned, StatGroup.Effect, 60);
+            K("speed_end", "Decays To", StatUnit.PercentSigned, StatGroup.Effect, 55);
+            K("decay", "Decays Over", StatUnit.Seconds, StatGroup.Effect, 50);
+            K("move_speed", "Move Speed", StatUnit.PercentSigned, StatGroup.Effect, 70);
+            K("speed_growth", "Speed per Second", StatUnit.PercentSigned, StatGroup.Effect, 60);
+            K("grows_for", "Grows For", StatUnit.Seconds, StatGroup.Effect, 45);
+            K("unstoppable_after", "Unstoppable After", StatUnit.Seconds, StatGroup.Effect, 55);
+            K("climb_speed", "Climb Speed", StatUnit.PercentSigned, StatGroup.Effect, 50);
+            K("dash_speed", "Dash Speed", StatUnit.PercentSigned, StatGroup.Effect, 70);
+            K("stun_change", "Stun Duration", StatUnit.PercentSigned, StatGroup.Effect, 60);
+            K("windup_change", "Windup", StatUnit.PercentSigned, StatGroup.Effect, 70);
+            K("recovery_change", "Recovery", StatUnit.PercentSigned, StatGroup.Effect, 60);
+            K("point_blank_windup", "Windup at Point-blank", StatUnit.PercentSigned, StatGroup.Effect, 70);
+            K("stunned_windup", "Windup vs Stunned", StatUnit.PercentSigned, StatGroup.Effect, 70);
+            K("unravel_stun_change", "Unravel Stun", StatUnit.PercentSigned, StatGroup.Effect, 60);
+            K("damage_bonus", "Damage Bonus", StatUnit.PercentSigned, StatGroup.Effect, 70);
+            K("max_health_lost", "Max Health Lost", StatUnit.Percent, StatGroup.Effect, 60);
+            K("max_health_healed", "Max Health Healed", StatUnit.Percent, StatGroup.Effect, 70);
+            K("below_health", "Below Health", StatUnit.Percent, StatGroup.Effect, 60);
+            K("missing_health_haste", "HASTE at No Health", StatUnit.PercentSigned, StatGroup.Effect, 70);
+            K("low_strain_haste", "HASTE at No Strain", StatUnit.PercentSigned, StatGroup.Effect, 70);
+            K("high_strain_force", "FORCE at Max Strain", StatUnit.PercentSigned, StatGroup.Effect, 69);
+            K("strain_released", "Strain Released", StatUnit.Percent, StatGroup.Effect, 60);
+            K("blocked_relief", "Blocked Damage as Relief", StatUnit.Percent, StatGroup.Effect, 60);
+            K("cost_per_stack", "Strain Cost per Stack", StatUnit.PercentSigned, StatGroup.Effect, 60);
+            K("cost_cap", "Most Saved", StatUnit.PercentSigned, StatGroup.Effect, 40);
+            K("max_stacks", "Max Stacks", StatUnit.Count, StatGroup.Effect, 55);
+            K("overspend_health", "Overspend Paid in Health", StatUnit.Percent, StatGroup.Effect, 60);
+            K("relief_per_second", "Strain Relieved per Second", StatUnit.Plain, StatGroup.Effect, 60);
+            K("cooldown_per_second", "Extra Cooldown per Second", StatUnit.Seconds, StatGroup.Effect, 60);
+            K("break_chance", "Chance to Break", StatUnit.Percent, StatGroup.Effect, 60);
+            K("transcend_crit", "Transcend Crit Chance", StatUnit.Percent, StatGroup.Effect, 30);
+            K("min_queued", "Abilities Queued", StatUnit.Count, StatGroup.Effect, 50);
+            K("uses", "Uses per Battle", StatUnit.Count, StatGroup.Effect, 50);
+            K("ready_for", "Time off Cooldown", StatUnit.Percent, StatGroup.Effect, 50);
+            K("transcend_walk_cost", "Transcended Move", StatUnit.PerSecond, StatGroup.Cost);
+
             // ---- what it costs
             K("strain_cost", "Strain", StatUnit.Signed, StatGroup.Cost);
             K("strain_shed", "Strain Shed", StatUnit.Plain, StatGroup.Cost);
@@ -240,12 +286,15 @@ namespace TacticsGame.Core
             return label.Contains("{0}") ? string.Format(label, subject ?? "") : label;
         }
 
+        /// <summary>Seconds from here up are longer than any battle: an asset's way of saying "for good".</summary>
+        public const float WholeBattle = 10000f;
+
         /// <summary>A number written the way its unit is: "1.5s", "4m", "25%", "+15", "x3", "20/s".</summary>
         public static string Format(StatUnit unit, float v)
         {
             switch (unit)
             {
-                case StatUnit.Seconds: return v <= 0f ? GameText.Get("tip.instant", "instant") : v.ToString("0.##") + "s";
+                case StatUnit.Seconds: return v >= WholeBattle ? GameText.Get("tip.whole_battle", "Whole battle") : v <= 0f ? GameText.Get("tip.instant", "instant") : v.ToString("0.##") + "s";
                 case StatUnit.SecondsSigned: return (v >= 0f ? "+" : "") + v.ToString("0.##") + "s";
                 case StatUnit.Metres: return v.ToString("0.#") + "m";
                 case StatUnit.Percent: return (v * 100f).ToString("0.#") + "%";

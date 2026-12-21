@@ -14,7 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: etching_of_complexity
   Name: Etching of Complexity
-  Description: Etch onto an ability to grant it 50% increased range on all its effects.
+  Description: Etch onto an ability to grant it increased range on all its effects.
+  Category: 4
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 1
   UnitModifiers: []

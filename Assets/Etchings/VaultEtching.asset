@@ -14,7 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: vault
   Name: Surge
-  Description: Vault gains 50% HASTE and 50% Range.
+  Description: Vault gains HASTE and Range.
+  Category: 4
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 0
   UnitModifiers: []

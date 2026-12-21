@@ -75,7 +75,7 @@ namespace TacticsGame.Core
         public override void Describe(AbilityTip tip)
         {
             base.Describe(tip);
-            if (tip.Who != null) tip.Stat("dash", tip.Who.DashDistanceNow());
+            if (tip.Who != null) tip.UnitStat("dash", u => u.DashDistanceNow(), 0f);
             if (tip.Who != null ? tip.Who.CanTranscend(tip.Def) : tip.Def.CanTranscend) tip.Stat("transcend_distance", tip.Sim != null ? tip.Sim.Rules.TranscendDashDistanceMult : 1.8f);
         }
 

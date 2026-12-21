@@ -14,8 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: uncloud_the_mind
   Name: Uncloud The Mind
-  Description: Etch onto an ability, gaining the option to Transcend it for +15 strain
-    and reducing its recovery to 0.
+  Description: Etch onto an ability, gaining the option to Transcend it and removing its recovery.
+  Category: 4
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 1
   UnitModifiers: []

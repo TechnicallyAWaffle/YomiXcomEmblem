@@ -14,8 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: senses_of_closure
   Name: Senses of Closure
-  Description: Your targeted abilities wind up faster the closer you are to your
-    target when the windup starts, up to 50% faster.
+  Description: Your targeted abilities wind up faster the closer you are to your target when the windup starts.
+  Category: 1
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 0
   UnitModifiers: []

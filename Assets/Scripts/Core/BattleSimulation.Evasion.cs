@@ -18,6 +18,11 @@ namespace TacticsGame.Core
         public float LandsAt;
         public Vector3 Point;   // where it comes down: an area's centre, a projectile's place now, the unit aimed at
         public bool IsArea;     // a circle (or blast) on the ground, not something aimed or flying at the unit
+        /// <summary>A zone on the ground that hurts whoever stays in it (an anchored aura): it is on them from the moment they are
+        /// inside (LandsAt is now) until EndsAt. Only units whose AI Tactics have HazardAwareness notice these.</summary>
+        public bool IsLingering;
+        public float EndsAt;            // when it is over: LandsAt for an attack or a projectile, the zone's end for a lingering one
+        public float DamagePerSecond;   // a lingering zone's damage to whoever is in it
         internal System.Func<Vector3, Unit, bool> catches;
 
         /// <summary>Would 'u' standing at 'p' be caught?</summary>
@@ -65,28 +70,61 @@ namespace TacticsGame.Core
         public float ReactionSecondsOf(Unit u) { return Mathf.Max(0f, u.Stat(StatId.ReactionSpeed, u.ReactionSpeed)); }
 
         /// <summary>Every hazard from 'u''s enemies that would catch it where it stands now.</summary>
-        public List<Hazard> Hazards(Unit u)
+        public List<Hazard> Hazards(Unit u) { return CollectHazards(u, false); }
+
+        /// <summary>
+        /// Every hazard from 'u''s enemies, wherever it would catch: what an AI weighs before it goes somewhere (is the spot
+        /// it picks, or its target, inside one?). Ask Catches for a spot. A projectile's LandsAt is when it passes nearest
+        /// to where 'u' stands now.
+        /// </summary>
+        public List<Hazard> HazardsAgainst(Unit u) { return CollectHazards(u, true); }
+
+        /// <summary>The hazards against 'u': all of them, or only those catching it where it stands ('all' false).</summary>
+        private List<Hazard> CollectHazards(Unit u, bool all)
         {
             var list = new List<Hazard>();
             foreach (var other in State.Units)
-                if (other.IsAlive && other.LandingAction != null) AddAreaHazard(list, u, other.LandingAction);
-            foreach (var f in freeActions) AddAreaHazard(list, u, f);
+                if (other.IsAlive && other.LandingAction != null) AddAreaHazard(list, u, other.LandingAction, all);
+            foreach (var f in freeActions) AddAreaHazard(list, u, f, all);
             foreach (var b in blasts)
             {
                 if (b.At <= Now || (!b.World && (b.Source == null || b.Source.Team == u.Team))) continue;   // a world blast (Temperance's) is everyone's
                 var blast = b;
-                var h = new Hazard { Id = b.Id, Source = b.Source, Definition = b.Definition, LandsAt = b.At, Point = b.Center, IsArea = true,
+                var h = new Hazard { Id = b.Id, Source = b.Source, Definition = b.Definition, LandsAt = b.At, EndsAt = b.At, Point = b.Center, IsArea = true,
                     catches = (p, who) => Flat(p, blast.Center) <= blast.Radius + who.BodyRadius };
-                if (h.Catches(u.Position, u)) list.Add(h);
+                if (all || h.Catches(u.Position, u)) list.Add(h);
             }
-            foreach (var p in Projectiles.Flying) AddProjectileHazard(list, u, p);
+            foreach (var p in Projectiles.Flying) AddProjectileHazard(list, u, p, all);
             if (u.PlayerOrdered)   // the player's units also see the attacks winding up on them (enemies meet those as hits: AlertTarget)
             {
                 foreach (var other in State.Units)
                     if (other.IsAlive && other.Phase == UnitPhase.Windup) AddTargetedHazard(list, u, other.ActiveAction);
                 foreach (var f in freeActions) AddTargetedHazard(list, u, f);
             }
+            if (Evades(u) && AITactics.Of(u).HazardAwareness > 0f)   // zones that hurt: only an AI with an eye for them
+                foreach (var a in auras) AddZoneHazard(list, u, a, all);
             return list;
+        }
+
+        /// <summary>
+        /// A zone on the ground (an anchored aura) of u's enemies that hurts u while it stays inside: it deals damage or strain, or
+        /// puts a status on u. Domes that move with their unit aren't: fighting that unit up close means standing in its dome.
+        /// </summary>
+        private void AddZoneHazard(List<Hazard> list, Unit u, Aura a, bool all)
+        {
+            if (!a.Anchored || a.Source == null || a.Source.Team == u.Team || a.EndsAt <= Now) return;
+            var def = a.Definition;
+            bool hurts = def.AuraDamagePerSecond > 0f || def.AuraStrainPerSecond > 0f;
+            if (!hurts && def.AuraStatuses != null)
+                foreach (var spec in def.AuraStatuses)
+                    if (spec != null && spec.AppliesToUnit(a.Source, u)) { hurts = true; break; }
+            if (!hurts) return;
+            float radius = a.Source.ActionStat(def, ActionStat.AreaRadius), height = def.AreaHeight;
+            Vector3 center = a.Center;
+            float dps = def.AuraDamagePerSecond > 0f ? a.Source.ActionStat(def, ActionStat.Damage, AuraDamageNow(a)) * a.Source.DamageDealtMult() : 0f;
+            var h = new Hazard { Id = a.Id, Source = a.Source, Definition = def, LandsAt = Now, EndsAt = a.EndsAt, Point = center, IsArea = true, IsLingering = true, DamagePerSecond = dps,
+                catches = (p, who) => InDome(center, radius, height, p, who.BodyRadius, who.BodyHeight) };
+            if (all || h.Catches(u.Position, u)) list.Add(h);
         }
 
         /// <summary>An enemy's attack winding up on 'u' itself: it follows 'u' wherever it goes, so it catches it anywhere until it
@@ -97,7 +135,7 @@ namespace TacticsGame.Core
             if (a.Definition.NoWalkReaction) return;   // comes too often to stop for (ActionDefinition.NoWalkReaction)
             if (a.Stat(ActionStat.Damage) <= 0f && a.Definition.StunDuration <= 0f) return;   // not an attack
             list.Add(new Hazard { Id = "aim_" + a.Actor.Id + "_" + a.StartedAt.ToString("0.000") + "_" + a.Definition.Id, Source = a.Actor, Definition = a.Definition,
-                LandsAt = a.ResolveAt, Point = u.Position, catches = (p, who) => true });
+                LandsAt = a.ResolveAt, EndsAt = a.ResolveAt, Point = u.Position, catches = (p, who) => true });
         }
 
         /// <summary>An enemy started winding up an attack on 'target': a player unit walking sees it at once and rolls its
@@ -110,7 +148,7 @@ namespace TacticsGame.Core
 
         /// <summary>An area attack winding up that would catch 'u' (not one aimed at 'u' itself: that follows it wherever it goes,
         /// so it is met as a hit on it instead: BasicEnemyAI.React).</summary>
-        private void AddAreaHazard(List<Hazard> list, Unit u, ActionInstance a)
+        private void AddAreaHazard(List<Hazard> list, Unit u, ActionInstance a, bool all)
         {
             var def = a.Definition;
             if (a.Actor == null || a.Actor.Team == u.Team || def.Shape == AreaShape.None || a.ResolveAt <= Now) return;
@@ -119,13 +157,14 @@ namespace TacticsGame.Core
             var aimed = GetUnit(a.TargetUnitId);
             Vector3 at = def.Targeting != TargetType.Position && aimed != null ? aimed.Position : a.TargetPos;   // as IncomingTargets lays it out
             var actor = a.Actor;
-            var h = new Hazard { Id = "act_" + actor.Id + "_" + a.StartedAt.ToString("0.000"), Source = actor, Definition = def, LandsAt = a.ResolveAt, Point = at, IsArea = true,
+            var h = new Hazard { Id = "act_" + actor.Id + "_" + a.StartedAt.ToString("0.000"), Source = actor, Definition = def, LandsAt = a.ResolveAt, EndsAt = a.ResolveAt, Point = at, IsArea = true,
                 catches = (p, who) => AreaCatches(actor, def, at, p, who.BodyRadius, who.BodyHeight) };
-            if (h.Catches(u.Position, u)) list.Add(h);
+            if (all || h.Catches(u.Position, u)) list.Add(h);
         }
 
-        /// <summary>A projectile that, flying straight on as it is, would touch 'u' before it falls apart.</summary>
-        private void AddProjectileHazard(List<Hazard> list, Unit u, Projectile pr)
+        /// <summary>A projectile that, flying straight on as it is, would touch 'u' before it falls apart ('all': any of 'u''s enemies'
+        /// projectiles, timed for when it passes nearest to where 'u' stands).</summary>
+        private void AddProjectileHazard(List<Hazard> list, Unit u, Projectile pr, bool all)
         {
             if (pr.Owner == null || pr.Owner.Team == u.Team || pr.Speed <= 0f) return;
             Vector3 from = pr.Position, dir = pr.Direction.normalized;
@@ -144,8 +183,12 @@ namespace TacticsGame.Core
                 return dx * dx + dz * dz + dy * dy <= r * r && Vector3.Dot(mid - from, dir) > -r ? t : -1f;
             };
             float hitAt = along(u.Position, u);
-            if (hitAt < 0f) return;
-            list.Add(new Hazard { Id = "proj_" + pr.Path.Id, IsProjectile = true, Source = pr.Owner, Definition = pr.Definition, LandsAt = Now + hitAt / speed, Point = pr.Position,
+            if (hitAt < 0f)
+            {
+                if (!all) return;
+                hitAt = Mathf.Clamp(Vector3.Dot(u.Position + Vector3.up * (u.BodyHeight * 0.5f) - from, dir), 0f, reach);
+            }
+            list.Add(new Hazard { Id = "proj_" + pr.Path.Id, IsProjectile = true, Source = pr.Owner, Definition = pr.Definition, LandsAt = Now + hitAt / speed, EndsAt = Now + hitAt / speed, Point = pr.Position,
                 catches = (p, who) => along(p, who) >= 0f });
         }
 

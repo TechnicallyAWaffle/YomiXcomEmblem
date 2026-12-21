@@ -305,7 +305,7 @@ namespace TacticsGame.Core
             float a = Mathf.Atan2(from.z, from.x) + pack.OrbitSign * ProwlStep * Mathf.Deg2Rad;
             Vector3 want = c + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * radius;
             Vector3 step = want - unit.Position; step.y = 0f;
-            if (step.magnitude > HopDistance * 1.4f) want = unit.Position + step.normalized * HopDistance * 1.4f;
+            if (step.magnitude > W(unit).HopDistance * 1.4f) want = unit.Position + step.normalized * W(unit).HopDistance * 1.4f;
             Vector3 to = sim.WalkablePointNear(want, unit.Position);
             if (Flat(to, unit.Position) < 1f) { pack.OrbitSign = -pack.OrbitSign; return UnitCommand.Idle(unit.Id, 0.3f); }   // walled in: the other way next time
             return UnitCommand.MoveTo(unit.Id, to);
@@ -363,7 +363,7 @@ namespace TacticsGame.Core
         public float BulwarkThreat = 5f;
         public float BulwarkHealth = 0.6f;
 
-        public MatriarchAI() { KeepDistance = 8f; }
+        public MatriarchAI() { Defaults.KeepDistance = 8f; }
 
         public override UnitCommand Decide(BattleSimulation sim, Unit unit)
         {
@@ -396,7 +396,7 @@ namespace TacticsGame.Core
                 return volley.Targeting == TargetType.Enemy ? UnitCommand.UseAction(unit.Id, volley, target.Id) : UnitCommand.UseAction(unit.Id, volley, unit.Id);
 
             if (unit.IsRooted) return UnitCommand.Idle(unit.Id, 0.3f);
-            if (NearestMeleeThreat(sim, unit, unit.Position) < KeepDistance)
+            if (NearestMeleeThreat(sim, unit, unit.Position) < W(unit).KeepDistance)
             {
                 Vector3 spot;
                 if (BestSpot(sim, unit, p => KiteScore(sim, unit, p), out spot)) return UnitCommand.MoveTo(unit.Id, spot);
@@ -408,7 +408,7 @@ namespace TacticsGame.Core
         /// <summary>Away from brawlers, but near PreferredRange of the nearest enemy.</summary>
         private float KiteScore(BattleSimulation sim, Unit unit, Vector3 p)
         {
-            float threat = Mathf.Min(NearestMeleeThreat(sim, unit, p), KeepDistance * 1.5f);
+            float threat = Mathf.Min(NearestMeleeThreat(sim, unit, p), W(unit).KeepDistance * 1.5f);
             float off = Mathf.Abs(NearestEnemyDistance(sim, unit, p) - PreferredRange);
             return threat - 0.5f * off;
         }

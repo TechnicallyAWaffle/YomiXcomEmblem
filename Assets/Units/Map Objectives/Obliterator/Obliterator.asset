@@ -14,10 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.UnitDefinition
   Id: 
   DisplayName: Obliterator
-  MaxHealth: 225
+  MaxHealth: 150
   BaseDodge: 0
   BaseBlock: 0
-  MaxStrain: 150
+  MaxStrain: 100
   StrainRecoveryPerSecond: 0
   StrainRecoveryDelay: 1
   ActionSpeed: 1
@@ -53,7 +53,7 @@ MonoBehaviour:
   Bodiless: 0
   CarrierMinCost: 0
   CarrierCostShare: 0.5
-  HealthPerMission: 10
+  HealthPerMission: 20
   StrainName: 
   ExcludedEtchings: []
   DivergeAction: {fileID: 0}
@@ -72,6 +72,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 728c09fc8525b1f48831e5e8bcb189e5, type: 2}
   Passives: []
   AIProfile: objective
+  Tactics: {fileID: 0}
+  StyleWeights: {fileID: 0}
   Boss: 0
   ViewPrefab: {fileID: 2525647911054256709, guid: b57f9a915ba94bb468bedf8d04e76ee2, type: 3}
   Model: {fileID: 0}

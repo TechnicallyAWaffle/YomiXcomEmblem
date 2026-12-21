@@ -72,6 +72,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: b22de1d6cf3e8344689c72befdc11952, type: 2}
   Passives: []
   AIProfile: brutebeast
+  Tactics: {fileID: 11400000, guid: 3482eaa6243d0d445af9e2933a97bedf, type: 2}
+  StyleWeights: {fileID: 11400000, guid: b169ad75ea8cd614bb7401de2189e10c, type: 2}
   Boss: 0
   ViewPrefab: {fileID: 2525647911054256709, guid: b57f9a915ba94bb468bedf8d04e76ee2, type: 3}
   Model: {fileID: 919132149155446097, guid: 0c5b3f1761f85274cb3fa209b1b937fa, type: 3}

@@ -20,8 +20,6 @@ MonoBehaviour:
   MaxStrain: 70
   StrainRecoveryPerSecond: 6
   StrainRecoveryDelay: 1
-  MaxEnergy: 0
-  StartingEnergy: 0
   ActionSpeed: 1
   MoveSpeed: 11
   DashDistance: 3
@@ -43,6 +41,8 @@ MonoBehaviour:
   ProximityAction: {fileID: 0}
   ProximityRadius: 5
   LastStandAction: {fileID: 0}
+  LowHealthAction: {fileID: 0}
+  PointCost: 8
   StormRadius: 0
   ReviveAs: {fileID: 0}
   ReviveShare: 0.5
@@ -53,6 +53,7 @@ MonoBehaviour:
   Bodiless: 0
   CarrierMinCost: 0
   CarrierCostShare: 0.5
+  HealthPerMission: 10
   StrainName: 
   ExcludedEtchings: []
   DivergeAction: {fileID: 0}
@@ -62,6 +63,10 @@ MonoBehaviour:
   Universal: {fileID: 11400000, guid: 8d752144b2c92e640a8570bb313d0a88, type: 2}
   Dash: {fileID: 11400000, guid: af957ff18056eb34eb52cf0373026d02, type: 2}
   Vault: {fileID: 11400000, guid: 7c1e5b0a94d84f2e9b63a1f0d25c8e47, type: 2}
+  Flies: 0
+  FlightHeight: 4
+  MaxFlightHeight: 10
+  MinGroundClearance: 2
   Actions:
   - {fileID: 11400000, guid: 1b3d5f44a3340b649841e45c4e4bae8f, type: 2}
   - {fileID: 11400000, guid: 270a5296cfb543f4ca95547c4097dff9, type: 2}
@@ -69,7 +74,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 16f01df48f795c040a11398d18340579, type: 2}
   Passives: []
   AIProfile: exemplar
-  AI: {fileID: 0}
+  Tactics: {fileID: 11400000, guid: 2c72f37b223ab4b489b4436751c590c9, type: 2}
+  StyleWeights: {fileID: 11400000, guid: 7a7c2f3f21ec97c4abecc1124cba0d5f, type: 2}
   Boss: 0
   ViewPrefab: {fileID: 2525647911054256709, guid: b57f9a915ba94bb468bedf8d04e76ee2, type: 3}
   Model: {fileID: 919132149155446097, guid: b5bce648b8c39df4890615e23d46c178, type: 3}
@@ -78,6 +84,3 @@ MonoBehaviour:
   DivergedModel: {fileID: 0}
   DivergedAnimations: {fileID: 0}
   Icon: {fileID: 0}
-  GrantedActions: []
-  PointCost: 8
-  DataVersion: 16

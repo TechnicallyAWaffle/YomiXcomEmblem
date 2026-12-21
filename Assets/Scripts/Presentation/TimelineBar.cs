@@ -175,7 +175,7 @@ namespace TacticsGame.Presentation
             stripTicks.Clear(); secondTicks.Clear(); secondLabels.Clear(); dropLines.Clear(); chipViews.Clear(); chipLabels.Clear();
             stripView = Part(layer, "timeline__strip");
             stripLabel = Text(layer, "timeline__strip-label");
-            stripLabel.text = "timeline";
+            stripLabel.text = GameText.Get("timeline.title", "timeline");
             barView = Part(layer, "timeline__bar");
             barView.pickingMode = PickingMode.Position;   // the open bar takes its own clicks (UiPointer): they don't reach the battle
             axis = Part(barView, "timeline__axis");
@@ -276,7 +276,7 @@ namespace TacticsGame.Presentation
                 float x = XFor(bar, s / WindowSeconds);
                 Place(Pooled(secondTicks, s, () => Part(barView, "timeline__second")), new Rect(x, axisY - 3f, 1f, 7f), bar);
                 var l = Pooled(secondLabels, s, () => Text(barView, "timeline__second-label"));
-                l.text = s == 0 ? "now" : "+" + s + "s";
+                l.text = s == 0 ? GameText.Get("timeline.now", "now") : GameText.Format("timeline.seconds", "+{0}s", s);
                 Place(l, new Rect(x - 20f, axisY + 2f, 40f, AxisHeight), bar);
             }
             HideFrom(secondTicks, seconds + 1);
@@ -297,7 +297,7 @@ namespace TacticsGame.Presentation
                 Place(previewTail, new Rect(x1, y + 7f, Mathf.Max(0f, x2 - x1), 6f), bar);
                 Place(previewSpan, new Rect(x0, y + 5f, Mathf.Max(2f, x1 - x0), 10f), bar);
                 Place(previewMark, new Rect(x1 - 1f, y, 3f, axisY - y), bar);
-                SpanLabel(bar, x1, y, string.Format("{0} lands +{1:0.00}s", def.DisplayName, landAt - now));
+                SpanLabel(bar, x1, y, GameText.Format("timeline.lands", "{0} lands +{1:0.00}s", def.DisplayName, landAt - now));
             }
             else if (movePreview)
             {
@@ -307,7 +307,7 @@ namespace TacticsGame.Presentation
                 float x0 = XFor(bar, 0f), x1 = XFor(bar, free);
                 Place(previewSpan, new Rect(x0, y + 5f, Mathf.Max(2f, x1 - x0), 10f), bar);
                 Place(previewMark, new Rect(x1 - 1f, y, 3f, axisY - y), bar);
-                SpanLabel(bar, x1, y, string.Format("Walk: free +{0:0.00}s{1}", moveReady - now, moveReady - now > WindowSeconds ? " »" : ""));
+                SpanLabel(bar, x1, y, GameText.Format("timeline.walk", "Walk: free +{0:0.00}s{1}", moveReady - now, moveReady - now > WindowSeconds ? " »" : ""));
             }
 
             string hoverNow = null;

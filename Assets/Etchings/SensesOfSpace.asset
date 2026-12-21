@@ -14,7 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: senses_of_space
   Name: Senses of Space
-  Description: Gain 2 m/s movement speed and 50% increased dash distance.
+  Description: Gain movement speed and increased dash distance.
+  Category: 4
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 0
   UnitModifiers:

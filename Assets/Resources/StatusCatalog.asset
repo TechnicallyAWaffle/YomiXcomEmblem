@@ -1354,7 +1354,7 @@ MonoBehaviour:
     Hidden: 0
     Important: 0
     Tether: 0
-    Description: Slower movement. A flying unit is held lower.
+    Description: Slows movement and flying unit ascension speed
     NameInText: 0
     Keywords: []
   - Id: committed
@@ -1376,7 +1376,7 @@ MonoBehaviour:
     Hidden: 0
     Important: 0
     Tether: 0
-    Description: Faster the lower its Strain is.
+    Description: Gain increased HASTE based on how low Strain is
     NameInText: 0
     Keywords: []
   - Id: red_haze
@@ -1384,10 +1384,10 @@ MonoBehaviour:
     Word: RED HAZE
     Color: {r: 0.9, g: 0.25, b: 0.25, a: 1}
     CountsUp: 0
-    Hidden: 0
+    Hidden: 1
     Important: 0
     Tether: 0
-    Description: Faster the more health it is missing.
+    Description: Gain HASTE based on missing health
     NameInText: 0
     Keywords: []
   - Id: transcended_walk
@@ -1398,6 +1398,7 @@ MonoBehaviour:
     Hidden: 0
     Important: 0
     Tether: 0
-    Description: Moving faster, and reacting to danger at once. The move can't be cancelled.
+    Description: Moving faster, and reacting to danger at once. The move can't be
+      cancelled.
     NameInText: 0
     Keywords: []

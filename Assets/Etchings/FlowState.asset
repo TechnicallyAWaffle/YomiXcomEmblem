@@ -14,8 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: flow_state
   Name: Flow State
-  Description: Etch onto an ability to grant you the option to Transcend it for +10
-    Strain. When Transcended, you gain 75% Dodge for 2s when cast.
+  Description: Etch onto an ability to grant you the option to Transcend it. When Transcended, you gain Dodge for a short time when cast.
+  Category: 2
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 1
   UnitModifiers: []

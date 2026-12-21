@@ -14,8 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: imprinted_memory
   Name: Imprinted Memory
-  Description: Etch onto an ability to lower its strain cost by 40%. An ability with
-    no strain cost instead sheds 10 strain when used.
+  Description: Etch onto an ability to lower its strain cost. An ability with no strain cost instead sheds strain when used.
+  Category: 3
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 1
   UnitModifiers: []

@@ -2,12 +2,14 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
+using TacticsGame.Core;
 using UnityEngine;
 
 /// <summary>
 /// Every line of GameText in the scripts: each GameText.Get / GameText.Format call's key and default wording, and where it
 /// is (file and line), found by reading Assets/Scripts. That is why a call's key and default must be plain string literals.
-/// The Tuning &amp; Text window's Text tab lists these, so a line is editable as soon as the code asks for it.
+/// The Tuning &amp; Text window's Text tab lists these, so a line is editable as soon as the code asks for it. The labels of the
+/// numbers in popups (StatKinds) are asked for by id, so those are listed from StatKinds itself.
 /// </summary>
 public static class GameTextIndex
 {
@@ -48,9 +50,29 @@ public static class GameTextIndex
                 };
             }
         }
+        AddStatKinds(byKey);
         var list = new List<Entry>(byKey.Values);
         list.Sort((a, b) => string.CompareOrdinal(a.Key, b.Key));
         return list;
+    }
+
+    private const string StatKindsFile = "Assets/Scripts/Core/TipStats.cs";
+
+    /// <summary>The popup numbers' labels ("stat.<id>": StatKinds.Label).</summary>
+    private static void AddStatKinds(Dictionary<string, Entry> byKey)
+    {
+        string source = File.Exists(StatKindsFile) ? File.ReadAllText(StatKindsFile) : "";
+        foreach (var k in StatKinds.All)
+        {
+            string key = "stat." + k.Id;
+            Entry e;
+            if (byKey.TryGetValue(key, out e))
+            {
+                if (e.Default != k.Label && !e.OtherDefaults.Contains(k.Label)) e.OtherDefaults.Add(k.Label);
+                continue;
+            }
+            byKey[key] = new Entry { Key = key, Default = k.Label, File = StatKindsFile, Line = LineOf(source, Mathf.Max(0, source.IndexOf("K(\"" + k.Id + "\"", System.StringComparison.Ordinal))) };
+        }
     }
 
     /// <summary>Is 'index' after a // on its line (a comment)?</summary>

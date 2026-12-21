@@ -14,7 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: processing_proxies
   Name: Processing Proxies
-  Description: Etch onto an ability to reduce its recovery by 50%.
+  Description: Etch onto an ability to reduce its recovery.
+  Category: 4
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 1
   UnitModifiers: []

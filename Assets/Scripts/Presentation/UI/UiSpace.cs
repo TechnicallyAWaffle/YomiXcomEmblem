@@ -42,6 +42,38 @@ namespace TacticsGame.Presentation
             return true;
         }
 
+        /// <summary>One pixel of the screen in panel units ('e': anything on the panel).</summary>
+        public static float Pixel(VisualElement e)
+        {
+            float scale = e != null && e.panel != null ? e.scaledPixelsPerPoint : 0f;
+            return scale > 0f ? 1f / scale : 1f;
+        }
+
+        /// <summary>
+        /// 'at' on a whole screen pixel. Layout rounds an element's edges to pixels, so the same popup is a pixel wider at one
+        /// position than at another, at any scale where its size isn't a whole number of pixels (1920x1080 and 2560x1440, not
+        /// 1600x900). One placed from its own size (centred on the cursor) then moves, comes out the other width, and moves
+        /// back, every frame. Place those with this and SteadySize.
+        /// </summary>
+        public static Vector2 Snap(VisualElement e, Vector2 at)
+        {
+            float px = Pixel(e);
+            return new Vector2(Mathf.Round(at.x / px) * px, Mathf.Round(at.y / px) * px);
+        }
+
+        /// <summary>A size that only follows a real change: kept while the new one is within a pixel or so of it (rounding:
+        /// Snap). Placing from it can't set off the next change of size.</summary>
+        public struct SteadySize
+        {
+            private Vector2 size;
+            public Vector2 Of(VisualElement e, float w, float h)
+            {
+                float slack = Pixel(e) * 1.5f;
+                if (Mathf.Abs(w - size.x) > slack || Mathf.Abs(h - size.y) > slack) size = new Vector2(w, h);
+                return size;
+            }
+        }
+
         /// <summary>A world point in panel units; false behind the camera.</summary>
         public static bool WorldToPanel(VisualElement root, Camera cam, Vector3 world, out Vector2 at)
         {

@@ -14,8 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: imperceptible_steps
   Name: Imperceptible Steps
-  Description: Dodging has a 75% chance to break every ranged attack winding up at
-    you.
+  Description: Dodging has a chance to break every ranged attack winding up at you.
+  Category: 2
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 0
   UnitModifiers: []

@@ -5,13 +5,15 @@ using TacticsGame.Core;
 
 namespace TacticsGame.Presentation
 {
-    /// <summary>One cell of an ability popup: a number and the standard blurb under it (StatKinds), marked when the unit's
-    /// upgrades changed it.</summary>
+    /// <summary>One cell of a popup: a number and the standard blurb under it (StatKinds), marked with what changed it (the
+    /// unit's upgrades, or a status on it now).</summary>
     public class TipCell
     {
         public string Label, Value;
-        public bool Modified;
+        public TipChange Change;
         public int Headline;   // StatKind.Headline: how strongly it wants a big cell
+        public string Kind;    // StatKinds id, where a rule needs to know it (AbilityTipView.DropRepeats)
+        public bool OfShield;  // the duration of a status that is a shield
     }
 
     /// <summary>One group of an ability popup: a heading over cells, then any notes or plain text.</summary>
@@ -22,7 +24,12 @@ namespace TacticsGame.Presentation
         public readonly List<TipCell> Cells = new List<TipCell>();
         public readonly List<string> Notes = new List<string>();
         public string Text;   // a block of plain text under the cells (Details)
-        public void Add(string label, string value, bool modified = false, int headline = 0) { Cells.Add(new TipCell { Label = label, Value = value, Modified = modified, Headline = headline }); }
+        public TipCell Add(string label, string value, TipChange change = TipChange.None, int headline = 0, string kind = null)
+        {
+            var c = new TipCell { Label = label, Value = value, Change = change, Headline = headline, Kind = kind };
+            Cells.Add(c);
+            return c;
+        }
     }
 
     /// <summary>How a section is drawn: Chips (small, across the top: how it is used), Headline (the few big cells), Grid
@@ -45,25 +52,29 @@ namespace TacticsGame.Presentation
     public static class AbilityTipView
     {
         public const int MaxHeadline = 3;
+        private const float NoFollowupLimit = 99f;   // what assets set for no limit (Praa's Hatred)
 
-        /// <summary>The popup's sections for 'def' ('who': its numbers are that unit's, Etchings and rituals in; 'sim': battle rules).</summary>
+        /// <summary>The popup's sections for 'def' ('who': its numbers are that unit's as it stands now, upgrades
+        /// and statuses in; 'sim': battle rules).</summary>
         public static List<TipSection> Build(ActionDefinition def, Unit who = null, BattleSimulation sim = null)
         {
-            System.Func<ActionStat, float> V = s => who != null ? who.ActionStat(def, s) : Stats.Base(def, s);
-            System.Func<ActionStat, bool> changed = s => who != null && Mathf.Abs(V(s) - Stats.Base(def, s)) > 1e-3f;
-            float lasts = who != null ? who.DurationScale(def) : 1f;
             var sections = new List<TipSection>();
 
             // ---- the numbers, typed: its behavior's, then its statuses'
             var behavior = ActionBehaviors.Get(def.BehaviorId);
             var tip = new AbilityTip(def, who, sim);
+            System.Func<ActionStat, float> V = tip.V;
+            float lasts = who != null ? who.DurationScale(def) : 1f;
+            var lastsChange = tip.ChangeOf(ActionStat.Duration);
             ActionBehavior.DescribeNumbers(tip, behavior);
+            // Numbers that say nothing: as many follow-ups as it likes, and a summon of one (its name says it).
+            tip.Lines.RemoveAll(l => (l.Kind == "follow_ups" && l.Number >= NoFollowupLimit) || (l.Kind == "summons" && l.Number == 1f));
 
             var use = new TipSection { Title = GameText.Get("tip.section.use", "USE"), Kind = TipSectionKind.Chips };
             System.Action<string, float, ActionStat?> useStat = (kind, v, of) =>
             {
                 var k = StatKinds.Get(kind);
-                use.Add(StatKinds.Label(k), StatKinds.Format(k.Unit, v), of.HasValue && changed(of.Value));
+                use.Add(StatKinds.Label(k), StatKinds.Format(k.Unit, v), of.HasValue ? tip.ChangeOf(of.Value) : TipChange.None, 0, kind);
             };
             use.Add(StatKinds.Label(StatKinds.Get("target")), TargetKind(def));
             if (def.Shape == AreaShape.Circle && V(ActionStat.AreaRadius) > 0f) useStat("radius", V(ActionStat.AreaRadius), ActionStat.AreaRadius);
@@ -71,42 +82,44 @@ namespace TacticsGame.Presentation
             if (def.Shape == AreaShape.Line && def.Targeting == TargetType.Position) useStat("width", def.LineWidth, null);
             if (def.Shape == AreaShape.Circle && def.AreaHeight > 0f) useStat("dome_height", def.AreaHeight, null);
             if (def.Targeting != TargetType.Self && def.Targeting != TargetType.None && def.BehaviorId != "dash" && def.Shape != AreaShape.Cone) useStat("range", V(ActionStat.Range), ActionStat.Range);
-            if (def.IsCharge) useStat("max_charge", def.MaxChargeSeconds, null);
+            if (def.IsCharge) tip.UnitStat("max_charge", u => def.MaxChargeSeconds / u.EffectiveActionSpeed(), def.MaxChargeSeconds, true);
             if (def.ChannelSeconds > 0f) useStat("max_channel", def.ChannelSeconds, null);
             useStat("windup", V(ActionStat.Windup), ActionStat.Windup);
             useStat("recovery", V(ActionStat.Recovery), ActionStat.Recovery);
-            if (V(ActionStat.Cooldown) > 0f) useStat("cooldown", V(ActionStat.Cooldown), ActionStat.Cooldown);
-            foreach (var l in tip.Lines.Where(l => l.Group == StatGroup.Use)) use.Add(l.Label, l.Value, l.Modified);
+            if (V(ActionStat.Cooldown) > 0f || tip.UsuallyHas(ActionStat.Cooldown)) useStat("cooldown", V(ActionStat.Cooldown), ActionStat.Cooldown);
+            foreach (var l in tip.Lines.Where(l => l.Group == StatGroup.Use)) use.Add(l.Label, l.Value, l.Change, 0, l.Kind);
             if (def.AuraSeconds > 0f && def.ChannelSeconds <= 0f && !tip.Lines.Exists(l => l.Kind == "zone_duration"))
-                tip.Stat("zone_duration", def.AuraSeconds * lasts);
+                tip.Lasting("zone_duration", def.AuraSeconds);
 
             var stats = new TipSection { Title = GameText.Get("tip.section.stats", "STATS") };
-            foreach (var l in tip.Lines.Where(l => l.Group == StatGroup.Effect)) stats.Add(l.Label, l.Value, l.Modified, l.Headline);
+            foreach (var l in tip.Lines.Where(l => l.Group == StatGroup.Effect)) stats.Add(l.Label, l.Value, l.Change, l.Headline, l.Kind);
             var statusHeadline = StatKinds.Get("status_duration").Headline;
-            foreach (var s in def.SelfStatuses) if (s != null) AddStatus(stats, s, true, null, lasts, statusHeadline);
-            foreach (var s in def.TargetStatusesOnHit) if (s != null) AddStatus(stats, s, false, null, lasts, statusHeadline);
+            foreach (var s in def.SelfStatuses) if (s != null) AddStatus(stats, s, true, null, lasts, statusHeadline, lastsChange);
+            foreach (var s in def.TargetStatusesOnHit) if (s != null) AddStatus(stats, s, false, null, lasts, statusHeadline, lastsChange);
             if (def.TargetStatusesDuringWindup != null) foreach (var s in def.TargetStatusesDuringWindup) if (s != null) AddStatus(stats, s, false, GameText.Get("tip.status.the_windup", "the windup"), 1f, 0);
             if (def.SelfStatusesDuringWindup != null) foreach (var s in def.SelfStatusesDuringWindup) if (s != null) AddStatus(stats, s, true, GameText.Get("tip.status.the_windup", "the windup"), 1f, 0);
             if (def.AuraStatuses != null) foreach (var s in def.AuraStatuses) if (s != null) AddStatus(stats, s, false, GameText.Get("tip.status.while_inside", "while inside"), 1f, 0);
 
+            DropRepeats(use, stats);
+
             // ---- what it costs
             var cost = new TipSection { Title = GameText.Get("tip.section.cost", "COST") };
-            System.Action<string, float, string, bool> costStat = (kind, v, subject, mod) =>
+            System.Action<string, float, string, TipChange> costStat = (kind, v, subject, mod) =>
             {
                 var k = StatKinds.Get(kind);
                 cost.Add(StatKinds.Label(k, subject), StatKinds.Format(k.Unit, v), mod);
             };
-            if (V(ActionStat.StrainOnSelf) > 0f) costStat("strain_cost", V(ActionStat.StrainOnSelf), null, changed(ActionStat.StrainOnSelf));
-            if (V(ActionStat.StrainOnSelf) < 0f) costStat("strain_shed", -V(ActionStat.StrainOnSelf), null, changed(ActionStat.StrainOnSelf));
-            if (def.IsCharge && def.ChargeStrainPerSecond > 0f) costStat("charge_strain", def.ChargeStrainPerSecond, null, false);
-            if (V(ActionStat.HealthCost) > 0f) costStat("health_cost", V(ActionStat.HealthCost), null, changed(ActionStat.HealthCost));
-            if (def.HysteriaOnUse > 0) costStat("hysteria_cost", def.HysteriaOnUse, null, false);
+            if (V(ActionStat.StrainOnSelf) > 0f || (V(ActionStat.StrainOnSelf) >= 0f && tip.UsuallyHas(ActionStat.StrainOnSelf))) costStat("strain_cost", V(ActionStat.StrainOnSelf), null, tip.ChangeOf(ActionStat.StrainOnSelf));
+            if (V(ActionStat.StrainOnSelf) < 0f) costStat("strain_shed", -V(ActionStat.StrainOnSelf), null, tip.ChangeOf(ActionStat.StrainOnSelf));
+            if (def.IsCharge && def.ChargeStrainPerSecond > 0f) costStat("charge_strain", def.ChargeStrainPerSecond, null, TipChange.None);
+            if (V(ActionStat.HealthCost) > 0f) costStat("health_cost", V(ActionStat.HealthCost), null, tip.ChangeOf(ActionStat.HealthCost));
+            if (def.HysteriaOnUse > 0) costStat("hysteria_cost", def.HysteriaOnUse, null, TipChange.None);
             if (who != null ? who.CanTranscend(def) : def.CanTranscend)
             {
-                costStat("transcend_cost", who != null ? who.TranscendStrainOf(def) : def.TranscendStrain, null, false);
-                if (def.TranscendCooldown >= 0f) costStat("transcend_cooldown", def.TranscendCooldown, null, false);
+                costStat("transcend_cost", who != null ? V(ActionStat.TranscendStrain) : def.TranscendStrain, null, tip.ChangeOf(ActionStat.TranscendStrain));
+                if (def.TranscendCooldown >= 0f) costStat("transcend_cooldown", def.TranscendCooldown, null, TipChange.None);
             }
-            foreach (var l in tip.Lines.Where(l => l.Group == StatGroup.Cost)) cost.Add(l.Label, l.Value, l.Modified);
+            foreach (var l in tip.Lines.Where(l => l.Group == StatGroup.Cost)) cost.Add(l.Label, l.Value, l.Change);
 
             // ---- the ability's own wording changes (TipOverrides) on every cell, then the headline picked out of the stats
             foreach (var sec in new[] { use, stats, cost }) ApplyOverrides(def, sec);
@@ -138,7 +151,7 @@ namespace TacticsGame.Presentation
                 var etched = new TipSection { Title = GameText.Get("tip.section.etched", "ETCHED"), Kind = TipSectionKind.Text };
                 var composed = who.KnownActions().FirstOrDefault(a => a.DivergedVersion == def);   // the Forsaken: a Diverged form's Etchings are its Composed one's
                 foreach (var n in EtchingStacks.Of(who.Etchings))
-                    if (n.Key.ActionId == def.Id || (composed != null && n.Key.ActionId == composed.Id)) etched.Notes.Add(n.Key.Name + EtchingStacks.Times(n.Value) + (n.Key.Scorched ? " " + GameText.Get("tip.etching_scorched", "(mindscorched: no effect)") : "") + ": " + EtchingRichText.Of(n.Key.Description, who));
+                    if (n.Key.ActionId == def.Id || (composed != null && n.Key.ActionId == composed.Id)) etched.Notes.Add(n.Key.Name + EtchingStacks.Times(n.Value) + (n.Key.Scorched ? " " + GameText.Get("tip.etching_scorched", "(mindscorched: no effect)") : "") + ": " + EtchingRichText.Of(n.Key.Description, who) + EtchingTipView.Inline(n.Key.Definition));
                 if (etched.Notes.Count > 0) sections.Add(etched);
             }
             return sections;
@@ -149,29 +162,51 @@ namespace TacticsGame.Presentation
         /// Speed -50%"; on the ability's user, "Your Move Speed +50%"). Two statuses changing the same thing are told apart by
         /// the status's name. What it does beyond numbers is in its popup beside this one (StatusTipStack).
         /// </summary>
-        private static void AddStatus(TipSection into, StatusSpec s, bool onUser, string lastsText, float scale, int headline)
+        private static void AddStatus(TipSection into, StatusSpec s, bool onUser, string lastsText, float scale, int headline, TipChange lastsChange = TipChange.None)
         {
             if (StatusDisplay.IsHidden(s.Id)) return;
             string name = Title(StatusDisplay.NameOf(s.Id));
             var dk = StatKinds.Get("status_duration");
             string durLabel = StatKinds.Label(dk, name);
             if (!into.Cells.Exists(c => c.Label == durLabel))
-                into.Add(durLabel, lastsText ?? StatKinds.Format(StatUnit.Seconds, s.Duration * scale), false, headline);
+                into.Add(durLabel, lastsText ?? StatKinds.Format(StatUnit.Seconds, s.Duration * scale), lastsChange, headline, dk.Id).OfShield = s.Shield > 0f;
             System.Action<string, string> change = (stat, value) =>
             {
                 string label = onUser ? GameText.Format("tip.status.your_stat", "Your {0}", stat) : stat;
                 if (into.Cells.Exists(c => c.Label == label)) label = label + " (" + name + ")";
                 into.Add(label, value);
             };
-            if (s.Modifiers != null) foreach (var m in s.Modifiers) change(StatText.Name(m.Stat), StatText.Change(m));
+            // MARKED: as much more to hit as it loses Dodge. One row says it; its popup has both.
+            float exposed = s.Total(StatId.IncomingAccuracy, false);
+            bool dodgeSaid = exposed > 0f && Mathf.Abs(exposed + s.Total(StatId.Dodge, false)) < 1e-4f;
+            if (s.Modifiers != null) foreach (var m in s.Modifiers) if (!dodgeSaid || m.Stat != StatId.Dodge) change(StatText.Name(m.Stat), StatText.Change(m));
             if (s.ActionModifiers != null) foreach (var m in s.ActionModifiers) change(StatText.Label(m, id => id.Replace('_', ' ')), StatText.Change(m));
             if (s.HealPerSecond > 0f) change(StatKinds.Label(StatKinds.Get("heal_per_second")), StatKinds.Format(StatUnit.Plain, s.HealPerSecond));
             if (Mathf.Abs(s.StrainPerSecond) > 1e-3f) change(StatKinds.Label(StatKinds.Get("strain_per_second")), StatKinds.Format(StatUnit.PerSecond, s.StrainPerSecond));
-            if (s.Shield > 0f) change(StatKinds.Label(StatKinds.Get("shield")), StatKinds.Format(StatUnit.Plain, s.Shield));
+            string shield = StatKinds.Format(StatUnit.Plain, s.Shield);
+            if (s.Shield > 0f && !into.Cells.Exists(c => c.Kind == "shield" && c.Value == shield)) change(StatKinds.Label(StatKinds.Get("shield")), shield);
+        }
+
+        /// <summary>
+        /// Takes out numbers the popup says twice. Only while they read the same: an Etching that changes one of the two
+        /// brings the other back.
+        ///   - a stat already in USE;
+        ///   - how far its user travels, when that is its Range;
+        ///   - a plain Duration, when a status's own says it;
+        ///   - a status's duration, when that is the Max Channel (a shield's stays: it can outlast a channel cut short).
+        /// </summary>
+        private static void DropRepeats(TipSection use, TipSection stats)
+        {
+            for (int i = use.Cells.Count - 1; i > 0; i--)
+                if (use.Cells.FindIndex(c => c.Label == use.Cells[i].Label && c.Value == use.Cells[i].Value) < i) use.Cells.RemoveAt(i);
+            System.Func<TipSection, string, TipCell, bool> says = (sec, kind, c) => sec.Cells.Exists(o => o != c && o.Kind == kind && o.Value == c.Value);
+            stats.Cells.RemoveAll(c => (c.Kind == "dash" || c.Kind == "blink" || c.Kind == "teleport") && says(use, "range", c));
+            stats.Cells.RemoveAll(c => (c.Kind == "duration" || c.Kind == "zone_duration") && says(stats, "status_duration", c));
+            stats.Cells.RemoveAll(c => c.Kind == "status_duration" && !c.OfShield && says(use, "max_channel", c));
         }
 
         /// <summary>"ROOTED" / "rooted" -> "Rooted".</summary>
-        private static string Title(string s)
+        public static string Title(string s)
         {
             if (string.IsNullOrEmpty(s)) return s;
             var words = s.ToLowerInvariant().Split(' ');
@@ -203,7 +238,19 @@ namespace TacticsGame.Presentation
             }
         }
 
-        /// <summary>A value as the popups write it: tinted the Etching colour when the unit's upgrades changed it.</summary>
-        public static string ValueText(TipCell c) { return c.Modified ? "<color=#7FE6D9>" + c.Value + "</color>" : c.Value; }
+        /// <summary>A value as the popups write it: tinted when something changed it (its upgrades' colour, or better / worse for
+        /// its user for now: Palette).</summary>
+        public static string ValueText(TipCell c)
+        {
+            switch (c.Change)
+            {
+                case TipChange.Upgraded: return Tinted(c.Value, Palette.StatUpgraded);
+                case TipChange.Better: return Tinted(c.Value, Palette.StatBetter);
+                case TipChange.Worse: return Tinted(c.Value, Palette.StatWorse);
+            }
+            return c.Value;
+        }
+
+        private static string Tinted(string s, Color c) { return "<color=#" + ColorUtility.ToHtmlStringRGB(c) + ">" + s + "</color>"; }
     }
 }

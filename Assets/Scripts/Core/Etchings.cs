@@ -7,6 +7,11 @@ namespace TacticsGame.Core
     /// them). New values go at the end: assets store the number.</summary>
     public enum EtchingScope { Unit, OneAbility, TwoAbilities }
 
+    /// <summary>What an Etching is for: its colour on every screen and the animation its button plays when hovered
+    /// (Presentation: EtchingLook, EtchingFxLayer). Intricacy is whatever the others aren't. New values go at the end: assets
+    /// store the number.</summary>
+    public enum EtchingCategory { Intricacy, Offense, Defense, Strain, Utility }
+
     /// <summary>
     /// A unit-wide Etching aimed at one of the abilities every unit has (EtchingDefinition.Slot): its Action Modifiers with no
     /// Action Id, its granted Transcend and its Slot Replacement go on that ability, with no picking (Basic: the basic attack;
@@ -168,6 +173,7 @@ namespace TacticsGame.Core
     public struct EtchingNote
     {
         public string Name, Description;
+        public EtchingDefinition Definition;   // the Etching itself (its icon, category and numbers); null on one read back from a saved battle
         public string ActionId;          // on one ability; empty = on the unit
         public bool ChangesAbilities;    // a unit one that changes every ability's numbers or windups (The Mind's Reach)
         // What the Etching gave the unit, so it can be taken away again in battle (EtchingSuppression: Mindscorching Kinesion).
@@ -180,7 +186,7 @@ namespace TacticsGame.Core
         public bool Transcend, Followup;   // it granted ActionId a Transcend / a follow-up
         public bool Scorched;              // taken away for the rest of the battle (EtchingSuppression): listed, doing nothing
 
-        // By value, lists by their items (a note and its record's copy are the same note).
+        // By value, lists by their items (a note and its record's copy are the same note). Definition isn't compared: a saved record loses it.
         public override bool Equals(object obj)
         {
             if (!(obj is EtchingNote o)) return false;

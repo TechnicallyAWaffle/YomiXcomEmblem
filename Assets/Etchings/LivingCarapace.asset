@@ -14,7 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: living_carapace
   Name: Living Carapace
-  Description: Gain 30 maximum health. Guarding grants 25% more Block.
+  Description: Gain maximum health. Guarding grants more Block.
+  Category: 2
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 0
   UnitModifiers:

@@ -31,12 +31,11 @@ namespace TacticsGame.Core
         {
             base.Describe(tip);
             tip.Stat("max_length", Param(tip.Def, "max_length"));
-            tip.Stat("duration", Param(tip.Def, "duration") * DurationScale(tip));
+            tip.Lasting("duration", Param(tip.Def, "duration"));
             tip.Stat("snap_delay", Param(tip.Def, "snap_delay"));
             DescribeHit(tip, "snap_damage", "snap_stun", false);
         }
 
-        private static float DurationScale(AbilityTip tip) { return tip.Who != null ? tip.Who.DurationScale(tip.Def) : 1f; }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
         {

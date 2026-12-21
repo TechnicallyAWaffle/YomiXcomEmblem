@@ -99,7 +99,7 @@ namespace TacticsGame.Presentation
                         Rays(Chest(actor), Gold, 1.5f, 0.3f);
                         VfxKit.Burst(shards, Chest(actor), 3 + 2 * w.Broken, Gold, 6f, 0.16f, 0.4f);
                     }
-                    AddText(Head(actor) + Vector3.up * 0.3f, "WEAKPOINT", Palette.Accent, 17f, 1f);
+                    AddText(Head(actor) + Vector3.up * 0.3f, GameText.Get("float.weakpoint", "WEAKPOINT"), Palette.Accent, 17f, 1f);
                     break;
                 }
                 case TacticsGame.Core.EventType.Death:

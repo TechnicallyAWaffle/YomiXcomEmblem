@@ -165,7 +165,7 @@ namespace TacticsGame.Core
             var src = tip.Def.LinkedAction ?? tip.Def;
             tip.Stat("interval", Param(tip.Def, "every"));
             tip.Stat("duration", Param(tip.Def, "seconds"));
-            tip.Stat("damage_per_hit", tip.Who != null ? tip.Who.ActionStat(src, ActionStat.Damage) : src.Damage);
+            tip.StatOf("damage_per_hit", src, ActionStat.Damage);
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)

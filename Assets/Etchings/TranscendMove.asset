@@ -14,8 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: transcend_move
   Name: Path
-  Description: Your movement can be Transcended for +5 Strain/second, granting +100%
-    move speed and instant reactions to danger, but causing it to become uncancellable.
+  Description: Your movement can be Transcended for Strain over time, granting increased move speed and instant reactions to danger, but causing it to become uncancellable.
+  Category: 4
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 0
   UnitModifiers: []

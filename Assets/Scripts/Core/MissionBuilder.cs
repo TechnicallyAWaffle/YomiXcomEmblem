@@ -131,6 +131,8 @@ namespace TacticsGame.Core
         public List<string> MapBag = new List<string>();
         public List<SpawnCooldown> Cooldowns = new List<SpawnCooldown>();
         public MissionPlan Plan;
+        /// <summary>The map the next mission built is on, instead of one drawn from the bag (the dev tools set it); used once. Null: none.</summary>
+        public string MapOverride;
 
         public bool OnCooldown(string unitId, int missionIndex)
         {
@@ -308,11 +310,38 @@ namespace TacticsGame.Core
             if (mapIds == null || mapIds.Count == 0) return null;
             run.MapBag.RemoveAll(id => !mapIds.Contains(id));   // maps no longer in the pool
             if (run.MapBag.Count == 0) foreach (var id in mapIds) if (!string.IsNullOrEmpty(id) && !run.MapBag.Contains(id)) run.MapBag.Add(id);
+            if (!string.IsNullOrEmpty(run.MapOverride))
+            {
+                string chosen = run.MapOverride;
+                run.MapOverride = null;
+                if (mapIds.Contains(chosen)) { run.MapBag.Remove(chosen); return chosen; }   // taken out of the bag as if drawn
+            }
             if (run.MapBag.Count == 0) return null;
             int k = rng.Next(run.MapBag.Count);
             string map = run.MapBag[k];
             run.MapBag.RemoveAt(k);
             return map;
+        }
+
+        /// <summary>
+        /// Move a plan already made onto another map, keeping its enemies and objectives: each objective with a body gets one
+        /// of the new map's spawn points (at random, none twice). More of them than points: the rest take a SpawnPoint past
+        /// the map's, which the launcher stands on the enemy side (as on a map with none).
+        /// </summary>
+        public static void Remap(MissionPlan plan, string mapId, int objectiveSpawns, System.Random rng)
+        {
+            plan.MapId = mapId;
+            var free = new List<int>();
+            for (int i = 0; i < objectiveSpawns; i++) free.Add(i);
+            int past = Mathf.Max(0, objectiveSpawns);
+            foreach (var o in plan.Objectives)
+            {
+                if (o.SpawnPoint < 0) continue;   // bodiless or carried: no point
+                if (free.Count == 0) { o.SpawnPoint = past++; continue; }
+                int k = rng.Next(free.Count);
+                o.SpawnPoint = free[k];
+                free.RemoveAt(k);
+            }
         }
 
         /// <summary>Can 'o' come in mission 'missionIndex' at all: past its minimum level, off cooldown?</summary>

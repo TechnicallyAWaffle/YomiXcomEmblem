@@ -53,6 +53,7 @@ MonoBehaviour:
   Bodiless: 0
   CarrierMinCost: 0
   CarrierCostShare: 0.5
+  HealthPerMission: 10
   StrainName: 
   ExcludedEtchings: []
   DivergeAction: {fileID: 0}
@@ -72,6 +73,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 8811e3e8e754806448726f9977d8c544, type: 2}
   Passives: []
   AIProfile: matriarch
+  Tactics: {fileID: 11400000, guid: 70fb78fe3a8ca77439d0516aef96cee2, type: 2}
+  StyleWeights: {fileID: 11400000, guid: 4b96e18162902cd47a69ef3d52cbc499, type: 2}
   Boss: 0
   ViewPrefab: {fileID: 2525647911054256709, guid: b57f9a915ba94bb468bedf8d04e76ee2, type: 3}
   Model: {fileID: 919132149155446097, guid: 1af4800e456b11b40bb60e1634cbf0ff, type: 3}

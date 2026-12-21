@@ -13,10 +13,11 @@ MonoBehaviour:
   m_Name: MindscorchingKinesion
   m_EditorClassIdentifier: Core::TacticsGame.Core.ActionDefinition
   Id: mindscorching_kinesion
-  DisplayName: 'Mindscorching Kinesion'
+  DisplayName: Mindscorching Kinesion
   BehaviorId: mindscorch
   Roles: 0
-  Description: 'Disables one of your Etchings and one of your abilities at random for the rest of combat to perform an extremely powerful strike.'
+  Description: Disable one of your Etchings and one of your abilities at random for
+    the rest of combat to perform an extremely powerful strike.
   Details: 
   TipOverrides: []
   HeadlineStats: []
@@ -123,6 +124,7 @@ MonoBehaviour:
   TranscendCooldown: -1
   Icon: {fileID: 2800000, guid: ab238dced1363014f8a908b38e7388ed, type: 3}
   ExtraCinematic: 1
+  NoWalkReaction: 0
   Visuals:
     Kind: 3
     Color: {r: 1, g: 0.35, b: 0.15, a: 1}

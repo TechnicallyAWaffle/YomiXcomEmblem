@@ -14,9 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: desecrate_your_being
   Name: Desecrate Your Being
-  Description: Becoming Unraveled deals 35% maximum health damage to you but no longer
-    stuns you. Instead, you deal 50% more damage for as long as the stun would have
-    lasted.
+  Description: Becoming Unraveled deals a portion of your maximum health as damage to you but no longer stuns you. Instead, you deal more damage for as long as the stun would have lasted.
+  Category: 3
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 0
   UnitModifiers: []

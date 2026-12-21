@@ -4,7 +4,9 @@ using UnityEngine;
 namespace TacticsGame.Core
 {
     /// <summary>
-    /// Enemy AI with a few general tactical rules, decided fresh each time a unit is ready (it keeps no memory):
+    /// Enemy AI with a few general tactical rules, decided each time a unit is ready: React first (a hard reflex), then the
+    /// best of its options (BasicEnemyAI.Options.cs: scored by its style's weights and its AI Tactics tier), what its role
+    /// switches turn on included (BasicEnemyAI.Roles.cs). What it remembers is the battle's (TacticalMap, SquadBook):
     ///   Everyone:  an attack winding up on the unit is met with Block (timed so the guard covers the hit; Transcended
     ///              against a heavy blow when strain allows), or, for a ranged unit facing a melee swing, a Dash out of
     ///              its reach (Transcended if a plain dash wouldn't make it).
@@ -19,7 +21,7 @@ namespace TacticsGame.Core
     /// The sim wakes waiting enemies when something starts winding up on them (BattleSimulation.AlertTarget), so the
     /// reactions get their chance.
     /// </summary>
-    public class BasicEnemyAI : IUnitAI, IDropPreference, IHazardEvader
+    public partial class BasicEnemyAI : IUnitAI, IDropPreference, IHazardEvader
     {
         /// <summary>Where it wants to land as a reinforcement (IDropPreference): by default the most hurt enemy if it fights up
         /// close, else nowhere in particular (a clear spot). Styles override it to pick their kind of target.</summary>
@@ -27,29 +29,19 @@ namespace TacticsGame.Core
 
         public const float ReleaseAtCharge = 0.6f;
 
-        /// <summary>Ranged units: a melee enemy inside this is close (a spot's safety caps out past 1.5x it: RangedSpotScore).</summary>
-        public float KeepDistance = 6f;
-        /// <summary>Ranged units: seconds to spare a shot needs, past its windup, before a melee enemy could strike (Reposition).</summary>
-        public float ShotMargin = 0.2f;
-        /// <summary>Ranged units: seconds of safety kept while it has no shot ready (cooling down), else it steps away.</summary>
-        public float SafeSeconds = 1f;
-        /// <summary>Ranged units: seconds of safety a move must win, after its own walking time, to be worth taking over shooting.</summary>
-        public float EscapeGain = 0.35f;
-        /// <summary>Ranged units close in this many metres at most per order (ApproachStep), so they look again on the way and
-        /// shoot as soon as someone is in reach instead of walking all the way into the enemy.</summary>
-        public float ApproachStepLength = 5f;
-        /// <summary>Melee units chase straight in once this close to their reach, cover or not.</summary>
-        public float DirectChaseGap = 3f;
-        /// <summary>How far a single repositioning hop goes.</summary>
-        public float HopDistance = 4.5f;
-        /// <summary>Melee path scoring: meters of progress one enemy shooter's line of sight is worth giving up.</summary>
-        public float ExposurePenalty = 2.5f;
-        /// <summary>Guard only while strain stays at least this far below max (a heavy hit at max strain unravels).</summary>
-        public float BlockStrainMargin = 5f;
-        /// <summary>Strain (fraction of max) at which a unit breaks off to Focus somewhere safe, and where it stops.</summary>
-        public float HighStrain = 0.65f, RestedStrain = 0.2f;
-        /// <summary>A melee enemy this close makes a spot unsafe to Focus in, seen or not.</summary>
-        public float BrawlerDangerDistance = 6f;
+        /// <summary>This style's numbers (AIWeights), set by its constructor. A unit's AI Style asset replaces them for it (W).</summary>
+        public AIWeights Defaults = new AIWeights();
+        /// <summary>The style id this instance plays (AIRouter sets it); "" for the basic AI.</summary>
+        public string StyleId = "";
+
+        /// <summary>The numbers 'unit' is played by: its AI Style asset, when that is for this style, else this style's defaults.</summary>
+        protected AIWeights W(Unit unit)
+        {
+            var def = unit != null ? unit.Definition : null;
+            var asset = def != null ? def.StyleWeights : null;
+            return asset != null && asset.Weights != null && (asset.Style ?? "") == StyleId ? asset.Weights : Defaults;
+        }
+
 
         private static readonly List<Vector3> scratch = new List<Vector3>();
 
@@ -59,7 +51,7 @@ namespace TacticsGame.Core
             if (unit.Grapple != null) return UnitCommand.HoldGrapple(unit.Id);   // headbutt until the stun runs out, then throw
             if (sim.NearestEnemy(unit) == null) return UnitCommand.Idle(unit.Id, 1f);
             if (unit.IsLifted) return FromTheAir(sim, unit);
-            return React(sim, unit) ?? Rest(sim, unit) ?? (IsRangedUnit(unit) ? DecideRanged(sim, unit) : DecideMelee(sim, unit));
+            return React(sim, unit) ?? Choose(sim, unit, Options(sim, unit));
         }
 
         /// <summary>Up in the air (hovering) it can't move: the best shot it has from there, or hold.</summary>
@@ -81,14 +73,16 @@ namespace TacticsGame.Core
             if (unit.HasStatus(StatusIds.LastStand)) return null;   // fights to the death: never breaks off
             float strain = unit.Strain / Mathf.Max(1f, unit.MaxStrain);
             bool focusing = unit.FocusSince >= 0f;
-            if (strain < HighStrain && !(focusing && strain > RestedStrain)) return null;
+            if (strain < W(unit).HighStrain && !(focusing && strain > W(unit).RestedStrain)) return null;
             // Focus only where it is safe (no enemy can shoot it or is close enough to strike); otherwise retreat toward safety
             // first, or, with nowhere safer in reach, fight on. Focusing in the open just hands the enemy free hits.
-            int here = Danger(sim, unit, unit.Position);
-            if (here == 0) return UnitCommand.Wait(unit.Id, 0.5f);
+            // Caution: a ready enemy area attack that could reach it counts as danger too (Focus is a long time to stand still).
+            System.Func<Vector3, int> danger = p => Danger(sim, unit, p) + AreaDanger(sim, unit, p);
+            int here = danger(unit.Position);
+            if (here == 0 && TacticalCost(sim, unit, unit.Position, 0f) <= 0f) return UnitCommand.Wait(unit.Id, 0.5f);   // not in a hazard it sees, nor bunched up for an area attack
             Vector3 spot;
-            if (!unit.IsRooted && BestSpot(sim, unit, p => -3f * Danger(sim, unit, p) + 0.25f * Mathf.Min(12f, NearestEnemyDistance(sim, unit, p)), out spot) &&
-                Danger(sim, unit, spot) < here && !BrawlerFollows(sim, unit, spot))
+            if (!unit.IsRooted && BestSpot(sim, unit, p => -3f * danger(p) + 0.25f * Mathf.Min(12f, NearestEnemyDistance(sim, unit, p)), out spot) &&
+                (danger(spot) < here || (here == 0 && danger(spot) == 0)) && !BrawlerFollows(sim, unit, spot))   // safe already, but in a hazard: a safe spot out of it
                 return StandsGround(sim, unit) ? null : UnitCommand.MoveTo(unit.Id, spot);
             return null;
         }
@@ -102,19 +96,11 @@ namespace TacticsGame.Core
         {
             if (!Pursued(sim, unit)) return false;   // no brawler coming after it: stepping away to rest gains real ground
             float there = SecondsUntilStruck(sim, unit, spot) - WalkCost(sim, unit, spot, true);
-            return there < 2f && there - SecondsUntilStruck(sim, unit, unit.Position) < EscapeGain;
+            return there < 2f && there - SecondsUntilStruck(sim, unit, unit.Position) < W(unit).EscapeGain;
         }
 
         // ------------------------------------------------------------------ last stand
 
-        /// <summary>Last stand: the chance a unit about to run stands its ground instead, before the bonus below.</summary>
-        public float LastStandChance = 0.04f;
-        /// <summary>Added at most to that chance, in full when the enemies near it (LastStandSenseRange) are all nearly dead
-        /// and at max strain: weakness = 60% missing health + 40% strain, averaged over them.</summary>
-        public float LastStandWeaknessBonus = 0.3f;
-        public float LastStandSenseRange = 12f;
-        /// <summary>A unit that keeps running rolls again only this often (its roll is fixed for each such window).</summary>
-        public float LastStandRollSeconds = 4f;
 
         /// <summary>
         /// Called where the unit would run away. True if it stands its ground: it then has the "last_stand" status for the
@@ -124,7 +110,7 @@ namespace TacticsGame.Core
         protected bool StandsGround(BattleSimulation sim, Unit unit)
         {
             if (unit.HasStatus(StatusIds.LastStand)) return true;
-            int window = Mathf.FloorToInt(sim.Now / Mathf.Max(0.1f, LastStandRollSeconds));
+            int window = Mathf.FloorToInt(sim.Now / Mathf.Max(0.1f, W(unit).LastStandRollSeconds));
             if (Roll01(unit.Id, window) >= ChanceToStand(sim, unit)) return false;
             sim.ApplyStatus(unit, new StatusEffect { Id = StatusIds.LastStand, SourceId = unit.Id, ExpiresAt = float.MaxValue }, unit);
             return true;
@@ -136,11 +122,11 @@ namespace TacticsGame.Core
             int n = 0;
             foreach (var e in sim.EnemiesOf(unit))
             {
-                if (Flat(unit.Position, e.Position) > LastStandSenseRange) continue;
+                if (Flat(unit.Position, e.Position) > W(unit).LastStandSenseRange) continue;
                 weakness += 0.6f * (1f - Mathf.Clamp01(e.Health / Mathf.Max(1f, e.MaxHealth))) + 0.4f * Mathf.Clamp01(e.Strain / Mathf.Max(1f, e.MaxStrain));
                 n++;
             }
-            return Mathf.Clamp01(LastStandChance + LastStandWeaknessBonus * (n > 0 ? weakness / n : 0f));
+            return Mathf.Clamp01(W(unit).LastStandChance + W(unit).LastStandWeaknessBonus * (n > 0 ? weakness / n : 0f));
         }
 
         /// <summary>A stable number in [0, 1) for this unit and window (FNV-1a, then a final mix).</summary>
@@ -156,13 +142,13 @@ namespace TacticsGame.Core
         /// <summary>How many enemies threaten 'p': shooters that could see and reach it, brawlers close by.</summary>
         protected int Danger(BattleSimulation sim, Unit unit, Vector3 p)
         {
-            var ghost = Ghost(unit, p);
+            var map = TacticalMap.Of(sim);
             int n = 0;
             foreach (var e in sim.EnemiesOf(unit))
             {
                 float d = Flat(p, e.Position);
-                if (IsRangedUnit(e)) { if (d <= MaxRange(e) * 1.1f && sim.Visibility.HasLineOfSight(e, ghost)) n++; }
-                else if (d < BrawlerDangerDistance) n++;
+                if (IsRangedUnit(e)) { if (d <= MaxRange(e) * 1.1f && map.SeenBy(unit, p, e)) n++; }
+                else if (d < W(unit).BrawlerDangerDistance) n++;
             }
             return n;
         }
@@ -177,6 +163,7 @@ namespace TacticsGame.Core
         /// <summary>Charging: build up to ReleaseAtCharge (or the charge's max), then let fly at the nearest enemy.</summary>
         protected virtual UnitCommand DecideCharge(BattleSimulation sim, Unit unit, Unit target)
         {
+            if (W(unit).Supports) { var heal = SupportCharge(sim, unit); if (heal != null) return heal; }
             var def = unit.ActiveAction != null ? unit.ActiveAction.Definition : null;
             // A charged heal goes to a hurt friend; one that doesn't heal (Luminous Masses' sparks) to whoever is hurt, else the unit itself.
             if (def != null && def.Targeting == TargetType.Ally) target = MostHurtAlly(sim, unit, def) ?? (def.Heal <= 0f ? unit : null);
@@ -217,6 +204,8 @@ namespace TacticsGame.Core
 
         protected UnitCommand React(BattleSimulation sim, Unit unit)
         {
+            var buff = DodgeBuffReaction(sim, unit);
+            if (buff != null) return buff;
             var incoming = IncomingAttack(sim, unit);
             if (incoming == null) return null;
             string why;
@@ -227,7 +216,7 @@ namespace TacticsGame.Core
             var dash = AbilityRoles.Find(unit, AbilityRole.Dash);
             float reach = incoming.Stat(ActionStat.Range) * BattleSimulation.RangeTolerance;
             if (dash != null && IsRangedUnit(unit) && !incoming.Definition.IsRanged && !unit.IsRooted &&
-                unit.Strain + sim.StrainCostOf(unit, dash, null) <= unit.MaxStrain * HighStrain)
+                unit.Strain + sim.StrainCostOf(unit, dash, null) <= unit.MaxStrain * W(unit).HighStrain)
             {
                 Vector3 to;
                 if (sim.CanAfford(unit, dash, out why) && EscapeDash(sim, unit, incoming.Actor, reach, false, out to))
@@ -252,14 +241,6 @@ namespace TacticsGame.Core
 
         // ------------------------------------------------------------------ getting out of the way (BattleSimulation.Evasion)
 
-        /// <summary>Getting out of the way: metres of extra distance from where it stands that one metre closer to where it wants
-        /// to be is worth (it leaves toward its goal, but not the long way round for it).</summary>
-        public float EvadeDetour = 0.5f;
-        /// <summary>Seconds to spare a way out needs: it is out this long before the hit lands.</summary>
-        public float EvadeMargin = 0.05f;
-        /// <summary>How far it looks for the edge of what is on it (metres), in steps of EvadeStep, and how far past the edge
-        /// it goes (so a nudge from a crowd doesn't put it back in).</summary>
-        public float EvadeSearch = 14f, EvadeStep = 0.5f, EvadeClearance = 0.5f;
 
         /// <summary>
         /// Out of the area attacks and projectile paths it has reacted to (BattleSimulation.DueHazards), toward where it wants
@@ -269,19 +250,40 @@ namespace TacticsGame.Core
         ///   Dashing, Transcended first: one dash that gets it out, else as many as the strain and time allow toward the
         ///   nearest way out (it is asked again as each dash lands);
         ///   else Block (Transcended against a heavy one, as React does).
+        /// Its tactics temper this. EvasionJudgment: a minor hit (Harm) isn't worth strain, so it only walks out of one, else
+        /// takes it; a plain Dash is tried before a Transcended one; and it won't dash itself
+        /// past high strain over anything less than a major hit. Spacing: of the ways out, it leans to ones away from its
+        /// allies. A lingering zone (HazardAwareness) has no moment it lands: it walks out, and no guard helps there.
         /// Null if it has nothing on it, or nothing it can do.
         /// </summary>
         public virtual UnitCommand Evade(BattleSimulation sim, Unit unit)
         {
             var due = sim.DueHazards(unit);
             if (due.Count == 0) return null;
+            var tactics = AITactics.Of(unit);
             float landsAt = float.MaxValue;
             Hazard first = null;
-            foreach (var h in due) if (h.LandsAt < landsAt) { landsAt = h.LandsAt; first = h; }
-            float time = landsAt - sim.Now - EvadeMargin;
+            foreach (var h in due) if (!h.IsLingering && h.LandsAt < landsAt) { landsAt = h.LandsAt; first = h; }
+            bool zonesOnly = first == null;   // only zones on it: no moment they land
+            float time = zonesOnly ? W(unit).ZoneWalkSeconds : landsAt - sim.Now - W(unit).EvadeMargin;
             System.Func<Vector3, bool> clear = p => { foreach (var h in due) if (h.Catches(p, unit)) return false; return true; };
             Vector3 goal = EvadeGoal(sim, unit);
-            System.Func<Vector3, float> score = p => -Flat(p, goal) - EvadeDetour * Flat(p, unit.Position);
+            System.Func<Vector3, float> score = p => -Flat(p, goal) - W(unit).EvadeDetour * Flat(p, unit.Position);
+            if (tactics.Spacing > 0f)
+            {
+                var plain = score;
+                score = p => plain(p) - tactics.Spacing * W(unit).SpacingPenalty * CrowdCost(sim, unit, p);
+            }
+
+            // Is it worth strain? (EvasionJudgment; at 0 everything is.)
+            bool minor = false, major = true;
+            if (tactics.EvasionJudgment > 0f)
+            {
+                float harm;
+                Harm(unit, due, out harm, out major);
+                minor = !major && harm < tactics.EvasionJudgment * W(unit).MinorHarmShare * unit.MaxHealth;
+            }
+            float strainCap = tactics.EvasionJudgment > 0f && !major ? unit.MaxStrain * Mathf.Lerp(1f, W(unit).HighStrain, tactics.EvasionJudgment) : unit.MaxStrain;
 
             bool canMove = !unit.IsRooted && !unit.CannotMove && (!unit.IsLifted || unit.CanFly);
             var exits = canMove ? Exits(sim, unit, clear) : new List<Vector3>();
@@ -298,6 +300,8 @@ namespace TacticsGame.Core
                 if (s > bestScore) { bestScore = s; best = p; }
             }
             if (bestScore > float.MinValue) return UnitCommand.MoveTo(unit.Id, best);
+
+            if (minor) return null;   // not worth strain (a blink, a dash or a guard): it takes the hit and gets on with it
 
             if (canMove && !unit.IsLifted)
             {
@@ -319,15 +323,20 @@ namespace TacticsGame.Core
                     if (bestScore > float.MinValue) return UnitCommand.UseActionAt(unit.Id, def, best);
                 }
 
-                // Dash: Transcended first.
+                // Dash: Transcended first. With EvasionJudgment, the cheapest that does it: one plain dash, one Transcended,
+                // then a string of plain ones, then of Transcended ones; all keeping under strainCap.
                 if (dashRole != null && !unit.HasFlag(StatusFlags.NoDash) && sim.WindupOf(unit, dashRole) < time)
                 {
-                    var cmd = DashOut(sim, unit, dashRole, true, clear, score, exits, time) ?? DashOut(sim, unit, dashRole, false, clear, score, exits, time);
+                    var cmd = tactics.EvasionJudgment > 0f
+                        ? DashOut(sim, unit, dashRole, false, clear, score, exits, time, strainCap, false) ?? DashOut(sim, unit, dashRole, true, clear, score, exits, time, strainCap, false)
+                          ?? DashOut(sim, unit, dashRole, false, clear, score, exits, time, strainCap) ?? DashOut(sim, unit, dashRole, true, clear, score, exits, time, strainCap)
+                        : DashOut(sim, unit, dashRole, true, clear, score, exits, time, strainCap) ?? DashOut(sim, unit, dashRole, false, clear, score, exits, time, strainCap);
                     if (cmd != null) return cmd;
                 }
             }
 
-            // Can't get out: guard, timed so the block is still up when it lands.
+            // Can't get out: guard, timed so the block is still up when it lands. Nothing to guard against in a zone.
+            if (zonesOnly) return null;
             var block = AbilityRoles.Find(unit, AbilityRole.Guard);
             if (block != null && Affordable(sim, unit, block, false))
             {
@@ -351,9 +360,9 @@ namespace TacticsGame.Core
             Vector3 away = unit.Position - target.Position; away.y = 0f;
             away = away.sqrMagnitude > 1e-6f ? away.normalized : Vector3.back;
             float strain = unit.Strain / Mathf.Max(1f, unit.MaxStrain);
-            bool resting = !unit.HasStatus(StatusIds.LastStand) && (strain >= HighStrain || (unit.FocusSince >= 0f && strain > RestedStrain));
+            bool resting = !unit.HasStatus(StatusIds.LastStand) && (strain >= W(unit).HighStrain || (unit.FocusSince >= 0f && strain > W(unit).RestedStrain));
             if (resting) return unit.Position + away * 12f;
-            if (IsRangedUnit(unit)) return target.Position + away * Mathf.Max(KeepDistance, MaxRange(unit) * 0.7f);
+            if (IsRangedUnit(unit)) return target.Position + away * Mathf.Max(W(unit).KeepDistance, MaxRange(unit) * 0.7f);
             return target.Position;
         }
 
@@ -374,11 +383,11 @@ namespace TacticsGame.Core
             {
                 float a = i * Mathf.PI / 8f;
                 Vector3 dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
-                for (float d = EvadeStep; d <= EvadeSearch + 1e-3f; d += EvadeStep)
+                for (float d = W(unit).EvadeStep; d <= W(unit).EvadeSearch + 1e-3f; d += W(unit).EvadeStep)
                 {
                     Vector3 p = unit.Position + dir * d;
                     if (!clear(p)) continue;
-                    Vector3 past = p + dir * EvadeClearance;
+                    Vector3 past = p + dir * W(unit).EvadeClearance;
                     if (clear(past)) p = past;
                     if (!unit.CanFly) { p = sim.WalkablePointNear(p, unit.Position); if (!clear(p)) continue; }
                     if (!free(p)) continue;
@@ -399,16 +408,17 @@ namespace TacticsGame.Core
 
         /// <summary>
         /// A Dash (Transcended or not) out of it: the best landing that is out, if one is; else, if the strain and the time
-        /// allow enough dashes to reach the nearest way out, the first of them toward it. Null if neither.
+        /// allow enough dashes to reach the nearest way out, the first of them toward it ('chain' false: not that). Null if
+        /// neither. Its strain stays at or under 'strainCap' (its max, unless its tactics keep it lower: Evade).
         /// </summary>
         private UnitCommand DashOut(BattleSimulation sim, Unit unit, ActionDefinition dash, bool transcended, System.Func<Vector3, bool> clear,
-                                    System.Func<Vector3, float> score, List<Vector3> exits, float time)
+                                    System.Func<Vector3, float> score, List<Vector3> exits, float time, float strainCap, bool chain = true)
         {
             string why;
             if (transcended && !dash.CanTranscend) return null;
             if (!sim.CanAfford(unit, dash, out why, null, transcended)) return null;
             float cost = sim.StrainCostOf(unit, dash, null, transcended);
-            if (unit.Strain + cost > unit.MaxStrain) return null;
+            if (unit.Strain + cost > strainCap) return null;
             Vector3 best = unit.Position;
             float bestScore = float.MinValue, longest = 0f;
             for (int i = 0; i < 16; i++)
@@ -424,12 +434,12 @@ namespace TacticsGame.Core
             if (bestScore > float.MinValue) return cmd;
 
             // No one dash does it: a string of them toward the nearest way out, if there is time and strain for them all.
-            if (exits.Count == 0 || longest < 0.5f) return null;
+            if (!chain || exits.Count == 0 || longest < 0.5f) return null;
             Vector3 exit = exits[0];
             foreach (var p in exits) if (Flat(unit.Position, p) < Flat(unit.Position, exit)) exit = p;
             int needed = Mathf.CeilToInt(Flat(unit.Position, exit) / longest);
             float each = sim.WindupOf(unit, dash) + (transcended ? sim.Rules.TranscendDashSeconds : BattleSimulation.DashDuration);
-            if (needed * each > time || unit.Strain + needed * cost > unit.MaxStrain) return null;
+            if (needed * each > time || unit.Strain + needed * cost > strainCap) return null;
             Vector3 d = exit - unit.Position; d.y = 0f;
             return UnitCommand.UseActionAt(unit.Id, dash, sim.DashDestination(unit, unit.Position + d.normalized * 100f, transcended)).Transcended(transcended);
         }
@@ -440,7 +450,7 @@ namespace TacticsGame.Core
             string why;
             if (transcend && !def.CanTranscend) return false;
             return sim.CanAfford(unit, def, out why, null, transcend) &&
-                   unit.Strain + sim.StrainCostOf(unit, def, null, transcend) <= unit.MaxStrain - BlockStrainMargin;
+                   unit.Strain + sim.StrainCostOf(unit, def, null, transcend) <= unit.MaxStrain - W(unit).BlockStrainMargin;
         }
 
         protected static float GuardSeconds(ActionDefinition block)
@@ -467,23 +477,12 @@ namespace TacticsGame.Core
 
         // ------------------------------------------------------------------ ranged
 
+        /// <summary>A shooter's best option (RangedOptions), resting aside: for styles that play a shooter as their fallback.</summary>
         protected UnitCommand DecideRanged(BattleSimulation sim, Unit unit)
         {
-            ActionDefinition shot; Unit target;
-            BestShot(sim, unit, unit.Position, out shot, out target);
-
-            // Shoot whenever the shot lands before a brawler could strike; step away only when it wouldn't and a move
-            // really buys time (Reposition). Against a faster brawler there is no running away: it stands and shoots.
-            var away = Reposition(sim, unit, shot);
-            if (away != null) return away;
-            if (shot != null) return UnitCommand.UseAction(unit.Id, shot, target.Id);
-
-            // No shot right now. Cooling down with someone in sight: hold. Otherwise find a firing position.
-            if (AnyTargetInSight(sim, unit, unit.Position) || unit.IsRooted) return UnitCommand.Idle(unit.Id, 0.4f);
-            Vector3 move;
-            if (BestSpot(sim, unit, p => RangedSpotScore(sim, unit, p), out move)) return UnitCommand.MoveTo(unit.Id, move);
-            var nearest = sim.NearestEnemy(unit);
-            return ApproachStep(sim, unit, nearest, Mathf.Max(KeepDistance, MaxRange(unit) * 0.7f));
+            var list = new List<Option>();
+            RangedOptions(sim, unit, list);
+            return Choose(sim, unit, list);
         }
 
         /// <summary>
@@ -494,7 +493,7 @@ namespace TacticsGame.Core
         protected UnitCommand ApproachStep(BattleSimulation sim, Unit unit, Unit target, float standOff)
         {
             Vector3 want = sim.ApproachSpot(unit, target, standOff);
-            Vector3 step = sim.StepToward(unit, want, ApproachStepLength);
+            Vector3 step = sim.StepToward(unit, want, W(unit).ApproachStepLength);
             if (Flat(step, unit.Position) > 0.3f) return UnitCommand.MoveTo(unit.Id, step);
             return unit.VaultAction() != null ? UnitCommand.MoveTo(unit.Id, want) : UnitCommand.Idle(unit.Id, 0.4f);   // no nearer on foot: up there, if it can vault
         }
@@ -510,12 +509,12 @@ namespace TacticsGame.Core
         {
             if (unit.IsRooted) return null;
             float here = SecondsUntilStruck(sim, unit, unit.Position);
-            float need = shot != null ? sim.LandsIn(unit, shot) + ShotMargin : SafeSeconds;
+            float need = shot != null ? sim.LandsIn(unit, shot) + W(unit).ShotMargin : W(unit).SafeSeconds;
             if (here > need) return null;
             bool pursued = Pursued(sim, unit);
             Vector3 spot;
             if (BestSpot(sim, unit, p => EscapeScore(sim, unit, p, pursued), out spot) &&
-                SecondsUntilStruck(sim, unit, spot) - WalkCost(sim, unit, spot, pursued) - here >= EscapeGain) return UnitCommand.MoveTo(unit.Id, spot);
+                SecondsUntilStruck(sim, unit, spot) - WalkCost(sim, unit, spot, pursued) - here >= W(unit).EscapeGain) return UnitCommand.MoveTo(unit.Id, spot);
             return pursued ? VaultAway(sim, unit, here) : null;
         }
 
@@ -553,10 +552,10 @@ namespace TacticsGame.Core
         private float EscapeScore(BattleSimulation sim, Unit unit, Vector3 p, bool pursued)
         {
             float t = Mathf.Min(4f, SecondsUntilStruck(sim, unit, p) - WalkCost(sim, unit, p, pursued));
-            var ghost = Ghost(unit, p);
+            var map = TacticalMap.Of(sim);
             float range = MaxRange(unit);
             foreach (var e in sim.EnemiesOf(unit))
-                if (Flat(p, e.Position) <= range && sim.Visibility.HasLineOfSight(ghost, e)) return 3f * t + 1.5f;
+                if (Flat(p, e.Position) <= range && map.Sees(unit, p, e)) return 3f * t + 1.5f;
             return 3f * t;
         }
 
@@ -670,13 +669,13 @@ namespace TacticsGame.Core
         /// <summary>A firing position: away from brawlers, with someone in range and sight (better from high ground).</summary>
         protected float RangedSpotScore(BattleSimulation sim, Unit unit, Vector3 p)
         {
-            float score = Mathf.Min(NearestMeleeThreat(sim, unit, p), KeepDistance * 1.5f);
-            var ghost = Ghost(unit, p);
+            float score = Mathf.Min(NearestMeleeThreat(sim, unit, p), W(unit).KeepDistance * 1.5f);
+            var map = TacticalMap.Of(sim);
             float range = MaxRange(unit);
             foreach (var e in sim.EnemiesOf(unit))
             {
-                if (Flat(p, e.Position) > range || !sim.Visibility.HasLineOfSight(ghost, e)) continue;
-                score += 6f + (sim.HasHighGround(ghost, e) ? 2f : 0f);
+                if (Flat(p, e.Position) > range || !map.Sees(unit, p, e)) continue;
+                score += 6f + (sim.HasHighGround(Ghost(unit, p), e) ? 2f : 0f);
                 break;
             }
             return score;
@@ -684,79 +683,22 @@ namespace TacticsGame.Core
 
         protected static bool AnyTargetInSight(BattleSimulation sim, Unit unit, Vector3 from)
         {
-            var ghost = Ghost(unit, from);
+            var map = TacticalMap.Of(sim);
             float range = MaxRange(unit);
             foreach (var e in sim.EnemiesOf(unit))
-                if (Flat(from, e.Position) <= range && sim.Visibility.HasLineOfSight(ghost, e)) return true;
+                if (Flat(from, e.Position) <= range && map.Sees(unit, from, e)) return true;
             return false;
         }
 
         // ------------------------------------------------------------------ melee
 
+        /// <summary>A brawler's best option (MeleeOptions; 'allow' limits its abilities), resting aside: for styles that play a
+        /// brawler as their fallback.</summary>
         protected UnitCommand DecideMelee(BattleSimulation sim, Unit unit, System.Func<ActionDefinition, bool> allow = null)
         {
-            ActionDefinition def; Unit target; bool combo;
-            if (!PickMeleeTarget(sim, unit, out def, out target, out combo, allow))
-            {
-                // Nothing affordable yet: wait it out, out of the shooters' sight if possible.
-                Vector3 hide;
-                if (!unit.IsRooted && Exposure(sim, unit, unit.Position) > 0 &&
-                    BestSpot(sim, unit, p => -ExposurePenalty * Exposure(sim, unit, p) - 0.2f * Flat(p, sim.NearestEnemy(unit).Position), out hide))
-                    return UnitCommand.MoveTo(unit.Id, hide);
-                return UnitCommand.Idle(unit.Id, 0.4f);
-            }
-
-            string why;
-            if (sim.CanUse(unit, def, target, out why)) return UnitCommand.UseAction(unit.Id, def, target.Id);
-            if (!BattleSimulation.ChaseMends(why)) return UnitCommand.Idle(unit.Id, 0.3f);
-            if (unit.IsRooted) return UnitCommand.Idle(unit.Id, 0.3f);
-            // This one fights up close: out of a ranged ability's reach it closes in with its first affordable melee one instead.
-            if (def.IsRanged)
-            {
-                def = unit.Actions.Find(a => a.Targeting == TargetType.Enemy && !a.IsRanged && a.Damage > 0f && !a.IsCharge && (allow == null || allow(a)) && sim.CanAfford(unit, a, out why, target.Id));
-                if (def == null) return UnitCommand.Idle(unit.Id, 0.3f);
-                if (sim.CanUse(unit, def, target, out why)) return UnitCommand.UseAction(unit.Id, def, target.Id);
-            }
-
-            // Close, a combo on, or nobody to hide from: straight in (the sim chases and strikes once in reach).
-            float gap = Flat(unit.Position, target.Position) - unit.ActionStat(def, ActionStat.Range);
-            if (combo || gap <= DirectChaseGap || !AnyEnemyShooters(sim, unit))
-                return UnitCommand.UseActionWhenInRange(unit.Id, def, target.Id);
-
-            // Otherwise a hop toward it, through spots the enemy shooters can't see.
-            float now = Flat(unit.Position, target.Position);
-            Vector3 spot;
-            if (BestSpot(sim, unit, p => (now - Flat(p, target.Position)) - ExposurePenalty * Exposure(sim, unit, p), out spot) &&
-                Flat(spot, target.Position) < now - 0.5f)
-                return UnitCommand.MoveTo(unit.Id, spot);
-            return UnitCommand.UseActionWhenInRange(unit.Id, def, target.Id);
-        }
-
-        /// <summary>
-        /// Target and ability: a combo (target still stunned when the hit would land, travel included) beats everything,
-        /// then the nearest, a little in favour of hurt targets. The ability is the unit's first affordable one, or for a
-        /// combo the hardest-hitting one that still lands inside the stun.
-        /// </summary>
-        protected static bool PickMeleeTarget(BattleSimulation sim, Unit unit, out ActionDefinition def, out Unit target, out bool combo, System.Func<ActionDefinition, bool> allow = null)
-        {
-            def = null; target = null; combo = false;
-            float best = float.MinValue;
-            foreach (var e in sim.EnemiesOf(unit))
-            {
-                ActionDefinition first = null, comboDef = null;
-                foreach (var a in unit.Actions)
-                {
-                    string why;
-                    if (a.Targeting != TargetType.Enemy || (allow != null && !allow(a)) || !sim.CanAfford(unit, a, out why, e.Id)) continue;
-                    if (first == null) first = a;
-                    if (a.Damage > 0f && !a.IsCharge && LandsInStun(sim, unit, a, e) && (comboDef == null || a.Damage > comboDef.Damage)) comboDef = a;
-                }
-                if (first == null) continue;
-                float dist = Flat(unit.Position, e.Position) * sim.TargetWeight(unit, e);
-                float score = -dist + 3f * (1f - e.Health / Mathf.Max(1f, e.MaxHealth)) + (comboDef != null ? 25f : 0f);
-                if (score > best) { best = score; target = e; combo = comboDef != null; def = comboDef ?? first; }
-            }
-            return target != null;
+            var list = new List<Option>();
+            MeleeOptions(sim, unit, list, allow);
+            return Choose(sim, unit, list);
         }
 
         protected static bool LandsInStun(BattleSimulation sim, Unit unit, ActionDefinition def, Unit target)
@@ -770,12 +712,12 @@ namespace TacticsGame.Core
         /// <summary>How many enemy shooters could see (and reach) the unit standing at 'p'.</summary>
         protected static int Exposure(BattleSimulation sim, Unit unit, Vector3 p)
         {
-            var ghost = Ghost(unit, p);
+            var map = TacticalMap.Of(sim);
             int n = 0;
             foreach (var e in sim.EnemiesOf(unit))
             {
                 if (!IsRangedUnit(e) || Flat(p, e.Position) > MaxRange(e) * 1.2f) continue;
-                if (sim.Visibility.HasLineOfSight(e, ghost)) n++;
+                if (map.SeenBy(unit, p, e)) n++;
             }
             return n;
         }
@@ -786,27 +728,175 @@ namespace TacticsGame.Core
             return false;
         }
 
+        // ------------------------------------------------------------------ tactics (AITactics: how sharply it plays, per unit)
+        //
+        // Each knob of the unit's AI Tactics tier (0..1) scales one of these; at 0 the AI plays exactly as it did before tiers.
+        //   HazardAwareness: spots (BestSpot) and melee targets inside a hazard cost it; it holds off a target standing in one
+        //                    (HoldOff); lingering zones that hurt are hazards it notices (BattleSimulation.HazardsAgainst).
+        //   Spacing:         spots near allies cost it while an enemy area attack is ready that could reach them (CrowdCost);
+        //                    a target others are already on counts further away (Engaged).
+        //   EvasionJudgment: small hits aren't worth strain (Harm), a plain Dash before a Transcended one, no dashing itself
+        //                    into high strain over anything but a big hit (Evade, DashOut).
+        //   Caution, Opportunism, Coordination: terms on every attack option and a few plays of their own (BasicEnemyAI.Options.cs).
+        // The numbers here are the unit's weights (W). The shared parts of what it looks at (sight lines, ready enemy area attacks) come from the battle's TacticalMap.
+
+        // One decision's look at the hazards, reused while nothing has happened since (same battle, unit, moment and events).
+        private BattleSimulation lookSim;
+        private string lookUnit;
+        private float lookAt = -1f;
+        private int lookEvents = -1;
+        private List<Hazard> lookHazards;
+
+        /// <summary>Every hazard against the unit, wherever it would catch (BattleSimulation.HazardsAgainst), once per decision.</summary>
+        protected List<Hazard> HazardsAround(BattleSimulation sim, Unit unit)
+        {
+            int events = sim.Timeline.Events.Count;
+            if (lookSim != sim || lookUnit != unit.Id || lookAt != sim.Now || lookEvents != events)
+            {
+                lookSim = sim; lookUnit = unit.Id; lookAt = sim.Now; lookEvents = events;
+                lookHazards = null;
+            }
+            return lookHazards ?? (lookHazards = sim.HazardsAgainst(unit));
+        }
+
+        /// <summary>The widest ready enemy area attack that could come down on 'p' (0: none).</summary>
+        protected float AreaThreatRadius(BattleSimulation sim, Unit unit, Vector3 p)
+        {
+            float r = 0f;
+            foreach (var t in TacticalMap.Of(sim).AreaThreats(unit)) if (Flat(p, t.From) <= t.Reach + W(unit).AreaThreatMargin) r = Mathf.Max(r, t.Radius);
+            return r;
+        }
+
+        /// <summary>
+        /// How many allies one enemy area attack could catch along with the unit standing at 'p': each ally (where it is walking
+        /// to, if it is) counts 1 on the same spot, less further off, nothing at twice the attack's radius. 0 while no area attack
+        /// is ready that reaches 'p'.
+        /// </summary>
+        protected float CrowdCost(BattleSimulation sim, Unit unit, Vector3 p)
+        {
+            float r = AreaThreatRadius(sim, unit, p);
+            if (r <= 0f) return 0f;
+            float cost = 0f;
+            foreach (var o in sim.State.Units)
+            {
+                if (o.Id == unit.Id || !o.IsAlive || o.Team != unit.Team) continue;
+                Vector3 q = o.Phase == UnitPhase.Moving && o.Move != null && o.Move.Path != null && o.Move.Path.Count > 0 ? o.Move.Path[o.Move.Path.Count - 1] : o.Position;
+                float d = Flat(p, q);
+                if (d < 2f * r) cost += 1f - d / (2f * r);
+            }
+            return cost;
+        }
+
+        /// <summary>How many hazards would catch the unit at 'p', reached after walking 'walk' metres: zones, and attacks,
+        /// blasts and projectiles that haven't landed by the time it gets there (once there, it stays).</summary>
+        protected float HazardCost(BattleSimulation sim, Unit unit, Vector3 p, float walk)
+        {
+            float arrive = sim.Now + walk / Mathf.Max(0.5f, sim.WalkSpeedOf(unit));
+            float cost = 0f;
+            foreach (var h in HazardsAround(sim, unit))
+            {
+                if (!h.IsLingering && arrive > h.LandsAt + 0.1f) continue;   // over before it gets there
+                if (h.Catches(p, unit)) cost += 1f;
+            }
+            return cost;
+        }
+
+        /// <summary>What the unit's tactics make standing at 'p' (after walking 'walk' metres) cost: hazards there, allies an area
+        /// attack would catch with it. 0 with both knobs at 0.</summary>
+        protected float TacticalCost(BattleSimulation sim, Unit unit, Vector3 p, float walk)
+        {
+            var t = AITactics.Of(unit);
+            float c = 0f;
+            if (t.HazardAwareness > 0f) c += t.HazardAwareness * W(unit).HazardSpotPenalty * HazardCost(sim, unit, p, walk);
+            if (t.Spacing > 0f) c += t.Spacing * W(unit).SpacingPenalty * CrowdCost(sim, unit, p);
+            return c;
+        }
+
+        /// <summary>Its allies (melee ones) already on 'target': chasing it, winding up on it, or standing at arm's length from it.</summary>
+        protected static int Engaged(BattleSimulation sim, Unit unit, Unit target)
+        {
+            int n = 0;
+            foreach (var o in sim.State.Units)
+            {
+                if (o.Id == unit.Id || !o.IsAlive || o.Team != unit.Team || IsRangedUnit(o)) continue;
+                if ((o.Chase != null && o.Chase.TargetUnitId == target.Id) || (o.ActiveAction != null && o.ActiveAction.TargetUnitId == target.Id) ||
+                    Flat(o.Position, target.Position) <= o.BodyRadius + target.BodyRadius + 1.5f) n++;
+            }
+            return n;
+        }
+
+        /// <summary>
+        /// HazardAwareness: closing in on 'target' to strike with 'def' means standing in a hazard (a zone, or an attack that
+        /// lands after it would get there): it holds off, as near as is clear, until that is over, rather than walk into it.
+        /// Whether it sees it coming is a roll against its HazardAwareness, fixed for each unit and hazard. Null: it goes in.
+        /// </summary>
+        protected UnitCommand HoldOff(BattleSimulation sim, Unit unit, Unit target, ActionDefinition def)
+        {
+            var t = AITactics.Of(unit);
+            if (t.HazardAwareness <= 0f || unit.IsRooted) return null;
+            float now = Flat(unit.Position, target.Position);
+            Vector3 back = unit.Position - target.Position; back.y = 0f;
+            back = back.sqrMagnitude > 1e-6f ? back.normalized : Vector3.back;
+            Vector3 strikeFrom = target.Position + back * Mathf.Min(now, unit.ActionStat(def, ActionStat.Range) * 0.9f + target.BodyRadius);
+            float arrive = sim.Now + Flat(unit.Position, strikeFrom) / Mathf.Max(0.5f, sim.WalkSpeedOf(unit));
+            Hazard hold = null;
+            foreach (var h in HazardsAround(sim, unit))
+            {
+                if (!h.IsLingering && (h.LandsAt <= sim.Now || arrive > h.LandsAt + 0.1f)) continue;
+                if (!h.Catches(strikeFrom, unit) || Roll01(unit.Id + "|" + h.Id, 0) >= t.HazardAwareness) continue;
+                if (hold == null || h.EndsAt > hold.EndsAt) hold = h;
+            }
+            if (hold == null) return null;
+            Vector3 spot;
+            if (BestSpot(sim, unit, p => (now - Flat(p, target.Position)) - 100f * HazardCost(sim, unit, p, Flat(unit.Position, p)), out spot) && Flat(spot, target.Position) < now - 0.5f)
+                return UnitCommand.MoveTo(unit.Id, spot);
+            return UnitCommand.Idle(unit.Id, Mathf.Clamp(hold.EndsAt - sim.Now + 0.05f, 0.1f, 0.6f));
+        }
+
+        /// <summary>
+        /// What staying put under 'due' costs it: their damage less its chance to dodge (a zone's for ZoneHarmSeconds), and
+        /// whether any is major: a stun of MajorStunSeconds or more, a Heavy blow, one with no known damage, or half its health.
+        /// </summary>
+        protected void Harm(Unit unit, List<Hazard> due, out float harm, out bool major)
+        {
+            harm = 0f; major = false;
+            float dodge = unit.Phase == UnitPhase.Stunned ? 0f : unit.UnstunnedDodge();
+            foreach (var h in due)
+            {
+                if (h.IsLingering) { harm += h.DamagePerSecond * W(unit).ZoneHarmSeconds; continue; }
+                var def = h.Definition;
+                if (def == null) { major = true; continue; }
+                if (def.StunDuration >= W(unit).MajorStunSeconds || def.Impact == ImpactType.Heavy) major = true;
+                float damage = h.Source != null ? h.Source.ActionStat(def, ActionStat.Damage) * h.Source.DamageDealtMult() : def.Damage;
+                harm += damage * (1f - dodge);
+            }
+            if (harm >= unit.Health * 0.5f) major = true;
+        }
+
         // ------------------------------------------------------------------ shared
 
         /// <summary>
         /// Samples reachable spots a hop away (16 directions, two distances), scores each, and returns the best if it beats
-        /// standing still. The spot is where the walk would really end (path end), so scoring and the move agree.
+        /// standing still. The spot is where the walk would really end (path end), so scoring and the move agree. The unit's
+        /// tactics weigh in on every spot, standing still included (TacticalCost).
         /// </summary>
         protected bool BestSpot(BattleSimulation sim, Unit unit, System.Func<Vector3, float> score, out Vector3 spot)
         {
             spot = unit.Position;
             float best = score(unit.Position) + 0.25f;   // moving has to be worth it
+            best -= TacticalCost(sim, unit, unit.Position, 0f);
             bool found = false;
             for (int r = 1; r <= 2; r++)
                 for (int i = 0; i < 16; i++)
                 {
                     float a = i * Mathf.PI / 8f + (r == 2 ? Mathf.PI / 16f : 0f);
-                    Vector3 want = unit.Position + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (HopDistance * r / 2f);
+                    Vector3 want = unit.Position + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (W(unit).HopDistance * r / 2f);
                     Vector3 free = sim.FreeSpotNear(unit, want, unit.Position, true);
                     if (!sim.PlanPath(unit, unit.Position, free, scratch)) continue;
                     Vector3 end = scratch[scratch.Count - 1];
-                    if (PathLength(scratch) > HopDistance * 1.8f || Flat(end, unit.Position) < 0.75f) continue;   // no long detours
-                    float s = score(end) - 0.05f * PathLength(scratch);
+                    if (PathLength(scratch) > W(unit).HopDistance * 1.8f || Flat(end, unit.Position) < 0.75f) continue;   // no long detours
+                    float s = score(end), walk = PathLength(scratch);
+                    s -= 0.05f * walk + TacticalCost(sim, unit, end, walk);
                     if (s > best) { best = s; spot = end; found = true; }
                 }
             return found;
@@ -846,7 +936,7 @@ namespace TacticsGame.Core
         {
             foreach (var e in sim.EnemiesOf(unit))
             {
-                if (IsRangedUnit(e) || Flat(unit.Position, e.Position) >= KeepDistance) continue;
+                if (IsRangedUnit(e) || Flat(unit.Position, e.Position) >= W(unit).KeepDistance) continue;
                 if (e.Phase == UnitPhase.Stunned) continue;
                 bool busyElsewhere = (e.Phase == UnitPhase.Windup || e.Phase == UnitPhase.Recovery) && !e.Waiting &&
                                      e.LastActionTargetId != unit.Id;

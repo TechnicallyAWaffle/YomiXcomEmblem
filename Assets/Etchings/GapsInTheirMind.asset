@@ -14,8 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: gaps_in_their_mind
   Name: Gaps In Their Mind
-  Description: Etch onto an ability to cause it to expose 1 weakpoint on enemies
-    it hits.
+  Description: Etch onto an ability to cause it to expose a weakpoint on enemies it hits.
+  Category: 1
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 1
   UnitModifiers: []

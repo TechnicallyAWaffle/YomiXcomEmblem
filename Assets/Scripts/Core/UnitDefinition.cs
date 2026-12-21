@@ -122,6 +122,10 @@ namespace TacticsGame.Core
         [PassiveId] public List<string> Passives = new List<string>();
         [Tooltip("How the AI plays this unit: a style (UnitAIs), or auto to pick one from its abilities. Empty: the general BasicEnemyAI.")]
         [AIStyle] public string AIProfile = "";
+        [Tooltip("How sharply the AI plays it (an AI Tactics tier: hazard awareness, spacing, evasion judgment, caution, opportunism, coordination). Empty: every knob at the middle.")]
+        public AITacticsDefinition Tactics;
+        [Tooltip("The numbers its AI style plays it by (an AI Style asset: distances, strain thresholds, what each choice is worth). Used only while the unit is played by that asset's style. Empty: the style's defaults.")]
+        public AIStyleDefinition StyleWeights;
         [Tooltip("A boss: while any boss is in the battle, defeating every boss wins it, whatever else is left on the field (endless reinforcements).")]
         public bool Boss;
         public GameObject ViewPrefab;

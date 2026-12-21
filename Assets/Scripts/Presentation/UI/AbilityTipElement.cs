@@ -120,7 +120,7 @@ namespace TacticsGame.Presentation
             {
                 var x = a.Sections[i]; var y = b.Sections[i];
                 if (x.Title != y.Title || x.Kind != y.Kind || x.Text != y.Text || x.Cells.Count != y.Cells.Count || x.Notes.Count != y.Notes.Count) return false;
-                for (int j = 0; j < x.Cells.Count; j++) if (x.Cells[j].Label != y.Cells[j].Label || x.Cells[j].Value != y.Cells[j].Value || x.Cells[j].Modified != y.Cells[j].Modified) return false;
+                for (int j = 0; j < x.Cells.Count; j++) if (x.Cells[j].Label != y.Cells[j].Label || x.Cells[j].Value != y.Cells[j].Value || x.Cells[j].Change != y.Cells[j].Change) return false;
                 for (int j = 0; j < x.Notes.Count; j++) if (x.Notes[j] != y.Notes[j]) return false;
             }
             return true;

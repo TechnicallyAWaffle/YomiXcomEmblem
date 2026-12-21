@@ -14,7 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: cannibalize_cognition
   Name: Cannibalize Cognition
-  Description: Dealing the killing blow to an enemy reduces your strain by 50.
+  Description: Dealing the killing blow to an enemy reduces your strain.
+  Category: 3
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 0
   UnitModifiers: []

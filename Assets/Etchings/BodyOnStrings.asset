@@ -14,8 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: body_on_strings
   Name: Body On Strings
-  Description: Etch onto an ability, gaining the option to Transcend it for +10 strain
-    and granting you Unstoppable during its windup.
+  Description: Etch onto an ability, gaining the option to Transcend it and granting you Unstoppable during its windup.
+  Category: 2
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 1
   UnitModifiers: []

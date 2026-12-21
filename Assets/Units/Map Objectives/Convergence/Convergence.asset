@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.UnitDefinition
   Id: 
   DisplayName: Convergence
-  MaxHealth: 200
+  MaxHealth: 150
   BaseDodge: 0
   BaseBlock: 0
   MaxStrain: 100
@@ -67,11 +67,12 @@ MonoBehaviour:
     DamageAsStrain: 0
     ReflectShare: 0
     ReflectDelay: 0.25
+    Force: 0
   NeutralObjective: 1
   Bodiless: 0
   CarrierMinCost: 0
   CarrierCostShare: 0.5
-  HealthPerMission: 10
+  HealthPerMission: 25
   StrainName: 
   ExcludedEtchings: []
   DivergeAction: {fileID: 0}
@@ -91,6 +92,8 @@ MonoBehaviour:
   Actions: []
   Passives: []
   AIProfile: wander
+  Tactics: {fileID: 0}
+  StyleWeights: {fileID: 0}
   Boss: 0
   ViewPrefab: {fileID: 2525647911054256709, guid: b57f9a915ba94bb468bedf8d04e76ee2, type: 3}
   Model: {fileID: 0}

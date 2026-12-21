@@ -14,8 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: suffer_beyond_your_limits
   Name: Suffer Beyond Your Limits
-  Description: You can spend strain past your maximum limit. Doing so pays health
-    equal to 60% of the original strain cost.
+  Description: You can spend strain past your maximum limit. Doing so pays health equal to a portion of the original strain cost.
+  Category: 3
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 0
   UnitModifiers: []

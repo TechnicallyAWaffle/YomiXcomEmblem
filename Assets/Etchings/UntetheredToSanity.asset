@@ -14,8 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: untethered_to_sanity
   Name: Untethered To Sanity
-  Description: Reduce your maximum Strain by 10%. Unravel's stun is 50% shorter for
-    you.
+  Description: 'Reduce your maximum Strain. Unravel''s stun is shorter for you.'
+  Category: 3
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 0
   UnitModifiers:

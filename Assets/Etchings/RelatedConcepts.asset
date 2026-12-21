@@ -14,8 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: related_concepts
   Name: Related Concepts
-  Description: Etch into two abilities to link them. When one lands, the other's
-    windup and recovery are reduced by 50%.
+  Description: Etch into two abilities to link them. When one is used, the other gains HASTE if used consecutively.
+  Category: 0
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 2
   UnitModifiers: []
@@ -30,3 +31,10 @@ MonoBehaviour:
   FollowupStrain: 0
   FallbackActionModifiers: []
   RemovesBehaviors: []
+  OfferedOnce: 0
+  Slot: 0
+  SlotReplacement: {fileID: 0}
+  RequiresStats: 
+  When: 0
+  WhenModifiers: []
+  WhenEmpowered: 1

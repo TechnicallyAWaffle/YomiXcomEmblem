@@ -516,7 +516,7 @@ namespace TacticsGame.Core
                     foreach (var am in e.ActionModifiers) g.ActionModifiers.Add(am);
                     g.Notes.Add(new EtchingNote
                     {
-                        Name = e.Name, Description = e.Description, ActionId = "",
+                        Name = e.Name, Description = e.Description, Definition = e, ActionId = "",
                         ChangesAbilities = e.ActionModifiers.Exists(am => string.IsNullOrEmpty(am.ActionId)) || e.Trait == EtchingTraits.ClosingWindup,
                         Slot = slot, UnitMods = unitMods, ActionMods = new List<ActionModifier>(e.ActionModifiers), TraitIds = traitIds,
                     });
@@ -537,7 +537,7 @@ namespace TacticsGame.Core
                     if (e.When != AbilityCondition.None) g.Conditions.Add(e.ConditionFor(id, slot));
                     g.Notes.Add(new EtchingNote
                     {
-                        Name = e.Name, Description = e.Description, ActionId = id,
+                        Name = e.Name, Description = e.Description, Definition = e, ActionId = id,
                         Slot = slot, ActionMods = actionMods,
                         UnitMods = i == 0 ? unitMods : null, TraitIds = i == 0 ? traitIds : null,   // a pair's unit-wide parts once
                         Transcend = e.Grant != TranscendGrant.None, Followup = e.GrantsFollowup != FollowupGrant.None,

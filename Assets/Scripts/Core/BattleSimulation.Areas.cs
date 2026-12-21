@@ -113,14 +113,17 @@ namespace TacticsGame.Core
         public static bool InDome(Unit center, float radius, float height, Unit u) { return InDome(center.Position, radius, height, u); }
 
         /// <summary>The same, for a dome whose feet are at 'center' (a zone on the ground).</summary>
-        public static bool InDome(Vector3 center, float radius, float height, Unit u)
+        public static bool InDome(Vector3 center, float radius, float height, Unit u) { return InDome(center, radius, height, u.Position, u.BodyRadius, u.BodyHeight); }
+
+        /// <summary>The same, for a body of 'bodyRadius' by 'bodyHeight' standing at 'p' (a spot an AI weighs going to).</summary>
+        public static bool InDome(Vector3 center, float radius, float height, Vector3 p, float bodyRadius, float bodyHeight)
         {
-            Vector3 d = u.Position - center;
+            Vector3 d = p - center;
             float up = d.y; d.y = 0f;
-            float flat = Mathf.Max(0f, d.magnitude - u.BodyRadius);
+            float flat = Mathf.Max(0f, d.magnitude - bodyRadius);
             if (flat > radius + 1e-4f) return false;
             if (height <= 0f) return true;
-            if (up + u.BodyHeight < 0f) return false;   // wholly below the dome's floor
+            if (up + bodyHeight < 0f) return false;   // wholly below the dome's floor
             float r = flat / Mathf.Max(1e-4f, radius), h = Mathf.Max(0f, up) / height;
             return r * r + h * h <= 1f + 1e-4f;
         }

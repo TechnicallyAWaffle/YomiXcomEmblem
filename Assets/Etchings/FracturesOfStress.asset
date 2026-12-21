@@ -14,8 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: fractures_of_stress
   Name: Fractures Of Stress
-  Description: Once per battle, when a hit takes you under 30% health, become UNSTOPPABLE
-    and heal 30% of your maximum health over 1 seconds.
+  Description: Once per battle, when a hit takes you to low health, become UNSTOPPABLE and heal a portion of your maximum health over a short time.
+  Category: 2
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 0
   UnitModifiers: []

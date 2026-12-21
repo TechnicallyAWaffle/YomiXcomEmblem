@@ -30,6 +30,9 @@ namespace TacticsGame.Presentation
                 case StatId.FocusStrainRelief: return GameText.Get("stat.unit.focus_strain_relief", "Clear Mind strain relief");
                 case StatId.StrainDealt: return GameText.Get("stat.unit.strain_dealt", "Strain dealt");
                 case StatId.StunTaken: return GameText.Get("stat.unit.stun_taken", "Stuns taken");
+                case StatId.VaultSpeed: return GameText.Get("stat.unit.vault_speed", "Vault speed");
+                case StatId.FlightHeight: return GameText.Get("stat.unit.flight_height", "Flight height");
+                case StatId.Lifesteal: return GameText.Get("stat.unit.lifesteal", "LIFESTEAL");
                 case StatId.ReactionSpeed: return GameText.Get("stat.unit.reaction_speed", "Reaction time");
             }
             return stat.ToString();
@@ -46,25 +49,32 @@ namespace TacticsGame.Presentation
                 case ActionStat.Range: return GameText.Get("stat.range", "Range");
                 case ActionStat.Accuracy: return GameText.Get("stat.accuracy", "Accuracy");
                 case ActionStat.Heal: return GameText.Get("stat.heal", "Heal");
-                case ActionStat.Weakpoints: return GameText.Get("stat.weakpoints", "Weakpoints");
+                case ActionStat.Weakpoints: return GameText.Get("stat.change.weakpoints", "Weakpoints");
                 case ActionStat.StunDuration: return GameText.Get("stat.stun_duration", "Stun");
                 case ActionStat.StrainOnSelf: return GameText.Get("stat.strain_on_self", "Strain cost");
                 case ActionStat.StrainOnTarget: return GameText.Get("stat.strain_on_target", "Target strain");
                 case ActionStat.AreaRadius: return GameText.Get("stat.area_radius", "Radius");
-                case ActionStat.BlockPierce: return GameText.Get("stat.block_pierce", "Block pierce");
+                case ActionStat.BlockPierce: return GameText.Get("stat.change.block_pierce", "Block pierce");
                 case ActionStat.DisplaceDistance: return GameText.Get("stat.displace_distance", "Push / lift");
-                case ActionStat.HealthCost: return GameText.Get("stat.health_cost", "Health cost");
+                case ActionStat.HealthCost: return GameText.Get("stat.change.health_cost", "Health cost");
                 case ActionStat.Duration: return GameText.Get("stat.duration", "Duration");
                 case ActionStat.TranscendStrain: return GameText.Get("stat.transcend_strain", "Transcend strain");
-                case ActionStat.CritChance: return GameText.Get("stat.crit_chance", "Critical chance");
-                case ActionStat.CritDamage: return GameText.Get("stat.crit_damage", "Critical damage");
+                case ActionStat.CritChance: return GameText.Get("stat.change.crit_chance", "Critical chance");
+                case ActionStat.CritDamage: return GameText.Get("stat.change.crit_damage", "Critical damage");
+                case ActionStat.Haste: return GameText.Get("stat.haste", "HASTE");
+                case ActionStat.Lifesteal: return GameText.Get("stat.lifesteal", "LIFESTEAL");
+                case ActionStat.StrainHeal: return GameText.Get("stat.strain_heal", "Damage as strain relief");
             }
             return stat.ToString();
         }
 
         /// <summary>How a unit stat's numbers read: fractions (dodge, block, hit chance) as percentages, distances in metres.</summary>
-        private static bool IsFraction(StatId stat) { return stat == StatId.Dodge || stat == StatId.Block || stat == StatId.IncomingAccuracy; }
-        private static bool IsFraction(ActionStat stat) { return stat == ActionStat.Accuracy || stat == ActionStat.BlockPierce || stat == ActionStat.CritChance || stat == ActionStat.CritDamage; }
+        private static bool IsFraction(StatId stat) { return stat == StatId.Dodge || stat == StatId.Block || stat == StatId.IncomingAccuracy || stat == StatId.Lifesteal; }
+        public static bool IsFraction(ActionStat stat)
+        {
+            return stat == ActionStat.Accuracy || stat == ActionStat.BlockPierce || stat == ActionStat.CritChance || stat == ActionStat.CritDamage
+                || stat == ActionStat.Haste || stat == ActionStat.Lifesteal || stat == ActionStat.StrainHeal;
+        }
 
         private static string UnitOf(ActionStat stat)
         {
@@ -96,6 +106,14 @@ namespace TacticsGame.Presentation
             bool cost = m.Stat == ActionStat.StrainOnSelf || m.Stat == ActionStat.HealthCost;
             return Change(m.Op, m.Value, IsFraction(m.Stat), UnitOf(m.Stat), cost);
         }
+
+        /// <summary>A permanent change as an Etching's popup writes it: like Change, but a multiplier reads as a signed percent
+        /// ("+50%", "-40%").</summary>
+        public static string Share(Modifier m) { return m.Op == ModOp.Multiply ? StatKinds.Format(StatUnit.PercentSigned, m.Value - 1f) : Change(m) + UnitSuffix(m.Stat); }
+
+        public static string Share(ActionModifier m) { return m.Op == ModOp.Multiply ? StatKinds.Format(StatUnit.PercentSigned, m.Value - 1f) : Change(m); }
+
+        private static string UnitSuffix(StatId stat) { return stat == StatId.MoveSpeed ? " m/s" : stat == StatId.FocusStrainRelief || stat == StatId.StrainRecovery ? "/s" : stat == StatId.FocusDelay ? "s" : ""; }
 
         /// <summary>"Slash damage" / "Ability damage" for an ability modifier ('nameOf' turns an action id into its name).</summary>
         public static string Label(ActionModifier m, System.Func<string, string> nameOf)

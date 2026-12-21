@@ -14,8 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: incessant
   Name: Incessant
-  Description: Etch onto an ability without a follow-up to grant it the ability to
-    re-cast on the same target for +25 strain.
+  Description: Etch onto an ability without a follow-up to grant it the ability to re-cast on the same target for additional strain.
+  Category: 0
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 1
   UnitModifiers: []

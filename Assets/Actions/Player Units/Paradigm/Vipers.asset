@@ -16,7 +16,7 @@ MonoBehaviour:
   DisplayName: Vipers
   BehaviorId: volley
   Roles: 0
-  Description: Release a burst of homing barbs all at once.
+  Description: Release a burst of homing barbs.
   Details: 
   TipOverrides: []
   HeadlineStats: []
@@ -29,8 +29,6 @@ MonoBehaviour:
   Windup: 0.7
   Recovery: 0.3
   Cooldown: 3
-  EnergyCost: 0
-  EnergyGain: 0
   RequiredStatus: 
   ConsumesRequiredStatus: 0
   RequiredStatusOnTarget: 0
@@ -41,7 +39,7 @@ MonoBehaviour:
   BaseAccuracy: 1
   StunDuration: 0.1
   StrainOnTarget: 3
-  StrainOnSelf: 25
+  StrainOnSelf: 35
   HealthCost: 0
   HysteriaOnUse: 0
   UnravelsOverMaxStrain: 0
@@ -69,7 +67,9 @@ MonoBehaviour:
   SummonAIStyle: 
   GuardBreakSeconds: 0
   StartsOnCooldown: 0
+  CooldownPerDamageTaken: 0
   ChannelSeconds: 0
+  LandsAfterChannel: 0
   MissingHealthDamage: 0
   ChannelNeedsSight: 0
   ChannelIgnoresDamage: 0
@@ -123,6 +123,7 @@ MonoBehaviour:
   TranscendCooldown: -1
   Icon: {fileID: 2800000, guid: c060eba2202955a44bdb4ca052ebe07d, type: 3}
   ExtraCinematic: 0
+  NoWalkReaction: 0
   Visuals:
     Kind: 8
     Color: {r: 0.55, g: 1, b: 0.6, a: 1}
@@ -136,4 +137,3 @@ MonoBehaviour:
     Value: 9
   - Key: every
     Value: 0
-  DataVersion: 16

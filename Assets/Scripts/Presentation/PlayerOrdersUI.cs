@@ -262,7 +262,7 @@ namespace TacticsGame.Presentation
                 if (holdDef == def && holdKey == key) return true;   // the key repeating while it is held
                 bool usable; string why;
                 S.ActionDetail(unit, def, out usable, out why);
-                if (!usable) { S.Message = GameText.Format("orders.notice.cant_use", "{0}: can't use now ({1})", def.DisplayName, why); return true; }
+                if (!usable) { S.Message = GameText.Format("orders.notice.cant_use", "{0}: can't use now ({1})", def.DisplayName, ReasonText.Of(why)); return true; }
                 if (S.CanTranscendNow(def)) { BeginHold(def, key); return true; }   // acts on release, or Transcends if held
                 S.PressAbility(unit, def);
                 return true;
@@ -650,7 +650,7 @@ namespace TacticsGame.Presentation
             string reason;
             if (!S.CanTarget(planned, def, target, out reason))
             {
-                p.Note = BattleSimulation.ChaseMends(reason) ? GameText.Get("orders.preview.chase", "Out of reach. Click to chase: walks at them and uses it once in range") : reason;
+                p.Note = BattleSimulation.ChaseMends(reason) ? GameText.Get("orders.preview.chase", "Out of reach. Click to chase: walks at them and uses it once in range") : ReasonText.Of(reason);
                 return p;
             }
             if (def.Targeting != TargetType.Enemy) return p;
@@ -1624,7 +1624,7 @@ namespace TacticsGame.Presentation
             t.Name = ActionBehaviors.Get(def.BehaviorId).NameFor(unit, def);   // a staged follow-up goes by its stage's name (Scepter Of Tyranny)
             t.Enabled = usable;
             t.TipDef = def;
-            t.TipWarning = usable ? null : GameText.Format("orders.button.cant_use", "Can't use now: {0}", why);
+            t.TipWarning = usable ? null : GameText.Format("orders.button.cant_use", "Can't use now: {0}", ReasonText.Of(why));
             // An open follow-up in its opener's slot; not an ability of a swapped-in set (PEERING), which has slots of its own.
             var set = OrderInputState.AbilitySetStatus(unit);
             bool chainStage = OrderInputState.IsChainStage(unit, def) && (set == null || !OrderInputState.InAbilitySet(def, set));

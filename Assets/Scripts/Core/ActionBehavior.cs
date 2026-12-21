@@ -74,43 +74,117 @@ namespace TacticsGame.Core
 
         public AbilityTip(ActionDefinition def, Unit who, BattleSimulation sim = null) { Def = def; Who = who; Sim = sim; }
 
-        public float V(ActionStat stat) { return Who != null ? Who.ActionStat(Def, stat) : Stats.Base(Def, stat); }
+        // ---- the numbers as they are right now
+
+        // Who without what its statuses do (its numbers for good), and without its upgrades as well (the class's own): what
+        // Who's are held against to tell what changed them (ChangeOf). Made when first asked for.
+        private Unit settled, plain;
+        private Unit Settled { get { return settled ?? (settled = Who.Statuses.Count == 0 ? Who : Who.Snapshot()); } }
+        private Unit Plain { get { return plain ?? (plain = Who.WithoutGrowth()); } }
+
+        /// <summary>One of the ability's numbers for its unit as it stands: upgrades, statuses and the unit's own speeds and
+        /// multipliers in (the windup it would really have, the strain it would really cost).</summary>
+        public float V(ActionStat stat) { return V(Def, stat); }
+
+        /// <summary>The same for another ability this one uses (a linked attack, a projectile's).</summary>
+        public float V(ActionDefinition def, ActionStat stat) { return Who != null ? Now(Who, def, stat, null) : Stats.Base(def, stat); }
+
+        /// <param name="baseValue">The number's own value when it isn't the ability's field (a dome's damage per second).</param>
+        private float Now(Unit u, ActionDefinition def, ActionStat stat, float? baseValue)
+        {
+            float v = baseValue.HasValue ? u.ActionStat(def, stat, baseValue.Value) : u.ActionStat(def, stat);
+            switch (stat)
+            {
+                case ActionStat.Windup: return Sim != null && !baseValue.HasValue ? Sim.WindupOf(u, def) : v / u.EffectiveActionSpeed();
+                case ActionStat.Recovery: return v / u.EffectiveActionSpeed();
+                case ActionStat.Damage: return v * u.DamageDealtMult();
+                case ActionStat.Range: return baseValue.HasValue ? v : u.RangeOf(def);
+                case ActionStat.StrainOnTarget: return v > 0f ? v * u.StrainDealtMult() : v;   // relief isn't scaled
+                case ActionStat.StrainOnSelf: return Sim != null && !baseValue.HasValue ? Sim.StrainCostOf(u, def) : v > 0f ? v * u.StrainCostMult() : v;
+                case ActionStat.TranscendStrain: return u.TranscendStrainOf(def) * u.StrainCostMult();
+                case ActionStat.Duration: return u.DurationScale(def);   // read as a scale
+            }
+            return v;
+        }
+
+        /// <summary>Is less of this number better for whoever uses the ability?</summary>
+        private static bool LessIsBetter(ActionStat stat, float value)
+        {
+            switch (stat)
+            {
+                case ActionStat.Windup: case ActionStat.Recovery: case ActionStat.Cooldown:
+                case ActionStat.StrainOnSelf: case ActionStat.HealthCost: case ActionStat.TranscendStrain: return true;
+                case ActionStat.StrainOnTarget: return value < 0f;   // strain it relieves
+            }
+            return false;
+        }
+
+        /// <summary>What changed one of the unit's numbers ('of'): a status on it now (Better or Worse), else its upgrades.</summary>
+        private TipChange ChangeOf(System.Func<Unit, float> of, System.Func<float, bool> lessIsBetter)
+        {
+            if (Who == null) return TipChange.None;
+            float now = of(Who), usual = of(Settled);
+            if (Mathf.Abs(now - usual) > 1e-3f) return (now < usual) == lessIsBetter(now) ? TipChange.Better : TipChange.Worse;
+            return Mathf.Abs(usual - of(Plain)) > 1e-3f ? TipChange.Upgraded : TipChange.None;
+        }
+
+        /// <summary>What changed this number from the ability's own.</summary>
+        public TipChange ChangeOf(ActionStat stat) { return ChangeOf(u => Now(u, Def, stat, null), v => LessIsBetter(stat, v)); }
+
+        /// <summary>Would it have this number (above zero) if not for a status (Wrath's free abilities still show a cost: none)?</summary>
+        public bool UsuallyHas(ActionStat stat) { return Who != null ? Now(Settled, Def, stat, null) > 0f : Stats.Base(Def, stat) > 0f; }
+
         /// <summary>
         /// A number of a standard kind (StatKinds: its label and how it is written), e.g. Stat("strikes", 3). 'subject' fills a
         /// {0} in the label ("{0} Summoned"). The ability's TipOverrides apply (by the label shown).
         /// </summary>
-        public void Stat(string kind, float value, string subject = null, bool modified = false)
+        public void Stat(string kind, float value, string subject = null, TipChange change = TipChange.None)
         {
             var k = StatKinds.Get(kind);
-            Put(k, StatKinds.Label(k, subject), StatKinds.Format(k.Unit, value), value, modified);
+            Put(k, StatKinds.Label(k, subject), StatKinds.Format(k.Unit, value), value, change);
         }
 
-        /// <summary>A number read off the ability (its unit's, upgrades in): marked Modified where they changed it.</summary>
-        public void StatOf(string kind, ActionStat stat, float scale = 1f)
+        /// <summary>A number read off the ability, as its unit has it now (V), marked with what changed it.</summary>
+        public void StatOf(string kind, ActionStat stat, float scale = 1f) { Stat(kind, V(stat) * scale, null, ChangeOf(stat)); }
+
+        /// <summary>The same for another ability this one uses, or for a number that isn't a field of it ('baseValue': a dome's
+        /// damage per second, which its Damage modifiers change).</summary>
+        public void StatOf(string kind, ActionDefinition def, ActionStat stat, float? baseValue = null)
         {
-            float v = V(stat) * scale;
-            bool modified = Who != null && Def != null && Mathf.Abs(v - Stats.Base(Def, stat) * scale) > 1e-3f;
-            Stat(kind, v, null, modified);
+            if (Who == null) Stat(kind, baseValue ?? Stats.Base(def, stat));
+            else Stat(kind, Now(Who, def, stat, baseValue), null, ChangeOf(u => Now(u, def, stat, baseValue), v => LessIsBetter(stat, v)));
+        }
+
+        /// <summary>How long something the ability puts out lasts: 'seconds', scaled by its Duration modifiers.</summary>
+        public void Lasting(string kind, float seconds, string subject = null)
+        {
+            Stat(kind, seconds * (Who != null ? Who.DurationScale(Def) : 1f), subject, ChangeOf(ActionStat.Duration));
+        }
+
+        /// <summary>A number of the unit itself ('of'; 'fallback' with no unit).</summary>
+        public void UnitStat(string kind, System.Func<Unit, float> of, float fallback, bool lessIsBetter = false)
+        {
+            Stat(kind, Who != null ? of(Who) : fallback, null, ChangeOf(of, _ => lessIsBetter));
         }
 
         /// <summary>A kind whose value is a word (Impact: Heavy).</summary>
         public void Text(string kind, string value, string subject = null)
         {
             var k = StatKinds.Get(kind);
-            Put(k, StatKinds.Label(k, subject), value, 0f, false);
+            Put(k, StatKinds.Label(k, subject), value, 0f, TipChange.None);
         }
 
         /// <summary>A free line outside the standard kinds (kept for lines no kind fits; prefer Stat).</summary>
         public void Add(string label, string value)
         {
-            Put(new StatKind("custom", label, StatUnit.Text), label, value, 0f, false);
+            Put(new StatKind("custom", label, StatUnit.Text), label, value, 0f, TipChange.None);
         }
 
-        private void Put(StatKind k, string label, string value, float number, bool modified)
+        private void Put(StatKind k, string label, string value, float number, TipChange change)
         {
             if (Def != null && !Def.ApplyTipOverride(ref label, ref value)) return;
             if (Lines.Exists(l => l.Label == label)) return;   // one line per label: a behavior and the shared helpers can both reach a number
-            Lines.Add(new TipStat { Kind = k.Id, Label = label, Value = value, Number = number, Group = k.Group, Headline = k.Headline, Modified = modified });
+            Lines.Add(new TipStat { Kind = k.Id, Label = label, Value = value, Number = number, Group = k.Group, Headline = k.Headline, Change = change });
             Effect.Add(new KeyValuePair<string, string>(label, value));
         }
 
@@ -436,9 +510,9 @@ namespace TacticsGame.Core
         public static void DescribeWeakpoints(AbilityTip tip)
         {
             var def = tip.Def;
-            if (def.WeakpointsOnTarget > 0) tip.Stat("weakpoints", def.WeakpointsOnTarget);
+            if (tip.V(ActionStat.Weakpoints) > 0f) tip.StatOf("weakpoints", ActionStat.Weakpoints);
             if (def.WeakpointsOnSelfDuringWindup > 0 || def.WeakpointsOnSelf > 0) tip.Stat("self_weakpoints", Mathf.Max(def.WeakpointsOnSelfDuringWindup, def.WeakpointsOnSelf));
-            if ((def.WeakpointsOnTarget > 0 || def.WeakpointsOnSelf > 0) && def.WeakpointSeconds > 0f) tip.Stat("weakpoint_duration", def.WeakpointSeconds);
+            if ((tip.V(ActionStat.Weakpoints) > 0f || def.WeakpointsOnSelf > 0) && def.WeakpointSeconds > 0f) tip.Stat("weakpoint_duration", def.WeakpointSeconds);
             if (def.BreaksWeakpoints > 0) tip.Stat("weakpoints_broken", def.BreaksWeakpoints);
         }
 
@@ -490,7 +564,7 @@ namespace TacticsGame.Core
         protected static void DescribeStrainOnTarget(AbilityTip tip)
         {
             float strain = tip.V(ActionStat.StrainOnTarget);
-            if (strain < 0f) tip.Stat("strain_relief", -strain);
+            if (strain < 0f) tip.StatOf("strain_relief", ActionStat.StrainOnTarget, -1f);
             else if (strain > 0f) tip.StatOf("strain_dealt", ActionStat.StrainOnTarget);
         }
 

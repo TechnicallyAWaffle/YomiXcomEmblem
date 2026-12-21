@@ -53,6 +53,7 @@ MonoBehaviour:
   Bodiless: 0
   CarrierMinCost: 0
   CarrierCostShare: 0.5
+  HealthPerMission: 10
   StrainName: 
   ExcludedEtchings: []
   DivergeAction: {fileID: 0}
@@ -74,6 +75,8 @@ MonoBehaviour:
   Passives:
   - territorial
   AIProfile: guardian
+  Tactics: {fileID: 11400000, guid: 70fb78fe3a8ca77439d0516aef96cee2, type: 2}
+  StyleWeights: {fileID: 11400000, guid: 5fbd3bbea43249d48ac568ae7928d7ec, type: 2}
   Boss: 0
   ViewPrefab: {fileID: 2525647911054256709, guid: b57f9a915ba94bb468bedf8d04e76ee2, type: 3}
   Model: {fileID: 919132149155446097, guid: 0069578094f318f44aae84881a1fd71c, type: 3}

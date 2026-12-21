@@ -53,6 +53,7 @@ MonoBehaviour:
   Bodiless: 0
   CarrierMinCost: 0
   CarrierCostShare: 0.5
+  HealthPerMission: 10
   StrainName: 
   ExcludedEtchings: []
   DivergeAction: {fileID: 0}
@@ -69,6 +70,8 @@ MonoBehaviour:
   Actions: []
   Passives: []
   AIProfile: wraith
+  Tactics: {fileID: 11400000, guid: c418d557b18f4d94783ddf919716f506, type: 2}
+  StyleWeights: {fileID: 11400000, guid: 86d30ac172098904e8238a0499c135e6, type: 2}
   Boss: 0
   ViewPrefab: {fileID: 2525647911054256709, guid: b57f9a915ba94bb468bedf8d04e76ee2, type: 3}
   Model: {fileID: 919132149155446097, guid: f74f1dad2b9512b41aa0331b45fd64a4, type: 3}

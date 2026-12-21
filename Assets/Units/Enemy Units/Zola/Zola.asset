@@ -53,6 +53,7 @@ MonoBehaviour:
   Bodiless: 0
   CarrierMinCost: 0
   CarrierCostShare: 0.5
+  HealthPerMission: 10
   StrainName: 
   ExcludedEtchings: []
   DivergeAction: {fileID: 0}
@@ -72,6 +73,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: c156440689dfbcb41b75047700f64dcc, type: 2}
   Passives: []
   AIProfile: zola
+  Tactics: {fileID: 11400000, guid: 3482eaa6243d0d445af9e2933a97bedf, type: 2}
+  StyleWeights: {fileID: 11400000, guid: 19bfdc79af7f2ee44af228ea2b6d4881, type: 2}
   Boss: 0
   ViewPrefab: {fileID: 2525647911054256709, guid: b57f9a915ba94bb468bedf8d04e76ee2, type: 3}
   Model: {fileID: 919132149155446097, guid: e78a923de5660ee4a80fe755c21ea904, type: 3}

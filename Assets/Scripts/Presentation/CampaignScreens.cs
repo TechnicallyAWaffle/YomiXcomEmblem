@@ -142,6 +142,7 @@ namespace TacticsGame.Presentation
         // ------------------------------------------------------------------ the document
 
         private VisualElement root, layer, panel, notice, hoverAbilities;
+        private EtchingFxLayer etchingFx;   // the animation of the Etching button the cursor is on
         private Label noticeText, hoverText;
         private StatusTipStack hoverStatuses;
         private Button noticeOk;
@@ -160,6 +161,7 @@ namespace TacticsGame.Presentation
             layer = r.Q("campaign");
             if (layer == null) return false;
             panel = layer.Q("panel");
+            etchingFx = layer.Q<EtchingFxLayer>("etchingFx");
             notice = layer.Q("saveNotice");
             noticeText = notice.Q<Label>("saveNoticeText");
             noticeOk = notice.Q<Button>("saveNoticeOk");
@@ -220,7 +222,10 @@ namespace TacticsGame.Presentation
             resetScroll = false;
             StopHold();
             tips.Clear();
+            // What it was up for is gone: down with it now (ShowHover only acts on a change, and may find nothing hovered next).
             hoverTip = null;
+            hoverStatuses.Beside(null);
+            hoverStatuses.Show((EtchingStats)null);
             panel.Clear();
             scrolls.Clear();
             panel.ClearClassList();
@@ -309,21 +314,23 @@ namespace TacticsGame.Presentation
 
         // ------------------------------------------------------------------ hover popups
 
-        /// <summary>What a control shows on hover: text (an Etching's description, a ritual...), or an ability's popup, the same
-        /// one the battle shows (AbilityTipElement), with the member's numbers when there is one. A string converts to one.
-        /// Text that names statuses has their popups beside it (StatusTipStack). StatusesOf: no popup of its own, only the
-        /// popups for the statuses that text names, beside the control (an Etching card, whose text is already on it).</summary>
+        /// <summary>What a control shows on hover: text (a ritual, a button...), an ability's popups like the battle's
+        /// (AbilityTipElement; two for one with a Diverged form), or an Etching's stats beside it. Built when they come up. A
+        /// string converts to one.
+        /// Text that names statuses has their popups beside it (StatusTipStack).</summary>
         private sealed class Hover
         {
-            public string Text, StatusesOf;
-            public ActionDefinition Ability;
-            public RosterMember Member;
+            public string Text;
+            public System.Func<List<TipContent>> Popups;
+            public System.Func<EtchingStats> Side;
             public static implicit operator Hover(string text) { return string.IsNullOrEmpty(text) ? null : new Hover { Text = text }; }
         }
 
         // The shown screen's elements with hover text, and the one the popup is up for.
         private readonly Dictionary<VisualElement, Hover> tips = new Dictionary<VisualElement, Hover>();
         private Hover hoverTip;
+        private bool hoverOff;          // no popup until the cursor moves: the picker's own tile can come up under it
+        private Vector2? hoverOffAt;    // where the cursor was then
         private int hoverCount;
         private bool hoverAcross;
         private const float PopupWidth = 360f, PopupPairGap = 6f;
@@ -348,19 +355,25 @@ namespace TacticsGame.Presentation
             bool screen = F.Screen == CampaignScreen.Upgrades || F.Screen == CampaignScreen.ClassSelect;
             if (screen && root.panel != null && UiSpace.Pointer(root, out at, true))
                 for (var e = root.panel.Pick(at); e != null && tip == null; e = e.parent) if (tips.TryGetValue(e, out tip)) over = e;
-            UiSpace.Show(hoverText, tip != null && tip.Ability == null && tip.StatusesOf == null);
-            UiSpace.Show(hoverAbilities, tip != null && tip.Ability != null);
+            if (hoverOff)
+            {
+                if (hoverOffAt == null) hoverOffAt = at;
+                hoverOff = (at - hoverOffAt.Value).sqrMagnitude < 9f;
+                if (hoverOff) tip = null;
+            }
+            UiSpace.Show(hoverText, tip != null && tip.Popups == null && tip.Side == null);
+            UiSpace.Show(hoverAbilities, tip != null && tip.Popups != null);
             bool fresh = tip != hoverTip;
             hoverTip = tip;
             if (fresh)
             {
-                // The statuses a text popup (or a control's own text) names, beside it.
-                string named = tip == null || tip.Ability != null ? null : tip.StatusesOf ?? tip.Text;
-                hoverStatuses.Show(named != null ? StatusRichText.PopupIds(new[] { named }) : null);
-                hoverStatuses.Beside(tip == null ? null : tip.StatusesOf != null ? over : hoverText);
+                // An Etching's stats beside it; or the statuses a text popup names, beside that.
+                hoverStatuses.Beside(tip == null ? null : tip.Side != null ? over : hoverText);
+                if (tip != null && tip.Side != null) hoverStatuses.Show(tip.Side());
+                else hoverStatuses.Show(tip != null && tip.Popups == null ? StatusRichText.PopupIds(new[] { tip.Text }) : null);
             }
-            if (tip == null || tip.StatusesOf != null) return;
-            if (tip.Ability != null) ShowAbilityPopup(tip, at, fresh);
+            if (tip == null || tip.Side != null) return;
+            if (tip.Popups != null) ShowPopups(tip, at, fresh);
             else ShowTextPopup(tip.Text, at, fresh);
         }
 
@@ -369,23 +382,17 @@ namespace TacticsGame.Presentation
             if (fresh) { hoverText.text = StatusRichText.Format(text); hoverText.style.visibility = Visibility.Hidden; return; }
             float h = hoverText.resolvedStyle.height;
             if (float.IsNaN(h) || h <= 0f) return;
-            Place(hoverText, PopupRect(at, PopupWidth, h));
+            Place(hoverText, PopupRect(at, hoverSize.Of(hoverText, PopupWidth, h)));
         }
 
-        private void ShowAbilityPopup(Hover tip, Vector2 at, bool fresh)
+        private UiSpace.SteadySize hoverSize;
+
+        private void ShowPopups(Hover tip, Vector2 at, bool fresh)
         {
             var size = UiSpace.Size(root);
             if (fresh)
             {
-                var a = tip.Ability;
-                var u = tip.Member != null ? PreviewFor(tip.Member) : null;
-                var popups = new List<TipContent>();
-                if (a.DivergedVersion == null) popups.Add(TipContent.For(a, u));
-                else
-                {
-                    popups.Add(TipContent.For(a, u, null, GameText.Get("campaign.form.composed", "Composed")));
-                    popups.Add(TipContent.For(a.DivergedVersion, u, null, GameText.Get("campaign.form.diverged", "Diverged")));
-                }
+                var popups = tip.Popups();
                 hoverCount = popups.Count;
                 hoverAcross = hoverCount * AbilityTipPanel.Width + (hoverCount - 1) * PopupPairGap <= size.x - 8f;
                 hoverAbilities.EnableInClassList("campaign__hover-abilities--column", !hoverAcross);
@@ -409,19 +416,21 @@ namespace TacticsGame.Presentation
             if (widened) return;   // laid out again next frame
             float w = hoverAbilities.resolvedStyle.width, ht = hoverAbilities.resolvedStyle.height;
             if (float.IsNaN(w) || float.IsNaN(ht)) return;
-            Place(hoverAbilities, PopupRect(at, w, ht));
+            Place(hoverAbilities, PopupRect(at, hoverSize.Of(hoverAbilities, w, ht)));
         }
 
         private static void Place(VisualElement e, Rect r)
         {
-            e.style.left = r.x;
-            e.style.top = r.y;
+            var at = UiSpace.Snap(e, r.position);
+            e.style.left = at.x;
+            e.style.top = at.y;
             e.style.visibility = StyleKeyword.Null;
         }
 
         // A popup of w x h by the cursor: centred above it, below it when there is no room above, kept on screen.
-        private Rect PopupRect(Vector2 mouse, float w, float h)
+        private Rect PopupRect(Vector2 mouse, Vector2 popup)
         {
+            float w = popup.x, h = popup.y;
             var size = UiSpace.Size(root);
             float x = Mathf.Clamp(mouse.x - w / 2f, 4f, size.x - w - 4f);
             float y = mouse.y - h - 14f;
@@ -480,7 +489,7 @@ namespace TacticsGame.Presentation
                 }
                 else   // which ones isn't known yet: all it draws from
                 {
-                    Text(s, string.Format("{0} of its abilities, at random.", start != null ? start.RandomCount : 3), "campaign__small");
+                    Text(s, GameText.Format("campaign.classes.random", "{0} of its abilities, at random.", start != null ? start.RandomCount : 3), "campaign__small");
                     Space(s, true);
                     Text(s, GameText.Get("campaign.classes.all", "All its abilities"), "campaign__head");
                     var all = Box(s, "campaign-abilities");
@@ -730,7 +739,8 @@ namespace TacticsGame.Presentation
             foreach (var id in m.Offer) EtchingCard(cards, m, def, config.Etching(id));
         }
 
-        /// <summary>One offered Etching: its name, what it does, its Grasp, and (for a One Ability one) that it asks for an ability. Click to take it.</summary>
+        /// <summary>One offered Etching, outlined in its category's colour: its icon and name, what it does, its Grasp, and (for a
+        /// One Ability one) that it asks for an ability. Its numbers are in its popup. Click to take it.</summary>
         private void EtchingCard(VisualElement into, RosterMember m, UnitDefinition def, EtchingDefinition e)
         {
             if (e == null) return;
@@ -742,14 +752,21 @@ namespace TacticsGame.Presentation
                                         : GameText.Format("upgrades.card_grasp", "<color=#BBBBBB>{0} Grasp</color>", price);
             string pick = e.Scope == EtchingScope.TwoAbilities ? GameText.Get("upgrades.card_pick_two", "<i><color=#7FE6D9>Click, then pick the two abilities</color></i>\n")
                         : one ? GameText.Get("upgrades.card_pick_one", "<i><color=#7FE6D9>Click, then pick the ability</color></i>\n") : "";
-            string text = GameText.Format("upgrades.card", "<b><size=15>{0}</size></b>\n{1}\n{2}{3}", e.Name, EtchingRichText.Of(e.Description, m, def, Config), pick, grasp);
-            var b = Act(into, text, () =>
+            var b = Act(into, "", () =>
             {
-                if (one) { F.EtchingId = e.Id; F.FirstAbilityId = null; F.Message = null; resetScroll = true; }
+                if (one) { F.EtchingId = e.Id; F.FirstAbilityId = null; F.Message = null; resetScroll = true; hoverOff = true; hoverOffAt = null; }
                 else if (Progression.TakeEtching(F.Roster, m, def, e, Config)) { F.Save(); F.Message = GameText.Format("upgrades.msg_etched", "{0} etched.", e.Name); }
             }, "campaign-card");
             b.AddToClassList(one ? "campaign-card--one" : "campaign-card--unit");
-            Tip(b, StatusesOf(e.Description));
+            EtchingTile.Outline(b, e);
+            var head = Box(b, "campaign__row", "campaign-card__head");
+            head.Add(EtchingTile.IconOf(e, e.Name));
+            Text(head, e.Name, "campaign-card__name");
+            Text(b, EtchingRichText.Of(e.Description, m, def, Config), "campaign-card__text");
+            Text(b, pick + grasp, "campaign-card__foot");
+            b.Query<VisualElement>().ForEach(x => { if (x != b) x.pickingMode = PickingMode.Ignore; });
+            Tip(b, EtchingTip(e, m, null));
+            etchingFx.Attach(b, e.Category);
         }
 
         /// <summary>Knowledge: the abilities offered this phase, each at the price learning one costs now.</summary>
@@ -806,18 +823,18 @@ namespace TacticsGame.Presentation
             Text(into, GameText.Get("upgrades.held_etchings", "Etchings"), "campaign__head");
             if (m.Etchings.Count == 0) Text(into, GameText.Get("upgrades.held_none", "None yet."), "campaign__small");
             var abilities = Progression.Abilities(m, def);
+            var etchings = Box(into, "campaign-abilities");
             for (int i = 0; i < m.Etchings.Count; i++)
             {
                 var p = m.Etchings[i];
                 var e = config.Etching(p.Id);
                 var on = string.IsNullOrEmpty(p.ActionId) ? (e != null ? e.SlotReplacement ?? e.SlotAbility(def) : null) : abilities.Find(a => a.Id == p.ActionId);   // a slot's: that ability
                 var also = string.IsNullOrEmpty(p.SecondActionId) ? null : abilities.Find(a => a.Id == p.SecondActionId);
-                string where = on == null ? "" : also != null ? GameText.Format("upgrades.etched_on_two", "  on {0} and {1}", PairName(on), PairName(also)) : GameText.Format("upgrades.etched_on", "  on {0}", PairName(on));
-                string text = GameText.Format("upgrades.held_etching", "{0}{1}  <color=#BBBBBB>{2}</color>", e != null ? e.Name : p.Id, where, p.Grasp);
                 int index = i; string name = e != null ? e.Name : p.Id;
-                var row = Box(into, "campaign-hold");
-                Text(row, text, "campaign-hold__text").pickingMode = PickingMode.Ignore;
-                HoldToDestroy(row, "e:" + i + ":" + p.Id, EtchingTip(e, on),
+                var tile = new EtchingTile(e, name, p.Grasp.ToString());
+                etchings.Add(tile);
+                if (e != null) etchingFx.Attach(tile, e.Category);
+                HoldToDestroy(tile, "e:" + i + ":" + p.Id, EtchingTip(e, m, on, also, true),
                     () => { Progression.DestroyEtching(m, index, config); F.Save(); F.Message = GameText.Format("upgrades.msg_destroyed", "{0} destroyed.", name); });
             }
             if (m.Rituals.Count > 0)
@@ -851,7 +868,7 @@ namespace TacticsGame.Presentation
         /// </summary>
         private void HoldToDestroy(VisualElement row, string key, Hover tip, System.Action destroy)
         {
-            row.AddToClassList("campaign-hold");
+            if (!(row is EtchingTile)) row.AddToClassList("campaign-hold");   // a tile keeps its own look: its category outline
             var fill = new VisualElement { pickingMode = PickingMode.Ignore };
             fill.AddToClassList("campaign-hold__fill");
             row.Insert(0, fill);   // under what it shows
@@ -922,8 +939,11 @@ namespace TacticsGame.Presentation
         {
             if (e == null) { F.EtchingId = null; dirty = true; return; }
             var preview = PreviewUnit(m, def);
-            Text(p, e.Name, "campaign__head");
-            Tip(Text(p, EtchingRichText.Of(e.Description, m, def, Config), "campaign__small"), StatusesOf(e.Description));
+            var head = Box(p, "campaign__row", "campaign-picker__etching");
+            var tile = new EtchingTile(e, e.Name);
+            head.Add(Tip(tile, EtchingTip(e, m, null)));
+            etchingFx.Attach(tile, e.Category);
+            Text(head, EtchingRichText.Of(e.Description, m, def, Config), "campaign__text", "campaign-picker__text");
             Space(p, true);
             // A pair (Related Concepts): the first ability, then the one it links to.
             bool pair = e.Scope == EtchingScope.TwoAbilities;
@@ -937,9 +957,9 @@ namespace TacticsGame.Presentation
                 if (first != null && a.Id == first.Id) continue;
                 var ability = a;
                 var cell = Box(grid, "campaign-picker__ability");
-                var tile = AbilityTile(cell, a, null);
-                Tip(tile, AbilityTip(a, m));
-                tile.AddManipulator(new Clickable(() =>
+                var pick = AbilityTile(cell, a, null);
+                Tip(pick, AbilityTip(a, m));
+                pick.AddManipulator(new Clickable(() =>
                 {
                     dirty = true;
                     if (pair && first == null) { F.FirstAbilityId = ability.Id; resetScroll = true; return; }
@@ -947,7 +967,8 @@ namespace TacticsGame.Presentation
                     else if (Progression.TakeEtching(F.Roster, m, def, e, Config, ability.Id)) { F.Save(); F.Message = GameText.Format("upgrades.msg_etched_onto", "{0} etched onto {1}.", e.Name, PairName(ability)); }
                     F.EtchingId = null; F.FirstAbilityId = null; resetScroll = true;
                 }));
-                Text(cell, Changes(e, a, preview), "campaign__small", "campaign-picker__changes");
+                var changes = Box(cell, "campaign-picker__changes");   // one number a line
+                foreach (var line in Changes(e, a, preview)) Text(changes, line, "campaign__small");
             }
             Act(p, GameText.Get("etch.back", "Back"), () => { if (F.FirstAbilityId != null) F.FirstAbilityId = null; else F.EtchingId = null; }, "campaign__button--small", "campaign__footer");
         }
@@ -1008,11 +1029,11 @@ namespace TacticsGame.Presentation
             return v.ToString("0.#");
         }
 
-        /// <summary>What a One Ability Etching would change on 'a', number by number ("Cooldown 8s -> 5.6s").</summary>
-        private static string Changes(EtchingDefinition e, ActionDefinition a, Unit u)
+        /// <summary>What a One Ability Etching would change on 'a', a line for each number ("Cooldown 8s -> 5.6s").</summary>
+        private static List<string> Changes(EtchingDefinition e, ActionDefinition a, Unit u)
         {
             var parts = new List<string>();
-            if (e.Grant != TranscendGrant.None) parts.Add(GrantText(e.GrantFor(), a, u));
+            if (e.Grant != TranscendGrant.None) parts.AddRange(GrantText(e.GrantFor(), a, u).Split('\n'));
             foreach (var mod in e.ModifiersFor(a))
             {
                 if (e.ModifiersFor(a) == e.ActionModifiers && !Stats.Has(a, mod.Stat)) continue;   // a fallback changes what the ability lacks
@@ -1027,17 +1048,18 @@ namespace TacticsGame.Presentation
                     parts.Add(GameText.Format("etch.compare_summon", "{0} {1} for {2}", StatText.Name(mod.Stat), mod.Op == ModOp.Multiply ? "x" + mod.Value.ToString("0.##") : (mod.Value >= 0f ? "+" : "") + mod.Value.ToString("0.##"), a.SummonUnit.DisplayName));
                     continue;
                 }
-                float now =mod.Stat == ActionStat.Duration ? Stats.Base(a, mod.Stat) * u.DurationScale(a) : mod.Stat == ActionStat.Range ? u.RangeOf(a) : u.ActionStat(a, mod.Stat);
+                float now = mod.Stat == ActionStat.Duration ? Stats.Base(a, mod.Stat) * u.DurationScale(a) : mod.Stat == ActionStat.Range ? u.RangeOf(a) : u.ActionStat(a, mod.Stat);
                 float after = mod.Op == ModOp.Multiply ? now * mod.Value : now + mod.Value;
                 parts.Add(GameText.Format("etch.compare", "{0} {1} -> {2}", StatText.Name(mod.Stat), Number(mod.Stat, now), Number(mod.Stat, after)));
             }
-            return string.Join(GameText.Get("etch.compare_separator", "    "), parts.ToArray());
+            parts.RemoveAll(string.IsNullOrWhiteSpace);
+            return parts;
         }
 
         /// <summary>
-        /// A granted Transcend in words, with the number it does away with: "Transcend (+15 strain): Recovery 1.2s -> 0s"
+        /// A granted Transcend in words, a line for each number it changes: "Transcend (+15 strain)", then "Recovery 1.2s -> 0s"
         /// (Uncloud the Mind), "Cooldown 8s -> 0s" (Echo), "Unstoppable windup (1.5s)" (Body On Strings), "+75% dodge for 2s"
-        /// (Flow State), "Windup 1s -> 0.25s, Recovery 0.8s -> 1s" (Quickness And Lethargy).
+        /// (Flow State), "Windup 1s -> 0.25s" and "Recovery 0.8s -> 1s" (Quickness And Lethargy).
         /// </summary>
         private static string GrantText(GrantedTranscend g, ActionDefinition a, Unit u)
         {
@@ -1052,7 +1074,7 @@ namespace TacticsGame.Presentation
                 {
                     float windup = u != null ? u.ActionStat(a, ActionStat.Windup) : Stats.Base(a, ActionStat.Windup);
                     float recovery = u != null ? u.ActionStat(a, ActionStat.Recovery) : Stats.Base(a, ActionStat.Recovery);
-                    what = GameText.Format("etch.grant.quick_windup", "Windup {0} -> {1}, Recovery {2} -> {3}", Number(ActionStat.Windup, windup), Number(ActionStat.Windup, windup * g.Param("windup_mult", 0.25f)),
+                    what = GameText.Format("etch.grant.quick_windup", "Windup {0} -> {1}\nRecovery {2} -> {3}", Number(ActionStat.Windup, windup), Number(ActionStat.Windup, windup * g.Param("windup_mult", 0.25f)),
                         Number(ActionStat.Recovery, recovery), Number(ActionStat.Recovery, recovery * g.Param("recovery_mult", 1.25f)));
                     break;
                 }
@@ -1081,23 +1103,22 @@ namespace TacticsGame.Presentation
                     what = GameText.Format("etch.grant.unstoppable_windup", "Unstoppable windup ({0})", Number(ActionStat.Windup, u != null ? u.ActionStat(a, ActionStat.Windup) : Stats.Base(a, ActionStat.Windup)));
                     break;
             }
-            return GameText.Format("etch.grant", "Transcend (+{0:0} strain): {1}", strain, what);
+            return GameText.Format("etch.grant", "Transcend (+{0:0} strain)\n{1}", strain, what);
         }
 
-        /// <summary>An Etching's hover text: its name, what it does, and the ability it is on (with a granted Transcend's numbers).</summary>
-        private string EtchingTip(EtchingDefinition e, ActionDefinition on)
+        /// <summary>An Etching's stats beside it on hover (EtchingTipView): the ability it is on (or both of a pair's), its
+        /// words when a member owns it (a choice's are on its card), its numbers, and what a granted Transcend changes on that ability. Null for one the pool no longer has.</summary>
+        private Hover EtchingTip(EtchingDefinition e, RosterMember m, ActionDefinition on, ActionDefinition also = null, bool owned = false)
         {
-            if (e == null) return "";
-            var sb = new System.Text.StringBuilder();
-            sb.Append("<b>").Append(e.Name).Append("</b>");
-            if (on != null) sb.Append("  <color=#7FE6D9>on ").Append(PairName(on)).Append("</color>");
-            var m = F.Roster != null && F.MemberIndex >= 0 && F.MemberIndex < F.Roster.Members.Count ? F.Roster.Members[F.MemberIndex] : null;
-            if (!string.IsNullOrEmpty(e.Description)) sb.Append("\n").Append(m != null ? EtchingRichText.Of(e.Description, m, Catalog.Unit(m.Class), Config) : e.Description);
-            if (on != null && e.Grant != TranscendGrant.None)
+            if (e == null) return null;
+            return new Hover
             {
-                sb.Append("\n").Append(GrantText(e.GrantFor(), on, m != null ? PreviewFor(m) : null));
-            }
-            return sb.ToString();
+                Side = () =>
+                {
+                    string grant = on != null && e.Grant != TranscendGrant.None ? GrantText(e.GrantFor(), on, PreviewFor(m)).Trim() : null;
+                    return EtchingTipView.Stats(e, EtchingRichText.Of(e.Description, m, Catalog.Unit(m.Class), Config), new[] { on, also }, grant, false, owned);
+                }
+            };
         }
 
         private static string Number(ActionStat stat, float v)
@@ -1109,15 +1130,27 @@ namespace TacticsGame.Presentation
                 case ActionStat.Range: case ActionStat.AreaRadius: case ActionStat.DisplaceDistance:
                     return v.ToString("0.#") + "m";
             }
-            return v.ToString("0.#");
+            return StatText.IsFraction(stat) ? (v * 100f).ToString("0.#") + "%" : v.ToString("0.#");
         }
 
         /// <summary>An ability's hover popup: the battle's popup for it (AbilityTipPanel), its numbers the member's own, its
-        /// Etchings and rituals in (no member: the ability's own numbers).</summary>
-        private Hover AbilityTip(ActionDefinition a, RosterMember m) { return new Hover { Ability = a, Member = m }; }
-
-        /// <summary>A control whose own text is 'text' (an Etching card): on hover, the popups for the statuses it names.</summary>
-        private static Hover StatusesOf(string text) { return string.IsNullOrEmpty(text) ? null : new Hover { StatusesOf = text }; }
+        /// Etchings and rituals in (no member: the ability's own numbers); both forms' when it has a Diverged one.</summary>
+        private Hover AbilityTip(ActionDefinition a, RosterMember m)
+        {
+            return new Hover
+            {
+                Popups = () =>
+                {
+                    var u = m != null ? PreviewFor(m) : null;
+                    if (a.DivergedVersion == null) return new List<TipContent> { TipContent.For(a, u) };
+                    return new List<TipContent>
+                    {
+                        TipContent.For(a, u, null, GameText.Get("campaign.form.composed", "Composed")),
+                        TipContent.For(a.DivergedVersion, u, null, GameText.Get("campaign.form.diverged", "Diverged")),
+                    };
+                }
+            };
+        }
 
         /// <summary>An ability's name in the campaign's lists: with a Diverged form, both ("Divulge / Devour").</summary>
         public static string PairName(ActionDefinition a)

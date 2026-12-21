@@ -99,6 +99,7 @@ namespace TacticsGame.Core
         [System.Serializable] public class NoteRecord
         {
             public string Name, Description, ActionId; public bool ChangesAbilities;
+            [System.NonSerialized] public EtchingDefinition Definition;   // in memory: the asset itself
             public int Slot; public bool Transcend, Followup, Scorched;   // what it gave, and whether it was taken (EtchingNote: EtchingSuppression)
             public List<Modifier> UnitMods = new List<Modifier>();
             public List<ActionModifier> ActionMods = new List<ActionModifier>();
@@ -108,7 +109,7 @@ namespace TacticsGame.Core
             {
                 return new NoteRecord
                 {
-                    Name = n.Name, Description = n.Description, ActionId = n.ActionId, ChangesAbilities = n.ChangesAbilities, Slot = n.Slot,
+                    Name = n.Name, Description = n.Description, Definition = n.Definition, ActionId = n.ActionId, ChangesAbilities = n.ChangesAbilities, Slot = n.Slot,
                     Transcend = n.Transcend, Followup = n.Followup, Scorched = n.Scorched,
                     UnitMods = n.UnitMods != null ? new List<Modifier>(n.UnitMods) : new List<Modifier>(),
                     ActionMods = n.ActionMods != null ? new List<ActionModifier>(n.ActionMods) : new List<ActionModifier>(),
@@ -120,7 +121,7 @@ namespace TacticsGame.Core
             {
                 return new EtchingNote
                 {
-                    Name = Name, Description = Description, ActionId = ActionId, ChangesAbilities = ChangesAbilities, Slot = Slot,
+                    Name = Name, Description = Description, Definition = Definition, ActionId = ActionId, ChangesAbilities = ChangesAbilities, Slot = Slot,
                     Transcend = Transcend, Followup = Followup, Scorched = Scorched,
                     UnitMods = UnitMods != null ? new List<Modifier>(UnitMods) : null,
                     ActionMods = ActionMods != null ? new List<ActionModifier>(ActionMods) : null,

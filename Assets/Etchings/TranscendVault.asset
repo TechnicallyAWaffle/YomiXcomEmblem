@@ -14,8 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: transcend_vault
   Name: Journey
-  Description: Gain the ability to Transcend Vault into Warp for +30 Strain, a long
-    range teleport.
+  Description: Gain the ability to Transcend Vault into Warp, a long range teleport.
+  Category: 4
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 0
   UnitModifiers: []

@@ -140,7 +140,7 @@ namespace TacticsGame.Presentation
             GUI.Box(bar, GUIContent.none);   // doubled for a more opaque background with the default skin
             float x = bar.x + 8f, y = bar.y + 6f;
 
-            if (GUI.Button(new Rect(x, y, 70f, 22f), AtEnd ? "Replay" : Playing ? "Pause" : "Play")) TogglePlay();
+            if (GUI.Button(new Rect(x, y, 70f, 22f), AtEnd ? GameText.Get("replay.again", "Replay") : Playing ? GameText.Get("replay.pause", "Pause") : GameText.Get("replay.play", "Play"))) TogglePlay();
             x += 76f;
             if (GUI.Button(new Rect(x, y, 30f, 22f), "<<")) SeekTo(Director.PlaybackClock - SeekStep);
             x += 34f;
@@ -157,7 +157,7 @@ namespace TacticsGame.Presentation
                 if (GUI.Button(new Rect(sx + i * (sw + 3f), y, sw, 22f), Speeds[i].ToString("0.##") + "x")) Director.SetReplaySpeed(Speeds[i]);
             }
             GUI.backgroundColor = Color.white;
-            GUI.Label(new Rect(x + 150f, y, Mathf.Max(0f, sx - x - 158f), 22f), "Space  ,  .  [  ]", hintStyle);
+            GUI.Label(new Rect(x + 150f, y, Mathf.Max(0f, sx - x - 158f), 22f), GameText.Get("replay.keys", "Space  ,  .  [  ]"), hintStyle);
 
             // The scrub bar: deaths marked along it; dragging it jumps the replay there.
             var track = new Rect(bar.x + 10f, bar.y + 36f, width - 20f, 14f);

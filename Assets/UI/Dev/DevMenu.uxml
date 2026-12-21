@@ -1,0 +1,61 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="DevMenu.uss" />
+    <ui:VisualElement name="devLayer" class="dev-layer hidden" picking-mode="Ignore">
+        <ui:VisualElement name="devPanel" class="dev-panel">
+            <ui:Label name="title" text="Dev tools" class="dev-title" />
+            <ui:ScrollView name="body" class="dev-body">
+                <ui:Label name="battleHeading" text="Battle" class="dev-heading" />
+                <ui:Label name="battleStatus" text="" class="dev-note" />
+                <ui:VisualElement name="battleButtons">
+                    <ui:VisualElement class="dev-row">
+                        <ui:Button name="winButton" text="Win" class="dev-button--big" />
+                        <ui:Button name="loseButton" text="Lose" class="dev-button--big" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="dev-row">
+                        <ui:Button name="healSquadButton" text="Heal squad" />
+                        <ui:Button name="healEnemiesButton" text="Heal enemies" />
+                    </ui:VisualElement>
+                    <ui:Button name="weakenButton" text="Enemies to 1 health" />
+                    <ui:Label name="healNote" text="Heal: full health, no strain, cooldowns ready." class="dev-note" />
+                </ui:VisualElement>
+                <ui:Button name="godButton" text="God mode" class="dev-toggle" />
+                <ui:Button name="oneHitButton" text="One-hit kills" class="dev-toggle" />
+                <ui:VisualElement name="speedBlock">
+                    <ui:Label name="speedLabel" text="" class="dev-note" />
+                    <ui:VisualElement name="speedRow" class="dev-row" />
+                </ui:VisualElement>
+
+                <ui:Label name="replayHeading" text="Replays" class="dev-heading" />
+                <ui:Button name="saveReplayButton" text="Save this battle" />
+                <ui:Label name="replayEmpty" text="" class="dev-note" />
+                <ui:VisualElement name="replayList" />
+                <ui:Label name="replayMessage" text="" class="dev-note" />
+
+                <ui:VisualElement name="campaignBlock">
+                    <ui:Label name="campaignHeading" text="Campaign" class="dev-heading" />
+                    <ui:Label name="campaignStatus" text="" class="dev-note" />
+                    <ui:Button name="graspButton" text="+100 max Grasp (everyone)" />
+                    <ui:Button name="rerollEtchingsButton" text="Reroll Etchings" />
+                    <ui:Label name="abilitiesLabel" text="" class="dev-note" />
+                    <ui:VisualElement class="dev-row">
+                        <ui:Button name="rerollAbilitiesButton" text="Reroll abilities" />
+                        <ui:Button name="gainAllButton" text="Gain all" />
+                    </ui:VisualElement>
+                    <ui:Button name="jumpButton" text="Jump to mission..." />
+                    <ui:Label name="mapStatus" text="" class="dev-note" />
+                    <ui:Button name="mapButton" text="Next mission's map..." />
+                    <ui:Button name="unlockSquadButton" text="Unlock all abilities (squad)" />
+                    <ui:Button name="scaleButton" text="Scale squad to this mission" />
+                    <ui:Button name="skipButton" text="Skip mission (count as won)" />
+                    <ui:Button name="restartButton" text="Restart campaign" />
+                </ui:VisualElement>
+            </ui:ScrollView>
+            <ui:Button name="reloadButton" text="Reload scene" class="dev-reload" />
+        </ui:VisualElement>
+        <ui:VisualElement name="devSide" class="dev-panel dev-side hidden">
+            <ui:Label name="sideTitle" text="" class="dev-title" />
+            <ui:Label name="sideNote" text="" class="dev-note" />
+            <ui:ScrollView name="sideList" class="dev-body" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

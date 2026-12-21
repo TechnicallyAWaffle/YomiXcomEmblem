@@ -312,11 +312,37 @@
 
 .campaign .campaign-card {
     width: 192px;
-    height: 160px;
+    height: 196px;
     margin: 0 6px 6px 0;
     padding: 8px;
     font-size: 12px;
     -unity-text-align: upper-left;
+    align-items: stretch;
+}
+
+.campaign-card__head {
+    flex-shrink: 0;
+    margin-bottom: 4px;
+}
+
+.campaign .campaign-card__name {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin-left: 6px;
+    font-size: 15px;
+    -unity-font-style: bold;
+}
+
+.campaign .campaign-card__text {
+    flex-grow: 1;
+    flex-shrink: 1;
+    font-size: 12px;
+    overflow: hidden;
+}
+
+.campaign .campaign-card__foot {
+    flex-shrink: 0;
+    font-size: 12px;
 }
 
 .campaign .campaign-card--one {
@@ -352,7 +378,17 @@
     margin: 0;
 }
 
-/* An ability to etch onto: its tile, and beside it what the Etching changes about it. */
+/* The Etching being placed: its tile and what it does. */
+.campaign-picker__etching {
+    margin: 4px 0;
+}
+
+.campaign .campaign-picker__text {
+    flex-shrink: 1;
+    margin-left: 8px;
+}
+
+/* An ability to etch onto: its tile, and beside it what the Etching changes about it, a line each. */
 .campaign-picker__ability {
     flex-direction: row;
     align-items: center;
@@ -364,10 +400,10 @@
     flex-shrink: 0;
 }
 
-.campaign .campaign-picker__changes {
+.campaign-picker__changes {
     flex-grow: 1;
     flex-basis: 0;
-    white-space: normal;
+    margin-left: 4px;
 }
 
 /* Hold to destroy: the row fills red as the hold goes on. */
@@ -391,11 +427,6 @@
     bottom: 0;
     width: 0;
     background-color: rgba(255, 64, 51, 0.55);
-}
-
-.campaign .campaign-hold__text {
-    font-size: 13px;
-    color: rgb(235, 235, 235);
 }
 
 /* Abilities as a grid of tiles: the picture over the name, a note in the corner. */

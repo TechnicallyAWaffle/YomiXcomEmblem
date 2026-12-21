@@ -2,6 +2,7 @@
     <ui:Style src="Campaign.uss" />
     <ui:VisualElement name="campaign" class="campaign" picking-mode="Ignore">
         <ui:VisualElement name="panel" class="campaign-panel hidden" />
+        <tg:EtchingFxLayer name="etchingFx" picking-mode="Ignore" />
         <ui:VisualElement name="saveNotice" class="campaign__notice hidden">
             <ui:Label name="saveNoticeText" class="campaign__text" />
             <ui:Button name="saveNoticeOk" text="OK" class="campaign__notice-ok" />

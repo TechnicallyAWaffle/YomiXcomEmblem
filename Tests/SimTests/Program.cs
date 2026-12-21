@@ -109,6 +109,8 @@ static partial class Program
         brawler = Fake.Make<UnitDefinition>(); brawler.DisplayName = "Brawler"; brawler.MaxHealth = 130f; brawler.BaseDodge = 0.05f; brawler.BaseBlock = 0.2f; brawler.MoveSpeed = 5f; brawler.Actions.Add(heavy);
         squad = TestKits.Create(null, rifle);
         enemies = TestKits.CreateEnemies(null);
+        if (Environment.GetEnvironmentVariable("AI0") == "1") ZeroTacticsForAll();   // every kit at AI Tactics 0: the AI as it was before tiers
+        if (Environment.GetEnvironmentVariable("ONLY") == "aoe") { AoeTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
         if (Environment.GetEnvironmentVariable("ONLY") == "enemy60") { EnemyTests(); EnemyBattles(60); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
         if (Environment.GetEnvironmentVariable("ONLY") == "enemy") { EnemyTests(); EnemyBattles(40); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
 
@@ -217,6 +219,7 @@ static partial class Program
         ScriptedTests();
         ElevationTests();
         AITests();
+        AoeTests();
         TranscendTests();
         LineTests();
         StatusTests();

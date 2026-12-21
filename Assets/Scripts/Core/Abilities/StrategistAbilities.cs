@@ -656,7 +656,7 @@ namespace TacticsGame.Core
             foreach (var s in tip.Def.TargetStatusesOnHit)
             {
                 if (s == null) continue;
-                if (s.Shield > 0f) { tip.Stat("shield", s.Shield); tip.Stat("duration", s.Duration * (tip.Who != null ? tip.Who.DurationScale(tip.Def) : 1f)); }
+                if (s.Shield > 0f) { tip.Stat("shield", s.Shield); tip.Lasting("duration", s.Duration); }
                 if (s.ReflectShare > 0f) { tip.Stat("reflect", s.ReflectShare); tip.Stat("delay", s.ReflectDelay); }
             }
         }
@@ -705,7 +705,7 @@ namespace TacticsGame.Core
             var d = tip.Def;
             tip.Stat("length", Param(d, "length"));
             tip.Stat("height", Param(d, "height"));
-            tip.Stat("duration", Param(d, "seconds") * (tip.Who != null ? tip.Who.DurationScale(tip.Def) : 1f));
+            tip.Lasting("duration", Param(d, "seconds"));
         }
 
         /// <summary>Which way the wall runs (flat, unit length): 'facing' in degrees if set, else across the line from 'from' to 'at'.</summary>

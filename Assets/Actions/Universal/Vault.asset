@@ -26,8 +26,8 @@ MonoBehaviour:
   IsRanged: 0
   CannotTargetSelf: 0
   DestinationRange: 0
-  Windup: 0.75
-  Recovery: 0.75
+  Windup: 0.5
+  Recovery: 0.5
   Cooldown: 0
   RequiredStatus: 
   ConsumesRequiredStatus: 0
@@ -123,6 +123,7 @@ MonoBehaviour:
   TranscendCooldown: -1
   Icon: {fileID: 2800000, guid: 1b12e8adbb2b9f048be3631012327c89, type: 3}
   ExtraCinematic: 0
+  NoWalkReaction: 0
   Visuals:
     Kind: 0
     Color: {r: 1, g: 1, b: 1, a: 1}

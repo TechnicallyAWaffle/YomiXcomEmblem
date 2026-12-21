@@ -14,8 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: buffer_overflow
   Name: Superabundance
-  Description: Once per combat, reaching maximum Strain releases 50% of your Strain
-    evenly split among nearby enemies.
+  Description: Once per combat, reaching maximum Strain releases a portion of your Strain evenly split among nearby enemies.
+  Category: 3
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 0
   UnitModifiers: []

@@ -14,7 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: despair_and_panic
   Name: Despair and Panic
-  Description: Your abilities put 25% more strain on the enemies they hit.
+  Description: Your abilities put more strain on the enemies they hit.
+  Category: 1
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 0
   UnitModifiers:
