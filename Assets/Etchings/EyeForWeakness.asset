@@ -14,9 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: eye_for_weakness
   Name: Eye For Weakness
-  Description: Etch onto an ability to grant it a 25% chance to critically strike
-    for 75% more damage. It can be Transcended for +10 strain to raise the chance
-    to 50%.
+  Description: Etch onto an ability to grant it a chance to critically strike for more damage. It can be Transcended to raise the chance.
+  Category: 1
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 1
   UnitModifiers: []

@@ -71,6 +71,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: bcb725a826baaf444a644b7106c5eb75, type: 2}
   Passives: []
   AIProfile: caster
+  Tactics: {fileID: 11400000, guid: 74b2654dc61d5954ebf5e013f063d526, type: 2}
+  StyleWeights: {fileID: 11400000, guid: 8d200f28648a72d46a5790ef90039a5e, type: 2}
   Boss: 0
   ViewPrefab: {fileID: 2525647911054256709, guid: b57f9a915ba94bb468bedf8d04e76ee2, type: 3}
   Model: {fileID: 919132149155446097, guid: d3293a1e182c1b946adce3fd5e5a79ad, type: 3}

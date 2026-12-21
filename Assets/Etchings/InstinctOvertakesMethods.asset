@@ -14,8 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: instinct_overtakes_methods
   Name: Instinct Overtakes Methods
-  Description: Gain 30% Dodge. You now always automatically Dodge directly towards
-    your target.
+  Description: Gain Dodge. You now always automatically Dodge directly towards your target.
+  Category: 2
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 0
   UnitModifiers:

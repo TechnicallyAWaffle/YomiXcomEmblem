@@ -1,0 +1,171 @@
+/* Etchings (EtchingTile, EtchingLook, EtchingFxLayer): a tile each, outlined in their category's colour, on the campaign
+   screens and in battle. The colours mirror Palette.Etching*: change them together. */
+
+.etching-outline.etching-outline--offense {
+    border-width: 2px;
+    border-color: rgb(229, 72, 77);
+}
+
+.etching-outline.etching-outline--defense {
+    border-width: 2px;
+    border-color: rgb(76, 155, 240);
+}
+
+.etching-outline.etching-outline--strain {
+    border-width: 2px;
+    border-color: rgb(168, 92, 240);
+}
+
+.etching-outline.etching-outline--utility {
+    border-width: 2px;
+    border-color: rgb(76, 195, 106);
+}
+
+.etching-outline.etching-outline--intricacy {
+    border-width: 2px;
+    border-color: rgb(232, 232, 240);
+}
+
+/* While its top is spikes: the effect draws that edge (EtchingFxLayer.Spikes). */
+.etching-outline.etching-outline--warped {
+    border-top-color: rgba(0, 0, 0, 0);
+}
+
+.etching-fx {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+/* The same size as an ability's tile (campaign-ability). */
+.etching-tile {
+    width: 106px;
+    height: 92px;
+    margin: 0 4px 4px 0;
+    padding: 4px 2px 2px 2px;
+    align-items: center;
+    overflow: hidden;
+    background-color: var(--color-row);
+    border-radius: 3px;
+}
+
+.etching-tile:hover {
+    background-color: var(--color-row-alt);
+}
+
+.etching-icon.unity-label {
+    width: 46px;
+    height: 46px;
+    flex-shrink: 0;
+    padding: 0;
+    margin: 0;
+    font-size: 20px;
+    color: rgb(170, 170, 170);
+    -unity-text-align: middle-center;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.etching-tile .etching-tile__name {
+    flex-grow: 1;
+    width: 100%;
+    padding: 0;
+    margin: 0;
+    font-size: 11px;
+    white-space: normal;
+    color: rgb(235, 235, 235);
+    -unity-text-align: middle-center;
+}
+
+.etching-tile .etching-tile__note {
+    position: absolute;
+    right: 5px;
+    top: 2px;
+    padding: 0;
+    margin: 0;
+    font-size: 11px;
+    color: rgb(187, 187, 187);
+}
+
+/* Taken by Mindscorching Kinesion: still listed, burned out. */
+.etching-tile.etching-tile--scorched {
+    background-color: rgb(70, 24, 20);
+}
+
+.etching-tile--scorched .etching-tile__name,
+.etching-tile--scorched .etching-icon {
+    color: rgb(255, 89, 64);
+}
+
+/* An Etching's stats beside it on hover (StatusTipStack.Show): the abilities it is on, then a row per number. */
+/* The gaps are on boxes around the labels: the campaign screens' own style takes every label's margin and padding. */
+.etching-stats__ability-text {
+    flex-shrink: 1;
+    margin-left: 6px;
+}
+
+.etching-stats__words {
+    margin-bottom: 4px;
+}
+
+.etching-stats__label-box {
+    flex-shrink: 1;
+    margin-right: 10px;
+}
+
+.etching-stats__after {
+    margin-top: 4px;
+}
+
+.etching-stats__ability {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.status-tips .status-tip .etching-stats__ability .etching-icon {
+    width: 30px;
+    height: 30px;
+    font-size: 14px;
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+.status-tips .status-tip .etching-stats__ability-name {
+    font-size: 13px;
+    -unity-font-style: bold;
+    color: rgb(235, 235, 235);
+}
+
+.status-tips .status-tip .etching-stats__body {
+    font-size: 12px;
+    color: rgb(217, 224, 242);
+}
+
+.etching-stats__row {
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 2px 0;
+}
+
+.status-tips .status-tip .etching-stats__label {
+    font-size: 12px;
+    color: rgb(179, 191, 217);
+}
+
+.status-tips .status-tip .etching-stats__value {
+    flex-shrink: 0;
+    font-size: 13px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+}
+
+.status-tips .status-tip .etching-stats__note {
+    font-size: 12px;
+    color: rgb(191, 217, 255);
+}
+
+.status-tips .status-tip .etching-stats__warning {
+    font-size: 12px;
+    color: rgb(255, 191, 102);
+}

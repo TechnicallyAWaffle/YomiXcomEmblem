@@ -16,10 +16,11 @@ MonoBehaviour:
   DisplayName: Vindication
   BehaviorId: vindication
   Roles: 0
-  Description: Gain HASTE for a brief moment. If your NEMESIS is nearby, instantly
-    teleport behind them.
+  Description: Gain HASTE for a brief moment. If your NEMESIS is nearby, teleport
+    behind them.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 1
   Range: 11
@@ -29,8 +30,6 @@ MonoBehaviour:
   Windup: 0.1
   Recovery: 0
   Cooldown: 9
-  EnergyCost: 0
-  EnergyGain: 0
   RequiredStatus: 
   ConsumesRequiredStatus: 0
   RequiredStatusOnTarget: 0
@@ -69,7 +68,9 @@ MonoBehaviour:
   SummonAIStyle: 
   GuardBreakSeconds: 0
   StartsOnCooldown: 0
+  CooldownPerDamageTaken: 0
   ChannelSeconds: 0
+  LandsAfterChannel: 0
   MissingHealthDamage: 0
   ChannelNeedsSight: 0
   ChannelIgnoresDamage: 0
@@ -90,14 +91,6 @@ MonoBehaviour:
     Flags: 0
     ForbidsActions: []
     AppliesTo: 0
-    Look:
-      Name: 
-      Word: 
-      Color: {r: 0, g: 0, b: 0, a: 0}
-      CountsUp: 0
-      Hidden: 0
-      Important: 0
-      Description: 
     HealPerSecond: 0
     StrainPerSecond: 0
     StrainOnWeakpointBreak: 0
@@ -109,21 +102,7 @@ MonoBehaviour:
     DamageAsStrain: 0
     ReflectShare: 0
     ReflectDelay: 0.25
-    DodgeBonus: 0
-    BlockBonus: 0
-    IncomingAccuracyBonus: 0
-    DodgeDistanceBonus: 0
-    ActionSpeedMult: 1
-    MoveSpeedMult: 1
-    DamageDealtMult: 1
-    StrainCostMult: 1
-    Rooted: 0
-    Untargetable: 0
-    BreaksOnDamage: 0
-    StunImmune: 0
-    KeepsBlock: 0
-    Unstoppable: 0
-    RedirectsHits: 0
+    Force: 0
   SelfStatusesOnWindup: 0
   TargetStatusesOnHit: []
   SelfStatusesOnHit: []
@@ -167,6 +146,7 @@ MonoBehaviour:
   TranscendCooldown: -1
   Icon: {fileID: 2800000, guid: b1ac17f950287c7418083167a980eb96, type: 3}
   ExtraCinematic: 0
+  NoWalkReaction: 0
   Visuals:
     Kind: 8
     Color: {r: 0.95, g: 0.25, b: 0.2, a: 1}
@@ -176,4 +156,3 @@ MonoBehaviour:
   InterruptedByDamage: 0
   InterruptedByStun: 0
   Params: []
-  DataVersion: 16

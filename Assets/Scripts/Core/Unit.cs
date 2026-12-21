@@ -668,6 +668,20 @@ namespace TacticsGame.Core
             };
         }
 
+        /// <summary>A Snapshot with none of its upgrades (Etchings, rituals): its class's own numbers, for comparing. Fixed stats
+        /// (Stats.IsFixed) stay as they were baked in.</summary>
+        public Unit WithoutGrowth()
+        {
+            var u = Snapshot();
+            u.GrowthModifiers = new List<Modifier>();
+            u.GrowthActionModifiers = new List<ActionModifier>();
+            u.Traits = new List<UnitTrait>();
+            u.GrantedTranscends = new Dictionary<string, GrantedTranscend>();
+            u.GrantedFollowups = new Dictionary<string, GrantedFollowup>();
+            u.GrantedConditions = new List<GrantedCondition>();
+            return u;
+        }
+
         private static List<T> CopyOf<T>(List<T> list) { return list != null ? new List<T>(list) : null; }
     }
 

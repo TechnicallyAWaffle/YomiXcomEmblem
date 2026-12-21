@@ -14,8 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: guarded_approach
   Name: Guarded Approach
-  Description: Etch onto an ability to give it the option to Transcend for +10 strain,
-    giving you a 40 health shield for 1.5 seconds.
+  Description: Etch onto an ability to give it the option to Transcend, giving you a shield for a short time.
+  Category: 2
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 1
   UnitModifiers: []

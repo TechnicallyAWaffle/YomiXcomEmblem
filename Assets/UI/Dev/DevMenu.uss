@@ -1,0 +1,92 @@
+/* The dev tools (DevMenu): a compact panel at the top left, and a list beside it (missions to jump to, maps). */
+
+.dev-layer {
+    position: absolute;
+    left: 10px;
+    top: 10px;
+    bottom: 10px;
+    flex-direction: row;
+    align-items: flex-start;
+}
+
+.dev-panel {
+    width: 270px;
+    max-height: 100%;
+    background-color: var(--color-panel);
+    border-width: 1px;
+    border-color: var(--color-panel-border);
+    border-radius: 6px;
+    padding: 6px 8px;
+}
+
+.dev-panel > * {
+    flex-shrink: 0;
+}
+
+.dev-side {
+    width: 300px;
+    margin-left: 6px;
+}
+
+.dev-panel > .dev-body {
+    flex-shrink: 1;
+    min-height: 0;
+}
+
+.dev-title {
+    font-size: 14px;
+    -unity-font-style: bold;
+    color: var(--color-accent);
+    margin-bottom: 2px;
+}
+
+.dev-heading {
+    font-size: 14px;
+    -unity-font-style: bold;
+    color: var(--color-accent);
+    margin-top: 8px;
+}
+
+.dev-note {
+    font-size: 12px;
+    color: var(--color-text-dim);
+    white-space: normal;
+    margin: 1px 0;
+}
+
+.dev-row {
+    flex-direction: row;
+}
+
+.dev-row > .unity-button {
+    flex-grow: 1;
+    flex-basis: 0;
+}
+
+.dev-panel .unity-button {
+    font-size: 13px;
+    padding: 3px 6px;
+    margin: 1px;
+}
+
+.dev-panel .dev-button--big {
+    height: 30px;
+}
+
+.dev-toggle,
+.dev-list-item {
+    -unity-text-align: middle-left;
+}
+
+.dev-toggle--on {
+    background-color: var(--color-waiting);
+    border-color: var(--color-accent);
+}
+
+.dev-list-item--current {
+    color: var(--color-accent);
+}
+
+.dev-reload {
+    margin-top: 6px;
+}

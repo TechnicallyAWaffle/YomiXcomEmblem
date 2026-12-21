@@ -123,7 +123,7 @@ static partial class Program
             var sim = new BattleSimulation(st, 76);
             Run(sim, u => UnitCommand.Wait(u.Id, 0.5f), 12);
             var es = sim.GetUnit("e");
-            Check(es.Strain <= new BasicEnemyAI().RestedStrain * es.MaxStrain + 0.01f, "a strained gunner far from danger Focuses its strain down (" + es.Strain.ToString("0") + ")");
+            Check(es.Strain <= new BasicEnemyAI().Defaults.RestedStrain * es.MaxStrain + 0.01f, "a strained gunner far from danger Focuses its strain down (" + es.Strain.ToString("0") + ")");
             Check(Ev(sim, EventType.StatusApplied).Any(x => x.TargetId == "e" && (string)x.Payload == StatusIds.ClearMind), "it got Focused");
         }
         {

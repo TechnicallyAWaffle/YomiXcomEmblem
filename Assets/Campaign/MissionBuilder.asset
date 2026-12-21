@@ -15,13 +15,17 @@ MonoBehaviour:
   Maps:
   - {fileID: 11400000, guid: 991e08d66b593e4488ff954263bcf467, type: 2}
   - {fileID: 11400000, guid: 341d8831eb7ea824d92d42d955a01cc7, type: 2}
-  - {fileID: 11400000, guid: f9df28007b1f7b6408add43d0cde1b7d, type: 2}
-  - {fileID: 11400000, guid: af85aeb558410da41b10a5f5266d73da, type: 2}
   - {fileID: 11400000, guid: 9a9d234af44a3fb4bb4ee36a3f2a29b1, type: 2}
   - {fileID: 11400000, guid: 635d43a59cfa58648b67ed3e4af2f6f8, type: 2}
   - {fileID: 11400000, guid: c21d0d0f0029e3f4b9d3d2833d1521aa, type: 2}
   - {fileID: 11400000, guid: 8f661bc0c47a09548b452dd09c648d9e, type: 2}
   - {fileID: 11400000, guid: 97df434dce3955646b88e3dc75e024f6, type: 2}
+  - {fileID: 11400000, guid: a22b9afb566a84d479b8167d67ebca3d, type: 2}
+  - {fileID: 11400000, guid: f1f716057c708b34fb3ec81b972d1ff2, type: 2}
+  - {fileID: 11400000, guid: e9292252ba6172547b11a21bd7a33c50, type: 2}
+  - {fileID: 11400000, guid: a292c0c6859b64c41a60ca256ebc6eba, type: 2}
+  - {fileID: 11400000, guid: 382f74544bb989445883754bb3073ecb, type: 2}
+  - {fileID: 11400000, guid: 077b49308bfc45f4591938f67f3ef295, type: 2}
   Settings:
     StartingPoints: 6
     PointsPerMission: 8
@@ -32,7 +36,7 @@ MonoBehaviour:
     - Unit: {fileID: 11400000, guid: 21f78fe3b50bcc5498955da80da97dbb, type: 2}
       Cost: 3
       MinCount: 1
-      MaxCount: 2
+      MaxCount: 1
       MissionCooldown: 2
       MinimumMissionLevel: 1
       NeedsObjective: 0
@@ -216,12 +220,12 @@ MonoBehaviour:
     FirstWavePointsPerMission: 3
     WavePointsMin: 10
     WavePointsMax: 15
-    WaveDelayMin: 7
-    WaveDelayMax: 10
+    WaveDelayMin: 5
+    WaveDelayMax: 7
   GraspPerMission: 50
   GraspPerMissionGrowth: 50
   AwaitReinforcements: 0
   Temperance:
     Enabled: 1
-    ArriveAfter: 45
+    ArriveAfter: 30
   MissionName: Mission {0}

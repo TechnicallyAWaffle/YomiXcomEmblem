@@ -520,9 +520,9 @@ namespace TacticsGame.Core
             tip.Stat("radius", tip.Def.AreaRadius);
             var r = tip.Def.LinkedAction;
             if (r == null) return;
-            tip.Stat("damage_per_hit", tip.Who != null ? tip.Who.ActionStat(r, ActionStat.Damage) : r.Damage);
-            if (r.StunDuration > 0f) tip.Stat("stun_per_hit", r.StunDuration);
-            tip.Stat("dash", r.Range);
+            tip.StatOf("damage_per_hit", r, ActionStat.Damage);
+            if (r.StunDuration > 0f) tip.StatOf("stun_per_hit", r, ActionStat.StunDuration);
+            tip.StatOf("dash", r, ActionStat.Range);
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)

@@ -9,7 +9,8 @@ namespace TacticsGame.Presentation
     /// <summary>
     /// In the bottom left corner, beside the order panel, while a unit is up for orders: its icon (UnitDefinition.Icon, or its initials
     /// on a team-coloured tile until there is art) with its health, strain and important statuses (the status catalog's
-    /// Important) above. Hovering the icon lists every Etching the unit has and what each does. UI Toolkit
+    /// Important) above. Hovering the icon opens the unit's Etchings beside it, a tile each (EtchingTile); they stay open
+    /// while the cursor is on them, and hovering one shows its stats beside it (EtchingTipView). UI Toolkit
     /// (Assets/UI/Orders/UnitPanel.uxml, instanced in the orders document under the ability popup).
     /// </summary>
     [DefaultExecutionOrder(50)]   // after the orders (PlayerOrdersUI.BottomReserved), before the HUD's log (ScreenRect)
@@ -38,8 +39,11 @@ namespace TacticsGame.Presentation
 
         // ------------------------------------------------------------------ the document
 
-        private VisualElement root, layer, panel, statuses, icon, etchings, etchingRows;
-        private StatusTipStack etchingStatuses;
+        private VisualElement root, layer, panel, statuses, icon, etchings, etchingTiles;
+        private EtchingFxLayer etchingFx;
+        private StatusTipStack etchingSide;
+        private Held sideOf;   // the tile it is up for
+        private UiSpace.SteadySize etchingsSize;
         private Label healthLabel, strainLabel, initials, nameLabel, etchingsTitle;
         private HudBar health, strain;
         private readonly List<Label> statusLabels = new List<Label>();
@@ -47,6 +51,14 @@ namespace TacticsGame.Presentation
         private readonly List<StatusEffect> important = new List<StatusEffect>();
         private UnitDefinition shownDef;
         private string shownEtchings;
+
+        /// <summary>One tile of the Etchings: what it is, and the abilities it is on.</summary>
+        private class Held { public EtchingNote Note; public int Count; public readonly List<ActionDefinition> On = new List<ActionDefinition>(); public VisualElement Tile; }
+        private readonly List<Held> held = new List<Held>();
+        private bool etchingsOpen;
+        private float etchingsLeftAt;   // when the cursor was last on the icon or the tiles
+        private const float LeaveGrace = 0.2f, EtchingsGap = 6f;   // the time to cross the gap between them; the gap
+        private const int ManyEtchings = 12;
 
         private bool Ready()
         {
@@ -68,12 +80,16 @@ namespace TacticsGame.Presentation
             nameLabel = layer.Q<Label>("name");
             etchings = layer.Q("etchings");
             etchingsTitle = layer.Q<Label>("etchingsTitle");
-            etchingRows = layer.Q("etchingRows");
-            etchingStatuses = layer.Q<StatusTipStack>("etchingStatuses");
-            etchingStatuses.Beside(etchings);
-            // The panel takes the pointer (a click on it is not a click in the battle: UiPointer); nothing else does.
+            etchingTiles = layer.Q("etchingTiles");
+            etchingFx = layer.Q<EtchingFxLayer>("etchingFx");
+            etchingSide = layer.Q<StatusTipStack>("etchingSide");
+            etchingTiles.Clear();
+            held.Clear();
+            sideOf = null;
+            etchingsOpen = false;
+            // The panel and the Etchings take the pointer (a click on them is not a click in the battle: UiPointer); nothing else does.
             layer.Query<VisualElement>().ForEach(e => e.pickingMode = PickingMode.Ignore);
-            panel.pickingMode = PickingMode.Position;
+            panel.pickingMode = etchings.pickingMode = PickingMode.Position;
             healthLabel.enableRichText = true;
             nameLabel.enableRichText = true;
             statusLabels.Clear(); statusBars.Clear();
@@ -88,23 +104,29 @@ namespace TacticsGame.Presentation
             var unit = Orders != null && !UiModal.Open && !UiDeclutter.On ? Orders.OrderingUnit : null;
             var sim = Orders != null ? Orders.Sim : null;
             UiSpace.Show(panel, unit != null && sim != null);
-            if (unit == null || sim == null) { UiSpace.Show(etchings, false); etchingStatuses.Show(null); ScreenRect = new Rect(); return; }
+            if (unit == null || sim == null) { CloseEtchings(); ScreenRect = new Rect(); return; }
 
             ShowStatuses(unit, sim);
             float shield = unit.ShieldTotal();
-            healthLabel.text = string.Format("Health  {0:0} / {1:0}", unit.Health, unit.MaxHealth) + (shield > 0f ? string.Format("  <color=#5AA6FF>+{0:0} shield</color>", shield) : "");
+            healthLabel.text = GameText.Format("unit_panel.health", "Health  {0:0} / {1:0}", unit.Health, unit.MaxHealth) + (shield > 0f ? GameText.Format("unit_panel.shield", "  <color=#5AA6FF>+{0:0} shield</color>", shield) : "");
             health.Health(unit.Health, shield, unit.MaxHealth, unit.Team == Team.Player ? TemperanceDisplay.ExecuteThreshold : 0f);   // the shield as the bar's blue stretch
-            strainLabel.text = string.Format("{2}  {0:0} / {1:0}", unit.Strain, unit.MaxStrain, string.IsNullOrEmpty(unit.StrainName) ? "Strain" : unit.StrainName);
+            strainLabel.text = GameText.Format("unit_panel.strain", "{2}  {0:0} / {1:0}", unit.Strain, unit.MaxStrain, string.IsNullOrEmpty(unit.StrainName) ? GameText.Get("unit_panel.strain_name", "Strain") : unit.StrainName);
             strain.Strain(unit.Strain, unit.MaxStrain);
             ShowIcon(unit);
             nameLabel.text = unit.DisplayName + "\n<size=11>" + EtchingCount(unit) + "</size>";
 
             ScreenRect = UiSpace.ToGui(root, panel.worldBound);
             Vector2 at;
-            bool hover = UiSpace.Pointer(root, out at, true) && icon.worldBound.Contains(at);
-            UiSpace.Show(etchings, hover);
-            if (hover) ShowEtchings(unit);
-            else etchingStatuses.Show(null);
+            bool pointer = UiSpace.Pointer(root, out at, true);
+            if (pointer && (icon.worldBound.Contains(at) || (etchingsOpen && etchings.worldBound.Contains(at))))
+            {
+                etchingsOpen = true;
+                etchingsLeftAt = Time.realtimeSinceStartup;
+            }
+            if (!etchingsOpen || Time.realtimeSinceStartup - etchingsLeftAt > LeaveGrace) { CloseEtchings(); return; }
+            UiSpace.Show(etchings, true);
+            ShowEtchings(unit);
+            ShowEtchingStats(unit, pointer ? held.Find(h => h.Tile.worldBound.Contains(at)) : null);
         }
 
         /// <summary>The important statuses, a labelled bar each (draining while timed).</summary>
@@ -167,7 +189,8 @@ namespace TacticsGame.Presentation
         private static string EtchingCount(Unit unit)
         {
             int n = unit.Etchings != null ? unit.Etchings.Count : 0;
-            return n == 0 ? "no Etchings" : string.Format("{0} Etching{1} (hover the icon)", n, n == 1 ? "" : "s");
+            return n == 0 ? GameText.Get("unit_panel.no_etchings", "no Etchings") : n == 1 ? GameText.Get("unit_panel.one_etching", "1 Etching (hover the icon)")
+                 : GameText.Format("unit_panel.etchings", "{0} Etchings (hover the icon)", n);
         }
 
         private UnitDefinition DefinitionOf(Unit unit)
@@ -177,53 +200,65 @@ namespace TacticsGame.Presentation
             return null;
         }
 
-        /// <summary>The popup beside the icon: every Etching, its effect, and the ability it is on (if one).</summary>
+        private void CloseEtchings()
+        {
+            if (!etchingsOpen && etchings.ClassListContains("hidden")) return;
+            etchingsOpen = false;
+            UiSpace.Show(etchings, false);
+            ShowEtchingStats(null, null);
+            etchingFx.Stop();
+        }
+
+        /// <summary>The tiles beside the icon: every Etching, copies of one once ("x2"), a pair's two abilities on one tile.</summary>
         private void ShowEtchings(Unit unit)
         {
-            var rows = new List<KeyValuePair<string, string>>();
-            var scorched = new List<bool>();   // per row: taken by Mindscorching Kinesion (shown in red)
-            if (unit.Etchings != null)
-                foreach (var s in EtchingStacks.Of(unit.Etchings))   // copies of one Etching: listed once, "x2"
-                {
-                    var n = s.Key;
-                    string on = null;
-                    if (!string.IsNullOrEmpty(n.ActionId)) { var a = unit.KnownActions().FirstOrDefault(x => x.Id == n.ActionId); on = a != null ? CampaignScreens.PairName(a) : n.ActionId; }
-                    rows.Add(new KeyValuePair<string, string>(n.Name + EtchingStacks.Times(s.Value) + (on != null ? "  on " + on : ""), EtchingRichText.Of(n.Description, unit)));
-                    scorched.Add(n.Scorched);
-                }
-            string stamp = unit.Id + "|" + string.Join("|", rows.Select((r, i) => r.Key + (scorched[i] ? "#" : "")).ToArray());
+            string stamp = unit.Id + "|" + (unit.Etchings == null ? "" : string.Join("|", unit.Etchings.Select(n => n.Name + ":" + n.ActionId + (n.Scorched ? "#" : "")).ToArray()));
             if (stamp != shownEtchings)
             {
                 shownEtchings = stamp;
-                etchingsTitle.text = unit.DisplayName + ": Etchings";
-                etchingRows.Clear();
-                if (rows.Count == 0) Line("None yet.", "unit-panel__etching-text");
-                for (int i = 0; i < rows.Count; i++)
+                etchingsTitle.text = GameText.Format("unit_panel.etchings_title", "{0}: Etchings", unit.DisplayName);
+                etchingTiles.Clear();
+                held.Clear();
+                foreach (var s in EtchingStacks.Of(unit.Etchings))
                 {
-                    var name = Line(rows[i].Key, "unit-panel__etching-name");
-                    var text = Line(rows[i].Value, "unit-panel__etching-text");
-                    name.EnableInClassList("unit-panel__etching--scorched", scorched[i]);
-                    text.EnableInClassList("unit-panel__etching--scorched", scorched[i]);
+                    var n = s.Key;
+                    var on = unit.KnownActions().FirstOrDefault(a => a.Id == n.ActionId);
+                    var pair = n.Definition != null && n.Definition.Scope == EtchingScope.TwoAbilities ? held.Find(h => h.Note.Slot == n.Slot) : null;
+                    if (pair != null) { if (on != null) pair.On.Add(on); continue; }
+                    var tile = new EtchingTile(n.Definition, n.Name, EtchingStacks.Times(s.Value).Trim());
+                    tile.EnableInClassList("etching-tile--scorched", n.Scorched);
+                    if (n.Definition != null) etchingFx.Attach(tile, n.Definition.Category);
+                    etchingTiles.Add(tile);
+                    var entry = new Held { Note = n, Count = s.Value, Tile = tile };
+                    if (on != null) entry.On.Add(on);
+                    held.Add(entry);
                 }
-                // What the statuses they name do, beside the list (StatusTipStack).
-                etchingStatuses.Show(StatusRichText.PopupIds(rows.Select(r => r.Value)));
+                if (held.Count == 0) etchingTiles.Add(new Label(GameText.Get("unit_panel.etchings_none", "None yet.")) { pickingMode = PickingMode.Ignore });
+                etchings.EnableInClassList("unit-panel__etchings--many", held.Count > ManyEtchings);
             }
-            else if (!etchingStatuses.Showing) etchingStatuses.Show(StatusRichText.PopupIds(rows.Select(r => r.Value)));
             // Beside the panel and above the order panel (which is drawn over it), kept on screen.
             var pb = panel.worldBound;
-            float h = etchings.resolvedStyle.height, screenH = UiSpace.Size(root).y;
-            if (float.IsNaN(h)) h = 0f;
+            float w = etchings.resolvedStyle.width, h = etchings.resolvedStyle.height, screenH = UiSpace.Size(root).y;
+            if (float.IsNaN(w) || float.IsNaN(h)) return;   // not laid out yet
+            h = etchingsSize.Of(etchings, w, h).y;
             float bottom = Mathf.Min(pb.yMax, screenH - (PlayerOrdersUI.BottomReserved + 6f) * UiSpace.GuiToPanel(root));
-            etchings.style.left = pb.xMax + 6f;
-            etchings.style.top = Mathf.Clamp(bottom - h, 4f, Mathf.Max(4f, screenH - h - 4f));
+            Place(etchings, pb.xMax + EtchingsGap, Mathf.Clamp(bottom - h, 4f, Mathf.Max(4f, screenH - h - 4f)));
         }
 
-        private Label Line(string text, string cls)
+        /// <summary>The stats of the Etching under the cursor (null: none), beside its tile.</summary>
+        private void ShowEtchingStats(Unit unit, Held on)
         {
-            var l = new Label(text) { pickingMode = PickingMode.Ignore };
-            l.AddToClassList(cls);
-            etchingRows.Add(l);
-            return l;
+            if (on == sideOf) return;
+            sideOf = on;
+            etchingSide.Beside(on != null ? on.Tile : null);
+            etchingSide.Show(on != null ? EtchingTipView.Stats(on.Note.Definition, EtchingRichText.Of(on.Note.Description, unit), on.On, null, on.Note.Scorched, true) : null);
+        }
+
+        private static void Place(VisualElement e, float x, float y)
+        {
+            var at = UiSpace.Snap(e, new Vector2(x, y));
+            e.style.left = at.x;
+            e.style.top = at.y;
         }
     }
 }

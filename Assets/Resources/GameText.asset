@@ -31,10 +31,10 @@ MonoBehaviour:
     Text: '{0} {1} -> {2}'
   - Key: etch.compare_per_second
     Text: '{0} {1:0.#}/s -> {2:0.#}/s'
-  - Key: etch.compare_separator
-    Text: '    '
   - Key: etch.grant
-    Text: 'Transcend (+{0:0} strain): {1}'
+    Text: 'Transcend (+{0:0} strain)
+
+      {1}'
   - Key: etch.grant.break_weakpoints
     Text: 
   - Key: etch.grant.crit_chance
@@ -48,7 +48,9 @@ MonoBehaviour:
   - Key: etch.grant.no_recovery
     Text: Recovery {0} -> 0s
   - Key: etch.grant.quick_windup
-    Text: 'Windup: {0} -> {1} | Recovery: {2} -> {3}'
+    Text: 'Windup: {0} -> {1}
+
+      Recovery: {2} -> {3}'
   - Key: etch.grant.shield_on_cast
     Text: 
   - Key: etch.grant.unstoppable_windup
@@ -373,3 +375,49 @@ MonoBehaviour:
     Text: Strain
   - Key: orders.plan.confirm
     Text: Confirm ({0})
+  - Key: stat.full_charge
+    Text: Full Charge Bonus
+  - Key: stat.frenzied_drain
+    Text: Strain per Second when Insane
+  - Key: stat.own_strain_bonus
+    Text: Damage per Self Strain
+  - Key: stat.self_strain_per_second
+    Text: Self Strain per Second
+  - Key: stat.self_weakpoints
+    Text: Weakpoints on Self
+  - Key: stat.speed_end
+    Text: Minimum Value
+  - Key: stat.strain_heal
+    Text: Strain Relief
+  - Key: stat.damage_vs_stunned
+    Text: Damage vs Stunned
+  - Key: stat.burst_damage
+    Text: Burst Damage
+  - Key: stat.burst_stun
+    Text: Burst Stun
+  - Key: stat.cost_cap
+    Text: Most Saved
+  - Key: stat.clone_share
+    Text: Clone Stat Percentage
+  - Key: stat.displace_distance
+    Text: Displacement Distance
+  - Key: stat.heal_missing
+    Text: Missing Health Heal
+  - Key: stat.link_heal
+    Text: Healing per Second
+  - Key: stat.low_strain_haste
+    Text: Maximum HASTE
+  - Key: stat.min_stun
+    Text: Minimum Stun
+  - Key: stat.min_stun_beyond
+    Text: Minimum Stun
+  - Key: stat.missing_health_haste
+    Text: Maximum HASTE
+  - Key: stat.point_blank_windup
+    Text: Maximum HASTE
+  - Key: stat.transcend_cost
+    Text: Transcend Cost
+  - Key: stat.transcend_strain
+    Text: Transcend Strain
+  - Key: stat.transcend_walk_cost
+    Text: Transcended Move

@@ -41,6 +41,34 @@ static partial class Program
             Check(drawn.Distinct().Count() == 3 && maps.Contains(fourth) && run.MapBag.Count == 2, "Maps: " + string.Join(", ", drawn) + " (each once), then a refill (" + fourth + ")");
         }
 
+        // --- A map override (the dev tools): the next map drawn, once, and out of the bag; one not in the pool is ignored.
+        {
+            var run = new MissionRunState { MapOverride = "c" }; var rng = new System.Random(4);
+            string first = MissionBuilder.DrawMap(maps, run, rng);
+            var rest = Enumerable.Range(0, 2).Select(i => MissionBuilder.DrawMap(maps, run, rng)).ToList();
+            var stray = new MissionRunState { MapOverride = "zzz" };
+            string drawnInstead = MissionBuilder.DrawMap(maps, stray, new System.Random(4));
+            Check(first == "c" && run.MapOverride == null && !rest.Contains("c") && rest.Distinct().Count() == 2 && maps.Contains(drawnInstead) && stray.MapOverride == null,
+                  "Map override: c first and used once (then " + string.Join(", ", rest) + "); an unknown one is dropped (drew " + drawnInstead + ")");
+        }
+
+        // --- Remap: a plan moved to another map keeps its enemies; objectives with a body take the new map's points, none twice,
+        // and any past them stand beyond the map's points; bodiless ones keep none.
+        {
+            var plan = new MissionPlan { MapId = "a" };
+            plan.Enemies.Add(new PlannedUnit { UnitId = "x", Count = 2 });
+            plan.Objectives.Add(new PlannedObjective { UnitId = "o1", SpawnPoint = 0 });
+            plan.Objectives.Add(new PlannedObjective { UnitId = "o2", SpawnPoint = 1 });
+            plan.Objectives.Add(new PlannedObjective { UnitId = "o3", SpawnPoint = -1 });
+            MissionBuilder.Remap(plan, "b", 1, new System.Random(2));
+            var pts = plan.Objectives.Select(o => o.SpawnPoint).ToList();
+            Check(plan.MapId == "b" && plan.Enemies.Count == 1 && plan.Enemies[0].Count == 2 && pts.Count(p => p == 0) == 1 && pts.Contains(1) && pts[2] == -1,
+                  "Remap onto a 1-point map: points " + string.Join(", ", pts) + ", enemies kept");
+            MissionBuilder.Remap(plan, "a", 4, new System.Random(3));
+            pts = plan.Objectives.Select(o => o.SpawnPoint).ToList();
+            Check(pts[0] != pts[1] && pts[0] >= 0 && pts[0] < 4 && pts[1] >= 0 && pts[1] < 4 && pts[2] == -1, "Remap onto a 4-point map: points " + string.Join(", ", pts));
+        }
+
         // --- Many built runs: within budget, counts, levels, cooldowns, objectives on distinct spawn points.
         {
             bool budget = true, counts = true, levels = true, cooldowns = true, objectives = true, someone = true, monarchLater = false, wraithLater = false;

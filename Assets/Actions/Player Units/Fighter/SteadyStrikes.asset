@@ -88,21 +88,9 @@ MonoBehaviour:
   TargetStatusesDuringWindup:
   - Id: immobilized
     Duration: 0
-    Modifiers:
-    - Stat: 6
-      Op: 1
-      Value: 0
-    - Stat: 7
-      Op: 1
-      Value: 0
-    - Stat: 10
-      Op: 1
-      Value: 0
-    - Stat: 11
-      Op: 1
-      Value: 0
+    Modifiers: []
     ActionModifiers: []
-    Flags: 0
+    Flags: 1
     ForbidsActions: []
     AppliesTo: 0
     Look:

@@ -14,7 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: etching_of_summation
   Name: Etching of Summation
-  Description: Etch onto an ability to grant it 30% increased damage.
+  Description: Etch onto an ability to grant it increased damage.
+  Category: 1
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 1
   UnitModifiers: []

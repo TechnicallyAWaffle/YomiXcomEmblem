@@ -24,7 +24,7 @@ namespace TacticsGame.Core
         /// <summary>Close The Loop only at targets at least this far (closer, it fights hand to hand).</summary>
         public float LoopBeyond = 5f;
 
-        public DeliveranceAI() { HighStrain = 0.88f; RestedStrain = 0.3f; BlockStrainMargin = 4f; }
+        public DeliveranceAI() { Defaults.HighStrain = 0.88f; Defaults.RestedStrain = 0.3f; Defaults.BlockStrainMargin = 4f; }
 
         public override UnitCommand Decide(BattleSimulation sim, Unit unit)
         {
@@ -192,7 +192,7 @@ namespace TacticsGame.Core
             if (Basic(sim, unit)) return base.Decide(sim, unit);
             if (!Relentless)
             {
-                var r = React(sim, unit) ?? (StrainFraction(unit) >= HighStrain ? Rest(sim, unit) : null);
+                var r = React(sim, unit) ?? (StrainFraction(unit) >= W(unit).HighStrain ? Rest(sim, unit) : null);
                 if (r != null) return r;
             }
             bool imprintFirst = unit.Imprinted.Count < ImprintFirstUntil;
@@ -370,7 +370,7 @@ namespace TacticsGame.Core
     }
 
     /// <summary>Syne: keeps its distance (Path To Victory's range lets it), hiding behind SEE BEFORE ITSELF.</summary>
-    public class SyneAI : DeliverancePartAI { public const string Style = "syne"; public SyneAI() { PreferredRange = 13f; KeepDistance = 6f; } }
+    public class SyneAI : DeliverancePartAI { public const string Style = "syne"; public SyneAI() { PreferredRange = 13f; Defaults.KeepDistance = 6f; } }
 
     /// <summary>Alio: slow and cheap to cast (Plight Upon Structure); while its strain is under half it Transcends into ghosts.</summary>
     public class AlioAI : DeliverancePartAI { public const string Style = "alio"; public AlioAI() { PreferredRange = 7f; TranscendBelow = 0.5f; } }
@@ -379,5 +379,5 @@ namespace TacticsGame.Core
     public class RevlAI : DeliverancePartAI { public const string Style = "revl"; public RevlAI() { PreferredRange = 2f; Relentless = true; } }
 
     /// <summary>Wex: stays with its allies, inside its Block aura's reach, and guards cheaply.</summary>
-    public class WexAI : DeliverancePartAI { public const string Style = "wex"; public WexAI() { PreferredRange = 4f; StayNearAllies = 10f; BlockStrainMargin = 2f; } }
+    public class WexAI : DeliverancePartAI { public const string Style = "wex"; public WexAI() { PreferredRange = 4f; StayNearAllies = 10f; Defaults.BlockStrainMargin = 2f; } }
 }

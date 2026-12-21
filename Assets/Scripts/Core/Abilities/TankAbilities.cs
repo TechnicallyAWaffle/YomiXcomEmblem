@@ -64,7 +64,7 @@ namespace TacticsGame.Core
             var headbutt = tip.Def.LinkedAction;
             if (headbutt != null)
             {
-                tip.Stat("headbutt", tip.Who != null ? tip.Who.ActionStat(headbutt, ActionStat.Damage) : headbutt.Damage);
+                tip.StatOf("headbutt", headbutt, ActionStat.Damage);
                 tip.Stat("headbutt_interval", tip.Sim != null ? tip.Sim.Rules.Grapples.HeadbuttSeconds : 0.5f);
             }
             DescribeHit(tip, "throw_damage", "hold", false);
@@ -186,7 +186,7 @@ namespace TacticsGame.Core
         {
             base.Describe(tip);
             tip.Stat("strain_taken", Param(tip.Def, "transfer"));
-            tip.Stat("status_duration", Param(tip.Def, "seconds") * (tip.Who != null ? tip.Who.DurationScale(tip.Def) : 1f), "Burdened");
+            tip.Lasting("status_duration", Param(tip.Def, "seconds"), "Burdened");
         }
 
         public override void Attach(BattleSimulation sim)

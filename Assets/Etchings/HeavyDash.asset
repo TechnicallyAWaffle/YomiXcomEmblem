@@ -14,8 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: heavy_dash
   Name: Leaden Path
-  Description: Transcended Dash costs +20 Strain, and hits every enemy along its
-    path with a Heavy Impact that stuns for 1s.
+  Description: Transcended Dash costs more Strain, and hits every enemy along its path with a Heavy Impact that stuns.
+  Category: 1
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 0
   UnitModifiers: []

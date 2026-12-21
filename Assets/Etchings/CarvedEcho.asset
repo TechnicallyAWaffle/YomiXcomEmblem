@@ -14,8 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: echo
   Name: Carved Echo
-  Description: Etch onto an ability to gain the option to Transcend it for +30 strain
-    and refund its cooldown upon use.
+  Description: Etch onto an ability to gain the option to Transcend it and refund its cooldown upon use.
+  Category: 4
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 1
   UnitModifiers: []

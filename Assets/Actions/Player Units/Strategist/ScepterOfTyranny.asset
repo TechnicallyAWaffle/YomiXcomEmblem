@@ -17,7 +17,7 @@ MonoBehaviour:
   BehaviorId: scepter
   Roles: 0
   Description: Blinks a unit to a nearby location.
-  Details: Units afflicted with MADNESS gain HASTE and bonus movement speed
+  Details: 
   TipOverrides: []
   HeadlineStats: []
   WindupName: 
@@ -29,8 +29,6 @@ MonoBehaviour:
   Windup: 0.3
   Recovery: 0.3
   Cooldown: 0
-  EnergyCost: 0
-  EnergyGain: 0
   RequiredStatus: 
   ConsumesRequiredStatus: 0
   RequiredStatusOnTarget: 0
@@ -69,7 +67,9 @@ MonoBehaviour:
   SummonAIStyle: 
   GuardBreakSeconds: 0
   StartsOnCooldown: 0
+  CooldownPerDamageTaken: 0
   ChannelSeconds: 0
+  LandsAfterChannel: 0
   MissingHealthDamage: 0
   ChannelNeedsSight: 0
   ChannelIgnoresDamage: 0
@@ -124,6 +124,7 @@ MonoBehaviour:
   TranscendCooldown: -1
   Icon: {fileID: 2800000, guid: aa9191b55dec5e54897fe4128cea06e8, type: 3}
   ExtraCinematic: 0
+  NoWalkReaction: 0
   Visuals:
     Kind: 2
     Color: {r: 0.6, g: 0.45, b: 1, a: 1}
@@ -135,4 +136,3 @@ MonoBehaviour:
   Params:
   - Key: stage
     Value: 0
-  DataVersion: 16

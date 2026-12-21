@@ -22,7 +22,7 @@ MonoBehaviour:
   HeadlineStats: []
   WindupName: 
   Targeting: 2
-  Range: 14
+  Range: 16
   IsRanged: 1
   CannotTargetSelf: 0
   DestinationRange: 0
@@ -123,6 +123,7 @@ MonoBehaviour:
   TranscendCooldown: -1
   Icon: {fileID: 0}
   ExtraCinematic: 0
+  NoWalkReaction: 0
   Visuals:
     Kind: 2
     Color: {r: 0.6, g: 0.85, b: 1, a: 1}

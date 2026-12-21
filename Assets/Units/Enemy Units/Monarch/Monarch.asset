@@ -20,8 +20,6 @@ MonoBehaviour:
   MaxStrain: 100
   StrainRecoveryPerSecond: 6
   StrainRecoveryDelay: 1
-  MaxEnergy: 0
-  StartingEnergy: 0
   ActionSpeed: 1
   MoveSpeed: 9.5
   DashDistance: 3
@@ -43,6 +41,8 @@ MonoBehaviour:
   ProximityAction: {fileID: 0}
   ProximityRadius: 5
   LastStandAction: {fileID: 0}
+  LowHealthAction: {fileID: 11400000, guid: 36f9766fe7464f20a5b3b85a3f18e426, type: 2}
+  PointCost: 8
   StormRadius: 0
   ReviveAs: {fileID: 0}
   ReviveShare: 0.5
@@ -53,6 +53,7 @@ MonoBehaviour:
   Bodiless: 0
   CarrierMinCost: 0
   CarrierCostShare: 0.5
+  HealthPerMission: 10
   StrainName: 
   ExcludedEtchings: []
   DivergeAction: {fileID: 0}
@@ -62,13 +63,18 @@ MonoBehaviour:
   Universal: {fileID: 11400000, guid: 8d752144b2c92e640a8570bb313d0a88, type: 2}
   Dash: {fileID: 11400000, guid: af957ff18056eb34eb52cf0373026d02, type: 2}
   Vault: {fileID: 11400000, guid: 7c1e5b0a94d84f2e9b63a1f0d25c8e47, type: 2}
+  Flies: 0
+  FlightHeight: 4
+  MaxFlightHeight: 10
+  MinGroundClearance: 2
   Actions:
   - {fileID: 11400000, guid: a946aed7dcd52d04faa234285bf71deb, type: 2}
   - {fileID: 11400000, guid: 9641af4af7b7cf24ab79ef3e78a68927, type: 2}
   Passives:
   - ascension
   AIProfile: monarch
-  AI: {fileID: 0}
+  Tactics: {fileID: 11400000, guid: 70fb78fe3a8ca77439d0516aef96cee2, type: 2}
+  StyleWeights: {fileID: 11400000, guid: ce24c741a5035a64b85409d6fece97da, type: 2}
   Boss: 0
   ViewPrefab: {fileID: 2525647911054256709, guid: b57f9a915ba94bb468bedf8d04e76ee2, type: 3}
   Model: {fileID: 919132149155446097, guid: 2f541bd09b73c5348a0510b838b4ca92, type: 3}
@@ -77,7 +83,3 @@ MonoBehaviour:
   DivergedModel: {fileID: 0}
   DivergedAnimations: {fileID: 0}
   Icon: {fileID: 0}
-  GrantedActions: []
-  LowHealthAction: {fileID: 11400000, guid: 36f9766fe7464f20a5b3b85a3f18e426, type: 2}
-  PointCost: 8
-  DataVersion: 16

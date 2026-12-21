@@ -90,7 +90,7 @@ namespace TacticsGame.Presentation
 
         /// <summary>
         /// A hash of every asset the battle can reach: its units' and dropped units' definitions, their abilities (and those
-        /// abilities' linked, follow-up, Diverged and summoned units' abilities), and its extra abilities, each as JSON (asset
+        /// abilities' linked, follow-up, Diverged and summoned units' abilities), its extra abilities and its units' AI Tactics tiers and AI Style weights, each as JSON (asset
         /// references left out: what they point to is hashed in its own right). Any edit to one of them changes it.
         /// </summary>
         public static string ContentHash(BattleRecord r, IContentResolver resolver)
@@ -134,8 +134,12 @@ namespace TacticsGame.Presentation
                 }
             foreach (var id in r.ExtraActionIds) action(resolver.Action(null, null, id));
 
+            var tiers = new HashSet<AITacticsDefinition>(units.Where(u => u.Tactics != null).Select(u => u.Tactics));   // how sharply the AI plays them
+            var weights = new HashSet<AIStyleDefinition>(units.Where(u => u.StyleWeights != null).Select(u => u.StyleWeights));   // and by what numbers
             var parts = units.Select(u => "U:" + ContentCatalog.IdOf(u) + ":" + Strip(JsonUtility.ToJson(u)))
                 .Concat(actions.Select(a => "A:" + a.Id + ":" + a.name + ":" + Strip(JsonUtility.ToJson(a))))
+                .Concat(tiers.Select(t => "T:" + t.name + ":" + Strip(JsonUtility.ToJson(t))))
+                .Concat(weights.Select(w => "W:" + w.name + ":" + Strip(JsonUtility.ToJson(w))))
                 .OrderBy(s => s, System.StringComparer.Ordinal);
             using (var sha = System.Security.Cryptography.SHA256.Create())
             {

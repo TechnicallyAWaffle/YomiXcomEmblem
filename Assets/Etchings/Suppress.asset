@@ -16,6 +16,8 @@ MonoBehaviour:
   Name: Suppress
   Description: Replace {block} with Suppress, a single target ability that afflicts
     an enemy with FATED. Flying enemies are also pulled directly downwards.
+  Category: 0
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 0
   UnitModifiers: []

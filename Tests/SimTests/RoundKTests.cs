@@ -14,7 +14,7 @@ static partial class Program
     static Dictionary<string, int[]> FocusAudit(int count)
     {
         var stats = new Dictionary<string, int[]>();   // type -> { focus orders, combat focus orders, rests begun }
-        float high = new BasicEnemyAI().HighStrain;
+        float high = new BasicEnemyAI().Defaults.HighStrain;
         for (int seed = 0; seed < count; seed++)
         {
             var st = new BattleState();

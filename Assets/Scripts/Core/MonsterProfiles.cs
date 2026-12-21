@@ -74,7 +74,7 @@ namespace TacticsGame.Core
     /// </summary>
     public class MonarchAI : KitAI
     {
-        public MonarchAI() { KeepDistance = 10f; }
+        public MonarchAI() { Defaults.KeepDistance = 10f; }
 
         public override UnitCommand Decide(BattleSimulation sim, Unit unit)
         {
@@ -201,7 +201,7 @@ namespace TacticsGame.Core
         /// <summary>It only tears reality open when every enemy is at least this far away.</summary>
         public float SafeToTear = 10f;
 
-        public PrimavaeranAI() { KeepDistance = 9f; }
+        public PrimavaeranAI() { Defaults.KeepDistance = 9f; }
 
         public override UnitCommand Decide(BattleSimulation sim, Unit unit)
         {
@@ -227,7 +227,7 @@ namespace TacticsGame.Core
             var zone = ByBehavior(unit, "aura", a => a.AuraAtTarget);
             if (Ready(sim, unit, zone) && BestCircle(sim, unit, zone, out center, true)) return UnitCommand.UseActionAt(unit.Id, zone, center);
 
-            if (d < KeepDistance && !unit.IsRooted) return StepAway(sim, unit, nearest.Position, KeepDistance - d + 1f);
+            if (d < W(unit).KeepDistance && !unit.IsRooted) return StepAway(sim, unit, nearest.Position, W(unit).KeepDistance - d + 1f);
             if (zone != null && d > unit.ActionStat(zone, ActionStat.Range)) return Approach(sim, unit, nearest, unit.ActionStat(zone, ActionStat.Range) * 0.85f);
             return UnitCommand.Idle(unit.Id, 0.3f);
         }

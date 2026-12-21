@@ -14,8 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: unwind_their_self
   Name: Unwind Their Self
-  Description: Etch onto an ability to grant it the option to Transcend it for +30
-    strain. When Transcended, it exposes 4 weakpoints on enemies hit for 3 seconds.
+  Description: Etch onto an ability to grant it the option to Transcend it. When Transcended, it exposes weakpoints on enemies hit for a short time.
+  Category: 1
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 1
   UnitModifiers: []

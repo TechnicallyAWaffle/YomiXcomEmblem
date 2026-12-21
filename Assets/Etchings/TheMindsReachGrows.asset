@@ -14,8 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: minds_reach
   Name: The Mind's Reach Grows
-  Description: Increase maximum strain by 30 and the range of all of your abilities
-    by 30%.
+  Description: Increase maximum strain and the range of all of your abilities.
+  Category: 4
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 0
   UnitModifiers:

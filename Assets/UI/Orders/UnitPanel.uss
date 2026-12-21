@@ -1,5 +1,5 @@
 /* The unit giving orders (UnitPanel), in the bottom left corner, beside the order panel (UnitPanel.Room: its width and gaps): its statuses, health and strain, its icon;
-   hovering the icon lists its Etchings. Sizes are in GUI units. */
+   hovering the icon opens its Etchings. Sizes are in GUI units. */
 
 .unit-panel-layer {
     position: absolute;
@@ -84,40 +84,31 @@
     margin-left: 8px;
 }
 
-/* The Etchings popup, beside the icon. */
+/* The Etchings, beside the icon: a grid of tiles (EtchingTile), each with its popup. */
 .unit-panel__etchings {
     position: absolute;
-    width: 320px;
-    padding: 8px;
-    background-color: rgba(0, 0, 0, 0.88);
+    width: 348px;
+    padding: 8px 6px 4px 8px;
+    background-color: rgba(14, 15, 19, 0.94);
+    border-width: 1px;
+    border-color: rgb(70, 74, 86);
+    border-radius: 4px;
 }
 
-.unit-panel__etchings .unity-label {
-    padding: 0;
-    margin: 0;
-    white-space: normal;
+/* More of them than the usual width holds in a few rows. */
+.unit-panel__etchings--many {
+    width: 568px;
+}
+
+.unit-panel__etching-tiles {
+    flex-direction: row;
+    flex-wrap: wrap;
 }
 
 .unit-panel__etchings .unit-panel__etchings-title {
+    padding: 0;
+    margin: 0 0 6px 0;
     font-size: 14px;
     -unity-font-style: bold;
     color: rgb(153, 204, 255);
-    margin-bottom: 4px;
-}
-
-.unit-panel__etchings .unit-panel__etching-name {
-    font-size: 13px;
-    -unity-font-style: bold;
-    color: rgb(128, 230, 217);
-}
-
-.unit-panel__etchings .unit-panel__etching-text {
-    font-size: 12px;
-    color: rgb(217, 217, 217);
-    margin-bottom: 4px;
-}
-
-/* An Etching taken by Mindscorching Kinesion: still listed, in red. */
-.unit-panel__etchings .unit-panel__etching--scorched {
-    color: rgb(255, 89, 64);
 }

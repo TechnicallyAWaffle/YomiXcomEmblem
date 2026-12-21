@@ -111,7 +111,7 @@ namespace TacticsGame.Core
             }
             if (unit.IsRooted) return UnitCommand.Idle(unit.Id, 0.2f);
             if (!gone && Flat(unit.Position, prey.Position) > FarAway && Ready(sim, unit, hide)) return UnitCommand.UseAction(unit.Id, hide, unit.Id);
-            Vector3 to = Inside(sim, home, sim.StepToward(unit, Beside(unit, prey), ApproachStepLength));
+            Vector3 to = Inside(sim, home, sim.StepToward(unit, Beside(unit, prey), W(unit).ApproachStepLength));
             return Flat(to, unit.Position) > 0.4f ? UnitCommand.MoveTo(unit.Id, sim.WalkablePointNear(to, unit.Position)) : UnitCommand.Idle(unit.Id, 0.2f);
         }
 
@@ -189,7 +189,7 @@ namespace TacticsGame.Core
         private UnitCommand Prowl(BattleSimulation sim, Unit unit, Unit home)
         {
             if (home == null || unit.IsRooted) return UnitCommand.Idle(unit.Id, 0.4f);
-            if (StrainFraction(unit) >= HighStrain || (unit.FocusSince >= 0f && StrainFraction(unit) > RestedStrain)) return UnitCommand.Wait(unit.Id, 0.5f);
+            if (StrainFraction(unit) >= W(unit).HighStrain || (unit.FocusSince >= 0f && StrainFraction(unit) > W(unit).RestedStrain)) return UnitCommand.Wait(unit.Id, 0.5f);
             float radius = sim.Rules.Passives.TerritoryRadius * ProwlShare;
             Vector3 out_ = unit.Position - home.Position; out_.y = 0f;
             if (out_.sqrMagnitude < 1e-4f) out_ = Vector3.forward;

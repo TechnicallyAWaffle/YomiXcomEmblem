@@ -27,6 +27,20 @@ namespace TacticsGame.ContentTests
             Assert.IsEmpty(errors, "Validate Content errors:\n" + string.Join("\n", errors));
         }
 
+        /// <summary>An Etching's numbers are in its popup, not its Description: none has a digit, and every Param its rule
+        /// reads has a line (EtchingNumbers).</summary>
+        [Test]
+        public void EtchingNumbersAreInTheirPopups()
+        {
+            var problems = new List<string>();
+            foreach (var e in All<EtchingDefinition>())
+            {
+                if ((e.Description ?? "").Any(char.IsDigit)) problems.Add(e.Name + ": a number in its Description");
+                foreach (var p in EtchingNumbers.Of(e).Unread()) problems.Add(e.Name + ": no popup line for " + p);
+            }
+            Assert.IsEmpty(problems, string.Join("\n", problems));
+        }
+
         [Test]
         public void ClassListsAgree()
         {

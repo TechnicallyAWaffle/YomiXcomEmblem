@@ -16,8 +16,9 @@
         </ui:VisualElement>
         <ui:VisualElement name="etchings" class="unit-panel__etchings hidden">
             <ui:Label name="etchingsTitle" class="unit-panel__etchings-title" />
-            <ui:VisualElement name="etchingRows" />
+            <ui:VisualElement name="etchingTiles" class="unit-panel__etching-tiles" />
         </ui:VisualElement>
-        <tg:StatusTipStack name="etchingStatuses" picking-mode="Ignore" />
+        <tg:EtchingFxLayer name="etchingFx" picking-mode="Ignore" />
+        <tg:StatusTipStack name="etchingSide" picking-mode="Ignore" />
     </ui:VisualElement>
 </ui:UXML>

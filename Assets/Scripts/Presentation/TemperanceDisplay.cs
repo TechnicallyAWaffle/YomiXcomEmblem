@@ -261,8 +261,8 @@ namespace TacticsGame.Presentation
             float barX = 12f, barY = 12f, barW = 240f;
             float span = Mathf.Max(0.01f, info.ArrivesAt - info.StartedAt);
             float fill = arrived ? 1f : Mathf.Clamp01((clock - info.StartedAt) / span);
-            string text = arrived ? "TEMPERANCE IS HERE   execute below " + Mathf.RoundToInt(ExecuteThreshold * 100f) + "%"
-                                  : "TEMPERANCE   " + Mathf.CeilToInt(Mathf.Max(0f, info.ArrivesAt - clock)) + "s";
+            string text = arrived ? GameText.Format("temperance.here", "TEMPERANCE IS HERE   execute below {0}%", Mathf.RoundToInt(ExecuteThreshold * 100f))
+                                  : GameText.Format("temperance.coming", "TEMPERANCE   {0}s", Mathf.CeilToInt(Mathf.Max(0f, info.ArrivesAt - clock)));
             CombatVfx.OutlinedLabel(new Rect(barX, barY, barW + 200f, 18f), text, labelStyle, BarColor, 1f);
             GUI.color = new Color(0f, 0f, 0f, 0.6f);
             GUI.DrawTexture(new Rect(barX, barY + 20f, barW, 8f), white);
@@ -275,7 +275,7 @@ namespace TacticsGame.Presentation
             if (since >= 0f && since < BannerSeconds)
             {
                 var c = BarColor; c.a = 1f - since / BannerSeconds;
-                CombatVfx.OutlinedLabel(new Rect(0f, h * 0.12f, w, 60f), "TEMPERANCE APPROACHES", bannerStyle, c, 2f);
+                CombatVfx.OutlinedLabel(new Rect(0f, h * 0.12f, w, 60f), GameText.Get("temperance.banner", "TEMPERANCE APPROACHES"), bannerStyle, c, 2f);
             }
         }
     }

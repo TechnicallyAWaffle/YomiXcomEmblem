@@ -291,6 +291,8 @@ namespace TacticsGame.Presentation
         /// widens a step a frame to fit above them; if even the widest is too tall it comes down over the panel, and at worst
         /// it starts at the top of the screen. Hidden until it has been placed, so it never shows where it isn't going.
         /// </summary>
+        private UiSpace.SteadySize tipSize;
+
         public void ShowTip(TipContent c, Rect anchor)
         {
             if (tip == null) return;
@@ -300,6 +302,7 @@ namespace TacticsGame.Presentation
             if (!wasShown) { tipPlaced = false; tip.style.visibility = Visibility.Hidden; }
             float height = tip.resolvedStyle.height;
             if (float.IsNaN(height) || height <= 0f) return;   // not laid out yet: next frame
+            height = tipSize.Of(tip, tip.Width, height).y;
             var pb = PanelBounds;
             float above = Mathf.Min(anchor.y, pb.height > 0f ? pb.y : anchor.y) - 10f;
             float max = Mathf.Min(AbilityTipPanel.MaxWidth, Width - 8f);
@@ -307,8 +310,9 @@ namespace TacticsGame.Presentation
             float width = tip.Width;
             float x = Mathf.Clamp(anchor.x, 4f, Width - width - 4f);
             float y = height <= above ? above + 4f - height : Mathf.Max(4f, Height - height - 4f);
-            tip.style.left = x;
-            tip.style.top = y;
+            var at = UiSpace.Snap(tip, new Vector2(x, y));
+            tip.style.left = at.x;
+            tip.style.top = at.y;
             if (!tipPlaced) { tipPlaced = true; tip.style.visibility = StyleKeyword.Null; }
         }
 

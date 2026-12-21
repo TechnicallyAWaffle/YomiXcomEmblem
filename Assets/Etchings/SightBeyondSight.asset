@@ -14,7 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: sight_beyond_sight
   Name: Sight Beyond Sight
-  Description: Every 1.5 seconds, the nearest enemy within 10m has a weakpoint exposed.
+  Description: Periodically, the nearest enemy within range has a weakpoint exposed.
+  Category: 1
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 0
   UnitModifiers: []

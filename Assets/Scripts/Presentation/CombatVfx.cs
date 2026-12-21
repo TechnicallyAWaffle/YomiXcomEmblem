@@ -293,7 +293,7 @@ namespace TacticsGame.Presentation
                         Burst(sparks, Chest(actor), 22, TranscendColor, 3.5f, 0.12f, 0.45f, Vector3.up * 1.5f);
                         if (Inked) { Sigil(actor.transform.position, 2f, 0.7f, 0.55f, TranscendColor, 200f); Rays(Chest(actor), TranscendColor, 2.2f, 0.35f); }
                         rings.Add(new RingFx { Center = actor.transform.position, From = 1.8f, To = 0.3f, Width = 0.1f, Life = 0.35f, Color = TranscendColor, Segments = 8 });
-                        AddText(Head(actor) + Vector3.up * 0.9f, "TRANSCEND", TranscendColor, 20f);
+                        AddText(Head(actor) + Vector3.up * 0.9f, GameText.Get("float.transcend", "TRANSCEND"), TranscendColor, 20f);
                     }
                     lastAim[evt.ActorId] = info.TargetPos;   // an instant one (Lance of Destiny, released) has no windup entry to look at
                     lastReach[evt.ActorId] = new Vector2(info.Range, info.Radius);
@@ -322,7 +322,7 @@ namespace TacticsGame.Presentation
                     if (actor == null) break;
                     var reason = ((InterruptInfo)evt.Payload).Reason ?? "";
                     Burst(sparks, Chest(actor), 14, new Color(0.75f, 0.75f, 0.8f), 3f, 0.12f, 0.4f);
-                    string word = reason == "charge broken" ? "CHARGE BROKEN" : reason == "stutter" ? "STUTTERED" : reason == "mesmerize" ? "MESMERIZE!" : reason == "condition lost" ? "CANCELLED" : reason.StartsWith("resume failed") ? "CAN'T FOLLOW UP" : reason == "never came in range" ? "OUT OF REACH" : reason == "target lost" ? "TARGET LOST" : "INTERRUPTED";
+                    string word = reason == "charge broken" ? GameText.Get("float.charge_broken", "CHARGE BROKEN") : reason == "stutter" ? GameText.Get("float.stuttered", "STUTTERED") : reason == "mesmerize" ? GameText.Get("float.mesmerize", "MESMERIZE!") : reason == "condition lost" ? GameText.Get("float.cancelled", "CANCELLED") : reason.StartsWith("resume failed") ? GameText.Get("float.cant_follow_up", "CAN'T FOLLOW UP") : reason == "never came in range" ? GameText.Get("float.out_of_reach", "OUT OF REACH") : reason == "target lost" ? GameText.Get("float.target_lost", "TARGET LOST") : GameText.Get("float.interrupted", "INTERRUPTED");
                     AddText(Head(actor), word, new Color(0.8f, 0.8f, 0.85f), 15f);
                     break;
                 }
@@ -345,12 +345,12 @@ namespace TacticsGame.Presentation
                     {
                         // A critical strike: a bigger, heavier gold number, and CRITICAL over the target.
                         AddText(Head(target), d.Amount.ToString("0"), CritColor, heavy ? 34f : 28f, 2.4f);
-                        AddText(Head(target) + Vector3.up * 0.6f, "CRITICAL", CritColor, 18f, 1.8f);
+                        AddText(Head(target) + Vector3.up * 0.6f, GameText.Get("float.critical", "CRITICAL"), CritColor, 18f, 1.8f);
                     }
-                    else if (d.AsStrain >= 0.5f) AddText(Head(target), "+" + d.AsStrain.ToString("0") + " STRAIN", new Color(0.75f, 0.55f, 1f), heavy ? 22f : 18f);   // Strange Axis: the damage came as strain
+                    else if (d.AsStrain >= 0.5f) AddText(Head(target), GameText.Format("float.strain_dealt", "+{0:0} STRAIN", d.AsStrain), new Color(0.75f, 0.55f, 1f), heavy ? 22f : 18f);   // Strange Axis: the damage came as strain
                     else if (d.Amount >= 0.5f || d.BlockedAmount >= 0.5f) AddText(Head(target), d.Amount.ToString("0"), heavy ? HeavyColor : Color.white, heavy ? 26f : 19f);
                     else if (defs.TryGetValue(d.ActionId ?? "", out hitDef) && hitDef.StrainOnTarget > 0.5f)
-                        AddText(Head(target), "+" + hitDef.StrainOnTarget.ToString("0") + " STRAIN", new Color(0.95f, 0.45f, 0.75f), 17f);   // a hit that only strains (Torrent of Strife)
+                        AddText(Head(target), GameText.Format("float.strain_dealt", "+{0:0} STRAIN", hitDef.StrainOnTarget), new Color(0.95f, 0.45f, 0.75f), 17f);   // a hit that only strains (Torrent of Strife)
                     if (d.ActionId == "fall")
                     {
                         // Hitting the ground: a dust ring where it landed.
@@ -362,15 +362,15 @@ namespace TacticsGame.Presentation
                     {
                         // Hit while guarding: the blocker gets to act again.
                         rings.Add(new RingFx { Center = target.transform.position, From = 1.2f, To = 0.4f, Width = 0.12f, Life = 0.3f, Color = new Color(0.55f, 0.85f, 1f), Segments = 6 });
-                        AddText(Head(target) + Vector3.up * 0.7f, "GUARDED!", new Color(0.55f, 0.85f, 1f), 18f);
+                        AddText(Head(target) + Vector3.up * 0.7f, GameText.Get("float.guarded", "GUARDED!"), new Color(0.55f, 0.85f, 1f), 18f);
                     }
                     if (d.BlockedAmount > 0.5f)
                     {
                         Burst(sparks, Chest(target) - away * 0.3f, 8, new Color(0.5f, 0.7f, 1f), 3f, 0.08f, 0.25f, -away);
-                        AddText(Head(target) + Vector3.up * 0.35f, "BLOCK " + d.BlockedAmount.ToString("0"), new Color(0.55f, 0.75f, 1f), 14f);
+                        AddText(Head(target) + Vector3.up * 0.35f, GameText.Format("float.block", "BLOCK {0:0}", d.BlockedAmount), new Color(0.55f, 0.75f, 1f), 14f);
                     }
                     if (d.ShieldedAmount > 0.5f)
-                        AddText(Head(target) + Vector3.up * (d.BlockedAmount > 0.5f ? 0.65f : 0.35f), "SHIELD " + d.ShieldedAmount.ToString("0"), new Color(0.7f, 0.9f, 1f), 14f);
+                        AddText(Head(target) + Vector3.up * (d.BlockedAmount > 0.5f ? 0.65f : 0.35f), GameText.Format("float.shield", "SHIELD {0:0}", d.ShieldedAmount), new Color(0.7f, 0.9f, 1f), 14f);
                     break;
                 }
                 case TacticsGame.Core.EventType.Miss:
@@ -386,17 +386,17 @@ namespace TacticsGame.Presentation
                         Burst(puffs, miss.CoverPoint, 12, new Color(0.62f, 0.57f, 0.5f, 0.8f), 1.1f, 0.3f, 0.8f, back * 0.8f + Vector3.up * 0.4f);
                         Burst(puffs, miss.CoverPoint, 6, new Color(0.35f, 0.32f, 0.28f, 0.9f), 2.5f, 0.09f, 0.5f, back * 1.5f);   // debris
                         rings.Add(new RingFx { Center = miss.CoverPoint, From = 0.05f, To = 0.5f, Width = 0.05f, Life = 0.25f, Color = new Color(1f, 0.85f, 0.55f), Segments = 16 });
-                        AddText(miss.CoverPoint + Vector3.up * 0.6f, "COVER", new Color(0.85f, 0.8f, 0.7f), 17f);
+                        AddText(miss.CoverPoint + Vector3.up * 0.6f, GameText.Get("float.cover", "COVER"), new Color(0.85f, 0.8f, 0.7f), 17f);
                         break;
                     }
-                    string word = reason == "cover" ? "COVER" : reason == "out_of_range" ? "OUT OF RANGE" : reason == "hidden" ? "HIDDEN" : reason == "off_line" ? "MISSED" : "MISS";
+                    string word = reason == "cover" ? GameText.Get("float.cover", "COVER") : reason == "out_of_range" ? GameText.Get("float.out_of_range", "OUT OF RANGE") : reason == "hidden" ? GameText.Get("float.hidden", "HIDDEN") : reason == "off_line" ? GameText.Get("float.missed", "MISSED") : GameText.Get("float.miss", "MISS");
                     Burst(puffs, target.transform.position + Vector3.up * 0.2f + Random.insideUnitSphere * 0.5f, 6, new Color(0.7f, 0.65f, 0.55f, 0.7f), 0.8f, 0.35f, 0.6f);
                     AddText(Head(target), word, new Color(0.75f, 0.75f, 0.75f), 17f);
                     break;
                 }
                 case TacticsGame.Core.EventType.Dodge:
                     if (target == null) break;
-                    AddText(Head(target), "DODGE", new Color(0.4f, 1f, 0.95f), 19f);
+                    AddText(Head(target), GameText.Get("float.dodge", "DODGE"), new Color(0.4f, 1f, 0.95f), 19f);
                     if (Inked)
                     {
                         // A sway out of the way: a short colour-split smear across the body.
@@ -419,7 +419,7 @@ namespace TacticsGame.Presentation
                         rings.Add(new RingFx { Center = dash.To, From = 0.1f, To = 1.4f, Width = 0.1f, Life = 0.4f, Color = warp, Segments = 24 });
                         Burst(puffs, dash.To + Vector3.up * 0.8f, 14, WithAlpha(warp, 0.6f), 1.2f, 0.3f, 0.6f, Vector3.up);
                         if (Inked) { Rays(dash.To + Vector3.up * 1f, warp, 1.8f, 0.25f); VfxKit.Burst(splats, dash.From + Vector3.up * 1f, 1, warp, 0f, 1.1f, 0.3f); }
-                        if (!dash.Blink) AddText(dash.To + Vector3.up * (HeightOf(actor) + 0.6f), "WARPED", warp, 16f);   // sent, not its own blink
+                        if (!dash.Blink) AddText(dash.To + Vector3.up * (HeightOf(actor) + 0.6f), GameText.Get("float.warped", "WARPED"), warp, 16f);   // sent, not its own blink
                         break;
                     }
                     if (dash.Fall) break;   // the Fall event and the landing's Damage show it
@@ -470,7 +470,7 @@ namespace TacticsGame.Presentation
                     var d = (DropInfo)evt.Payload;
                     Color warn = new Color(1f, 0.55f, 0.3f);
                     rings.Add(new RingFx { Center = d.To + Vector3.up * 0.05f, From = 2.2f, To = 0.5f, Width = 0.12f, Life = Mathf.Max(0.3f, d.Seconds), Color = warn, Segments = 32 });
-                    AddText(d.To + Vector3.up * 2.4f, "INCOMING", warn, 17f);
+                    AddText(d.To + Vector3.up * 2.4f, GameText.Get("float.incoming", "INCOMING"), warn, 17f);
                     break;
                 }
                 case TacticsGame.Core.EventType.Lift:
@@ -480,7 +480,7 @@ namespace TacticsGame.Presentation
                     Color pale = new Color(0.95f, 0.9f, 1f);
                     rings.Add(new RingFx { Center = l.From, From = 0.2f, To = 1.6f, Width = 0.1f, Life = 0.5f, Color = pale, Segments = 32 });
                     for (float h = 0.5f; h < l.To.y - l.From.y; h += 1f) Burst(puffs, l.From + Vector3.up * h, 2, WithAlpha(pale, 0.5f), 0.4f, 0.3f, 0.8f, Vector3.up * 2f);
-                    AddText(l.To + Vector3.up * (HeightOf(target) + 0.5f), l.Hover ? "AIRBORNE" : "SUSPENDED", pale, 17f);   // its own leap, or lifted
+                    AddText(l.To + Vector3.up * (HeightOf(target) + 0.5f), l.Hover ? GameText.Get("float.airborne", "AIRBORNE") : GameText.Get("float.suspended", "SUSPENDED"), pale, 17f);   // its own leap, or lifted
                     break;
                 }
                 case TacticsGame.Core.EventType.Carry:
@@ -488,21 +488,21 @@ namespace TacticsGame.Presentation
                     if (target == null || !((CarryInfo)evt.Payload).Carrying) break;
                     Color grip = new Color(0.85f, 0.6f, 0.35f);
                     rings.Add(new RingFx { Center = target.transform.position, From = 1.2f, To = 0.3f, Width = 0.1f, Life = 0.3f, Color = grip, Segments = 8 });
-                    AddText(Head(target) + Vector3.up * 0.6f, "GRABBED!", grip, 19f);
+                    AddText(Head(target) + Vector3.up * 0.6f, GameText.Get("float.grabbed", "GRABBED!"), grip, 19f);
                     break;
                 }
                 case TacticsGame.Core.EventType.Fall:
                 {
                     if (target == null) break;
                     var fall = (FallInfo)evt.Payload;
-                    AddText(Head(target) + Vector3.up * 0.6f, fall.FromJump ? "KNOCKED OUT OF THE AIR!" : "KNOCKED DOWN", new Color(1f, 0.6f, 0.3f), 18f);
+                    AddText(Head(target) + Vector3.up * 0.6f, fall.FromJump ? GameText.Get("float.knocked_out_of_the_air", "KNOCKED OUT OF THE AIR!") : GameText.Get("float.knocked_down", "KNOCKED DOWN"), new Color(1f, 0.6f, 0.3f), 18f);
                     break;
                 }
                 case TacticsGame.Core.EventType.Stun:
                 {
                     if (target == null) break;
                     stunned.Add(evt.TargetId);
-                    AddText(Head(target) + Vector3.up * 0.3f, "STUNNED", new Color(1f, 0.9f, 0.3f), 15f);
+                    AddText(Head(target) + Vector3.up * 0.3f, GameText.Get("float.stunned", "STUNNED"), new Color(1f, 0.9f, 0.3f), 15f);
                     break;
                 }
                 case TacticsGame.Core.EventType.AuraStarted:
@@ -540,7 +540,7 @@ namespace TacticsGame.Presentation
                     if (Inked) VfxKit.Burst(shards, at, diverged ? 36 : 24, diverged ? InkEdge : new Color(0.75f, 0.75f, 0.85f), diverged ? 10f : 7f, 0.3f, 0.7f, Vector3.up * 2f);
                     Burst(puffs, at, diverged ? 30 : 18, dark, diverged ? 4f : 2.5f, 0.9f, 0.9f, Vector3.up);
                     rings.Add(new RingFx { Center = actor.transform.position, From = 0.4f, To = diverged ? 5f : 3f, Width = 0.18f, Life = 0.45f, Color = new Color(0.5f, 0.2f, 0.6f), Segments = 7 });
-                    AddText(Head(actor) + Vector3.up * 0.5f, diverged ? "DIVERGED" : "COMPOSED", new Color(0.8f, 0.6f, 1f), 24f, 1.6f);
+                    AddText(Head(actor) + Vector3.up * 0.5f, diverged ? GameText.Get("float.diverged", "DIVERGED") : GameText.Get("float.composed", "COMPOSED"), new Color(0.8f, 0.6f, 1f), 24f, 1.6f);
                     break;
                 }
                 case TacticsGame.Core.EventType.WallRaised:
@@ -644,7 +644,7 @@ namespace TacticsGame.Presentation
                         Rays(at, Color.white, 2.4f, 0.3f);
                         if (Inked) HaloFlash(at, 0.35f, 0.9f, 0.3f, new Color(0.9f, 0.95f, 1f));
                         Burst(sparks, at, 16, new Color(0.9f, 0.95f, 1f), 5f, 0.1f, 0.3f);
-                        if (actor != null) AddText(Head(actor) + Vector3.up * 0.6f, "PARRY", new Color(0.9f, 0.95f, 1f), 20f, 1.6f);
+                        if (actor != null) AddText(Head(actor) + Vector3.up * 0.6f, GameText.Get("float.parry", "PARRY"), new Color(0.9f, 0.95f, 1f), 20f, 1.6f);
                     }
                     else if (f.Kind == "feint")
                     {
@@ -652,7 +652,7 @@ namespace TacticsGame.Presentation
                         bool blocked = f.Radius > 0.5f;
                         var c = blocked ? new Color(0.85f, 0.9f, 1f) : new Color(0.95f, 0.45f, 0.75f);
                         AddLine(new[] { f.From + Vector3.up * 1.1f, Vector3.Lerp(f.From, f.Center, 0.7f) + Vector3.up * 1.1f }, c, 0.06f, 0.2f, 0.01f);
-                        if (target != null) AddText(Head(target) + Vector3.up * 0.3f, blocked ? "FEINT" : "+STRAIN", c, 17f);
+                        if (target != null) AddText(Head(target) + Vector3.up * 0.3f, blocked ? GameText.Get("float.feint", "FEINT") : GameText.Get("float.strain_added", "+STRAIN"), c, 17f);
                     }
                     else if (f.Kind == "contempt")
                     {
@@ -667,7 +667,7 @@ namespace TacticsGame.Presentation
                         var c = new Color(1f, 0.85f, 0.4f);
                         AddLine(new[] { f.From + Vector3.up, f.Center + Vector3.up }, c, 0.04f, 0.3f, 0.01f);
                         rings.Add(new RingFx { Center = f.Center, From = 0.4f, To = 1.3f, Width = 0.07f, Life = 0.45f, Color = c, Segments = 4 });
-                        if (target != null) AddText(Head(target) + Vector3.up * 0.3f, "COUNTERSIGN", c, 16f);
+                        if (target != null) AddText(Head(target) + Vector3.up * 0.3f, GameText.Get("float.countersign", "COUNTERSIGN"), c, 16f);
                     }
                     else if (f.Kind == "countersign_blink")
                     {
@@ -675,7 +675,7 @@ namespace TacticsGame.Presentation
                         var c = new Color(1f, 0.85f, 0.4f);
                         AddLine(new[] { f.From + Vector3.up, f.Center + Vector3.up }, c, 0.12f, 0.3f, 0.03f);
                         rings.Add(new RingFx { Center = f.Center, From = 1.3f, To = 0.3f, Width = 0.09f, Life = 0.3f, Color = c, Segments = 4 });
-                        if (actor != null) AddText(Head(actor) + Vector3.up * 0.3f, "INTERCEPT", c, 18f);
+                        if (actor != null) AddText(Head(actor) + Vector3.up * 0.3f, GameText.Get("float.intercept", "INTERCEPT"), c, 18f);
                     }
                     else if (f.Kind == "wrathful_reflection")
                     {
@@ -835,7 +835,7 @@ namespace TacticsGame.Presentation
                             AddLine(new[] { at, at + dir * 1.6f }, SplinterColor, 0.07f, 0.35f, 0.01f);
                         }
                         Burst(sparks, at, 12 + 4 * n, SplinterColor, 6f, 0.1f, 0.4f);
-                        if (target != null) AddText(Head(target) + Vector3.up * 1f, "SPLINTERS x" + n, SplinterColor, 20f);
+                        if (target != null) AddText(Head(target) + Vector3.up * 1f, GameText.Format("float.splinters", "SPLINTERS x{0}", n), SplinterColor, 20f);
                     }
                     else if (f.Kind == "unmade")
                     {
@@ -848,7 +848,7 @@ namespace TacticsGame.Presentation
                         rings.Add(new RingFx { Center = f.Center, From = 2.4f, To = 0.2f, Width = 0.14f, Life = 0.5f, Color = c, Segments = 6 });
                         rings.Add(new RingFx { Center = f.Center, From = 0.2f, To = 2f, Width = 0.08f, Life = 0.4f, Color = Color.white, Segments = 6 });
                         Burst(sparks, to, 30, c, 5f, 0.14f, 0.5f);
-                        if (target != null) { AddText(Head(target) + Vector3.up * 0.8f, "UNMADE", c, 22f); flashes[target] = 0.25f; }
+                        if (target != null) { AddText(Head(target) + Vector3.up * 0.8f, GameText.Get("float.unmade", "UNMADE"), c, 22f); flashes[target] = 0.25f; }
                     }
                     break;
                 }
@@ -871,7 +871,7 @@ namespace TacticsGame.Presentation
                     if (over.Broken && over.LandsAfter && actor != null)
                     {
                         Burst(sparks, Chest(actor), 14, new Color(0.75f, 0.75f, 0.8f), 3f, 0.12f, 0.4f);
-                        AddText(Head(actor) + Vector3.up * 0.4f, "INTERRUPTED", new Color(0.8f, 0.8f, 0.85f), 18f);
+                        AddText(Head(actor) + Vector3.up * 0.4f, GameText.Get("float.interrupted", "INTERRUPTED"), new Color(0.8f, 0.8f, 0.85f), 18f);
                     }
                     if (evt.ActorId != null) bullets.Remove(evt.ActorId);
                     break;
@@ -893,7 +893,7 @@ namespace TacticsGame.Presentation
                     AddLine(new[] { from, mid, to }, c, 0.09f, 0.35f, 0.04f);
                     Burst(sparks, from, 14, c, 3f, 0.1f, 0.35f);
                     rings.Add(new RingFx { Center = actor.transform.position, From = 1.4f, To = 0.5f, Width = 0.1f, Life = 0.3f, Color = c, Segments = 6 });
-                    AddText(Head(actor) + Vector3.up * 0.5f, "INTERCEPT", c, 16f);
+                    AddText(Head(actor) + Vector3.up * 0.5f, GameText.Get("float.intercept", "INTERCEPT"), c, 16f);
                     break;
                 }
                 case TacticsGame.Core.EventType.AerialSlamEnded:
@@ -903,7 +903,7 @@ namespace TacticsGame.Presentation
                     Burst(puffs, target.transform.position + Vector3.up * 0.2f, 24, new Color(0.75f, 0.65f, 0.5f, 0.7f), 3.5f, 0.6f, 0.8f);
                     Burst(sparks, target.transform.position + Vector3.up * 0.3f, 26, slam, 6f, 0.14f, 0.45f);
                     rings.Add(new RingFx { Center = target.transform.position, From = 0.3f, To = 3.2f, Width = 0.2f, Life = 0.45f, Color = slam });
-                    AddText(Head(target) + Vector3.up * 0.4f, "SLAM!", slam, 24f);
+                    AddText(Head(target) + Vector3.up * 0.4f, GameText.Get("float.slam", "SLAM!"), slam, 24f);
                     break;
                 }
                 case TacticsGame.Core.EventType.Unravel:
@@ -919,7 +919,7 @@ namespace TacticsGame.Presentation
                     Burst(sparks, Chest(target), 40, new Color(0.8f, 0.4f, 1f), 8f, 0.18f, 0.6f);
                     Burst(puffs, Chest(target), 16, new Color(0.6f, 0.3f, 0.9f, 0.6f), 1.5f, 0.7f, 0.9f);
                     rings.Add(new RingFx { Center = target.transform.position, From = 0.3f, To = 3f, Width = 0.18f, Life = 0.5f, Color = new Color(0.8f, 0.4f, 1f) });
-                    AddText(Head(target) + Vector3.up * 0.4f, "UNRAVELED!", new Color(0.85f, 0.5f, 1f), 26f);
+                    AddText(Head(target) + Vector3.up * 0.4f, GameText.Get("float.unraveled", "UNRAVELED!"), new Color(0.85f, 0.5f, 1f), 26f);
                     break;
                 case TacticsGame.Core.EventType.Heal:
                     if (target == null) break;
@@ -1005,7 +1005,7 @@ namespace TacticsGame.Presentation
                     if (target == null) break;
                     rings.Add(new RingFx { Center = target.transform.position, From = 1.4f, To = 0.3f, Width = 0.12f, Life = 0.35f, Color = new Color(0.4f, 0.85f, 1f) });
                     Burst(sparks, target.transform.position + Vector3.up * 0.3f, 18, new Color(0.5f, 0.9f, 1f), 4f, 0.1f, 0.35f);
-                    AddText(Head(target) + Vector3.up * 0.3f, "SNARED", new Color(0.5f, 0.9f, 1f), 18f);
+                    AddText(Head(target) + Vector3.up * 0.3f, GameText.Get("float.snared", "SNARED"), new Color(0.5f, 0.9f, 1f), 18f);
                     break;
                 case TacticsGame.Core.EventType.UnitReady:
                     stunned.Remove(evt.ActorId);   // free to act: the stun is over, however long it was held
@@ -1029,8 +1029,8 @@ namespace TacticsGame.Presentation
                     }
                     Burst(sparks, Chest(target), Inked ? 14 : 34, new Color(1f, 0.3f, 0.2f), 6f, 0.15f, 0.6f);
                     Burst(puffs, target.transform.position + Vector3.up * 0.5f, 22, new Color(0.25f, 0.22f, 0.22f, 0.8f), 1.6f, 0.8f, 1.1f);
-                    if (MakinaLooks.Has(target)) AddText(Head(target) + Vector3.up * 0.4f, "BROKEN", new Color(0.7f, 0.85f, 1f), 24f);   // a Makina bursts apart (UnitView.PlayDeath)
-                    else AddText(Head(target) + Vector3.up * 0.4f, "DOWN", new Color(1f, 0.35f, 0.3f), 24f);
+                    if (MakinaLooks.Has(target)) AddText(Head(target) + Vector3.up * 0.4f, GameText.Get("float.broken", "BROKEN"), new Color(0.7f, 0.85f, 1f), 24f);   // a Makina bursts apart (UnitView.PlayDeath)
+                    else AddText(Head(target) + Vector3.up * 0.4f, GameText.Get("float.down", "DOWN"), new Color(1f, 0.35f, 0.3f), 24f);
                     if (evt.Payload is DeathInfo && ((DeathInfo)evt.Payload).Team != Team.Player && !MakinaLooks.Has(target))
                         corpses.Add(new CorpseFx { UnitId = evt.TargetId, At = evt.SimTime + UnitView.CorpseSeconds });   // its body crumbles to dust (UnitView)
                     break;
@@ -2182,7 +2182,7 @@ namespace TacticsGame.Presentation
                 var view = Director != null ? Director.FindView(kv.Value) : null;
                 Vector2 sp;
                 if (view == null || !UiScale.WorldToGui(cam, Head(view) + Vector3.up * 1.35f, out sp)) continue;
-                OutlinedLabel(new Rect(sp.x - 60f, sp.y - 10f, 120f, 20f), "BULLET", bulletStyle, BulletColor, 1f);
+                OutlinedLabel(new Rect(sp.x - 60f, sp.y - 10f, 120f, 20f), GameText.Get("float.bullet", "BULLET"), bulletStyle, BulletColor, 1f);
             }
         }
 

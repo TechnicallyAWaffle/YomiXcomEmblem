@@ -16,7 +16,7 @@ MonoBehaviour:
   DisplayName: Follow
   BehaviorId: follow
   Roles: 0
-  Description: Lent by Lead. Dash to the FATED enemy and strike them, removing FATED.
+  Description: Dash to the FATED enemy and strike them, removing FATED.
   Details: 
   TipOverrides: []
   HeadlineStats: []
@@ -123,6 +123,7 @@ MonoBehaviour:
   TranscendCooldown: -1
   Icon: {fileID: 2800000, guid: 0827be627e803ce4bb9e9147bfcb0019, type: 3}
   ExtraCinematic: 0
+  NoWalkReaction: 0
   Visuals:
     Kind: 0
     Color: {r: 1, g: 1, b: 1, a: 1}

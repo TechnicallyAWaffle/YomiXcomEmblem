@@ -51,7 +51,7 @@ static partial class Program
             Check(Ev(sim, EventType.MoveStarted).Any(x => x.ActorId == "e" && x.SimTime < 0.1f), "the gunner backs off first instead of shooting point blank");
             Check(shot, "and shoots once clear");
             float d = Vector3.Distance(sim.GetUnit("e").Position, sim.GetUnit("p").Position);
-            Check(d >= ai.KeepDistance - 0.5f, "it keeps its distance (" + d.ToString("0.0") + "m)");
+            Check(d >= ai.Defaults.KeepDistance - 0.5f, "it keeps its distance (" + d.ToString("0.0") + "m)");
         }
 
         // --- Kiting stops when the brawler is stunned: shoot it instead.

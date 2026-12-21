@@ -16,7 +16,14 @@ namespace TacticsGame.Core
     {
         public string Id = "etching";
         public string Name = "Etching";
+        [Tooltip("What it does, in words only: its numbers are shown in its popup's stats (EtchingNumbers), read off the fields below.")]
         [TextArea(2, 4)] public string Description = "";
+        [Tooltip("Changes to the stat lines beside it on hover, found by the line's label. New Label empty: the label stays. Text empty: the worked-out value stays; {value} in it stands for that value. Hide: the line is left out.")]
+        public List<ActionDefinition.TipOverride> TipOverrides = new List<ActionDefinition.TipOverride>();
+        [Tooltip("What it is for: its outline colour and its hover animation.")]
+        public EtchingCategory Category = EtchingCategory.Intricacy;
+        [Tooltip("Its picture on tiles and cards (none: its initials).")]
+        public Texture2D Icon;
         [Tooltip("How likely it is to be among the ones offered, against the others' weights.")]
         [Min(0f)] public float Weight = 1f;
         public EtchingScope Scope = EtchingScope.Unit;
@@ -78,7 +85,7 @@ namespace TacticsGame.Core
         /// <summary>The field defaults, set explicitly (an instance made outside Unity skips field initialisers).</summary>
         private void SetDefaults()
         {
-            Id = "etching"; Name = "Etching"; Description = ""; Weight = 1f; Scope = EtchingScope.Unit;
+            Id = "etching"; Name = "Etching"; Description = ""; TipOverrides = new List<ActionDefinition.TipOverride>(); Category = EtchingCategory.Intricacy; Icon = null; Weight = 1f; Scope = EtchingScope.Unit;
             UnitModifiers = new List<Modifier>(); ActionModifiers = new List<ActionModifier>(); Trait = ""; Params = new List<BehaviorParam>();
             Grant = TranscendGrant.None; GrantStrain = 15f; GrantsFollowup = FollowupGrant.None; FollowupStrain = 25f;
             FallbackActionModifiers = new List<ActionModifier>(); RemovesBehaviors = new List<string>();

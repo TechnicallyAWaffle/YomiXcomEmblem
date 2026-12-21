@@ -11,6 +11,10 @@ using TacticsGame.Presentation;
 ///     side (name, windup, recovery, cooldown, range, damage, accuracy, stun, strain); Details opens one at a time with
 ///     every field, its statuses included.
 ///   - Units: every UnitDefinition asset's names and stats.
+///   - Etchings: every EtchingDefinition asset: its name, category, Description, numbers (its rule's own, Params,
+///     with their defaults) and the stat lines beside it on hover, each to reword or hide (EtchingDefinition.TipOverrides).
+///   - Campaign: the rest of the content with words the player reads: the rituals and Form stats (ProgressionConfig), the
+///     campaign, its mission builder and encounters, the tutorial and the maps.
 ///   - Statuses: the status catalog (Assets/Resources/StatusCatalog.asset): each status's look and description, and the
 ///     abilities that apply it; new statuses are added here.
 ///   - Battle Rules: battle-wide numbers (fall damage, focus, grapple timings...): overrides of BattleSimulation's tunable
@@ -18,15 +22,15 @@ using TacticsGame.Presentation;
 ///   - Text: every line of interface wording the code shows (GameText: menus, notices, popups, tooltip headings, Etching
 ///     comparisons), found in the scripts (GameTextIndex), grouped by key; edits are kept in Assets/Resources/GameText.asset
 ///     and show at once, in Play mode too. An ability's own tooltip lines are changed on the ability (Abilities > Details:
-///     Tooltip lines, ActionDefinition.TipOverrides).
+///     Tooltip lines, ActionDefinition.TipOverrides), an Etching's on the Etching; the labels they all share are here (stat.).
 /// Search narrows any tab by name; the Text / Numbers filter narrows Details. Edits go through Undo and mark the assets
 /// dirty: Save writes them to disk. The assets are the only source of content: nothing in code writes them over.
 /// </summary>
 public class TuningWindow : EditorWindow
 {
-    private enum Tab { Abilities, Units, BattleRules, Text, Statuses }
+    private enum Tab { Abilities, Units, Etchings, Campaign, BattleRules, Text, Statuses }
     private enum Show { All, Text, Numbers }
-    private static readonly string[] TabNames = { "Abilities", "Units", "Battle Rules", "Text", "Statuses" };
+    private static readonly string[] TabNames = { "Abilities", "Units", "Etchings", "Campaign", "Battle Rules", "Text", "Statuses" };
 
     private const string TuningPath = "Assets/Resources/" + BattleTuning.ResourceName + ".asset";
     private const string GameTextPath = "Assets/Resources/" + GameText.ResourceName + ".asset";
@@ -38,7 +42,7 @@ public class TuningWindow : EditorWindow
 
     // Fields code looks up by value (renaming them breaks the ability): shown, not editable.
     private static readonly HashSet<string> Locked = new HashSet<string> { "Id", "BehaviorId", "AIProfile", "m_Script" };
-    // Fields drawn their own way below the rest (an ability's Params: as its behavior's numbers).
+    // Fields drawn their own way below the rest (an ability's Params: as its behavior's numbers; an Etching's: as its rule's).
     private static readonly HashSet<string> DrawnSeparately = new HashSet<string> { "Params", "TipOverrides" };
 
     private Tab tab;
@@ -49,6 +53,8 @@ public class TuningWindow : EditorWindow
     private readonly HashSet<string> open = new HashSet<string>();
     private List<ActionDefinition> actions = new List<ActionDefinition>();
     private List<UnitDefinition> units = new List<UnitDefinition>();
+    private List<EtchingDefinition> etchings = new List<EtchingDefinition>();
+    private List<ScriptableObject> campaign = new List<ScriptableObject>();
     private BattleTuning tuning;
 
     [MenuItem("Tools/Combat Test/Tuning & Text")]
@@ -82,6 +88,12 @@ public class TuningWindow : EditorWindow
         DropRows();
         actions = Find<ActionDefinition>().OrderBy(a => RowOf(a).Folder).ThenBy(a => a.DisplayName).ToList();
         units = Find<UnitDefinition>().OrderBy(u => RowOf(u).Folder).ThenBy(u => u.DisplayName).ToList();
+        etchings = Find<EtchingDefinition>().OrderBy(e => e.Name).ToList();
+        campaign = new IEnumerable<ScriptableObject>[]
+        {
+            Find<ProgressionConfig>(), Find<CampaignDefinition>(), Find<MissionBuilderDefinition>(), Find<EncounterDefinition>(),
+            Find<TutorialDefinition>(), Find<MapTemplate>(),
+        }.SelectMany(x => x).OrderBy(a => RowOf(a).Folder).ThenBy(a => a.name).ToList();
         tuning = AssetDatabase.LoadAssetAtPath<BattleTuning>(TuningPath);
         gameText = AssetDatabase.LoadAssetAtPath<GameText>(GameTextPath);
         statusUsers = null;
@@ -146,7 +158,7 @@ public class TuningWindow : EditorWindow
     private void OnGUI()
     {
         EditorGUILayout.BeginHorizontal(EditorStyles.toolbar);
-        tab = (Tab)GUILayout.Toolbar((int)tab, TabNames, EditorStyles.toolbarButton, GUILayout.Width(650f));
+        tab = (Tab)GUILayout.Toolbar((int)tab, TabNames, EditorStyles.toolbarButton, GUILayout.Width(760f));
         GUILayout.Space(8f);
         search = GUILayout.TextField(search, EditorStyles.toolbarSearchField, GUILayout.MinWidth(120f));
         if (tab == Tab.Abilities) table = GUILayout.Toggle(table, table ? "Table" : "Details", EditorStyles.toolbarButton, GUILayout.Width(60f));
@@ -170,6 +182,12 @@ public class TuningWindow : EditorWindow
                 break;
             case Tab.Units:
                 DrawAssets(units, u => u.DisplayName);
+                break;
+            case Tab.Etchings:
+                DrawAssets(etchings, e => e.Name);
+                break;
+            case Tab.Campaign:
+                DrawAssets(campaign, a => a.name);
                 break;
             case Tab.BattleRules:
                 DrawRules();
@@ -463,31 +481,48 @@ public class TuningWindow : EditorWindow
         }
         catch (System.Exception ex) { EditorGUILayout.HelpBox("Couldn't word its lines here: " + ex.Message, MessageType.None); }
         finally { def.TipOverrides = saved; }
+        if (def.TipOverrides == null) def.TipOverrides = new List<ActionDefinition.TipOverride>();
+        DrawOverrides(def, def.TipOverrides, raw);
+        EditorGUI.indentLevel--;
+    }
+
+    /// <summary>The stat lines beside an Etching on hover (EtchingTipView), to reword or hide the same way.</summary>
+    private void DrawStatLines(EtchingDefinition e)
+    {
+        EditorGUI.indentLevel++;
+        EditorGUILayout.LabelField("Stat lines", EditorStyles.miniBoldLabel);
+        if (e.TipOverrides == null) e.TipOverrides = new List<ActionDefinition.TipOverride>();
+        DrawOverrides(e, e.TipOverrides, EtchingTipView.Worked(e).Select(c => new KeyValuePair<string, string>(c.Label, c.Value)).ToList());
+        EditorGUI.indentLevel--;
+    }
+
+    /// <summary>Popup lines as worked out ('raw'), each with Edit / Hide to add an override for it, then the owner's overrides
+    /// (its TipOverrides field).</summary>
+    private void DrawOverrides(Object owner, List<ActionDefinition.TipOverride> overrides, List<KeyValuePair<string, string>> raw)
+    {
         foreach (var c in raw)
         {
-            bool has = def.TipOverrides != null && def.TipOverrides.Exists(o => o != null && string.Equals((o.Label ?? "").Trim(), c.Key, System.StringComparison.OrdinalIgnoreCase));
+            bool has = overrides.Exists(o => o != null && string.Equals((o.Label ?? "").Trim(), c.Key, System.StringComparison.OrdinalIgnoreCase));
             EditorGUILayout.BeginHorizontal();
             EditorGUILayout.LabelField(c.Key, c.Value, EditorStyles.wordWrappedMiniLabel);
             using (new EditorGUI.DisabledScope(has))
             {
-                if (GUILayout.Button("Edit", EditorStyles.miniButtonLeft, GUILayout.Width(40f))) AddTipOverride(def, c.Key, false);
-                if (GUILayout.Button("Hide", EditorStyles.miniButtonRight, GUILayout.Width(40f))) AddTipOverride(def, c.Key, true);
+                if (GUILayout.Button("Edit", EditorStyles.miniButtonLeft, GUILayout.Width(40f))) AddTipOverride(owner, overrides, c.Key, false);
+                if (GUILayout.Button("Hide", EditorStyles.miniButtonRight, GUILayout.Width(40f))) AddTipOverride(owner, overrides, c.Key, true);
             }
             EditorGUILayout.EndHorizontal();
         }
-        var so = RowOf(def).So;
+        var so = RowOf(owner).So;
         so.Update();
         EditorGUILayout.PropertyField(so.FindProperty("TipOverrides"), new GUIContent("Overrides"), true);
         so.ApplyModifiedProperties();
-        EditorGUI.indentLevel--;
     }
 
-    private static void AddTipOverride(ActionDefinition def, string label, bool hide)
+    private static void AddTipOverride(Object owner, List<ActionDefinition.TipOverride> overrides, string label, bool hide)
     {
-        Undo.RecordObject(def, "Tooltip line");
-        if (def.TipOverrides == null) def.TipOverrides = new List<ActionDefinition.TipOverride>();
-        def.TipOverrides.Add(new ActionDefinition.TipOverride { Label = label, Hide = hide });
-        EditorUtility.SetDirty(def);
+        Undo.RecordObject(owner, "Tooltip line");
+        overrides.Add(new ActionDefinition.TipOverride { Label = label, Hide = hide });
+        EditorUtility.SetDirty(owner);
     }
 
     // ------------------------------------------------------------------ abilities table
@@ -594,6 +629,9 @@ public class TuningWindow : EditorWindow
         var action = o as ActionDefinition;
         if (action != null && show != Show.Numbers) DrawTipLines(action);
         if (action != null && show != Show.Text) DrawBehaviorNumbers(action);
+        var etching = o as EtchingDefinition;
+        if (etching != null && show != Show.Numbers) DrawStatLines(etching);
+        if (etching != null && show != Show.Text) DrawEtchingNumbers(etching);
         GUILayout.Space(6f);
     }
 
@@ -605,18 +643,37 @@ public class TuningWindow : EditorWindow
         EditorGUI.indentLevel++;
         EditorGUILayout.LabelField("Behavior numbers (" + def.BehaviorId + ")", EditorStyles.miniBoldLabel);
         if (def.Params == null) def.Params = new List<BehaviorParam>();
+        DrawParams(def, def.Params, declared);
+        EditorGUI.indentLevel--;
+    }
+
+    /// <summary>An Etching's own numbers (what its Trait, Transcend, follow-up or condition reads: EtchingNumbers): ticked ones
+    /// are set on it (its Params).</summary>
+    private static void DrawEtchingNumbers(EtchingDefinition e)
+    {
+        var declared = EtchingNumbers.Of(e).Defaults;
+        if (declared.Count == 0) return;
+        EditorGUI.indentLevel++;
+        EditorGUILayout.LabelField("Its rule's numbers", EditorStyles.miniBoldLabel);
+        if (e.Params == null) e.Params = new List<BehaviorParam>();
+        DrawParams(e, e.Params, declared);
+        EditorGUI.indentLevel--;
+    }
+
+    /// <summary>A row for each declared number: its value in 'set' when ticked, its default when not.</summary>
+    private static void DrawParams(Object owner, List<BehaviorParam> set, List<BehaviorParam> declared)
+    {
         foreach (var p in declared)
         {
-            int at = def.Params.FindIndex(x => x.Key == p.Key);
+            int at = set.FindIndex(x => x.Key == p.Key);
             bool on = at >= 0, nowOn;
             float now;
-            if (!OverrideRow(ObjectNames.NicifyVariableName(p.Key.Replace('_', ' ')), false, false, p.Value, on, on ? def.Params[at].Value : p.Value, out nowOn, out now)) continue;
-            Undo.RecordObject(def, "Behavior number");
-            if (at >= 0) def.Params.RemoveAt(at);
-            if (nowOn) def.Params.Add(new BehaviorParam(p.Key, now));
-            EditorUtility.SetDirty(def);
+            if (!OverrideRow(ObjectNames.NicifyVariableName(p.Key.Replace('_', ' ')), false, false, p.Value, on, on ? set[at].Value : p.Value, out nowOn, out now)) continue;
+            Undo.RecordObject(owner, "Number");
+            if (at >= 0) set.RemoveAt(at);
+            if (nowOn) set.Insert(at >= 0 ? at : set.Count, new BehaviorParam(p.Key, now));
+            EditorUtility.SetDirty(owner);
         }
-        EditorGUI.indentLevel--;
     }
 
     /// <summary>One field: strings and numbers (per the Text / Numbers filter); lists of statuses opened up entry by entry;

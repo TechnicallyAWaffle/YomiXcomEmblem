@@ -24,6 +24,7 @@
     <Compile Include="$(RepoRoot)Assets/Scripts/Core/**/*.cs" />
     <!-- Presentation files with no GUI, for the battle-log tests. -->
     <Compile Include="$(RepoRoot)Assets/Scripts/Presentation/BattleLogText.cs" />
+    <Compile Include="$(RepoRoot)Assets/Scripts/Presentation/ReasonText.cs" />
     <Compile Include="$(RepoRoot)Assets/Scripts/Presentation/StatusDisplay.cs" />
     <Compile Include="$(RepoRoot)Assets/Scripts/Presentation/PassiveDisplay.cs" />
     <Compile Include="$(RepoRoot)Assets/Scripts/Presentation/Orders/PlanTrail.cs" />

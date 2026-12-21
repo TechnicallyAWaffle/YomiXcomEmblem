@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: Lucidity
   m_EditorClassIdentifier: Core::TacticsGame.Core.ActionDefinition
   Id: lucidity
-  DisplayName: 'Lucidity'
+  DisplayName: Lucidity
   BehaviorId: lucidity
   Roles: 0
-  Description: 'Rise into the air over the windup and reduce Strain to 0 before falling back to the ground.'
+  Description: Rise into the air over the windup and reduce Strain to 0.
   Details: 
   TipOverrides: []
   HeadlineStats: []
@@ -123,6 +123,7 @@ MonoBehaviour:
   TranscendCooldown: -1
   Icon: {fileID: 2800000, guid: 6b526ac896f14a0459f9869dc2511337, type: 3}
   ExtraCinematic: 0
+  NoWalkReaction: 0
   Visuals:
     Kind: 8
     Color: {r: 0.75, g: 0.95, b: 1, a: 1}

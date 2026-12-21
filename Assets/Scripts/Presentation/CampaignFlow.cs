@@ -232,6 +232,77 @@ namespace TacticsGame.Presentation
             Show(Roster.Stage == CampaignStage.Upgrading ? CampaignScreen.Upgrades : CampaignScreen.Finished);
         }
 
+        // ---- the next mission's map
+
+        /// <summary>The maps a built mission can be on (the builder's pool), by id. Empty without a builder.</summary>
+        public List<string> DevMapIds
+        {
+            get
+            {
+                var ids = new List<string>();
+                if (Campaign != null && Campaign.Builder != null) foreach (var m in Campaign.Builder.Maps) if (m != null) ids.Add(m.name);
+                return ids;
+            }
+        }
+
+        public string DevMapName(string id)
+        {
+            var map = Campaign != null && Campaign.Builder != null ? Campaign.Builder.Map(id) : null;
+            return map != null && !string.IsNullOrEmpty(map.DisplayName) ? map.DisplayName : id;
+        }
+
+        /// <summary>The mission about to be fought was already built (preparation or upgrades): an override moves it at once.</summary>
+        private bool PlannedAhead
+        {
+            get
+            {
+                var plan = Roster != null && Roster.Run != null ? Roster.Run.Plan : null;
+                return plan != null && plan.MissionIndex == Roster.MissionIndex && Screen != CampaignScreen.Battle && Campaign.IsBuilt(Roster.MissionIndex);
+            }
+        }
+
+        /// <summary>The map of the mission about to be fought, if it is built already; else the override waiting for the next one built. Null: neither.</summary>
+        public string DevNextMapId
+        {
+            get
+            {
+                if (Roster == null || Roster.Run == null) return null;
+                if (!string.IsNullOrEmpty(Roster.Run.MapOverride)) return Roster.Run.MapOverride;
+                return PlannedAhead ? Roster.Run.Plan.MapId : null;
+            }
+        }
+
+        /// <summary>An override is waiting for the next mission built (not yet applied to a plan).</summary>
+        public bool DevMapOverridePending { get { return Roster != null && Roster.Run != null && !string.IsNullOrEmpty(Roster.Run.MapOverride); } }
+
+        /// <summary>
+        /// Put the next mission on map 'id' (one of DevMapIds). Already built (preparation, upgrades): it moves there now,
+        /// keeping its enemies and objectives (MissionBuilder.Remap). Otherwise (in battle: the one after it; or not built yet)
+        /// the run keeps it for the next mission the builder makes. Null clears a waiting override.
+        /// </summary>
+        public void DevOverrideMap(string id)
+        {
+            if (Roster == null || Campaign == null || Campaign.Builder == null) return;
+            if (Roster.Run == null) Roster.Run = new MissionRunState();
+            var map = id != null ? Campaign.Builder.Map(id) : null;
+            if (id != null && map == null) return;
+            if (map != null && PlannedAhead)
+            {
+                Roster.Run.MapOverride = null;
+                var plan = Roster.Run.Plan;
+                MissionBuilder.Remap(plan, id, map.ObjectiveSpawns.Count, new System.Random(System.Environment.TickCount));
+                missionCache = null;   // rebuilt on the new map
+                Save();
+                Show(Screen);   // the preview stands the squad on the new map
+                Message = GameText.Format("dev.map_moved", "Mission {0} moved to {1}.", Roster.MissionIndex + 1, DevMapName(id));
+                return;
+            }
+            Roster.Run.MapOverride = id;
+            Save();
+            Message = id != null ? GameText.Format("dev.map_next", "The next mission built will be on {0}.", DevMapName(id))
+                                 : GameText.Get("dev.map_cleared", "The next mission's map is drawn as usual.");
+        }
+
         /// <summary>Back to the new-campaign screen (the old save is replaced once a new campaign starts).</summary>
         public void DevRestartCampaign()
         {

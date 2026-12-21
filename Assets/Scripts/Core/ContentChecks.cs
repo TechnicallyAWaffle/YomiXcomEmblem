@@ -65,6 +65,8 @@ namespace TacticsGame.Core
                 if (u.Passives != null)
                     foreach (var p in u.Passives) if (!ContentIds.Passives.Contains(p)) error(u, "passive '" + p + "' is not a known passive (Core/ContentIds.cs).");
                 if (!string.IsNullOrEmpty(u.AIProfile) && !UnitAIs.Has(u.AIProfile)) error(u, "AIProfile '" + u.AIProfile + "' is not an AI style.");
+                if (u.StyleWeights != null && u.AIProfile != UnitAIs.Auto && (u.StyleWeights.Style ?? "") != (u.AIProfile ?? ""))
+                    error(u, "StyleWeights '" + u.StyleWeights.name + "' are for the AI style '" + u.StyleWeights.Style + "', not its AIProfile '" + u.AIProfile + "': they would be ignored.");
                 if (u.StartingStatuses != null)
                     foreach (var s in u.StartingStatuses) if (s != null && !inCatalog(s.Id)) error(u, "starting status '" + s.Id + "' is not in the status catalog.");
                 if (u.ExcludedEtchings != null)
@@ -76,6 +78,9 @@ namespace TacticsGame.Core
                 if (!string.IsNullOrEmpty(e.Trait) && !ContentIds.Traits.Contains(e.Trait)) error(e, "Trait '" + e.Trait + "' is not a known Etching trait (Core/ContentIds.cs).");
                 if (e.RemovesBehaviors != null)
                     foreach (var b in e.RemovesBehaviors) if (!ActionBehaviors.Has(b)) error(e, "RemovesBehaviors names '" + b + "', which is not a registered behavior.");
+                if ((e.Description ?? "").Any(char.IsDigit)) warn(e, "its Description has a number in it: numbers belong in its popup's stats (EtchingNumbers), read off its fields.");
+                var untold = EtchingNumbers.Of(e).Unread();
+                if (untold.Count > 0) warn(e, "its popup never shows these Params: " + string.Join(", ", untold) + " (add their lines to Core/EtchingNumbers.cs).");
             }
 
             foreach (var g in units.GroupBy(ContentCatalog.IdOf).Where(g => g.Count() > 1))

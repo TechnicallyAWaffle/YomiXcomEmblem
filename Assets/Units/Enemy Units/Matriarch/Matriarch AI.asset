@@ -1,0 +1,83 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb7199f11c27c574ba6163a00801b177, type: 3}
+  m_Name: Matriarch AI
+  m_EditorClassIdentifier: Apotheom.Core::TacticsGame.Core.AIStyleDefinition
+  Style: matriarch
+  Weights:
+    KeepDistance: 8
+    ShotMargin: 0.2
+    SafeSeconds: 1.2
+    EscapeGain: 0.35
+    ApproachStepLength: 5
+    DirectChaseGap: 3
+    HopDistance: 4.5
+    ExposurePenalty: 2.5
+    BlockStrainMargin: 5
+    HighStrain: 0.65
+    RestedStrain: 0.2
+    BrawlerDangerDistance: 6
+    LastStandChance: 0.04
+    LastStandWeaknessBonus: 0.3
+    LastStandSenseRange: 12
+    LastStandRollSeconds: 4
+    EvadeDetour: 0.5
+    EvadeMargin: 0.05
+    EvadeSearch: 14
+    EvadeStep: 0.5
+    EvadeClearance: 0.5
+    HazardSpotPenalty: 8
+    SpacingPenalty: 4
+    DogpilePenalty: 5
+    HazardTargetPenalty: 8
+    MinorHarmShare: 0.05
+    MajorStunSeconds: 0.3
+    ZoneHarmSeconds: 2
+    ZoneWalkSeconds: 3
+    AreaThreatMargin: 3
+    RestScore: 1000
+    KiteScore: 500
+    AttackScore: 100
+    HoldScore: 50
+    FiringSpotScore: 40
+    ApproachScore: 30
+    ShotSpread: 10
+    HurtTargetWeight: 3
+    ComboBonus: 25
+    RangedTargetBonus: 0
+    ApproachShare: 0.7
+    CautionPenalty: 5
+    PunishBonus: 4
+    CasterBonus: 8
+    InterruptBonus: 6
+    FocusBonus: 4
+    PriorityBonus: 6
+    SlotPenalty: 10
+    MaxSlots: 4
+    MarkThenSnipe: 0
+    SnipeScore: 300
+    MarkScore: 250
+    Hunts: 0
+    DashWithin: 0
+    DashStrainCeiling: 0.35
+    DivesIn: 0
+    DodgeBuffReactions: 0
+    Supports: 0
+    HealBelow: 0.85
+    StayNearAllies: 9
+    DangerDistance: 4.5
+    AreaBlasts: 0
+    BlastScore: 300
+    ComboFollowUps: 0
+    PinCharges: 0
+    FollowUpScore: 300
+    RushScore: 250

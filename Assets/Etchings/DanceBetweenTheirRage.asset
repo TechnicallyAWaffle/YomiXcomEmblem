@@ -14,7 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: dance_between_their_rage
   Name: Dance Between Their Rage
-  Description: Gain 40% dodge. You can no longer Dash.
+  Description: Gain dodge. You can no longer Dash.
+  Category: 2
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 0
   UnitModifiers:

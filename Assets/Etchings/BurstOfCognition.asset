@@ -14,7 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: burst_of_cognition
   Name: Burst of Cognition
-  Description: Etch onto an ability to reduce its windup by 40%.
+  Description: Etch onto an ability to reduce its windup.
+  Category: 4
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 1
   UnitModifiers: []

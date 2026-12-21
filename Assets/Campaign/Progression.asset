@@ -55,7 +55,7 @@ MonoBehaviour:
   DestroyGraspLoss: 10
   AbilitiesOffered: 6
   AbilityGrasp: 20
-  AbilityGraspStep: 20
+  AbilityGraspStep: 30
   StartersRaisePrice: 0
   Etchings:
   - {fileID: 11400000, guid: 296fda0b32052f94aba10032b668a1e7, type: 2}

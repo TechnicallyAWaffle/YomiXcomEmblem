@@ -16,8 +16,8 @@ MonoBehaviour:
   DisplayName: The Endless Hunt
   BehaviorId: hunt
   Roles: 0
-  Description: Target an enemy from a massive distance, slowing their actions while
-    winding up before blinking to them.
+  Description: Target an enemy from a massive distance, afflicting them wtih FATED
+    and opening Weakpoints on them before blinking to them.
   Details: 
   TipOverrides: []
   HeadlineStats: []
@@ -30,8 +30,6 @@ MonoBehaviour:
   Windup: 1.25
   Recovery: 0.1
   Cooldown: 17
-  EnergyCost: 0
-  EnergyGain: 0
   RequiredStatus: 
   ConsumesRequiredStatus: 0
   RequiredStatusOnTarget: 0
@@ -70,7 +68,9 @@ MonoBehaviour:
   SummonAIStyle: 
   GuardBreakSeconds: 0
   StartsOnCooldown: 0
+  CooldownPerDamageTaken: 0
   ChannelSeconds: 0
+  LandsAfterChannel: 0
   MissingHealthDamage: 0
   ChannelNeedsSight: 0
   ChannelIgnoresDamage: 0
@@ -95,14 +95,6 @@ MonoBehaviour:
     Flags: 0
     ForbidsActions: []
     AppliesTo: 0
-    Look:
-      Name: 
-      Word: 
-      Color: {r: 0, g: 0, b: 0, a: 0}
-      CountsUp: 0
-      Hidden: 0
-      Important: 0
-      Description: 
     HealPerSecond: 0
     StrainPerSecond: 0
     StrainOnWeakpointBreak: 0
@@ -114,21 +106,7 @@ MonoBehaviour:
     DamageAsStrain: 0
     ReflectShare: 0
     ReflectDelay: 0.25
-    DodgeBonus: 0
-    BlockBonus: 0
-    IncomingAccuracyBonus: 0
-    DodgeDistanceBonus: 0
-    ActionSpeedMult: 1
-    MoveSpeedMult: 1
-    DamageDealtMult: 1
-    StrainCostMult: 1
-    Rooted: 0
-    Untargetable: 0
-    BreaksOnDamage: 0
-    StunImmune: 0
-    KeepsBlock: 0
-    Unstoppable: 0
-    RedirectsHits: 0
+    Force: 0
   SelfStatusesDuringWindup: []
   TrapArmDelay: 1
   TrapLifetime: 30
@@ -168,6 +146,7 @@ MonoBehaviour:
   TranscendCooldown: -1
   Icon: {fileID: 2800000, guid: 99f67a3f1a764874a979a63e9cedd4b7, type: 3}
   ExtraCinematic: 0
+  NoWalkReaction: 0
   Visuals:
     Kind: 2
     Color: {r: 0.55, g: 0.15, b: 0.35, a: 1}
@@ -177,4 +156,3 @@ MonoBehaviour:
   InterruptedByDamage: 0
   InterruptedByStun: 0
   Params: []
-  DataVersion: 16

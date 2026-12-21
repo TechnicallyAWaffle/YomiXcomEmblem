@@ -163,7 +163,7 @@ static partial class Program
             var st3 = new BattleState(); st3.Units.AddRange(new[] { U(enemies.Brutebeast, "x", Team.Enemy, 0, 0), U(brawler, "p", Team.Player, 0, 3) });
             var s3 = new BattleSimulation(st3, 81, enemyAI: new WaitAI());
             var x = s3.GetUnit("x"); x.Strain = x.MaxStrain * 0.9f;
-            var noRoll = new LastStandProbe { LastStandChance = 0f, LastStandWeaknessBonus = 0f };   // so the first call can't stand
+            var noRoll = new LastStandProbe(); noRoll.Defaults.LastStandChance = 0f; noRoll.Defaults.LastStandWeaknessBonus = 0f;   // so the first call can't stand
             bool restedBefore = noRoll.RestFor(s3, x) != null;
             s3.ApplyStatus(x, new StatusEffect { Id = StatusIds.LastStand, SourceId = "x", ExpiresAt = float.MaxValue  }, x);
             Check(restedBefore && probe.RestFor(s3, x) == null && probe.Stand(s3, x), "Last stand: a unit that would rest at high strain fights on instead, for good");

@@ -53,6 +53,7 @@ MonoBehaviour:
   Bodiless: 0
   CarrierMinCost: 0
   CarrierCostShare: 0.5
+  HealthPerMission: 10
   StrainName: 
   ExcludedEtchings: []
   DivergeAction: {fileID: 0}
@@ -70,6 +71,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: e117356910bc4d3b95a9f1f4a0f2e883, type: 2}
   Passives: []
   AIProfile: sapentia
+  Tactics: {fileID: 11400000, guid: c418d557b18f4d94783ddf919716f506, type: 2}
+  StyleWeights: {fileID: 11400000, guid: 58fb9720df6f1704ca621ed648b1212d, type: 2}
   Boss: 0
   ViewPrefab: {fileID: 2525647911054256709, guid: b57f9a915ba94bb468bedf8d04e76ee2, type: 3}
   Model: {fileID: 919132149155446097, guid: 14a492475c1cf474abbe5d924bd1caee, type: 3}

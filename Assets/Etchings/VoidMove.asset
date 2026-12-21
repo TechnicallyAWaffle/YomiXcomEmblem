@@ -14,8 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: void_move
   Name: Voidstep
-  Description: Movement can be Transcended for +5 Strain per second and VOIDING you
-    while moving. You don't react to danger while VOIDED this way.
+  Description: 'Movement can be Transcended for Strain over time, VOIDING you while moving. You don''t react to danger while VOIDED this way.'
+  Category: 4
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 0
   UnitModifiers: []

@@ -481,10 +481,10 @@ namespace TacticsGame.Presentation
             if (UiModal.Open) return;   // a UI Toolkit screen (Controls...) is up over the battle
             if (Director == null || !Director.IsReplay || UiDeclutter.On) return;
             UiScale.Begin();
-            string label = CurrentMode == Mode.Cinematic ? "cinematic" : "none, no cinematic effects";
+            string label = CurrentMode == Mode.Cinematic ? GameText.Get("replay.camera_cinematic", "cinematic") : GameText.Get("replay.camera_none", "none, no cinematic effects");
             var style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.LowerRight, fontSize = 13 };
             style.normal.textColor = new Color(1f, 1f, 1f, 0.7f);
-            GUI.Label(new Rect(UiScale.Width - 360, UiScale.Height - 26 - PlayerOrdersUI.BottomReserved, 350, 22), GameInput.Display(GameInput.Camera.CycleView) + ": replay camera (" + label + ")", style);
+            GUI.Label(new Rect(UiScale.Width - 360, UiScale.Height - 26 - PlayerOrdersUI.BottomReserved, 350, 22), GameText.Format("replay.camera", "{0}: replay camera ({1})", GameInput.Display(GameInput.Camera.CycleView), label), style);
         }
 
         private static Vector3 Flat(Vector3 v) { v.y = 0f; return v; }

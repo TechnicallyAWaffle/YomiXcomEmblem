@@ -14,8 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: stepweaver
   Name: Stepweaver
-  Description: Reduce your maximum health and strain by 20%. Dash and Transcended
-    Dash cost 50% less Strain.
+  Description: Reduce your maximum health and strain. Dash and Transcended Dash cost less Strain.
+  Category: 4
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 0
   UnitModifiers:

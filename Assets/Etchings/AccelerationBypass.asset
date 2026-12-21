@@ -14,7 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: acceleration_bypass
   Name: Acceleration Bypass
-  Description: Your Dash is 50% faster. Transcended Dash becomes an instant blink.
+  Description: Your Dash is faster. Transcended Dash becomes an instant blink.
+  Category: 4
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 0
   UnitModifiers: []

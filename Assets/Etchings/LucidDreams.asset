@@ -14,8 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: lucid_dreams
   Name: Lucid Dreams
-  Description: While you have Clear Mind, your ability cooldowns are also reduced
-    by 0.4s per second
+  Description: While you have Clear Mind, your ability cooldowns are also reduced over time.
+  Category: 4
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 0
   UnitModifiers: []

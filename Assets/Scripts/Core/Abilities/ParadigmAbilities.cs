@@ -212,7 +212,7 @@ namespace TacticsGame.Core
         {
             var def = tip.Def;
             float tick = Param(def, "tick_damage"), every = Param(def, "tick_seconds");
-            tip.Stat("damage_per_hit", tip.Who != null ? tip.Who.ActionStat(def, ActionStat.Damage, tick) : tick);
+            tip.StatOf("damage_per_hit", def, ActionStat.Damage, tick);
             tip.Stat("interval", every);
             DescribeHit(tip, "burst_damage", "burst_stun", false);
         }
@@ -362,8 +362,8 @@ namespace TacticsGame.Core
             base.Describe(tip);
             var def = tip.Def;
             tip.StatOf("radius", ActionStat.AreaRadius);
-            tip.Stat("zone_duration", def.AuraSeconds * (tip.Who != null ? tip.Who.DurationScale(tip.Def) : 1f));
-            tip.Stat("damage_per_second", tip.Who != null ? tip.Who.ActionStat(def, ActionStat.Damage, def.AuraDamagePerSecond) : def.AuraDamagePerSecond);
+            tip.Lasting("zone_duration", def.AuraSeconds);
+            tip.StatOf("damage_per_second", def, ActionStat.Damage, def.AuraDamagePerSecond);
             if (def.AuraDamageGrowth > 0f) tip.Stat("growth", def.AuraDamageGrowth);
             tip.Stat("recast_cost", Param(def, "followup_strain"));
         }
@@ -726,8 +726,8 @@ namespace TacticsGame.Core
             tip.Stat("max_sparks", Param(def, "max_sparks"));
             var orb = def.LinkedAction;
             if (orb == null) return;
-            tip.Stat("damage_per_hit", orb.Damage);
-            if (orb.StunDuration > 0f) tip.Stat("stun_per_hit", orb.StunDuration);
+            tip.StatOf("damage_per_hit", orb, ActionStat.Damage);
+            if (orb.StunDuration > 0f) tip.StatOf("stun_per_hit", orb, ActionStat.StunDuration);
         }
 
         public override bool CanStart(BattleSimulation sim, Unit actor, UnitCommand cmd, out string reason)

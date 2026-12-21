@@ -48,6 +48,18 @@ namespace TacticsGame.Presentation
         /// <summary>A status named in text (StatusRichText) when its catalog entry has no colour of its own.</summary>
         public static readonly Color StatusWord = Hex(0xF2D16B);
 
+        // ---- numbers in popups that something changed (AbilityTipView.ValueText)
+        public static readonly Color StatUpgraded = Hex(0x7FE6D9);   // for good: Etchings, rituals
+        public static readonly Color StatBetter = Hex(0x8DE68A);     // for now, to its user's good: a status
+        public static readonly Color StatWorse = Hex(0xFF7A6A);      // for now, to its user's harm
+
+        // ---- Etching categories (EtchingLook). Assets/UI/Theme/Etching.uss mirrors them: change them together.
+        public static readonly Color EtchingOffense = Hex(0xE5484D);
+        public static readonly Color EtchingDefense = Hex(0x4C9BF0);
+        public static readonly Color EtchingStrain = Hex(0xA85CF0);
+        public static readonly Color EtchingUtility = Hex(0x4CC36A);
+        public static readonly Color EtchingIntricacy = Hex(0xE8E8F0);
+
         public static Color Hex(int rgb, float alpha = 1f)
         {
             return new Color(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f, alpha);

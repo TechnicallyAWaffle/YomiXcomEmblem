@@ -14,8 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: brute_force
   Name: Brute Force
-  Description: Etch onto an ability to gain the option to Transcend it for +10 strain.
-    When Transcended, the ability breaks 2 weakpoints on enemies hit.
+  Description: Etch onto an ability to gain the option to Transcend it. When Transcended, the ability breaks weakpoints on enemies hit.
+  Category: 1
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 1
   UnitModifiers: []

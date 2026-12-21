@@ -14,8 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: dissipation
   Name: Dissipation
-  Description: Blocking costs +15 strain. Your strain is reduced equal to damage
-    blocked.
+  Description: Blocking costs more strain. Your strain is reduced equal to damage blocked.
+  Category: 3
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 0
   UnitModifiers: []

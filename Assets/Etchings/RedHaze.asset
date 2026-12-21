@@ -14,7 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.EtchingDefinition
   Id: red_haze
   Name: Splinters of Stress
-  Description: Gain 1% HASTE for every 1% missing health.
+  Description: Gain HASTE the more health you are missing.
+  Category: 1
+  Icon: {fileID: 0}
   Weight: 1
   Scope: 0
   UnitModifiers: []
