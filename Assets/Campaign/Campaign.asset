@@ -41,13 +41,5 @@ MonoBehaviour:
   - {fileID: 11400000, guid: e7d5721468e5d03478311869c8dab586, type: 2}
   - {fileID: 11400000, guid: 23645dff9ef6fea48a7b5f77ee08fe5d, type: 2}
   - {fileID: 11400000, guid: eeaf58f7643545b45a845f6f3d7dc2a1, type: 2}
-  OfferedClasses:
-  - Sharpshooter
-  - Melee
-  - Tank
-  - Paradigm
-  - Strategist
-  - Duelist
-  OfferedRecorded: 1
   SquadSize: 4
   Progression: {fileID: 11400000, guid: 2a6e4e56aaf712e4099f289e80698eff, type: 2}
