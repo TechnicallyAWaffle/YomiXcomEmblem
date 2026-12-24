@@ -24,6 +24,12 @@ namespace TacticsGame.Core
         /// <summary>It can't be teleported (Wrinkles of Reality).</summary>
         public virtual bool BlocksTeleport { get { return false; } }
 
+        /// <summary>It can't die (it holds at 1 health) and nothing interrupts, stuns or moves it: as the statuses of those names, but
+        /// not a status, so nothing shows it (a squad performing an execution: StagedState).</summary>
+        public virtual bool Protected { get { return false; } }
+        /// <summary>It has no Dodge and no Block (the one being executed).</summary>
+        public virtual bool Defenseless { get { return false; } }
+
         /// <summary>A hit landed on the unit (it is alive), before the hit's statuses, pushes and interrupts.</summary>
         public virtual void OnStruck(BattleSimulation sim, HitContext hit) { }
         /// <summary>A hit landed, at the point where it breaks what the unit is doing (with charges and windups).</summary>

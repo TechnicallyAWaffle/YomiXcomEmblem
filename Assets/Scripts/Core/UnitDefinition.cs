@@ -102,6 +102,25 @@ namespace TacticsGame.Core
         public ActionDefinition RegressAction;
         [Tooltip("The Forsaken: the ability cast for it once its HYSTERIA reaches the limit, as soon as it can act (SHATTERED MIND), which makes it INSANE. Never ordered. Empty: INSANE at once.")]
         public ActionDefinition InsanityAction;
+        [Header("Execution (ExecutionSystem): its part when the squad finishes the last enemy off. Never ordered.")]
+        [Tooltip("What it does when its blow set the execution off (a behavior exec_...). Only a class with all three takes part.")]
+        public ActionDefinition ExecutionStarter;
+        [Tooltip("What it does in between.")]
+        public ActionDefinition ExecutionFollowup;
+        [Tooltip("What it kills the enemy with.")]
+        public ActionDefinition ExecutionFinisher;
+
+        /// <summary>Has it a part to play in an execution?</summary>
+        public bool CanExecute { get { return ExecutionStarter != null && ExecutionFollowup != null && ExecutionFinisher != null; } }
+
+        /// <summary>Its execution abilities (those it has).</summary>
+        public IEnumerable<ActionDefinition> ExecutionActions()
+        {
+            if (ExecutionStarter != null) yield return ExecutionStarter;
+            if (ExecutionFollowup != null) yield return ExecutionFollowup;
+            if (ExecutionFinisher != null) yield return ExecutionFinisher;
+        }
+
         [Tooltip("What this class is good at, shown when the player inspects it on the class selection screen.")]
         [TextArea(3, 8)] public string Description = "";
         [Tooltip("The universal Block (shared asset). Added after BasicAttack.")]

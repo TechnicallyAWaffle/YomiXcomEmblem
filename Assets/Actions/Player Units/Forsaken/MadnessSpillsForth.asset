@@ -16,9 +16,8 @@ MonoBehaviour:
   DisplayName: Madness Spills Forth
   BehaviorId: madness_spills
   Roles: 0
-  Description: Gain HYSTERIA during the windup, then dash at the nearest target,
-    ally or enemy, and strike them several times with your basic attack at increased
-    action speed, chasing them as you go.
+  Description: Gain HYSTERIA during the windup, then dash at the nearest target strike
+    them several times with your basic attack.
   Details: 
   TipOverrides: []
   HeadlineStats: []
@@ -31,8 +30,6 @@ MonoBehaviour:
   Windup: 0.9
   Recovery: 0
   Cooldown: 8
-  EnergyCost: 0
-  EnergyGain: 0
   RequiredStatus: 
   ConsumesRequiredStatus: 0
   RequiredStatusOnTarget: 0
@@ -71,7 +68,9 @@ MonoBehaviour:
   SummonAIStyle: 
   GuardBreakSeconds: 0
   StartsOnCooldown: 0
+  CooldownPerDamageTaken: 0
   ChannelSeconds: 0
+  LandsAfterChannel: 0
   MissingHealthDamage: 0
   ChannelNeedsSight: 0
   ChannelIgnoresDamage: 0
@@ -92,14 +91,6 @@ MonoBehaviour:
     Flags: 0
     ForbidsActions: []
     AppliesTo: 0
-    Look:
-      Name: Frenzied
-      Word: FRENZIED
-      Color: {r: 0.8, g: 0.25, b: 0.3, a: 1}
-      CountsUp: 0
-      Hidden: 0
-      Important: 0
-      Description: 
     HealPerSecond: 0
     StrainPerSecond: 0
     StrainOnWeakpointBreak: 0
@@ -111,21 +102,7 @@ MonoBehaviour:
     DamageAsStrain: 0
     ReflectShare: 0
     ReflectDelay: 0.25
-    DodgeBonus: 0
-    BlockBonus: 0
-    IncomingAccuracyBonus: 0
-    DodgeDistanceBonus: 0
-    ActionSpeedMult: 1
-    MoveSpeedMult: 1
-    DamageDealtMult: 1
-    StrainCostMult: 1
-    Rooted: 0
-    Untargetable: 0
-    BreaksOnDamage: 0
-    StunImmune: 0
-    KeepsBlock: 0
-    Unstoppable: 0
-    RedirectsHits: 0
+    Force: 0
   SelfStatusesOnWindup: 0
   TargetStatusesOnHit: []
   SelfStatusesOnHit: []
@@ -167,6 +144,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  TranscendRecovery: -1
   Icon: {fileID: 2800000, guid: 6b0cd3ba626df9d4bb9302ff121da43b, type: 3}
   ExtraCinematic: 0
   Visuals:
@@ -182,4 +160,3 @@ MonoBehaviour:
     Value: 3
   - Key: strikes
     Value: 3
-  DataVersion: 16

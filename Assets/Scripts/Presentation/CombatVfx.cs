@@ -322,6 +322,7 @@ namespace TacticsGame.Presentation
                     charges.Remove(evt.ActorId);
                     if (actor == null) break;
                     var reason = ((InterruptInfo)evt.Payload).Reason ?? "";
+                    if (reason == "execution") break;   // it only drops what it was doing, to take part
                     Burst(sparks, Chest(actor), 14, new Color(0.75f, 0.75f, 0.8f), 3f, 0.12f, 0.4f);
                     string word = reason == "charge broken" ? GameText.Get("float.charge_broken", "CHARGE BROKEN") : reason == "stutter" ? GameText.Get("float.stuttered", "STUTTERED") : reason == "mesmerize" ? GameText.Get("float.mesmerize", "MESMERIZE!") : reason == "condition lost" ? GameText.Get("float.cancelled", "CANCELLED") : reason.StartsWith("resume failed") ? GameText.Get("float.cant_follow_up", "CAN'T FOLLOW UP") : reason == "never came in range" ? GameText.Get("float.out_of_reach", "OUT OF REACH") : reason == "target lost" ? GameText.Get("float.target_lost", "TARGET LOST") : GameText.Get("float.interrupted", "INTERRUPTED");
                     AddText(Head(actor), word, new Color(0.8f, 0.8f, 0.85f), 15f);
@@ -333,10 +334,11 @@ namespace TacticsGame.Presentation
                     var d = (DamageInfo)evt.Payload;
                     bool heavy = d.Impact == ImpactType.Heavy;
                     Vector3 away = actor != null ? Flat(target.transform.position - actor.transform.position).normalized : Vector3.zero;
-                    ActionDefinition hitBy;
+                    ActionDefinition hitBy = null;
+                    bool execution = d.ActionId != null && defs.TryGetValue(d.ActionId, out hitBy) && ExecutionBehavior.Is(hitBy);   // its number shows however small
                     Color c = d.ActionId != null && defs.TryGetValue(d.ActionId, out hitBy) && hitBy.Visuals != null && hitBy.Visuals.IsSet ? Color.Lerp(hitBy.Visuals.Color, Color.white, 0.4f) : (heavy ? HeavyColor : LightColor);
                     Burst(sparks, Chest(target), Inked ? (heavy ? 14 : 6) : (heavy ? 28 : 12), c, heavy ? 7f : 4.5f, heavy ? 0.16f : 0.1f, 0.35f, away * 0.8f);
-                    if (d.Amount >= 0.5f) InkHit(Chest(target), away, HitColor(d.ActionId, heavy ? HeavyColor : InkEdge), heavy, d.Critical);   // ink edges in the ability's own colour
+                    if (d.Amount >= 0.5f || execution) InkHit(Chest(target), away, HitColor(d.ActionId, heavy ? HeavyColor : InkEdge), heavy, d.Critical);   // ink edges in the ability's own colour
                     else if (d.BlockedAmount >= 0.5f || d.ShieldedAmount >= 0.5f) Rays(Chest(target) - away * 0.3f, new Color(0.6f, 0.85f, 1f), 1.2f, 0.2f);   // turned aside
                     if (d.ShieldedAmount > 0.5f && Inked) HaloFlash(Chest(target), 0.5f, 0.75f, 0.3f, new Color(0.7f, 0.9f, 1f));
                     if (heavy) rings.Add(new RingFx { Center = target.transform.position, From = 0.3f, To = 1.8f, Width = 0.1f, Life = 0.3f, Color = HeavyColor });
@@ -349,7 +351,7 @@ namespace TacticsGame.Presentation
                         AddText(Head(target) + Vector3.up * 0.6f, GameText.Get("float.critical", "CRITICAL"), CritColor, 18f, 1.8f);
                     }
                     else if (d.AsStrain >= 0.5f) AddText(Head(target), GameText.Format("float.strain_dealt", "+{0:0} STRAIN", d.AsStrain), new Color(0.75f, 0.55f, 1f), heavy ? 22f : 18f);   // Strange Axis: the damage came as strain
-                    else if (d.Amount >= 0.5f || d.BlockedAmount >= 0.5f) AddText(Head(target), d.Amount.ToString("0"), heavy ? HeavyColor : Color.white, heavy ? 26f : 19f);
+                    else if (d.Amount >= 0.5f || d.BlockedAmount >= 0.5f || execution) AddText(Head(target), d.Amount.ToString(execution && d.Amount < 1f ? "0.0" : "0"), heavy ? HeavyColor : Color.white, heavy ? 26f : 19f);
                     else if (defs.TryGetValue(d.ActionId ?? "", out hitDef) && hitDef.StrainOnTarget > 0.5f)
                         AddText(Head(target), GameText.Format("float.strain_dealt", "+{0:0} STRAIN", hitDef.StrainOnTarget), new Color(0.95f, 0.45f, 0.75f), 17f);   // a hit that only strains (Torrent of Strife)
                     if (d.ActionId == "fall")
@@ -614,11 +616,17 @@ namespace TacticsGame.Presentation
                     Burst(puffs, b.Center + Vector3.up * 0.2f, 12, WithAlpha(c, 0.6f), 1.6f, 0.5f, 0.6f, Vector3.up);
                     break;
                 }
+                case TacticsGame.Core.EventType.ExecutionStarted:
+                case TacticsGame.Core.EventType.ExecutionHold:
+                case TacticsGame.Core.EventType.ExecutionStrike:
+                    OnExecutionEvent(evt, actor, target);   // CombatVfx.Executions.cs
+                    break;
                 case TacticsGame.Core.EventType.AbilityFx:
                 {
                     var f = (FxInfo)evt.Payload;
                     if (f.Kind == "howl") PlayHowl(f);
                     else if (f.Kind == "glimpse" && evt.ActorId != null) glimpses[evt.ActorId] = f;   // DrawGlimpses, until its channel ends
+                    else if (PlayExecutionFx(f)) { }
                     else if (PlayDirectiveFx(f, actor, target)) { }   // the fate kit and the directives: CombatVfx.Directives.cs
                     else if (f.Kind == "purge_minds")
                     {

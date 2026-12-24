@@ -446,6 +446,7 @@ namespace TacticsGame.Core
             DevAdjustDamage(source, u, ref amount);
             float asStrain;
             float lost = TakeAsStrain(u, amount, out asStrain);   // Strange Axis
+            lost = Executions.Struck(u, source, lost);
             u.Health -= lost;
             if (source != null) u.LastAttackerId = source.Id;
             u.LastHitAction = null;

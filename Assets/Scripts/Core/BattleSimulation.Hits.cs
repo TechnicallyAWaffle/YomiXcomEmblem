@@ -533,6 +533,7 @@ namespace TacticsGame.Core
             hit.Dealt -= hit.Shielded;
             float asStrain;
             float lost = TakeAsStrain(target, hit.Dealt, out asStrain);   // Strange Axis: it still counts as dealt (triggers, reflects), as strain
+            lost = Executions.Struck(target, src, lost);   // a blow that sets off its execution leaves it standing
             target.Health -= lost;
             target.LastAttackerId = src.Id;
             target.LastHitAction = def;

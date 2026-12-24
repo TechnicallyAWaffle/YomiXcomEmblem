@@ -65,7 +65,7 @@ namespace TacticsGame.Presentation
                         Who(evt.TargetId, "an ability started on a unit the log doesn't know"));
                 }
                 case EventType.ActionInterrupted:
-                    if (!Known(evt.ActorId)) return null;
+                    if (!Known(evt.ActorId) || ((InterruptInfo)evt.Payload).Reason == "execution") return null;
                     return GameText.Format("log.interrupted", "{0}'s action is interrupted ({1})", UnitName(evt.ActorId), ReasonText.Of(((InterruptInfo)evt.Payload).Reason));
                 case EventType.Damage:
                 {
@@ -133,6 +133,8 @@ namespace TacticsGame.Presentation
                     bool dropped = Suspended != null && evt.TargetId != null && Suspended(evt.TargetId);
                     return GameText.Format("log.falls", "{0} {1} and falls {2:0.0}m", Who(evt.TargetId, "a fall by an unknown unit"), f.FromJump ? GameText.Get("log.word.knocked_out", "is knocked out of the air") : dropped ? GameText.Get("log.word.dropped", "is dropped") : GameText.Get("log.word.knocked_off", "is knocked off a ledge"), f.Height);
                 }
+                case EventType.ExecutionStarted:
+                    return GameText.Format("log.execution", "{0} opens the execution of {1}", Who(evt.ActorId, "an unknown unit"), Who(evt.TargetId, "an execution of an unknown unit"));
                 case EventType.Stun:
                     return GameText.Format("log.stunned", "{0} is stunned for {1:0.00}s", Who(evt.TargetId, "a stun on an unknown unit"), ((StunInfo)evt.Payload).Duration);
                 case EventType.Unravel:

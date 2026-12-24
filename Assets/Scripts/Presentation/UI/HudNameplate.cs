@@ -61,7 +61,8 @@ namespace TacticsGame.Presentation
 
         /// <summary>
         /// Show 'r' as of 'clock' (the playback clock). 'actRank' &gt; 0: the tactical view's act order. 'declutter' (Alt):
-        /// only the windup, health, strain and important-status bars. 'executeAt': Temperance's threshold on the squad's bars.
+        /// only the windup, health, strain and important-status bars. 'executeAt': the share of its health it is executed at
+        /// (the squad: Temperance's threshold; the last enemy: the squad's own execution); 0: no divider.
         /// </summary>
         public void Show(UnitHudModel.UnitReadout r, float clock, int actRank, bool declutter, float executeAt)
         {
@@ -80,7 +81,7 @@ namespace TacticsGame.Presentation
             activity.EnableInClassList("hidden", shownActivity.Length == 0);
             if (winding) ShowWindup(r, clock);
 
-            health.Health(r.Health, r.Dead ? 0f : r.Shield, r.MaxHealth, r.Team == Team.Player && !r.Dead ? executeAt : 0f);
+            health.Health(r.Health, r.Dead ? 0f : r.Shield, r.MaxHealth, !r.Dead ? executeAt : 0f);
             strain.Strain(r.Strain, r.MaxStrain, !r.Dead);
             ShowImportant(r, clock);
 

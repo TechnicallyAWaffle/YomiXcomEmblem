@@ -250,7 +250,7 @@ namespace TacticsGame.Presentation
         }
 
         /// <summary>How far a leg of its way counts as: over the ground, but a flying unit's speed is along its way, up and down too (FlightSystem.Step).</summary>
-        private float LegLength(Vector3 a, Vector3 b) { return flies ? Vector3.Distance(a, b) : FlatDistance(a, b); }
+        private float LegLength(Vector3 a, Vector3 b) { return flies || motionFlies ? Vector3.Distance(a, b) : FlatDistance(a, b); }
         private static float FlatDistance(Vector3 a, Vector3 b) { a.y = 0f; b.y = 0f; return Vector3.Distance(a, b); }
 
         private void Update()
@@ -471,14 +471,16 @@ namespace TacticsGame.Presentation
             Model.localScale = new Vector3(modelScale.x * (1f + squash * 0.5f), modelScale.y * (1f - squash), modelScale.z * (1f + squash * 0.5f));
         }
 
+        public void FaceToward(Vector3 point)
+        {
+            Vector3 look = point - transform.position; look.y = 0f;
+            if (look.sqrMagnitude > 1e-6f) transform.rotation = Quaternion.LookRotation(look);
+        }
+
         // ---- Presentation hooks: fill in with your animation controller / VFX ----
         public void PlayWindup(string actionId, float windupSeconds, UnitView target)
         {
-            if (target != null)
-            {
-                Vector3 look = target.transform.position - transform.position; look.y = 0f;
-                if (look.sqrMagnitude > 1e-6f) transform.rotation = Quaternion.LookRotation(look);
-            }
+            if (target != null) FaceToward(target.transform.position);
             // Waits, holds and instant actions (Block) have no windup to show and no lunge to make.
             lungeOnResolve = windupSeconds > 0f;
             if (lungeOnResolve && Director != null) { windupStart = Clock; windupEnd = windupStart + windupSeconds; }
@@ -583,6 +585,8 @@ namespace TacticsGame.Presentation
             if (Director != null) stunnedUntil = Clock + seconds;
             Trigger("Stun");
         }
+        /// <summary>Let go of a stun before its time.</summary>
+        public void EndStun() { stunnedUntil = -1f; }
         public void PlayUnravel() { Trigger("Unravel"); }
         /// <summary>Down. crumble: its body crumbles to dust CorpseSeconds later (an enemy's: UpdateCrumble).</summary>
         public void PlayDeath(bool crumble = false)

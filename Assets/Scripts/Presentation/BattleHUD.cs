@@ -243,7 +243,7 @@ namespace TacticsGame.Presentation
                     plate.Shown = true;
                     plate.Place(RuntimePanelUtils.CameraTransformWorldToPanel(root.panel, world, cam));
                     int rank;
-                    plate.Show(r, Director.PlaybackClock, actRank.TryGetValue(pair.Key, out rank) ? rank : 0, declutter, TemperanceDisplay.ExecuteThreshold);
+                    plate.Show(r, Director.PlaybackClock, actRank.TryGetValue(pair.Key, out rank) ? rank : 0, declutter, r.Team == Team.Player ? TemperanceDisplay.ExecuteThreshold : r.ExecuteAt);
                     plate.HighlightStrain(pair.Key == HighlightedStrain);
                 }
             }

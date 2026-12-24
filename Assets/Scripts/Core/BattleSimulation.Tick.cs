@@ -12,6 +12,14 @@ namespace TacticsGame.Core
         private void Step()
         {
             tick++;
+            if (Executions.Running)
+            {
+                // An execution: the world stands still but for those in it.
+                Executions.Tick();
+                AddSpawns();
+                ProcessDeaths();
+                return;
+            }
             TickFocus();
             TickLifts();
             TickAerialSlams();
@@ -56,6 +64,7 @@ namespace TacticsGame.Core
             AddSpawns();
             Hooks.Tick.Run(this, this);   // the rules that run every tick (Etchings)
             if (State.Units.Any(u => u.Health <= 0f && u.Phase != UnitPhase.Dead)) ProcessDeaths();   // killed since the actions landed (a scheduled strike, a blast, a status running out): it falls this tick too, before anyone is asked for orders
+            Executions.Tick();   // last: the last enemy marked, or a blow this tick that sets off its execution
         }
 
         /// <summary>Is this tick one of every 'ticks' (for rules that run in steps)?</summary>
@@ -323,7 +332,8 @@ namespace TacticsGame.Core
         /// </summary>
         private bool HoldsOn(Unit u)
         {
-            if (u.HasFlag(StatusFlags.Unkillable)) { BackToOne(u); return true; }
+            if (Executions.Kills(u)) return false;   // executed: nothing saves it
+            if (Executions.Spares(u) || u.HasFlag(StatusFlags.Unkillable)) { BackToOne(u); return true; }
             if (LastStand(u)) return true;   // a last-stand ability instead of death (ANAMNESIS)
             return Hooks.HoldingOn.Count > 0 && Hooks.HoldingOn.Run(this, new UnitCheck { Unit = u }).Result;
         }
@@ -365,7 +375,7 @@ namespace TacticsGame.Core
                 RiseInStorm(u);   // died in a storm (Mnemonic Storm): it rises on the enemies' side
             }
 
-            if (Outcome != BattleOutcome.InProgress) return;   // decided earlier this tick
+            if (Outcome != BattleOutcome.InProgress || Executions.Running) return;   // decided earlier this tick, or an execution still playing out
             bool playersAlive = State.Units.Any(u => (u.Team == Team.Player || u.HomeTeam == Team.Player) && u.IsAlive && !u.AIControlled && !u.IsMakina);   // AI-played summons and Makina don't hold the field for a fallen squad; an INSANE squad member still does
             // With a boss in the fight, beating the bosses wins it (the endless reinforcements don't count); else every foe must fall.
             bool bossFight = State.Units.Any(u => u.IsBoss) || Reinforcements.Pending.Any(d => d.Definition.Boss) || spawns.Exists(s => s.Definition.Boss);
@@ -379,6 +389,25 @@ namespace TacticsGame.Core
             Outcome = !playersAlive && !enemiesAlive ? BattleOutcome.Draw
                     : playersAlive ? BattleOutcome.PlayerVictory : BattleOutcome.PlayerDefeat;
             Emit(EventType.BattleEnd, null, null);
+        }
+
+        /// <summary>The one enemy left whose fall wins the battle (ProcessDeaths' own terms): null while there is another, one still to
+        /// come that must be fought, or a boss in the fight; or if nothing wins it (HoldVictory).</summary>
+        internal Unit LastFoe()
+        {
+            if (HoldVictory || Outcome != BattleOutcome.InProgress || spawns.Exists(s => s.Team != Team.Player && !s.Definition.MapObjective)) return null;
+            Unit last = null;
+            foreach (var u in State.Units)
+            {
+                if (u.IsBoss) return null;
+                if (u.Team == Team.Player || u.HomeTeam == Team.Player || !u.IsAlive || u.IsMapObjective) continue;
+                if (last != null) return null;
+                last = u;
+            }
+            if (last == null) return null;
+            foreach (var d in Reinforcements.Pending)
+                if (d.Definition.Boss || (AwaitReinforcements && d.Team != Team.Player && !d.Anywhere)) return null;
+            return last;
         }
 
         /// <summary>

@@ -56,6 +56,7 @@ namespace TacticsGame.Core
                 }
                 pendingDashes.Clear();
             }
+            if (Executions.Running) return new List<DecisionRequest>();   // nobody decides anything until it is over
             var decisions = new List<DecisionRequest>(pendingDashes);
             foreach (var unit in State.Units.ToArray())
             {
@@ -192,8 +193,18 @@ namespace TacticsGame.Core
         {
             var def = cmd != null ? cmd.Action : null;
             if (u == null || !u.IsAlive || def == null) return;
-            if (u.Phase == UnitPhase.Windup || u.Phase == UnitPhase.Charging) Interrupt(u, "overtaken", false);
-            if (u.Phase == UnitPhase.Channeling) EndChannel(u, "overtaken", false);
+            Halt(u, "overtaken");
+            var behavior = ActionBehaviors.Get(def.BehaviorId);
+            StartAction(u, cmd, behavior, WindupOf(u, def));   // a "resumed" start: no costs
+            if (def.SelfStatusesOnWindup) ApplySelfStatuses(u, def);   // which come with the costs otherwise
+        }
+
+        /// <summary>'u' stops whatever it was doing (a windup, a charge, a channel, a walk, a recovery, a stun, a grip) and stands
+        /// ready; up in the air it is set down. The views aren't told where that leaves it.</summary>
+        internal void Halt(Unit u, string reason)
+        {
+            if (u.Phase == UnitPhase.Windup || u.Phase == UnitPhase.Charging) Interrupt(u, reason, false);
+            if (u.Phase == UnitPhase.Channeling) EndChannel(u, reason, false);
             if (u.Phase == UnitPhase.Moving) HaltWalk(u);
             ClearChase(u);
             if (u.Grapple != null) Grapples.End(u);
@@ -205,9 +216,6 @@ namespace TacticsGame.Core
             if (u.FallLandAt >= 0f || u.GlideEnd >= 0f) { u.Position = Terrain.OnGround(u.GlideEnd >= 0f ? u.GlideTo : u.Position); u.FallLandAt = -1f; u.GlideEnd = -1f; }
             DropDodgeDecision(u);
             u.Phase = UnitPhase.Ready;
-            var behavior = ActionBehaviors.Get(def.BehaviorId);
-            StartAction(u, cmd, behavior, WindupOf(u, def));   // a "resumed" start: no costs
-            if (def.SelfStatusesOnWindup) ApplySelfStatuses(u, def);   // which come with the costs otherwise
         }
 
         private float creepCarry;

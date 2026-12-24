@@ -82,6 +82,14 @@ namespace TacticsGame.ContentTests
             Assert.IsEmpty(errors, "Class lists disagree:\n" + string.Join("\n", errors));
         }
 
+        /// <summary>Every player class has its starter, followup and finisher for an execution (ExecutionSystem).</summary>
+        [Test]
+        public void EveryClassTakesPartInExecutions()
+        {
+            var without = Classes().Where(c => !c.CanExecute).Select(c => c.name).ToList();
+            Assert.IsEmpty(without, "Without all three execution abilities: " + string.Join(", ", without));
+        }
+
         /// <summary>The basic attack stays on key 1 while one of its linked stages is open (Scepter of Tyranny showing Scepter
         /// of Neglect or Insanity): the slot is the basic attack's, whatever stage it shows (OrderInputState.Slots).</summary>
         [Test]

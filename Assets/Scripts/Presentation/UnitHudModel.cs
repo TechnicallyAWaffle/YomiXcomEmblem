@@ -24,6 +24,7 @@ namespace TacticsGame.Presentation
             public Team Team;
             public float Health, MaxHealth, Strain, MaxStrain;
             public string StrainName;   // what its strain is called (the Forsaken: Entropy); empty: strain
+            public float ExecuteAt;   // the last enemy: the share of its max health the squad executes it at (ExecutionMark; 0: not marked)
             public float Shield;   // what its shields will still soak (ShieldChanged): a blue stretch of the health bar
             public readonly List<string> Statuses = new List<string>();
             public List<string> Passives = new List<string>();   // passive ids (PassiveDisplay: their names and what they do)
@@ -251,6 +252,12 @@ namespace TacticsGame.Presentation
                 }
                 case TacticsGame.Core.EventType.Stun:
                     if (target != null) target.Activity = GameText.Get("hud.activity.stunned", "stunned");
+                    break;
+                case TacticsGame.Core.EventType.ExecutionMark:
+                    if (target != null) target.ExecuteAt = (float)evt.Payload;
+                    break;
+                case TacticsGame.Core.EventType.ExecutionHold:
+                    if (target != null) target.Activity = (bool)evt.Payload ? GameText.Get("hud.activity.stunned", "stunned") : "";
                     break;
                 case TacticsGame.Core.EventType.StrainChanged:
                     if (actor != null) actor.Strain = ((StrainInfo)evt.Payload).Total;

@@ -96,6 +96,9 @@ namespace TacticsGame.Core
         /// it is set off again.</summary>
         public bool HoldEnemies { get { return On(BattleFlag.HoldEnemies); } set { Set(BattleFlag.HoldEnemies, value); } }
 
+        /// <summary>The last enemy is never executed (a prediction: it shows what the order itself does).</summary>
+        public bool NoExecutions { get { return On(BattleFlag.NoExecutions); } set { Set(BattleFlag.NoExecutions, value); } }
+
         /// <summary>What a held enemy does when it would decide (HoldEnemies).</summary>
         private readonly IUnitAI heldAI = new IdleAI();
 
@@ -135,6 +138,8 @@ namespace TacticsGame.Core
         public readonly GrantSystem Grants;
         /// <summary>The orders each unit has waiting, and a plan's HASTE (PlanSystem).</summary>
         public readonly PlanSystem Plans;
+        /// <summary>The squad finishing off the last enemy together (ExecutionSystem).</summary>
+        public readonly ExecutionSystem Executions;
         private bool playerTurnOpen;   // true while the sim is paused on a player unit's turn (move-cancel window)
         private int deployCounter;
         private readonly Dictionary<string, int> serials = new Dictionary<string, int>();
@@ -197,6 +202,7 @@ namespace TacticsGame.Core
             Melds = new MeldSystem(this);
             Grants = new GrantSystem(this);
             Plans = new PlanSystem(this);
+            Executions = new ExecutionSystem(this);
             Timeline = new BattleTimeline { InitialState = start.Clone() };
             State = start.Clone();
             if (State.Terrain == null) State.Terrain = Timeline.InitialState.Terrain = new TerrainMap();
@@ -284,6 +290,7 @@ namespace TacticsGame.Core
             Recording(BattleCall.Submit(cmd));
             try
             {
+            if (Executions.Running) return;   // the execution has everyone: no orders until it is over
             Plans.Enqueue(cmd);
             var u = GetUnit(cmd.UnitId);
             if (CommandSubmitted != null && u != null && u.Team == Team.Player && !u.AIControlled) CommandSubmitted(cmd);

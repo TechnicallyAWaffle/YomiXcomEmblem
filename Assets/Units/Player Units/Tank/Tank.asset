@@ -33,6 +33,7 @@ MonoBehaviour:
   CannotFocus: 0
   CannotMove: 0
   CannotDash: 0
+  CannotTranscendMove: 0
   CannotDodge: 0
   MapObjective: 0
   StrainPerSecond: 0
@@ -59,6 +60,9 @@ MonoBehaviour:
   DivergeAction: {fileID: 0}
   RegressAction: {fileID: 0}
   InsanityAction: {fileID: 0}
+  ExecutionStarter: {fileID: 11400000, guid: 056d4809601403c418505af60f1af24f, type: 2}
+  ExecutionFollowup: {fileID: 11400000, guid: 5fc2472170fa03743a3d90c593731fad, type: 2}
+  ExecutionFinisher: {fileID: 11400000, guid: 8c3f70542271ad94785b509e5b387136, type: 2}
   Description: 
   Universal: {fileID: 11400000, guid: 8d752144b2c92e640a8570bb313d0a88, type: 2}
   Dash: {fileID: 11400000, guid: af957ff18056eb34eb52cf0373026d02, type: 2}
@@ -87,6 +91,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: b31e08c7580375f4ebc2c364c4dbbe81, type: 2}
   Passives: []
   AIProfile: 
+  Tactics: {fileID: 0}
+  StyleWeights: {fileID: 0}
   Boss: 0
   ViewPrefab: {fileID: 2525647911054256709, guid: b57f9a915ba94bb468bedf8d04e76ee2, type: 3}
   Model: {fileID: 919132149155446097, guid: a51ec53989de6c34d816f26d440d376a, type: 3}

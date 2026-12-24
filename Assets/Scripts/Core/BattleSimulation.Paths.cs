@@ -193,7 +193,7 @@ namespace TacticsGame.Core
         /// <summary>Is 'unit' holding 'other' (Subjugate)? A captive is carried along, so it is never in its captor's way.</summary>
         private static bool Holds(Unit unit, Unit other) { return unit.Grapple != null && unit.Grapple.TargetId == other.Id; }
 
-        private bool IsSpotFree(Unit unit, Vector3 p)
+        internal bool IsSpotFree(Unit unit, Vector3 p)
         {
             foreach (var u in State.Units)
             {

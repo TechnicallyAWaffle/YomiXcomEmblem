@@ -33,6 +33,7 @@ MonoBehaviour:
   CannotFocus: 0
   CannotMove: 0
   CannotDash: 0
+  CannotTranscendMove: 0
   CannotDodge: 0
   MapObjective: 0
   StrainPerSecond: 0
@@ -59,6 +60,9 @@ MonoBehaviour:
   DivergeAction: {fileID: 0}
   RegressAction: {fileID: 0}
   InsanityAction: {fileID: 0}
+  ExecutionStarter: {fileID: 11400000, guid: 5b8d92801ad53ec4aae9e2eea488fd0e, type: 2}
+  ExecutionFollowup: {fileID: 11400000, guid: b20460bf7eb4d6c49841c6ecdec28e04, type: 2}
+  ExecutionFinisher: {fileID: 11400000, guid: 3473d68cca233064784fbe5733d7d6f9, type: 2}
   Description: 
   Universal: {fileID: 11400000, guid: 789b922f559e46a4cbc6c2bd16c844df, type: 2}
   Dash: {fileID: 11400000, guid: af957ff18056eb34eb52cf0373026d02, type: 2}
@@ -94,6 +98,8 @@ MonoBehaviour:
   Passives:
   - karranos_sigil
   AIProfile: 
+  Tactics: {fileID: 0}
+  StyleWeights: {fileID: 0}
   Boss: 0
   ViewPrefab: {fileID: 2525647911054256709, guid: b57f9a915ba94bb468bedf8d04e76ee2, type: 3}
   Model: {fileID: 919132149155446097, guid: 1a95ce2171cb3334fbd39cc3d6bac84f, type: 3}

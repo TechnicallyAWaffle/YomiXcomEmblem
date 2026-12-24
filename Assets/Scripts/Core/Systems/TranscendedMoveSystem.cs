@@ -333,6 +333,29 @@ namespace TacticsGame.Core
             else move.Walk = sim.StartMove(u, new List<Vector3>(route.Path), ramp);   // standing: a walk that covers no ground, so on the ground in every way
         }
 
+        /// <summary>
+        /// The way of a Transcended Move with no windup and no price to 'to', on the ground or in the air, from 'from', at most 'maxSeconds' long
+        /// (faster, if it must be): what brings a unit into position in an execution. The caller moves it along. Null: there is no way.
+        /// </summary>
+        internal MoveInfo? Rush(Unit u, Vector3 from, Vector3 to, float maxSeconds)
+        {
+            string why;
+            bool aloft = Mathf.Max(to.y - sim.Terrain.HeightAt(to), from.y - sim.Terrain.HeightAt(from)) > TerrainMap.LowLedge;
+            var route = aloft ? null : Plan(u, from, to, out why);
+            if (route == null)
+            {
+                var up = Flown(u, from, to);
+                if (up == null) return null;
+                route = Finish(u, up.Path, true, true);
+            }
+            var path = new List<Vector3> { route.Path[0] };
+            if (route.Air) path.AddRange(route.Path.GetRange(1, route.Path.Count - 1)); else Trace(route.Path, path);
+            var move = new MoveInfo { Path = path, Speed = u.EffectiveMoveSpeed(), Fly = true, Ramp = new WalkRamp { StartShare = 1f, Boost = Mathf.Max(1.01f, Rules.SpeedMultiplier) } };
+            float seconds = move.SecondsFor(FlightSystem.Length(path));
+            if (seconds > maxSeconds) move.Speed *= seconds / Mathf.Max(BattleSimulation.TickLength, maxSeconds);
+            return move;
+        }
+
         /// <summary>Into the air along 'route', 'elapsed' seconds into 'ramp'.</summary>
         private void Launch(Unit u, TranscendedMoveState move, TranscendedRoute route, WalkRamp ramp, float elapsed)
         {

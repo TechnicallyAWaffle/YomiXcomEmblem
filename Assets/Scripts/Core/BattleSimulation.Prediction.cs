@@ -52,6 +52,7 @@ namespace TacticsGame.Core
             var b = Fork();
             if (b == null) return null;
             b.NoDodges = true;
+            b.NoExecutions = true;
             var nothing = new IdleAI { Seconds = 0.25f };
             b.EnemyAI = nothing; b.AllyAI = nothing; b.MaddenedAI = nothing;
             var p = new Prediction { Branch = b, Order = order.Clone(), StartsAt = b.Now, FirstEvent = b.Timeline.Events.Count };
@@ -85,6 +86,7 @@ namespace TacticsGame.Core
             var b = Fork();
             if (b == null) return null;
             b.NoDodges = true;
+            b.NoExecutions = true;
             var nothing = new IdleAI { Seconds = 0.25f };
             b.EnemyAI = nothing; b.AllyAI = nothing; b.MaddenedAI = nothing;
             var p = new PlanPreview { Branch = b, UnitId = id, StartsAt = b.Now, FirstEvent = b.Timeline.Events.Count };

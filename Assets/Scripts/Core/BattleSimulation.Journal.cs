@@ -7,7 +7,7 @@ namespace TacticsGame.Core
     /// battle names them by number).</summary>
     public enum BattleFlag
     {
-        HoldVictory, AwaitReinforcements, DevInvulnerablePlayers, DevOneHitKills, PlayersAlwaysDodge, PlayerHealthFloor, NoDodges, HoldEnemies,
+        HoldVictory, AwaitReinforcements, DevInvulnerablePlayers, DevOneHitKills, PlayersAlwaysDodge, PlayerHealthFloor, NoDodges, HoldEnemies, NoExecutions,
     }
 
     /// <summary>
