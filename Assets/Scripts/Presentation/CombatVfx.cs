@@ -187,6 +187,7 @@ namespace TacticsGame.Presentation
             if (glow != null) glow.Clear();
             foreach (var f in flashPool) { f.Light.enabled = false; f.Age = f.Life = 0f; }
             corpses.RemoveAll(c => Clock >= c.At + UnitView.CrumbleSeconds);   // dust already: no more to throw up
+            SettleEchoes();
             ResetInk();
         }
 
@@ -322,6 +323,7 @@ namespace TacticsGame.Presentation
                     charges.Remove(evt.ActorId);
                     if (actor == null) break;
                     var reason = ((InterruptInfo)evt.Payload).Reason ?? "";
+                    if (reason == "execution") break;   // it only drops what it was doing, to take part
                     Burst(sparks, Chest(actor), 14, new Color(0.75f, 0.75f, 0.8f), 3f, 0.12f, 0.4f);
                     string word = reason == "charge broken" ? GameText.Get("float.charge_broken", "CHARGE BROKEN") : reason == "stutter" ? GameText.Get("float.stuttered", "STUTTERED") : reason == "mesmerize" ? GameText.Get("float.mesmerize", "MESMERIZE!") : reason == "condition lost" ? GameText.Get("float.cancelled", "CANCELLED") : reason.StartsWith("resume failed") ? GameText.Get("float.cant_follow_up", "CAN'T FOLLOW UP") : reason == "never came in range" ? GameText.Get("float.out_of_reach", "OUT OF REACH") : reason == "target lost" ? GameText.Get("float.target_lost", "TARGET LOST") : GameText.Get("float.interrupted", "INTERRUPTED");
                     AddText(Head(actor), word, new Color(0.8f, 0.8f, 0.85f), 15f);
@@ -333,10 +335,11 @@ namespace TacticsGame.Presentation
                     var d = (DamageInfo)evt.Payload;
                     bool heavy = d.Impact == ImpactType.Heavy;
                     Vector3 away = actor != null ? Flat(target.transform.position - actor.transform.position).normalized : Vector3.zero;
-                    ActionDefinition hitBy;
+                    ActionDefinition hitBy = null;
+                    bool execution = d.ActionId != null && defs.TryGetValue(d.ActionId, out hitBy) && ExecutionBehavior.Is(hitBy);   // its number shows however small
                     Color c = d.ActionId != null && defs.TryGetValue(d.ActionId, out hitBy) && hitBy.Visuals != null && hitBy.Visuals.IsSet ? Color.Lerp(hitBy.Visuals.Color, Color.white, 0.4f) : (heavy ? HeavyColor : LightColor);
                     Burst(sparks, Chest(target), Inked ? (heavy ? 14 : 6) : (heavy ? 28 : 12), c, heavy ? 7f : 4.5f, heavy ? 0.16f : 0.1f, 0.35f, away * 0.8f);
-                    if (d.Amount >= 0.5f) InkHit(Chest(target), away, HitColor(d.ActionId, heavy ? HeavyColor : InkEdge), heavy, d.Critical);   // ink edges in the ability's own colour
+                    if (d.Amount >= 0.5f || execution) InkHit(Chest(target), away, HitColor(d.ActionId, heavy ? HeavyColor : InkEdge), heavy, d.Critical);   // ink edges in the ability's own colour
                     else if (d.BlockedAmount >= 0.5f || d.ShieldedAmount >= 0.5f) Rays(Chest(target) - away * 0.3f, new Color(0.6f, 0.85f, 1f), 1.2f, 0.2f);   // turned aside
                     if (d.ShieldedAmount > 0.5f && Inked) HaloFlash(Chest(target), 0.5f, 0.75f, 0.3f, new Color(0.7f, 0.9f, 1f));
                     if (heavy) rings.Add(new RingFx { Center = target.transform.position, From = 0.3f, To = 1.8f, Width = 0.1f, Life = 0.3f, Color = HeavyColor });
@@ -349,7 +352,7 @@ namespace TacticsGame.Presentation
                         AddText(Head(target) + Vector3.up * 0.6f, GameText.Get("float.critical", "CRITICAL"), CritColor, 18f, 1.8f);
                     }
                     else if (d.AsStrain >= 0.5f) AddText(Head(target), GameText.Format("float.strain_dealt", "+{0:0} STRAIN", d.AsStrain), new Color(0.75f, 0.55f, 1f), heavy ? 22f : 18f);   // Strange Axis: the damage came as strain
-                    else if (d.Amount >= 0.5f || d.BlockedAmount >= 0.5f) AddText(Head(target), d.Amount.ToString("0"), heavy ? HeavyColor : Color.white, heavy ? 26f : 19f);
+                    else if (d.Amount >= 0.5f || d.BlockedAmount >= 0.5f || execution) AddText(Head(target), d.Amount.ToString(execution && d.Amount < 1f ? "0.0" : "0"), heavy ? HeavyColor : Color.white, heavy ? 26f : 19f);
                     else if (defs.TryGetValue(d.ActionId ?? "", out hitDef) && hitDef.StrainOnTarget > 0.5f)
                         AddText(Head(target), GameText.Format("float.strain_dealt", "+{0:0} STRAIN", hitDef.StrainOnTarget), new Color(0.95f, 0.45f, 0.75f), 17f);   // a hit that only strains (Torrent of Strife)
                     if (d.ActionId == "fall")
@@ -397,7 +400,8 @@ namespace TacticsGame.Presentation
                 }
                 case TacticsGame.Core.EventType.Dodge:
                     if (target == null) break;
-                    AddText(Head(target), GameText.Get("float.dodge", "DODGE"), new Color(0.4f, 1f, 0.95f), 19f);
+                    if (evt.TargetId == dodgeToldFor) dodgeToldFor = null;   // DodgeMoment tells it, once the camera is there
+                    else AddText(Head(target), GameText.Get("float.dodge", "DODGE"), DodgeColor, 19f);
                     if (Inked)
                     {
                         // A sway out of the way: a short colour-split smear across the body.
@@ -424,26 +428,14 @@ namespace TacticsGame.Presentation
                         break;
                     }
                     if (dash.Fall) break;   // the Fall event and the landing's Damage show it
-                    BeginTrail(actor, dash.To, dash.Duration);   // the streaks grow behind it as it goes
                     if (dash.Forced)
                     {
+                        BeginTrail(actor, dash.To, dash.Duration);   // the streak grows behind it as it goes
                         AddLine(new[] { dash.From + Vector3.up * 0.8f, dash.To + Vector3.up * 0.8f }, new Color(1f, 0.6f, 0.3f), 0.18f, 0.4f);
                         Burst(puffs, dash.To + Vector3.up * 0.1f, 10, new Color(0.7f, 0.65f, 0.55f, 0.7f), 1.2f, 0.4f, 0.6f);
+                        EndTrail();
                     }
-                    else if (Inked)
-                    {
-                        // Afterimage: a colour-split smear from where it stood to where it goes.
-                        Smear(dash.From, dash.To, 0.4f);
-                        rings.Add(new RingFx { Center = dash.From, From = 0.5f, To = 0.2f, Width = 0.06f, Life = 0.4f, Color = SmearA });
-                    }
-                    else
-                    {
-                        // Afterimage: a few streaks at body heights plus a ghost ring where the unit stood.
-                        foreach (float h in new[] { 0.3f, 1f, 1.6f })
-                            AddLine(new[] { dash.From + Vector3.up * h, dash.To + Vector3.up * h }, new Color(0.4f, 1f, 0.95f, 0.7f), 0.12f, 0.35f, 0.02f);
-                        rings.Add(new RingFx { Center = dash.From, From = 0.5f, To = 0.2f, Width = 0.06f, Life = 0.4f, Color = new Color(0.4f, 1f, 0.95f) });
-                    }
-                    EndTrail();
+                    else BeginEchoes(evt.ActorId, dash, evt.SimTime);   // silhouettes of itself, as on a Transcended Move
                     break;
                 }
                 case TacticsGame.Core.EventType.MoveStarted:
@@ -614,11 +606,17 @@ namespace TacticsGame.Presentation
                     Burst(puffs, b.Center + Vector3.up * 0.2f, 12, WithAlpha(c, 0.6f), 1.6f, 0.5f, 0.6f, Vector3.up);
                     break;
                 }
+                case TacticsGame.Core.EventType.ExecutionStarted:
+                case TacticsGame.Core.EventType.ExecutionHold:
+                case TacticsGame.Core.EventType.ExecutionStrike:
+                    OnExecutionEvent(evt, actor, target);   // CombatVfx.Executions.cs
+                    break;
                 case TacticsGame.Core.EventType.AbilityFx:
                 {
                     var f = (FxInfo)evt.Payload;
                     if (f.Kind == "howl") PlayHowl(f);
                     else if (f.Kind == "glimpse" && evt.ActorId != null) glimpses[evt.ActorId] = f;   // DrawGlimpses, until its channel ends
+                    else if (PlayExecutionFx(f)) { }
                     else if (PlayDirectiveFx(f, actor, target)) { }   // the fate kit and the directives: CombatVfx.Directives.cs
                     else if (f.Kind == "purge_minds")
                     {
@@ -1499,7 +1497,7 @@ namespace TacticsGame.Presentation
             if (TacticalView.On)
             {
                 // The tactical view: no effects (passing ones are dropped), only the targeting arrows and the weakpoints.
-                lines.Clear(); rings.Clear();
+                lines.Clear(); rings.Clear(); SettleEchoes();
                 foreach (var f in flashPool) f.Light.enabled = false;
                 markers.Begin();
                 if (Inked) kit.Begin();
@@ -2307,6 +2305,20 @@ namespace TacticsGame.Presentation
             l.FollowUntil = trailUntil;
             l.Points[last] = l.Points[0];
             return l;
+        }
+
+        private static readonly Color DodgeColor = new Color(0.4f, 1f, 0.95f);
+        private string dodgeToldFor;
+
+        /// <summary>The dodge 'unitId' is about to make is told by TellDodge, not as it happens.</summary>
+        public void DodgeToldBy(string unitId) { dodgeToldFor = unitId; }
+
+        /// <summary>"Dodge!" over 'unitId' now.</summary>
+        public void TellDodge(string unitId)
+        {
+            dodgeToldFor = null;
+            var view = Director != null ? Director.FindView(unitId) : null;
+            if (view != null) AddText(Head(view), GameText.Get("float.dodge_told", "Dodge!"), DodgeColor, 24f, 1.2f);
         }
 
         private void AddText(Vector3 pos, string text, Color color, float size, float weight = 1f)

@@ -25,6 +25,7 @@ namespace TacticsGame.Presentation
             Inspector = s.Inspector;
         }
 
+
         public BattleController Controller;
         public PlaybackDirector Director;
         public Camera Camera;
@@ -69,7 +70,7 @@ namespace TacticsGame.Presentation
         // ------------------------------------------------------------------ the document
 
         private VisualElement root, hud, nameplateLayer, log, logLines;
-        private Label banner, logHeader, hint;
+        private Label banner, alert, logHeader, hint;
         private HudDetails details;
         private readonly Dictionary<string, HudNameplate> nameplates = new Dictionary<string, HudNameplate>();
         private readonly List<Label> logLabels = new List<Label>();
@@ -91,6 +92,7 @@ namespace TacticsGame.Presentation
             dim = hud.Q("dim");
             dimEdges = hud.Q("dimEdges");
             banner = hud.Q<Label>("banner");
+            alert = hud.Q<Label>("alert");
             log = hud.Q("log");
             logHeader = hud.Q<Label>("logHeader");
             logLines = hud.Q("logLines");
@@ -111,7 +113,7 @@ namespace TacticsGame.Presentation
         private void LateUpdate()
         {
             if (!Ready()) return;
-            bool up = Director != null && Director.Timeline != null && !UiModal.Open;
+            bool up = Director != null && Director.Timeline != null && !UiModal.Open && !UiDeclutter.Bare;
             hud.EnableInClassList("hidden", !up);
             if (!up) { LogRect = new Rect(); return; }
             if (M.Units.Count == 0) Rebuild();
@@ -120,10 +122,13 @@ namespace TacticsGame.Presentation
             bool declutter = UiDeclutter.On;
             ShowNameplates(declutter);
             ShowTags(declutter);
+            ShowAlert(declutter);
             hint.EnableInClassList("hidden", !declutter);
             if (declutter)
             {
-                hint.text = GameText.Format("hud.declutter_hint", "UI hidden. Press {0} to show it again.", GameInput.Display(GameInput.UI.Declutter));
+                string key = GameInput.Display(GameInput.UI.Declutter);
+                hint.text = UiDeclutter.BareNext ? GameText.Format("hud.declutter_hint_replay", "Press {0} to hide everything, and again to show it all.", key)
+                                                 : GameText.Format("hud.declutter_hint", "UI hidden. Press {0} to show it again.", key);
                 details.Hide();
                 log.AddToClassList("hidden");
                 banner.AddToClassList("hidden");
@@ -133,6 +138,46 @@ namespace TacticsGame.Presentation
             ShowDetails();
             ShowLog();
             ShowBanner();
+        }
+
+        // ------------------------------------------------------------------ what the ability being aimed would do
+
+        private Dictionary<string, HitForecast> forecast;
+        private float forecastSince;
+
+        /// <summary>What the order being aimed would do to each unit (BattleSimulation.Forecast), pulsing on their bars; null:
+        /// nothing is being aimed. The same one again carries on.</summary>
+        public void ShowForecast(Dictionary<string, HitForecast> units)
+        {
+            if (units == forecast) return;
+            forecast = units;
+            forecastSince = Time.unscaledTime;
+        }
+
+        // ------------------------------------------------------------------ alerts
+
+        [Header("Alerts")]
+        [Tooltip("Real seconds an alert (an order that failed) stays up, and takes to fade after that.")]
+        [Min(0f)] public float AlertSeconds = 0.5f;
+        [Min(0.01f)] public float AlertFadeSeconds = 0.5f;
+        private float alertAt = -99f;
+        private string alertText;
+
+        /// <summary>'text' large and red across the top of the screen for a moment.</summary>
+        public void Alert(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return;
+            alertText = text;
+            alertAt = Time.unscaledTime;
+        }
+
+        private void ShowAlert(bool declutter)
+        {
+            float left = alertAt + AlertSeconds + AlertFadeSeconds - Time.unscaledTime;
+            alert.EnableInClassList("hidden", declutter || left <= 0f);
+            if (left <= 0f) return;
+            alert.text = alertText;
+            alert.style.opacity = Mathf.Clamp01(left / AlertFadeSeconds);   // per frame
         }
 
         private VisualElement dim, dimEdges;
@@ -218,6 +263,15 @@ namespace TacticsGame.Presentation
         /// <summary>The unit whose strain bar is outlined and pulsing (the tutorial pointing at it), or null.</summary>
         public string HighlightedStrain;
 
+        /// <summary>Where 'unitId''s bars are, in shares of the screen from its top left (empty: not shown).</summary>
+        public Rect BarsOf(string unitId)
+        {
+            HudNameplate plate;
+            if (hud == null || hud.panel == null || !nameplates.TryGetValue(unitId, out plate)) return new Rect();
+            Rect b = plate.Bars, all = hud.panel.visualTree.worldBound;
+            return all.width > 0f && b.width > 0f ? new Rect(b.x / all.width, b.y / all.height, b.width / all.width, b.height / all.height) : new Rect();
+        }
+
         private void ShowNameplates(bool declutter)
         {
             var cam = Camera != null ? Camera : Camera.main;
@@ -243,7 +297,10 @@ namespace TacticsGame.Presentation
                     plate.Shown = true;
                     plate.Place(RuntimePanelUtils.CameraTransformWorldToPanel(root.panel, world, cam));
                     int rank;
-                    plate.Show(r, Director.PlaybackClock, actRank.TryGetValue(pair.Key, out rank) ? rank : 0, declutter, TemperanceDisplay.ExecuteThreshold);
+                    HitForecast coming = null;
+                    if (forecast != null) forecast.TryGetValue(pair.Key, out coming);
+                    plate.Show(r, Director.PlaybackClock, actRank.TryGetValue(pair.Key, out rank) ? rank : 0, declutter, r.Team == Team.Player ? TemperanceDisplay.ExecuteThreshold : r.ExecuteAt,
+                               coming, Time.unscaledTime - forecastSince);
                     plate.HighlightStrain(pair.Key == HighlightedStrain);
                 }
             }
@@ -329,7 +386,8 @@ namespace TacticsGame.Presentation
         private ScrollView inspectList;
         private StatusTipStack inspectStatuses;
 
-        /// <summary>The popups for the statuses of the ability popup the pointer is over in the inspect list, beside it.</summary>
+        /// <summary>The popups for the statuses of the ability popup the pointer is over in the inspect list, beside it, while the
+        /// details key is held (AbilityDetails).</summary>
         private void ShowInspectStatuses()
         {
             AbilityTipElement over = null;
@@ -339,7 +397,9 @@ namespace TacticsGame.Presentation
                 {
                     if (over == null && t.resolvedStyle.display != DisplayStyle.None && t.worldBound.Contains(at)) over = t;
                 });
-            inspectStatuses.Show(over != null ? over.Statuses : null);
+            var named = over != null ? over.Statuses : null;
+            if (named != null && named.Count > 0) AbilityDetails.NoteShown();
+            inspectStatuses.Show(AbilityDetails.Held ? named : null);
             inspectStatuses.Beside(over);
         }
 

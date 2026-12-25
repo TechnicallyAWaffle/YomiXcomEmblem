@@ -92,6 +92,8 @@ namespace TacticsGame.Presentation
         public Color FreeAimColor = new Color(1f, 0.75f, 0.35f, 0.9f);   // the free-aim cone while it fills
         public Color GatherColor = new Color(0.55f, 0.85f, 1f, 0.85f);   // who an ability takes along (Stride In Unison)
         public Color RangeColor = new Color(1f, 1f, 1f, 0.35f);
+        [Tooltip("The reach of the ability whose button is hovered: its ring.")]
+        public Color HoveredReachColor = new Color(0.2f, 0.62f, 1f, 0.95f);
         [Tooltip("The area around the unit an ability with no aiming hits, shown while its button is hovered.")]
         public Color AreaPreviewColor = new Color(1f, 0.6f, 0.35f, 0.6f);
         public Color PlanColor = new Color(0.4f, 0.85f, 1f, 0.9f);
@@ -153,6 +155,7 @@ namespace TacticsGame.Presentation
         {
             S.Began += () => { holdDef = null; if (FocusOnReadyUnit) FocusCurrent(); };
             S.Looked += u => { if (u != null && Rig != null) Rig.FocusOn(u.Position, false, true); };
+            S.OrderFailed += why => { if (hud != null) hud.Alert(why); };
             S.Transcended += () => transcendFlashUntil = Time.unscaledTime + 0.3f;
             markers = new WorldMarkers(transform);
         }
@@ -373,6 +376,82 @@ namespace TacticsGame.Presentation
             if (Rig != null && Rig.InputEnabled) { Rig.InputEnabled = false; cameraHeld = true; }
         }
 
+        // ------------------------------------------------------------------ what the aimed ability would do (on the bars)
+
+        [Header("Forecast (while aiming)")]
+        [Tooltip("Real seconds the aim must rest on the same units before what it would do to them shows on their bars.")]
+        [Min(0f)] public float ForecastDelay = 0.08f;
+        private string forecastKey, forecastDone;
+        private float forecastKeySince;
+
+        /// <summary>
+        /// Every frame: what the order the cursor would give does to each unit it touches (BattleSimulation.Forecast), for their
+        /// bars (BattleHUD.ShowForecast) and weakpoints (CombatVfx.Forecast). Worked out once for each set of units aimed at:
+        /// it plays the battle out in a fork.
+        /// </summary>
+        private void UpdateForecast(Unit unit)
+        {
+            string key = null;
+            var order = unit != null && Active && !Suspended && !Predicting && !UiDeclutter.On && aimHoldStart < 0f ? ForecastOrder(unit, out key) : null;
+            if (order == null || key != forecastKey)
+            {
+                forecastKey = order != null ? key : null;
+                forecastKeySince = Time.unscaledTime;
+                if (forecastDone != null) SetForecast(null);
+                forecastDone = null;
+                if (order == null) return;
+            }
+            if (forecastDone == key || Time.unscaledTime - forecastKeySince < ForecastDelay) return;
+            forecastDone = key;
+            var orders = S.Plan.Select(p => p.Command).ToList();
+            orders.Add(order);
+            SetForecast(sim.Forecast(orders, S.Pending));
+        }
+
+        private void SetForecast(Dictionary<string, HitForecast> units)
+        {
+            if (hud != null) hud.ShowForecast(units);
+            if (vfx != null) vfx.Forecast = units;
+        }
+
+        /// <summary>The order to forecast and what tells it from the next ('key'); null: nothing is aimed at anyone.</summary>
+        private UnitCommand ForecastOrder(Unit unit, out string key)
+        {
+            key = null;
+            var def = S.Selected;
+            if (def == null || S.Redirecting || OrderInputState.IsMove(def) || ActionBehaviors.Get(def.BehaviorId).AimsDirection) return null;
+            UnitCommand order;
+            string at;
+            if (S.Mode == Mode.PickDestination)
+            {
+                if (S.PickingSecond || S.DestinationFor == null || !hoverOnGround) return null;
+                order = UnitCommand.UseActionOn(unit.Id, def, S.DestinationFor.Id, hoverPoint).Transcended(S.SelectedTranscend);
+                at = S.DestinationFor.Id + Spot(hoverPoint);
+            }
+            else if (S.Mode == Mode.PickTarget)
+            {
+                order = PredictedOrder(unit);
+                if (order == null) return null;
+                if (def.Targeting == TargetType.Position)   // the units it would catch tell one aim from another
+                {
+                    var caught = sim.UnitsInArea(S.PlannedUnit(unit), def, hoverPoint).Select(u => u.Id).ToArray();
+                    at = caught.Length > 0 ? string.Join(",", caught) : def.Shape == AreaShape.None ? Spot(hoverPoint) : null;
+                    if (at == null) return null;
+                }
+                else
+                {
+                    string why;
+                    if (hovered != null && !S.CanTarget(S.PlannedUnit(unit), def, hovered, out why) && !BattleSimulation.ChaseMends(why)) return null;
+                    at = order.TargetUnitId;
+                }
+            }
+            else return null;
+            key = unit.Id + "|" + def.Id + "|" + S.SelectedTranscend + "|" + sim.JournalLength + "|" + S.Plan.Count + "|" + at;
+            return order;
+        }
+
+        private static string Spot(Vector3 p) { return "@" + Mathf.RoundToInt(p.x) + "," + Mathf.RoundToInt(p.y) + "," + Mathf.RoundToInt(p.z); }
+
         /// <summary>The order a left-click would give now while aiming 'selected' (the hovered unit, or the point under the
         /// cursor; a charge's release), for a prediction. Null if the cursor isn't on anything it could be given at.</summary>
         private UnitCommand PredictedOrder(Unit unit)
@@ -388,7 +467,7 @@ namespace TacticsGame.Presentation
                 case TargetType.Position:
                 {
                     if (!hoverOnGround && hovered == null) return null;
-                    var at = UnitCommand.UseActionAt(unit.Id, S.Selected, hovered != null ? hovered.Position : hoverPoint).Transcended(S.SelectedTranscend);
+                    var at = UnitCommand.UseActionAt(unit.Id, S.Selected, hovered != null && !AimingPoint ? hovered.Position : hoverPoint).Transcended(S.SelectedTranscend);
                     if (ActionBehaviors.Get(S.Selected.BehaviorId).Rotatable(S.Selected)) at.Facing = S.PlaceFacing(S.PlannedPosition(unit), at.TargetPos);
                     return at;
                 }
@@ -738,7 +817,7 @@ namespace TacticsGame.Presentation
         private void Update()
         {
             if (Suspended) { holdDef = null; focusHoldStart = -1f; if (holding) EndHoldWait(); }   // a tutorial popup is up: nothing held builds
-            else             UpdateHoldWait();
+            else if (!Predicting) UpdateHoldWait();
             markers.Begin();
             sightEnemies = -1;
             moveSeconds = -1f;
@@ -760,6 +839,7 @@ namespace TacticsGame.Presentation
             if (unit != null && (HoldProgress > 0f || Transcending)) Highlight(unit, TranscendColor, true);
             markers.End();
             UpdatePlanning(unit);
+            UpdateForecast(unit);
         }
 
         /// <summary>
@@ -931,10 +1011,15 @@ namespace TacticsGame.Presentation
             hoverPoint = Floor(hit);   // the floor under the cursor (the ground under a floating platform, or its top)
             if (AimingPoint)
             {
-                hoverPoint = AimPoint(Current, GameInput.PointerPosition, hit, hovered);   // an enemy under the cursor is aimed at, not blocking the preview
+                // An enemy under the cursor is aimed at, not blocking the preview; past its range, it goes as far that way as it reaches.
+                hoverPoint = sim.ClampAim(Current, S.Selected, S.PlannedPosition(Current), AimPoint(Current, GameInput.PointerPosition, hit, hovered));
                 hoverOnGround = true;
             }
-            if (S.Mode == Mode.PickDestination) hoverPoint = DestinationPoint(hit);
+            if (S.Mode == Mode.PickDestination)
+            {
+                hoverPoint = DestinationPoint(hit);
+                if (!S.PickingSecond && S.DestinationFor != null) hoverPoint = sim.ClampDestination(S.Selected, S.DestinationFor, hoverPoint);
+            }
         }
 
         /// <summary>
@@ -957,22 +1042,22 @@ namespace TacticsGame.Presentation
         private ActionDefinition hoverReachDef;
         private int hoverReachFrame = -10;
 
-        /// <summary>Has no aiming stage (used at once on the user, or with no target): its button shows its reach when hovered.</summary>
-        private static bool NoAiming(ActionDefinition def) { return def.Targeting == TargetType.Self || def.Targeting == TargetType.None; }
-
         /// <summary>
-        /// While the cursor is on the button of an ability with no aiming stage (NoAiming): its reach from where the unit will
-        /// be (its Range, as aiming would show it) and the area around the unit it hits (AreaRadius, when the behavior centres
-        /// it on the user).
+        /// While the cursor is on an ability's button: its reach from where the unit will be (its Range, as aiming would show
+        /// it) and the area around the unit it can hit (AreaRadius, for a cone or when the behavior centres it on the user).
         /// </summary>
         private void DrawHoveredReach(Unit unit, Vector3 from)
         {
             var def = hoverReachDef;
             if (def == null || Time.frameCount - hoverReachFrame > 1 || !unit.Actions.Contains(def)) return;
             float range = def.BehaviorId == "dash" ? sim.DashReach(S.PlannedUnit(unit)) : sim.ReachNow(unit, def);
-            if (range > 0f && def.Shape != AreaShape.Line) RangeRing(from, range, null, false, RangeColor, 0.06f);
+            bool cone = def.Shape == AreaShape.Cone;   // reaches as far as its area, not its Range
+            if (range > 0f && !cone && !ActionBehaviors.Get(def.BehaviorId).AimsDirection)
+            {
+                RangeRing(from, range, null, false, HoveredReachColor, 0.08f);
+            }
             float radius = unit.ActionStat(def, ActionStat.AreaRadius);
-            if (radius > 0f && ActionBehaviors.Get(def.BehaviorId).AreaAroundUser(def)) markers.Circle(from, radius, AreaPreviewColor, 0.07f, 96);
+            if (radius > 0f && (cone || ActionBehaviors.Get(def.BehaviorId).AreaAroundUser(def))) markers.Circle(from, radius, AreaPreviewColor, 0.07f, 96);
         }
 
         private void DrawMarkers(Unit unit)
@@ -994,7 +1079,7 @@ namespace TacticsGame.Presentation
             switch (S.Mode)
             {
                 case Mode.ChooseAction:
-                    DrawHoveredReach(unit, from);   // only for an ability with no aiming, while its button is hovered: the rest show once picked
+                    DrawHoveredReach(unit, from);   // while an ability's button is hovered
                     break;
 
                 case Mode.PickTarget:
@@ -1084,9 +1169,8 @@ namespace TacticsGame.Presentation
                     markers.Circle(who.Position, who.BodyRadius + 0.3f, ValidTargetColor, 0.1f);
                     Highlight(who, ValidTargetColor, true);
                     if (!hoverOnGround) break;
-                    bool ok = OrderInputState.FlatDistance(who.Position, hoverPoint) <= S.Selected.DestinationRange;
-                    markers.Segment(who.Position, hoverPoint, ok ? aim : InvalidTargetColor, 0.06f);
-                    markers.Circle(hoverPoint, who.BodyRadius, ok ? aim : InvalidTargetColor, 0.06f);
+                    markers.Segment(who.Position, hoverPoint, aim, 0.06f);
+                    markers.Circle(hoverPoint, who.BodyRadius, aim, 0.06f);
                     break;
                 }
 
@@ -1264,8 +1348,7 @@ namespace TacticsGame.Presentation
         /// <summary>Obstruction's wall where it would stand: its length across the point, turned as R left it.</summary>
         private void DrawWallPreview(Unit unit, Vector3 from)
         {
-            bool inRange = Vector3.Distance(from, hoverPoint) <= sim.ReachNow(unit, S.Selected);
-            Color c = inRange ? SelectionColor : InvalidTargetColor;
+            Color c = SelectionColor;
             var b = ActionBehaviors.Get(S.Selected.BehaviorId);
             float half = b.Param(S.Selected, "length") / 2f, thick = Mathf.Max(0.2f, b.Param(S.Selected, "thickness") / 2f);
             Vector3 dir = WallBehavior.Direction(from, hoverPoint, S.PlaceFacing(from, hoverPoint));
@@ -1300,10 +1383,9 @@ namespace TacticsGame.Presentation
             }
             else
             {
-                bool inRange = Vector3.Distance(from, hoverPoint) <= sim.ReachNow(unit, S.Selected);
                 float radius = S.Selected.AreaRadius > 0f ? unit.ActionStat(S.Selected, ActionStat.AreaRadius) : 0.5f;
-                markers.Circle(hoverPoint, radius, inRange ? SelectionColor : InvalidTargetColor, 0.06f, 64);
-                if (!inRange || S.Selected.Shape != AreaShape.Circle) return;
+                markers.Circle(hoverPoint, radius, SelectionColor, 0.06f, 64);
+                if (S.Selected.Shape != AreaShape.Circle) return;
             }
             var planned = S.PlannedUnit(unit);
             foreach (var hit in sim.UnitsInArea(planned, S.Selected, hoverPoint))
@@ -1359,8 +1441,8 @@ namespace TacticsGame.Presentation
         /// Every frame, the pointer: a press on a tile or button (OrdersView.ControlAtPointer) acts on the press (a hold that
         /// may become a Transcend or a long Focus) or on the release over it; a press anywhere off the interface
         /// (UiPointer.OverUi) is a click in the world (picking a target, a point, a move; held, a free aim). A right-click off
-        /// the interface backs out, but only a click: a right-drag turns the camera, and the release that ends a prediction
-        /// is the prediction's.
+        /// the interface backs out, but only a click: a right-drag turns the camera, and the release that ends a prediction is the
+        /// prediction's.
         /// </summary>
         private void UpdatePointer(Unit unit)
         {
@@ -1452,6 +1534,7 @@ namespace TacticsGame.Presentation
             if (S.Mode == Mode.PickTarget && S.Selected != null && S.Selected.Targeting != TargetType.Position && hovered != null)
             {
                 frame.Target = Preview(S.PlannedUnit(unit), S.Selected, hovered);
+                if (hud != null) frame.TargetPlate = hud.BarsOf(hovered.Id);
             }
             if (S.Mode == Mode.PickMove && sightEnemies >= 0)
                 frame.CursorText = GameText.Format("orders.preview.in_sight", "In sight: {0} enem{1}, {2} all{3}", sightEnemies, sightEnemies == 1 ? "y" : "ies", sightAllies, sightAllies == 1 ? "y" : "ies");
@@ -1460,7 +1543,7 @@ namespace TacticsGame.Presentation
         /// <summary>
         /// The ability popups: the hovered control's (an ability's numbers are this unit's, upgrades and statuses in), with
         /// the details key held, its numbers and the abilities it casts or opens (AbilityDetails); none while
-        /// an ability is being aimed, so the battle stays in view. Hovering an ability with no aiming stage also shows its reach
+        /// an ability is being aimed, so the battle stays in view. Hovering an ability also shows its reach
         /// in the world (DrawHoveredReach).
         /// </summary>
         private void ShowTip(Unit unit)
@@ -1469,12 +1552,17 @@ namespace TacticsGame.Presentation
             var anchor = new Rect();
             var c = unit != null ? View.ControlAtPointer(true) : null;
             HoveredTile = c is OrderTileSpec ? ((OrderTileSpec)c).Id : null;
-            if (c != null && c.TipDef != null && NoAiming(c.TipDef)) { hoverReachDef = c.TipDef; hoverReachFrame = Time.frameCount; }
+            if (c != null && c.TipDef != null) { hoverReachDef = c.TipDef; hoverReachFrame = Time.frameCount; }
             bool aiming = (S.Mode == Mode.PickTarget || S.Mode == Mode.PickDestination) && S.Selected != null;
             if (c != null && c.TipDef != null && !aiming)
             {
                 tips = TipContent.Group(c.TipDef, AbilityDetails.Held, unit, sim);
                 tips[0].Warning = c.TipWarning;
+                anchor = View.BoundsOf(c);
+            }
+            else if (c != null && c.TipPassive != null && !aiming)
+            {
+                tips = TipContent.Passive(c.TipPassive, AbilityDetails.Held, unit.Definition);
                 anchor = View.BoundsOf(c);
             }
             else if (c != null && c.TipTitle != null && !aiming)
@@ -1607,13 +1695,51 @@ namespace TacticsGame.Presentation
         /// rows centred.</summary>
         private void LayoutTiles(Unit unit)
         {
-            float inner = PanelWidth - 20f;
+            passiveColumns = Mathf.CeilToInt(PassivesOf(unit).Count / (float)PassivesPerColumn);
+            float inner = PanelWidth - 20f - PassivesWidth;
             tileCount = Mathf.Max(TopTileCount(unit), ClassTileCount(unit));
             int across = Mathf.Max(1, tileCount);   // none at all: a tutorial hasn't added any yet
             tileWidth = Mathf.Clamp((inner - ButtonGap * (across - 1)) / across, TileMinWidth, TileMaxWidth);
             tilesPerRow = Mathf.Max(1, Mathf.FloorToInt((inner + ButtonGap) / (tileWidth + ButtonGap)));
             int cols = Mathf.Min(tilesPerRow, across);
-            tileRowOffset = (inner - (cols * tileWidth + (cols - 1) * ButtonGap)) / 2f;
+            tileRowOffset = PassivesWidth + (inner - (cols * tileWidth + (cols - 1) * ButtonGap)) / 2f;
+        }
+
+        // The unit's passives: small tiles of their own in the panel's bottom left corner, under a title.
+        private const float PassiveSize = 36f, PassiveGap = 3f, PassiveTitle = 14f;
+        private const int PassivesPerColumn = 2;
+        private int passiveColumns;
+        private float PassivesWidth { get { return passiveColumns > 0 ? Mathf.Max(56f, passiveColumns * (PassiveSize + PassiveGap)) + 8f : 0f; } }
+
+        /// <summary>The passives 'unit' has to show: its own (by id), and always-on abilities.</summary>
+        private List<object> PassivesOf(Unit unit)
+        {
+            var list = new List<object>();
+            if (unit.Passives != null) foreach (var id in unit.Passives) if (!PassiveDisplay.IsHidden(id) && !Hidden(unit, id)) list.Add(id);
+            foreach (var a in unit.Actions) if (a != null && a.InnatePassive && !Hidden(unit, a.Id)) list.Add(a);
+            return list;
+        }
+
+        private void BuildPassives(Unit unit)
+        {
+            var passives = PassivesOf(unit);
+            if (passives.Count == 0) return;
+            int rows = Mathf.Min(PassivesPerColumn, passives.Count);
+            frame.TilesHeight = Mathf.Max(frame.TilesHeight, PassiveTitle + rows * (PassiveSize + PassiveGap));
+            frame.PassivesAt = new Rect(0f, frame.TilesHeight - rows * (PassiveSize + PassiveGap) - PassiveTitle, PassivesWidth - 8f, rows * (PassiveSize + PassiveGap) + PassiveTitle);
+            for (int i = 0; i < passives.Count; i++)
+            {
+                var a = passives[i] as ActionDefinition;
+                string id = passives[i] as string, name = a != null ? a.DisplayName : PassiveDisplay.NameOf(id);
+                var t = frame.Tile();
+                t.Passive = true;
+                t.Rect = new Rect(i / PassivesPerColumn * (PassiveSize + PassiveGap), frame.PassivesAt.y + PassiveTitle + i % PassivesPerColumn * (PassiveSize + PassiveGap), PassiveSize, PassiveSize);
+                t.Icon = a != null ? a.Icon : PassiveCatalog.IconOf(id);
+                t.Name = UnitPanel.Initials(name);
+                t.TipDef = a;
+                t.TipPassive = id;
+                Filtered(t, unit, a != null ? a.Id : id);
+            }
         }
 
         private int ButtonRows(Unit unit) { return Mathf.CeilToInt(TopTileCount(unit) / (float)tilesPerRow) + Mathf.CeilToInt(ClassTileCount(unit) / (float)tilesPerRow); }
@@ -1623,8 +1749,8 @@ namespace TacticsGame.Presentation
         {
             int row = index / tilesPerRow, col = index % tilesPerRow;
             int inRow = Mathf.Min(tilesPerRow, topTiles - row * tilesPerRow);
-            float inner = PanelWidth - 20f;
-            float offset = (inner - (inRow * tileWidth + (inRow - 1) * ButtonGap)) / 2f;
+            float inner = PanelWidth - 20f - PassivesWidth;
+            float offset = PassivesWidth + (inner - (inRow * tileWidth + (inRow - 1) * ButtonGap)) / 2f;
             return new Rect(offset + col * (tileWidth + ButtonGap), row * (ButtonHeight + ButtonGap), tileWidth, ButtonHeight);
         }
 
@@ -1802,6 +1928,8 @@ namespace TacticsGame.Presentation
                 AbilityTile(unit, def, TopRect(index++), SlotKey(s), followup);
             }
 
+            BuildPassives(unit);
+
             if (S.Plan.Count > 0)
             {
                 frame.Plan = PlanRow();
@@ -1894,7 +2022,7 @@ namespace TacticsGame.Presentation
         private void BuildPicking()
         {
             if (S.Redirecting) frame.Button(frame.Actions, GameText.Get("orders.popup.redirect_stop", "Stop (Esc)"), 120f, () => S.StopRedirect());
-            else if (S.Releasing) frame.Note = GameText.Get("orders.popup.charge_note", "Can't be cancelled. Any damage breaks the charge. F: walk on charging.");
+            else if (S.Releasing) frame.Note = GameText.Get("orders.popup.charge_note", "Can't be cancelled. Any unshielded damage breaks the charge. F: walk on charging.");
             else frame.Button(frame.Actions, GameText.Get("orders.button.back", "Back"), 100f, () => S.Back());
             if (S.Plan.Count > 0) frame.Plan = PlanRow();
         }

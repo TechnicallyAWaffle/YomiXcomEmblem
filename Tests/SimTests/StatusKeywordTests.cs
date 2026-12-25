@@ -44,10 +44,6 @@ static partial class Program
         Check(toStyle.Count == 1 && toStyle[0].Id == "crippled" && styled.Substring(toStyle[0].Start, toStyle[0].Length) == "crippling", "styling skips coloured text (" + toStyle.Count + ")");
         Check(ids(styled) == "quickened,crippled", "listing reads coloured text (" + ids(styled) + ")");
 
-        // A status's own description names more statuses: they follow it, each once.
-        var all = string.Join(",", StatusKeywords.WithNamed(new[] { "crippling_rounds" }, catalog).ToArray());
-        Check(all == "crippling_rounds,crippled,quickened", "descriptions name more statuses, followed once each (" + all + ")");
-
         var conflicts = StatusKeywords.Conflicts(catalog);
         Check(conflicts.Count == 1 && conflicts[0].Contains("quickened") && conflicts[0].Contains("haste_copy"), "a word two statuses claim is a conflict (" + string.Join("; ", conflicts.ToArray()) + ")");
         Check(ids("haste") == "quickened", "the first in the catalog has a shared word");

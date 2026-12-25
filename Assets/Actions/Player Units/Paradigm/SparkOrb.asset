@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: SparkOrb
   m_EditorClassIdentifier: Core::TacticsGame.Core.ActionDefinition
   Id: spark_orb
-  DisplayName: 'Spark'
+  DisplayName: Spark
   BehaviorId: basic_attack
   Roles: 0
-  Description: 'A homing spark: it starts slow, accelerates hard, goes through walls and never misses.'
+  Description: A homing spark that flies extremely fast towards its target.
   Details: 
   TipOverrides: []
   HeadlineStats: []
@@ -121,6 +121,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  TranscendRecovery: -1
   Icon: {fileID: 0}
   ExtraCinematic: 0
   Visuals:

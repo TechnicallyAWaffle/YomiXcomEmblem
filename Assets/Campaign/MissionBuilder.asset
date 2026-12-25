@@ -217,7 +217,7 @@ MonoBehaviour:
       Together: 0
       Rules: []
     FirstWavePoints: 10
-    FirstWavePointsPerMission: 3
+    FirstWavePointsPerMission: 1
     WavePointsMin: 10
     WavePointsMax: 15
     WaveDelayMin: 5

@@ -6,8 +6,8 @@ using TacticsGame.Core;
 namespace TacticsGame.Presentation
 {
     /// <summary>
-    /// The held key (UI/Details, Alt by default) that opens an ability's popup up: its stats and the abilities it casts or
-    /// opens. Without it the popup is the ability's words and a prompt naming the key (AbilityTipGroup).
+    /// The held key (UI/Details, Alt by default) that opens an ability's popup up: its stats, the popups for the statuses it
+    /// names (StatusTipStack) and the abilities it casts or opens. Without it the popup is the ability's words and a prompt naming the key (AbilityTipGroup).
     /// It shares its default key with the tactical view (UiDeclutter): over an ability the press is for its details.
     /// </summary>
     public static class AbilityDetails
@@ -20,6 +20,9 @@ namespace TacticsGame.Presentation
         {
             get { return GameText.Format("tip.details_prompt", "Hold {0} to view details", GameInput.DisplayFirst(GameInput.UI.Details).ToUpperInvariant()); }
         }
+
+        /// <summary>The key was pressed this frame for the details of the popup that is up.</summary>
+        internal static bool Pressed { get { return Time.frameCount - shownFrame <= 1 && GameInput.UI.Details.WasPressedThisFrame(); } }
 
         /// <summary>A popup with details to open is up this frame.</summary>
         internal static void NoteShown() { shownFrame = Time.frameCount; }

@@ -12,6 +12,8 @@
     --color-button-active: rgb(98, 104, 120);
     --color-button-border: rgb(98, 104, 120);
     --color-waiting: rgb(120, 92, 30);
+    --color-impact-light: rgb(89, 153, 255);
+    --color-impact-heavy: rgb(255, 77, 64);
     color: var(--color-text);
     font-size: 15px;
     -unity-font-definition: url("project://database/Assets/UI/Theme/GameFont.asset");

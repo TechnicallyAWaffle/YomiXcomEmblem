@@ -17,9 +17,8 @@ MonoBehaviour:
   BehaviorId: withering_end
   Roles: 0
   Description: Channel cognitive decay on a target while they stay in your sight,
-    dealing damage over time and slowing their movement. If the channel runs its
-    course, a final heavy burst damages and stuns them. Damage on you breaks the
-    channel.
+    dealing damage over time and applying a SLOW. Deal a final burst of damage at
+    the end of the channel.
   Details: 
   TipOverrides: []
   HeadlineStats: []
@@ -32,8 +31,6 @@ MonoBehaviour:
   Windup: 0
   Recovery: 0.7
   Cooldown: 10
-  EnergyCost: 0
-  EnergyGain: 0
   RequiredStatus: 
   ConsumesRequiredStatus: 0
   RequiredStatusOnTarget: 0
@@ -72,7 +69,9 @@ MonoBehaviour:
   SummonAIStyle: 
   GuardBreakSeconds: 0
   StartsOnCooldown: 0
+  CooldownPerDamageTaken: 0
   ChannelSeconds: 2.5
+  LandsAfterChannel: 0
   MissingHealthDamage: 0
   ChannelNeedsSight: 1
   ChannelIgnoresDamage: 0
@@ -95,14 +94,6 @@ MonoBehaviour:
     Flags: 0
     ForbidsActions: []
     AppliesTo: 2
-    Look:
-      Name: 
-      Word: 
-      Color: {r: 0, g: 0, b: 0, a: 0}
-      CountsUp: 0
-      Hidden: 0
-      Important: 0
-      Description: 
     HealPerSecond: 0
     StrainPerSecond: 0
     StrainOnWeakpointBreak: 0
@@ -114,21 +105,7 @@ MonoBehaviour:
     DamageAsStrain: 0
     ReflectShare: 0
     ReflectDelay: 0.25
-    DodgeBonus: 0
-    BlockBonus: 0
-    IncomingAccuracyBonus: 0
-    DodgeDistanceBonus: 0
-    ActionSpeedMult: 1
-    MoveSpeedMult: 1
-    DamageDealtMult: 1
-    StrainCostMult: 1
-    Rooted: 0
-    Untargetable: 0
-    BreaksOnDamage: 0
-    StunImmune: 0
-    KeepsBlock: 0
-    Unstoppable: 0
-    RedirectsHits: 0
+    Force: 0
   SelfStatusesOnHit: []
   TargetStatusesDuringWindup: []
   SelfStatusesDuringWindup: []
@@ -168,6 +145,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  TranscendRecovery: -1
   Icon: {fileID: 2800000, guid: f1ac7f89e6eb95d43b14ecc32e7adb7c, type: 3}
   ExtraCinematic: 0
   Visuals:
@@ -183,4 +161,3 @@ MonoBehaviour:
     Value: 1
   - Key: tick_seconds
     Value: 0.1
-  DataVersion: 16

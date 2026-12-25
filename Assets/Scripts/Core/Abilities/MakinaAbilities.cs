@@ -182,6 +182,12 @@ namespace TacticsGame.Core
         public override bool Dashes { get { return true; } }
         public override bool RollsToHit(ActionDefinition def) { return false; }
 
+        public override void Describe(AbilityTip tip)
+        {
+            DescribeHit(tip, accuracy: false);   // no roll, but its hit's numbers are there to read
+            base.Describe(tip);
+        }
+
         protected override void DescribeMovement(AbilityTip tip)
         {
             tip.StatOf("dash", ActionStat.Range);

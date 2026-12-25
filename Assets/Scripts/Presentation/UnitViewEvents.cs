@@ -84,6 +84,21 @@ namespace TacticsGame.Presentation
                 case TacticsGame.Core.EventType.ActionInterrupted:
                     if (actor != null) actor.PlayInterrupted();
                     break;
+                case TacticsGame.Core.EventType.ExecutionHold:
+                    if (target != null) { if ((bool)evt.Payload) target.PlayStun(float.MaxValue); else target.EndStun(); }
+                    break;
+                case TacticsGame.Core.EventType.ExecutionReady:
+                    if (actor != null && target != null) actor.FaceToward(target.transform.position);
+                    break;
+                case TacticsGame.Core.EventType.ExecutionPose:
+                    if (actor != null) { var p = (ExecutionPoseInfo)evt.Payload; actor.PlayWindup(p.PoseId, p.Seconds, target); }
+                    break;
+                case TacticsGame.Core.EventType.ExecutionStrike:
+                {
+                    var s = (ExecutionStrikeInfo)evt.Payload;   // the hit itself is a Damage event
+                    if (actor != null) actor.PlayResolve(s.PoseId);
+                    break;
+                }
                 case TacticsGame.Core.EventType.ChannelStarted:
                 {
                     // It lands as the channel ends: the channel is its windup to look at.

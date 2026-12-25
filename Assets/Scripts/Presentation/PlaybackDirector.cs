@@ -191,7 +191,7 @@ namespace TacticsGame.Presentation
             Paused = false;
             ResetPlayback();
             IsReplay = true;
-            UiDeclutter.Set(true);   // a replay is for watching: the UI starts hidden (Alt brings it back)
+            UiDeclutter.Set(true, true);   // a replay is for watching: the UI starts hidden (Alt brings it back)
             PlayUntil(Timeline.Duration);
         }
 
@@ -221,12 +221,16 @@ namespace TacticsGame.Presentation
         }
 
         /// <summary>Jump to an arbitrary point (replay scrubber). Rebuilds the visible state by replaying from the start.</summary>
-        public void ScrubTo(float simTime)
+        public void ScrubTo(float simTime) { RebuildAt(Mathf.Clamp(simTime, 0f, Timeline.Duration)); }
+
+        /// <summary>The views and the HUD rebuilt as they stand at 'simTime'. It may be past the last event (the present, with a
+        /// unit mid-walk since it): clamped to Duration there, everything still moving would be put back to where it was then.</summary>
+        private void RebuildAt(float simTime)
         {
             float speed = playbackSpeed;
             ResetPlayback();
             playbackSpeed = speed;
-            targetSimTime = Mathf.Clamp(simTime, 0f, Timeline.Duration);
+            targetSimTime = Mathf.Max(0f, simTime);
             CatchUp(targetSimTime);
             ReachedTarget = true;
             if (unitRegistry != null) foreach (var v in unitRegistry.Values) if (v != null) v.SettleAfterCatchUp();
@@ -344,7 +348,7 @@ namespace TacticsGame.Presentation
             Timeline = liveTimeline;
             liveTimeline = null;
             SpeedOverride = null;
-            ScrubTo(livePresent);
+            RebuildAt(livePresent);
             if (syncEngineTimescale) Time.timeScale = holdTimescale;
         }
 

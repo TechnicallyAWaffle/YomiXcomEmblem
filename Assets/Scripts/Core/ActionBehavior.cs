@@ -71,6 +71,8 @@ namespace TacticsGame.Core
         public readonly List<TipStat> Lines = new List<TipStat>();
         /// <summary>Heading for the statuses it puts on what it hits (a trap's: "SPRUNG BY").</summary>
         public string TargetStatusesTitle = "TARGET";
+        /// <summary>How hard its hit lands: the popup's name is in that colour. Null: it hits nothing.</summary>
+        public ImpactType? Impact;
 
         public AbilityTip(ActionDefinition def, Unit who, BattleSimulation sim = null) { Def = def; Who = who; Sim = sim; }
 
@@ -463,13 +465,15 @@ namespace TacticsGame.Core
         /// Every number of the ability, as typed stat lines: what its behavior describes (Describe), then its weakpoints. The
         /// popups draw these (AbilityTipView); what an ability does in words is its Description.
         /// </summary>
+        public static void DescribeNumbers(AbilityTip tip) { DescribeNumbers(tip, ActionBehaviors.Get(tip.Def.BehaviorId)); }
+
         public static void DescribeNumbers(AbilityTip tip, ActionBehavior behavior)
         {
             behavior.Describe(tip);
             DescribeWeakpoints(tip);
         }
 
-        /// <summary>The hit's numbers: damage, its impact, accuracy, crits, stun, strain dealt, the bonus on a stunned target.
+        /// <summary>The hit's numbers: damage, its impact (AbilityTip.Impact), accuracy, crits, stun, strain dealt, the bonus on a stunned target.
         /// 'damageKind' / 'stunKind': the StatKinds they show as (damage_per_hit for a volley's projectiles...).</summary>
         protected static void DescribeHit(AbilityTip tip, string damageKind = "damage", string stunKind = "stun", bool accuracy = true)
         {
@@ -477,7 +481,7 @@ namespace TacticsGame.Core
             float damage = tip.V(ActionStat.Damage);
             if (damage > 0f) tip.StatOf(damageKind, ActionStat.Damage);
             if (damage > 0f || tip.V(ActionStat.StunDuration) > 0f || def.Impact == ImpactType.Heavy)
-                tip.Text("impact", def.Impact == ImpactType.Heavy ? GameText.Get("tip.impact_heavy_word", "Heavy") : GameText.Get("tip.impact_light_word", "Light"));
+                tip.Impact = tip.Sim != null ? tip.Sim.ImpactOf(tip.Who, def) : def.Impact;
             if (accuracy && tip.V(ActionStat.Accuracy) < 0.995f) tip.StatOf("accuracy", ActionStat.Accuracy);
             if (tip.V(ActionStat.CritChance) > 0f) { tip.StatOf("crit_chance", ActionStat.CritChance); tip.StatOf("crit_damage", ActionStat.CritDamage); }
             if (tip.V(ActionStat.StunDuration) > 0f) tip.StatOf(stunKind, ActionStat.StunDuration);
@@ -694,6 +698,28 @@ namespace TacticsGame.Core
         private static readonly Dictionary<string, ActionBehavior> map = new Dictionary<string, ActionBehavior>
         {
             { "basic_attack", new BasicAttackBehavior() },
+            // Executions (ExecutionSystem): starters, followups, finishers
+            { "exec_uppercut", new ExecutionUppercutBehavior() },
+            { "exec_power_shot", new ExecutionPowerShotBehavior() },
+            { "exec_lift", new ExecutionLiftBehavior() },
+            { "exec_leap_slam", new ExecutionLeapSlamBehavior() },
+            { "exec_slashes", new ExecutionSlashesBehavior() },
+            { "exec_fractal", new ExecutionFractalBehavior() },
+            { "exec_ground_slam", new ExecutionGroundSlamBehavior() },
+            { "exec_flurry", new ExecutionFlurryBehavior() },
+            { "exec_skirmish", new ExecutionSkirmishBehavior() },
+            { "exec_barrage", new ExecutionBarrageBehavior() },
+            { "exec_toss", new ExecutionTossBehavior() },
+            { "exec_dash_flurry", new ExecutionDashFlurryBehavior() },
+            { "exec_warp_back", new ExecutionWarpBackBehavior() },
+            { "exec_maul", new ExecutionMaulBehavior() },
+            { "exec_wall_strike", new ExecutionWallStrikeBehavior() },
+            { "exec_sky_shot", new ExecutionSkyShotBehavior() },
+            { "exec_cataclysm", new ExecutionCataclysmBehavior() },
+            { "exec_ascent", new ExecutionAscentBehavior() },
+            { "exec_pass", new ExecutionPassBehavior() },
+            { "exec_monolith", new ExecutionMonolithBehavior() },
+            { "exec_rend", new ExecutionRendBehavior() },
             { "self_buff", new SelfBuffBehavior() },
             { "area_attack", new AreaAttackBehavior() },
             { "heal_displace", new HealDisplaceBehavior() },

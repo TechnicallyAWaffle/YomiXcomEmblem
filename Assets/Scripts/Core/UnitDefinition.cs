@@ -11,6 +11,14 @@ namespace TacticsGame.Core
         Nothing,       // nothing happens (Convergence): an Unravel still can
     }
 
+    /// <summary>What a class is like to play, each from 1 to 5 (class selection's radar chart). 0: not rated.</summary>
+    [System.Serializable]
+    public class ClassRatings
+    {
+        [Range(0, 5)] public int Utility, Offense, Defense, Complexity, Speed;
+        public bool Rated { get { return Utility + Offense + Defense + Complexity + Speed > 0; } }
+    }
+
     /// <summary>Author-time stat template. Copied into a runtime Unit at battle start.</summary>
     [CreateAssetMenu(menuName = "TacticsGame/Unit Definition")]
     public class UnitDefinition : ScriptableObject
@@ -18,6 +26,8 @@ namespace TacticsGame.Core
         [Tooltip("Stable id for saves (rosters name classes by it). Empty: the asset's name.")]
         public string Id = "";
         public string DisplayName;
+        [Tooltip("A class of the squad's: how it is rated in class selection, 1 to 5 each (its radar chart). All 0: no chart.")]
+        public ClassRatings Ratings = new ClassRatings();
         public float MaxHealth = 100f;
         public float BaseDodge = 0.1f;
         public float BaseBlock = 0f;
@@ -102,6 +112,25 @@ namespace TacticsGame.Core
         public ActionDefinition RegressAction;
         [Tooltip("The Forsaken: the ability cast for it once its HYSTERIA reaches the limit, as soon as it can act (SHATTERED MIND), which makes it INSANE. Never ordered. Empty: INSANE at once.")]
         public ActionDefinition InsanityAction;
+        [Header("Execution (ExecutionSystem): its part when the squad finishes the last enemy off. Never ordered.")]
+        [Tooltip("What it does when its blow set the execution off (a behavior exec_...). Only a class with all three takes part.")]
+        public ActionDefinition ExecutionStarter;
+        [Tooltip("What it does in between.")]
+        public ActionDefinition ExecutionFollowup;
+        [Tooltip("What it kills the enemy with.")]
+        public ActionDefinition ExecutionFinisher;
+
+        /// <summary>Has it a part to play in an execution?</summary>
+        public bool CanExecute { get { return ExecutionStarter != null && ExecutionFollowup != null && ExecutionFinisher != null; } }
+
+        /// <summary>Its execution abilities (those it has).</summary>
+        public IEnumerable<ActionDefinition> ExecutionActions()
+        {
+            if (ExecutionStarter != null) yield return ExecutionStarter;
+            if (ExecutionFollowup != null) yield return ExecutionFollowup;
+            if (ExecutionFinisher != null) yield return ExecutionFinisher;
+        }
+
         [Tooltip("What this class is good at, shown when the player inspects it on the class selection screen.")]
         [TextArea(3, 8)] public string Description = "";
         [Tooltip("The universal Block (shared asset). Added after BasicAttack.")]

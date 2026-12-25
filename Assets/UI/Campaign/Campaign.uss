@@ -30,7 +30,7 @@
 
 .campaign-panel--classes {
     width: 940px;
-    height: 620px;
+    height: 704px;
 }
 
 /* On the left, so the mission's map stays in view. */
@@ -468,6 +468,64 @@
     font-size: 11px;
     white-space: normal;
     color: rgb(235, 235, 235);
+    -unity-text-align: middle-center;
+}
+
+/* Its impact: light, or heavy. After .campaign-hold, whose border these replace. */
+.campaign-ability--light {
+    border-width: 2px;
+    border-color: var(--color-impact-light);
+}
+
+.campaign-ability--heavy {
+    border-width: 2px;
+    border-color: var(--color-impact-heavy);
+}
+
+/* Class selection's stats: a name, a value and a bar each (HudBar), the radar chart to their right. */
+.campaign-classes__stats {
+    flex-grow: 1;
+    flex-basis: 0;
+}
+
+.campaign-classes__stat {
+    margin-top: 8px;
+}
+
+.campaign .campaign-classes__stat-name {
+    width: 84px;
+}
+
+.campaign .campaign-classes__stat-value {
+    width: 62px;
+    -unity-font-style: bold;
+}
+
+.campaign-classes__stat-bar {
+    flex-grow: 1;
+    height: 10px;
+}
+
+.campaign-classes__stat-bar .hud-bar__fill {
+    background-color: rgb(255, 216, 102);
+}
+
+/* Class selection's ratings (RadarChart). */
+.radar-chart {
+    width: 320px;
+    height: 236px;
+    align-self: center;
+    --radar-web: rgba(170, 172, 178, 0.35);
+    --radar-line: rgb(255, 216, 102);
+    --radar-fill: rgba(255, 216, 102, 0.28);
+}
+
+.campaign .radar-chart__label {
+    position: absolute;
+    width: 90px;
+    translate: -50% -50%;
+    font-size: 12px;
+    color: rgb(204, 209, 230);
     -unity-text-align: middle-center;
 }
 

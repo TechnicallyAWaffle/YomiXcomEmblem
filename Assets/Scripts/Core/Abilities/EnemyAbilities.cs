@@ -134,6 +134,9 @@ namespace TacticsGame.Core
 
         public override bool MovesUser { get { return true; } }   // not while airborne
 
+        // Its hit is the wall's (OnResolve): it rolls nothing, but its damage and stun are real.
+        public override void Describe(AbilityTip tip) { DescribeHit(tip, accuracy: false); base.Describe(tip); }
+
         public override IEnumerable<BehaviorParam> Parameters
         {
             get

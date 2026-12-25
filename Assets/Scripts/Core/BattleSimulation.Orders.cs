@@ -56,6 +56,7 @@ namespace TacticsGame.Core
                 }
                 pendingDashes.Clear();
             }
+            if (Executions.Running) return new List<DecisionRequest>();   // nobody decides anything until it is over
             var decisions = new List<DecisionRequest>(pendingDashes);
             foreach (var unit in State.Units.ToArray())
             {
@@ -192,8 +193,18 @@ namespace TacticsGame.Core
         {
             var def = cmd != null ? cmd.Action : null;
             if (u == null || !u.IsAlive || def == null) return;
-            if (u.Phase == UnitPhase.Windup || u.Phase == UnitPhase.Charging) Interrupt(u, "overtaken", false);
-            if (u.Phase == UnitPhase.Channeling) EndChannel(u, "overtaken", false);
+            Halt(u, "overtaken");
+            var behavior = ActionBehaviors.Get(def.BehaviorId);
+            StartAction(u, cmd, behavior, WindupOf(u, def));   // a "resumed" start: no costs
+            if (def.SelfStatusesOnWindup) ApplySelfStatuses(u, def);   // which come with the costs otherwise
+        }
+
+        /// <summary>'u' stops whatever it was doing (a windup, a charge, a channel, a walk, a recovery, a stun, a grip) and stands
+        /// ready; up in the air it is set down. The views aren't told where that leaves it.</summary>
+        internal void Halt(Unit u, string reason)
+        {
+            if (u.Phase == UnitPhase.Windup || u.Phase == UnitPhase.Charging) Interrupt(u, reason, false);
+            if (u.Phase == UnitPhase.Channeling) EndChannel(u, reason, false);
             if (u.Phase == UnitPhase.Moving) HaltWalk(u);
             ClearChase(u);
             if (u.Grapple != null) Grapples.End(u);
@@ -205,9 +216,6 @@ namespace TacticsGame.Core
             if (u.FallLandAt >= 0f || u.GlideEnd >= 0f) { u.Position = Terrain.OnGround(u.GlideEnd >= 0f ? u.GlideTo : u.Position); u.FallLandAt = -1f; u.GlideEnd = -1f; }
             DropDodgeDecision(u);
             u.Phase = UnitPhase.Ready;
-            var behavior = ActionBehaviors.Get(def.BehaviorId);
-            StartAction(u, cmd, behavior, WindupOf(u, def));   // a "resumed" start: no costs
-            if (def.SelfStatusesOnWindup) ApplySelfStatuses(u, def);   // which come with the costs otherwise
         }
 
         private float creepCarry;
@@ -352,13 +360,18 @@ namespace TacticsGame.Core
                     }
                     // Point-targeted actions must land in range; a line only takes its direction from the point.
                     var behavior = ActionBehaviors.Get(cmd.Action.BehaviorId);
-                    if (PointOutOfRange(unit, cmd, behavior))
+                    if (!InAimRange(unit, cmd.Action, unit.Position, cmd.TargetPos))
                     {
-                        reason = "out of range";
-                        return cmd.WaitForRange && target != null && StartChase(unit, cmd, target, out reason);   // aimed at a unit's feet (an automatic follow-up): it walks in
+                        if (cmd.WaitForRange && target != null) { reason = "out of range"; return StartChase(unit, cmd, target, out reason); }   // aimed at a unit's feet (an automatic follow-up): it walks in
+                        cmd = cmd.Clone();
+                        cmd.TargetPos = ClampAim(unit, cmd.Action, unit.Position, cmd.TargetPos);   // as far that way as it reaches
                     }
                     // A unit and a point (when this use of it takes one): the point must be within DestinationRange of the unit.
-                    if (behavior.PicksDestination(this, unit, cmd.Action) && FlatDistance(target.Position, cmd.TargetPos) > cmd.Action.DestinationRange + 1e-3f) { reason = "destination out of range"; return false; }
+                    if (behavior.PicksDestination(this, unit, cmd.Action) && FlatDistance(target.Position, cmd.TargetPos) > cmd.Action.DestinationRange + 1e-3f)
+                    {
+                        cmd = cmd.Clone();
+                        cmd.TargetPos = ClampDestination(cmd.Action, target, cmd.TargetPos);
+                    }
                     if (!behavior.CanStart(this, unit, cmd, out reason)) return false;
                     StartAction(unit, cmd, behavior);
                     return true;
@@ -368,11 +381,56 @@ namespace TacticsGame.Core
             return false;
         }
 
-        /// <summary>Is a point-targeted order's point too far for it? A line, or one that only takes a direction, never is.</summary>
-        private static bool PointOutOfRange(Unit unit, UnitCommand cmd, ActionBehavior behavior)
+        // ------------------------------------------------------------------ aiming at a point
+
+        /// <summary>Does 'def' go to the very point it is aimed at (so within its range)? A line, a cone, or one that only takes a
+        /// direction from the point (Block) goes as far as it goes, wherever the point is.</summary>
+        public static bool AimsAtPoint(ActionDefinition def)
         {
-            return cmd.Action.Targeting == TargetType.Position && cmd.Action.Shape != AreaShape.Line && !behavior.AimsDirection
-                   && Vector3.Distance(unit.Position, cmd.TargetPos) > unit.ActionStat(cmd.Action, ActionStat.Range);
+            return def != null && def.Targeting == TargetType.Position && def.Shape != AreaShape.Line && def.Shape != AreaShape.Cone
+                   && !ActionBehaviors.Get(def.BehaviorId).AimsDirection;
+        }
+
+        private bool InAimRange(Unit unit, ActionDefinition def, Vector3 from, Vector3 point)
+        {
+            return !AimsAtPoint(def) || Vector3.Distance(from, point) <= ReachNow(unit, def);
+        }
+
+        /// <summary>
+        /// Where 'def' goes when 'unit', standing at 'from', aims it at 'point': there, or as far that way as it reaches (on the
+        /// ground, its range measured in 3D). Nothing aimed at a point is refused for being too far: the previews, the orders and
+        /// the simulation all bring the point in with this.
+        /// </summary>
+        public Vector3 ClampAim(Unit unit, ActionDefinition def, Vector3 from, Vector3 point)
+        {
+            if (InAimRange(unit, def, from, point)) return point;
+            float range = ReachNow(unit, def);
+            Vector3 dir = point - from; dir.y = 0f;
+            if (dir.sqrMagnitude < 1e-6f) return Terrain.OnGround(from);   // straight above or below it
+            float height = Mathf.Max(from.y, point.y), far = Mathf.Min(range - 0.01f, dir.magnitude);
+            dir.Normalize();
+            for (float d = far; d > 0f; d -= 0.25f)
+            {
+                Vector3 p = Terrain.OnGround(TerrainMap.Level(from + dir * d, height));
+                if (Vector3.Distance(from, p) <= range) return p;
+            }
+            return Terrain.OnGround(from);
+        }
+
+        /// <summary>Where 'def' sends 'target' when aimed at 'point' (ActionDefinition.DestinationRange): there, or as far that way
+        /// as it can.</summary>
+        public Vector3 ClampDestination(ActionDefinition def, Unit target, Vector3 point)
+        {
+            float range = def.DestinationRange;
+            if (FlatDistance(target.Position, point) <= range) return point;
+            Vector3 dir = point - target.Position; dir.y = 0f; dir.Normalize();
+            float height = Mathf.Max(target.Position.y, point.y);
+            for (float d = range - 0.01f; d > 0f; d -= 0.25f)
+            {
+                Vector3 p = WalkablePointNear(Terrain.OnGround(TerrainMap.Level(target.Position + dir * d, height)));
+                if (FlatDistance(target.Position, p) <= range) return p;
+            }
+            return target.Position;
         }
 
         /// <summary>A Move order's whole walk: through each of its waypoints, then to a free spot at its target, as one path.</summary>

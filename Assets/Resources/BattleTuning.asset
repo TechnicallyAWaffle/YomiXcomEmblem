@@ -35,6 +35,7 @@ MonoBehaviour:
     DodgeStrainRelief: 15
     TranscendDashDistanceMult: 1.8
     TranscendDashSeconds: 0.15
+    DashForgiveness: 0.75
     SquadTargetPreference: 0.2
     LineReachDown: 0.5
     LineReachUp: 0.75
@@ -96,6 +97,7 @@ MonoBehaviour:
       AirClearance: 0.15
       DetourRatio: 1.5
       DetourMin: 4
+      MaxDistance: 25
       AiPack: 2
       AiSecondsSaved: 0.25
       AiMinDistance: 5

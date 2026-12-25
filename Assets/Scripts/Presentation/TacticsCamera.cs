@@ -73,6 +73,9 @@ namespace TacticsGame.Presentation
         /// <summary>Where the camera looks from: the point it is centred on, how far off, and its turn and tilt.</summary>
         public struct Pose { public Vector3 Focus; public float Distance, Yaw, Pitch; }
 
+        /// <summary>Is it still on its way to a point it was sent to (FocusOn)?</summary>
+        public bool Gliding { get { return gliding; } }
+
         /// <summary>The view the camera is in, or on its way to.</summary>
         public Pose Target
         {

@@ -164,12 +164,8 @@ MonoBehaviour:
     Text: No line of sight
   - Key: orders.notice.order_failed
     Text: 'Action Failed: {0}'
-  - Key: orders.notice.out_of_range
-    Text: Out of Range
   - Key: orders.notice.stopped_other
     Text: Stopped {0}
-  - Key: orders.notice.too_far
-    Text: Target point out of range
   - Key: orders.popup.charge_note
     Text: Taking damage breaks focus
   - Key: orders.popup.charging

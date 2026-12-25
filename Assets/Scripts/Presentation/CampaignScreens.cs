@@ -179,7 +179,7 @@ namespace TacticsGame.Presentation
         private void UpdateView()
         {
             if (!Ready()) return;
-            bool up = !UiModal.Open;
+            bool up = !UiModal.Open && !(UiDeclutter.Bare && F.Screen == CampaignScreen.Results);   // a replay with nothing on screen
             UiSpace.Show(layer, up);
             if (!up) return;
             int stamp = Stamp();
@@ -452,9 +452,13 @@ namespace TacticsGame.Presentation
                 var s = Scroll(detail);
                 Text(s, u.DisplayName, "campaign__title");
                 if (!string.IsNullOrEmpty(u.Description)) { Text(s, u.Description, "campaign__text"); Space(s, true); }
-                Text(s, GameText.Get("campaign.classes.stats", "Stats"), "campaign__head");
-                Text(s, GameText.Format("campaign.classes.stats_line1", "Health {0:0}     Max strain {1:0}     Move speed {2:0.#} m/s", u.MaxHealth, u.MaxStrain, u.MoveSpeed), "campaign__text");
-                Text(s, GameText.Format("campaign.classes.stats_line2", "Dodge {0:0}%     Block {1:0}%     Dash {2:0.#}m", u.BaseDodge * 100f, u.BaseBlock * 100f, u.DashDistance), "campaign__text");
+                var numbers = Box(s, "campaign__row");   // its stats, with its radar chart to their right
+                ClassStats(Box(numbers, "campaign-classes__stats"), u, pool);
+                if (u.Ratings != null && u.Ratings.Rated)
+                {
+                    if (chartOf != u) { chartOf = u; chartSince = Time.unscaledTime; }   // looked at anew: it opens out again
+                    numbers.Add(new RadarChart(Ratings(u.Ratings), 5f, chartSince));
+                }
                 Space(s, true);
                 Text(s, GameText.Get("campaign.classes.starting", "Starting abilities"), "campaign__head");
                 var start = Config != null ? Config.StartFor(u) : null;
@@ -489,6 +493,45 @@ namespace TacticsGame.Presentation
             var begin = Act(bottom, F.PickedClasses.Count == size ? GameText.Get("campaign.classes.begin", "Begin campaign") : GameText.Format("campaign.classes.pick_more", "Pick {0} more", size - F.PickedClasses.Count),
                 () => F.NewCampaign(F.PendingStart, new List<UnitDefinition>(F.PickedClasses)), "campaign__grow", "campaign__button--tall");
             begin.SetEnabled(F.PickedClasses.Count == size);
+        }
+
+        /// <summary>A class's stats, one under the other, each with a bar: full for the most any class of 'pool' has of it.</summary>
+        private static void ClassStats(VisualElement box, UnitDefinition u, List<UnitDefinition> pool)
+        {
+            Text(box, GameText.Get("campaign.classes.stats", "Stats"), "campaign__head");
+            System.Action<string, string, System.Func<UnitDefinition, float>> stat = (name, value, of) =>
+            {
+                float most = 0f;
+                foreach (var c in pool) most = Mathf.Max(most, of(c));
+                var row = Box(box, "campaign__row", "campaign-classes__stat");
+                Text(row, name, "campaign__text", "campaign-classes__stat-name");
+                Text(row, value, "campaign__text", "campaign-classes__stat-value");
+                var bar = new HudBar();
+                bar.AddToClassList("campaign-classes__stat-bar");
+                bar.Fill(most > 0f ? of(u) / most : 0f);
+                row.Add(bar);
+            };
+            stat(GameText.Get("campaign.classes.health", "Health"), u.MaxHealth.ToString("0"), c => c.MaxHealth);
+            stat(GameText.Get("campaign.classes.max_strain", "Max strain"), u.MaxStrain.ToString("0"), c => c.MaxStrain);
+            stat(GameText.Get("campaign.classes.move_speed", "Move speed"), GameText.Format("campaign.classes.move_speed_value", "{0:0.#} m/s", u.MoveSpeed), c => c.MoveSpeed);
+            stat(GameText.Get("campaign.classes.dodge", "Dodge"), GameText.Format("campaign.classes.dodge_value", "{0:0}%", u.BaseDodge * 100f), c => c.BaseDodge);
+            stat(GameText.Get("campaign.classes.dash", "Dash"), GameText.Format("campaign.classes.dash_value", "{0:0.#}m", u.DashDistance), c => c.DashDistance);
+        }
+
+        // The class whose radar chart is up, and since when (RadarChart opens out from there).
+        private UnitDefinition chartOf;
+        private float chartSince;
+
+        private static KeyValuePair<string, float>[] Ratings(ClassRatings r)
+        {
+            return new[]
+            {
+                new KeyValuePair<string, float>(GameText.Get("campaign.classes.utility", "Utility"), r.Utility),
+                new KeyValuePair<string, float>(GameText.Get("campaign.classes.offense", "Offense"), r.Offense),
+                new KeyValuePair<string, float>(GameText.Get("campaign.classes.defense", "Defense"), r.Defense),
+                new KeyValuePair<string, float>(GameText.Get("campaign.classes.complexity", "Complexity"), r.Complexity),
+                new KeyValuePair<string, float>(GameText.Get("campaign.classes.speed", "Speed"), r.Speed),
+            };
         }
 
         // ------------------------------------------------------------------ preparation, results, finished
@@ -559,7 +602,6 @@ namespace TacticsGame.Presentation
         // ------------------------------------------------------------------ upgrades: Knowledge, Cognition, Form
 
         private enum UpgradeTab { Knowledge, Cognition, Form }   // in the order of their buttons
-        private UpgradeTab upgradeTab = UpgradeTab.Cognition;
 
         /// <summary>
         /// The upgrade phase: a tab per member, in any order, and for the shown one its Grasp (used / max, and the strain an
@@ -588,11 +630,12 @@ namespace TacticsGame.Presentation
 
             if (picking) { AbilityPicker(p, m, def, config.Etching(F.EtchingId)); return; }
 
+            var upgradeTab = (UpgradeTab)m.UpgradeTab;   // each member's menu stays on the tab it was left on
             var tabs = Box(main, "campaign__row");
             foreach (UpgradeTab t in System.Enum.GetValues(typeof(UpgradeTab)))
             {
                 var tab = t;
-                var b = Act(tabs, TabName(t), () => { if (tab == upgradeTab) return; upgradeTab = tab; resetScroll = true; F.Message = null; }, "campaign-upgrades__tab");
+                var b = Act(tabs, TabName(t), () => { if (tab == upgradeTab) return; m.UpgradeTab = (int)tab; F.Save(); resetScroll = true; F.Message = null; }, "campaign-upgrades__tab");
                 b.EnableInClassList("campaign__button--chosen", t == upgradeTab);
             }
             Space(main, true);
@@ -774,10 +817,13 @@ namespace TacticsGame.Presentation
         }
 
         /// <summary>An ability as a tile of a grid (campaign-abilities): its picture (its initials until it has one) over its name,
-        /// and 'note' in the corner (null: none).</summary>
+        /// and 'note' in the corner (null: none), bordered in its impact's colour.</summary>
         private static VisualElement AbilityTile(VisualElement into, ActionDefinition a, string note)
         {
-            return Tile(into, a.Icon, PairName(a), note, a.DisplayName);
+            var tile = Tile(into, a.Icon, PairName(a), note, a.DisplayName);
+            var impact = AbilityTipView.ImpactOf(a);
+            if (impact.HasValue) tile.AddToClassList(impact == ImpactType.Heavy ? "campaign-ability--heavy" : "campaign-ability--light");
+            return tile;
         }
 
         /// <summary>A tile of an ability or a passive: its icon (none: the initials of 'initials', or of its name), its name, and a

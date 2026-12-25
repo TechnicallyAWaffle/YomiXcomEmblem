@@ -20,6 +20,13 @@
     width: 0;
 }
 
+/* What an ability being aimed would take or give, pulsing (HudBar.Pending); its colour is the screen's, as the fill's. */
+.hud-bar__pending {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+}
+
 .hud-bar__shield {
     position: absolute;
     top: 0;

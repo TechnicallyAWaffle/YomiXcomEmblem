@@ -250,7 +250,7 @@ namespace TacticsGame.Presentation
         }
 
         /// <summary>How far a leg of its way counts as: over the ground, but a flying unit's speed is along its way, up and down too (FlightSystem.Step).</summary>
-        private float LegLength(Vector3 a, Vector3 b) { return flies ? Vector3.Distance(a, b) : FlatDistance(a, b); }
+        private float LegLength(Vector3 a, Vector3 b) { return flies || motionFlies ? Vector3.Distance(a, b) : FlatDistance(a, b); }
         private static float FlatDistance(Vector3 a, Vector3 b) { a.y = 0f; b.y = 0f; return Vector3.Distance(a, b); }
 
         private void Update()
@@ -391,28 +391,33 @@ namespace TacticsGame.Presentation
                 return;
             }
 
-            float traveled = Mathf.Clamp(motionWalk.DistanceAt(Clock - motionStart), 0f, motionLength);
+            Vector3 at, facing;
+            float floor = WalkAt(Clock, transform.position.y, out at, out facing);
+            if (terrain != null && !motionFlies) at.y = Stepped(floor);   // the sim jumps the high edges (a Jump event takes over there)
+            transform.position = at;
+            if (facing.sqrMagnitude > 1e-6f) transform.rotation = Quaternion.LookRotation(facing);
+        }
+
+        /// <summary>Where along its way its walk has it at 'clock' ('at', at the way's own height) and which way it goes. Returns the
+        /// floor its feet are on or going up to, for one standing at height 'y': they go up as its body gets to a ledge.</summary>
+        private float WalkAt(float clock, float y, out Vector3 at, out Vector3 facing)
+        {
+            var terrain = Terrain;
+            float traveled = Mathf.Clamp(motionWalk.DistanceAt(clock - motionStart), 0f, motionLength);
+            at = motionPath[motionPath.Count - 1]; facing = Vector3.zero;
             for (int i = 1; i < motionPath.Count; i++)
             {
                 float seg = LegLength(motionPath[i - 1], motionPath[i]);
-                if (traveled <= seg || i == motionPath.Count - 1)
-                {
-                    float t = seg > 1e-5f ? Mathf.Clamp01(traveled / seg) : 1f;
-                    Vector3 dir = motionPath[i] - motionPath[i - 1];
-                    Vector3 p = Vector3.Lerp(motionPath[i - 1], motionPath[i], t);
-                    dir.y = 0f;
-                    if (terrain != null && !motionFlies)   // the sim jumps the high edges (a Jump event takes over there)
-                    {
-                        float ground = terrain.HeightAt(TerrainMap.Level(p, transform.position.y));
-                        Vector3 ahead = p + Vector3.ClampMagnitude(dir * (1f - t), StepAhead);   // its feet go up as its body gets to a ledge
-                        p.y = Stepped(Mathf.Max(ground, terrain.HeightAt(TerrainMap.Level(ahead, transform.position.y))));
-                    }
-                    transform.position = p;
-                    if (dir.sqrMagnitude > 1e-6f) transform.rotation = Quaternion.LookRotation(dir);
-                    return;
-                }
-                traveled -= seg;
+                if (traveled > seg && i < motionPath.Count - 1) { traveled -= seg; continue; }
+                float t = seg > 1e-5f ? Mathf.Clamp01(traveled / seg) : 1f;
+                facing = motionPath[i] - motionPath[i - 1];
+                facing.y = 0f;
+                at = Vector3.Lerp(motionPath[i - 1], motionPath[i], t);
+                if (terrain == null || motionFlies) break;
+                Vector3 ahead = at + Vector3.ClampMagnitude(facing * (1f - t), StepAhead);
+                return Mathf.Max(terrain.HeightAt(TerrainMap.Level(at, y)), terrain.HeightAt(TerrainMap.Level(ahead, y)));
             }
+            return at.y;
         }
 
         private bool ProceduralPoses { get { return Model != null && (Animator == null || Animator.runtimeAnimatorController == null); } }
@@ -471,14 +476,16 @@ namespace TacticsGame.Presentation
             Model.localScale = new Vector3(modelScale.x * (1f + squash * 0.5f), modelScale.y * (1f - squash), modelScale.z * (1f + squash * 0.5f));
         }
 
+        public void FaceToward(Vector3 point)
+        {
+            Vector3 look = point - transform.position; look.y = 0f;
+            if (look.sqrMagnitude > 1e-6f) transform.rotation = Quaternion.LookRotation(look);
+        }
+
         // ---- Presentation hooks: fill in with your animation controller / VFX ----
         public void PlayWindup(string actionId, float windupSeconds, UnitView target)
         {
-            if (target != null)
-            {
-                Vector3 look = target.transform.position - transform.position; look.y = 0f;
-                if (look.sqrMagnitude > 1e-6f) transform.rotation = Quaternion.LookRotation(look);
-            }
+            if (target != null) FaceToward(target.transform.position);
             // Waits, holds and instant actions (Block) have no windup to show and no lunge to make.
             lungeOnResolve = windupSeconds > 0f;
             if (lungeOnResolve && Director != null) { windupStart = Clock; windupEnd = windupStart + windupSeconds; }
@@ -583,6 +590,8 @@ namespace TacticsGame.Presentation
             if (Director != null) stunnedUntil = Clock + seconds;
             Trigger("Stun");
         }
+        /// <summary>Let go of a stun before its time.</summary>
+        public void EndStun() { stunnedUntil = -1f; }
         public void PlayUnravel() { Trigger("Unravel"); }
         /// <summary>Down. crumble: its body crumbles to dust CorpseSeconds later (an enemy's: UpdateCrumble).</summary>
         public void PlayDeath(bool crumble = false)
@@ -663,6 +672,7 @@ namespace TacticsGame.Presentation
         public void SettleAfterCatchUp()
         {
             lungeStart = flinchStart = wobbleStart = -1f;
+            SnapToMotion();
             UpdateCrumble();
             if (Animator == null || Animator.runtimeAnimatorController == null) return;
             foreach (var p in Animator.parameters)
@@ -670,6 +680,32 @@ namespace TacticsGame.Presentation
             if (Director == null) return;
             if (dead) PoseAt("Death", (Clock - diedAt) / Mathf.Max(0.01f, ClipSeconds("Death")));
             else if (Clock < stunnedUntil) { if (HasParam("Stunned")) Animator.SetBool("Stunned", true); PoseAt("Stun", 0f); }
+        }
+
+        private const float StepReplaySeconds = 0.2f, StepReplayTick = 0.01f;   // longer than going up the highest step takes (StepHeight at StepSpeed)
+
+        /// <summary>Where its walk or dash has it now, at once: on the floor its way is on there (not the one it stood on when
+        /// that began), and as far up or down a step as it would be had it been watched getting there.</summary>
+        private void SnapToMotion()
+        {
+            if (motionPath == null || Director == null || carrier != null || dead) return;
+            stepClock = Clock + 1f;   // as after a jump back in time: Stepped takes the ground as it is
+            if (timedKind == TimedKind.None && !motionFlies)
+            {
+                Vector3 at, facing;
+                float clock = Mathf.Max(motionStart, Clock - StepReplaySeconds);
+                WalkAt(clock, transform.position.y, out at, out facing);
+                float y = WalkAt(clock, at.y, out at, out facing);
+                if (Terrain != null) y = Terrain.HeightAt(TerrainMap.Level(at, y));   // from the floor under it, not the step ahead
+                for (; clock < Clock; clock += StepReplayTick)
+                {
+                    float floor = WalkAt(Mathf.Min(Clock, clock + StepReplayTick), y, out at, out facing);
+                    y = Mathf.Abs(floor - y) > TerrainMap.StepHeight + 0.05f ? floor : Mathf.MoveTowards(y, floor, StepSpeed * StepReplayTick);
+                }
+                transform.position = TerrainMap.Level(transform.position, y);
+                stepClock = Clock;   // no time passes: Stepped keeps it there
+            }
+            UpdateMotion();
         }
 
         /// <summary>Show the model in 'state' at once, 'progress' (0 to 1) of the way through it.</summary>

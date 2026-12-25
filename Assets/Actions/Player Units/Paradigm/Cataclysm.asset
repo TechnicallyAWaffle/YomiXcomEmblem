@@ -16,8 +16,7 @@ MonoBehaviour:
   DisplayName: Cataclysm
   BehaviorId: area_attack
   Roles: 0
-  Description: After a long channel, deal heavy damage in a huge area and stun. Any
-    damage breaks the channel.
+  Description: Channel forth a cataclysmic blast onto a target location.
   Details: 
   TipOverrides: []
   HeadlineStats: []
@@ -122,6 +121,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  TranscendRecovery: -1
   Icon: {fileID: 2800000, guid: 9cb67d7f987142242b77e28d14e83dcc, type: 3}
   ExtraCinematic: 0
   Visuals:

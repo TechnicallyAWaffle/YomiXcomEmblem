@@ -637,8 +637,8 @@ namespace TacticsGame.Core
         public override IEnumerable<ActionDefinition> AlsoCasts(ActionDefinition def, UnitDefinition user) 
         {
             if (user == null || user.BasicAttack == null) yield break;
-            yield return user.BasicAttack;   // the one of the form it is in
-            if (user.BasicAttack.DivergedVersion != null) yield return user.BasicAttack.DivergedVersion;
+            var struck = user.BasicAttack;   // the one of the form it is used in
+            yield return def.Form == FormLock.Diverged && struck.DivergedVersion != null ? struck.DivergedVersion : struck;
         }
 
         public override IEnumerable<BehaviorParam> Parameters

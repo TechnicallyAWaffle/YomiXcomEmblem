@@ -61,6 +61,9 @@ namespace TacticsGame.Core
         /// <summary>Transcended Dash: this many times the dash distance, covered in TranscendDashSeconds.</summary>
         public float TranscendDashDistanceMult = 1.8f;
         public float TranscendDashSeconds = 0.1f;
+        /// <summary>A dash that would clip a wall, corner or ledge slips past it if that takes a sidestep of no more than this many
+        /// metres (0: it stops there).</summary>
+        public float DashForgiveness = 0.75f;
         /// <summary>
         /// The Enemy side would rather fight the squad than a third side (Deliverance's): a target that isn't the squad's
         /// counts as SquadTargetPreference farther off, or worth that much less, wherever an AI picks one by distance or value
@@ -112,6 +115,7 @@ namespace TacticsGame.Core
         public DeliveranceRules Deliverance = new DeliveranceRules();
         public DeliverancePartRules DeliveranceParts = new DeliverancePartRules();
         public PassiveRules Passives = new PassiveRules();
+        public ExecutionRules Executions = new ExecutionRules();
 
         /// <summary>A copy (a fork, a record) that later edits to this one don't reach.</summary>
         public BattleRules Clone()
@@ -127,6 +131,7 @@ namespace TacticsGame.Core
             c.Deliverance = Copy(Deliverance);
             c.DeliveranceParts = Copy(DeliveranceParts);
             c.Passives = Copy(Passives);
+            c.Executions = Copy(Executions);
             return c;
         }
 
@@ -216,6 +221,8 @@ namespace TacticsGame.Core
         /// <summary>It flies to higher or lower ground it could walk to when walking is this many times as long as straight there, and this
         /// many metres longer.</summary>
         public float DetourRatio = 1.5f, DetourMin = 4f;
+        /// <summary>The longest its way can be, in metres along it from corner to corner (0: any length). Aimed further, it stops there.</summary>
+        public float MaxDistance = 25f;
         /// <summary>An enemy that could walk there goes at a unit this way only while this many others are going at it.</summary>
         public int AiPack = 2;
         /// <summary>An enemy uses one instead of walking when that gets it there this many seconds sooner, it is between this near and
@@ -269,6 +276,29 @@ namespace TacticsGame.Core
         public float PlightStrain = 0.5f, PlightCooldown = 0.5f;
         public float RevlSpeed = 0.7f;
         public float WexBlockStrain = 0.25f, WexAuraRadius = 15f, WexAuraBlock = 0.5f;
+    }
+
+    /// <summary>Executions: the squad finishing off the last enemy (BattleSimulation.Executions).</summary>
+    [System.Serializable]
+    public class ExecutionRules : RuleSettings
+    {
+        /// <summary>Share of its max health the last enemy is executed at, for each living unit of the squad (1: 25%, 4: 100%).</summary>
+        public float ThresholdPerUnit = 0.25f;
+        /// <summary>The blow that sets it off leaves the enemy at least this share of its max health (or what it had, if that is less): what the execution then takes.</summary>
+        public float LeftShare = 0.25f;
+        /// <summary>The shares of the enemy's health as it starts that the STARTER takes, and the FOLLOWUPS together. The FINISHER takes the rest.</summary>
+        public float StarterShare = 0.25f, FollowupShare = 0.5f;
+        /// <summary>From the blow that sets it off to the first part: the moment the views slow down and show who opens it.</summary>
+        public float OpeningSeconds = 0.12f;
+        /// <summary>How fast everything the units do in one goes: 1.5 plays every execution ability (and NEUROSIS in it) in two thirds of the
+        /// time its numbers say. The pauses after them ('delay') and the opening keep theirs.</summary>
+        public float Speed = 1.5f;
+        /// <summary>The longest a Transcended Move into position may take: a longer one goes faster.</summary>
+        public float RushMaxSeconds = 0.4f;
+        /// <summary>An enemy still up in the air drops over this long as the finisher starts.</summary>
+        public float DropSeconds = 0.35f;
+        /// <summary>From the killing blow to the end of the battle: everyone lands, the body falls.</summary>
+        public float AftermathSeconds = 1f;
     }
 
     /// <summary>The classes' passives (Passives).</summary>

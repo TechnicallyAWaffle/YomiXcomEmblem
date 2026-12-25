@@ -437,6 +437,7 @@ namespace TacticsGame.Core
 
         public override void Describe(AbilityTip tip)
         {
+            DescribeHit(tip, "damage_per_hit", "stun_per_hit", accuracy: false);   // each slash's: they always connect
             base.Describe(tip);
             tip.Stat("interval", Param(tip.Def, "slash_interval"));
         }

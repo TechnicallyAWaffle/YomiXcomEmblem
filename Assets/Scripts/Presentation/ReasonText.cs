@@ -79,6 +79,7 @@ namespace TacticsGame.Presentation
                 case "target hidden": return GameText.Get("reason.target_hidden", "target hidden");
                 case "the bullet can't see them": return GameText.Get("reason.the_bullet_cant_see_them", "the bullet can't see them");
                 case "the second unit is out of range": return GameText.Get("reason.the_second_unit_is_out_of_range", "the second unit is out of range");
+                case "too far": return GameText.Get("reason.too_far", "too far");
                 case "too far from the bullet": return GameText.Get("reason.too_far_from_the_bullet", "too far from the bullet");
                 case "too much strain": return GameText.Get("reason.too_much_strain", "too much strain");
                 case "unknown command": return GameText.Get("reason.unknown_command", "unknown command");

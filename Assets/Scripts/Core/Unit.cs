@@ -239,6 +239,7 @@ namespace TacticsGame.Core
                 if (Definition.InsanityAction != null) yield return Definition.InsanityAction;
                 if (Definition.ProximityAction != null) yield return Definition.ProximityAction;   // given to the squad near it (Overwrite)
                 if (Definition.LastStandAction != null) yield return Definition.LastStandAction;   // cast instead of dying (ANAMNESIS)
+                foreach (var e in Definition.ExecutionActions()) { yield return e; if (e.DivergedVersion != null) yield return e.DivergedVersion; }   // its parts in an execution
                 if (Definition.LowHealthAction != null) yield return Definition.LowHealthAction;   // cast as its health drops low (DESPERATE ASCENSION)
             }
         }
@@ -337,9 +338,11 @@ namespace TacticsGame.Core
         public bool IsRooted { get { return HasFlag(StatusFlags.Rooted); } }
         public bool IsHidden { get { return HasFlag(StatusFlags.Untargetable); } }
         /// <summary>Stuns don't land (Unravel still does: ApplyStun's piercesImmunity).</summary>
-        public bool IsStunImmune { get { return HasFlag(StatusFlags.StunImmune | StatusFlags.Unstoppable); } }
+        public bool IsStunImmune { get { return HasFlag(StatusFlags.StunImmune | StatusFlags.Unstoppable) || IsProtected; } }
         /// <summary>Nothing but Unravel interrupts what it is doing (StatusFlags.Unstoppable).</summary>
-        public bool IsUnstoppable { get { return HasFlag(StatusFlags.Unstoppable); } }
+        public bool IsUnstoppable { get { return HasFlag(StatusFlags.Unstoppable) || IsProtected; } }
+        /// <summary>Unkillable and Unstoppable without a status to show it (ControlState.Protected: performing an execution).</summary>
+        public bool IsProtected { get { return States.Count > 0 && AnyState(s => s.Protected); } }
         public bool IsJumping { get { return JumpEnd >= 0f; } }
         /// <summary>Out of its side's control (StatusFlags.Maddened): BattleSimulation.MaddenedAI plays it, whoever it belongs to.</summary>
         public bool IsMaddened { get { return HasFlag(StatusFlags.Maddened); } }
@@ -496,12 +499,13 @@ namespace TacticsGame.Core
         }
 
         /// <summary>Stunned units can't dodge, nor can those in mid-air.</summary>
-        public float EffectiveDodge() { return Phase == UnitPhase.Stunned ? 0f : UnstunnedDodge(); }
+        public float EffectiveDodge() { return Phase == UnitPhase.Stunned || IsDefenseless ? 0f : UnstunnedDodge(); }
+        private bool IsDefenseless { get { return States.Count > 0 && AnyState(s => s.Defenseless); } }
 
         /// <summary>Dodge once any stun has worn off (previews of hits that land after the stun ends).</summary>
         public float UnstunnedDodge() { return IsJumping || IsLifted || FallLandAt >= 0f ? 0f : Mathf.Clamp01(Stat(StatId.Dodge, BaseDodge)); }
 
-        public float EffectiveBlock() { return Mathf.Clamp01(Stat(StatId.Block, Block)); }
+        public float EffectiveBlock() { return IsDefenseless ? 0f : Mathf.Clamp01(Stat(StatId.Block, Block)); }
 
         /// <summary>Base ActionSpeed with every haste and slow. Higher = shorter windup/recovery.</summary>
         public float EffectiveActionSpeed() { return Mathf.Max(0.1f, Stat(StatId.ActionSpeed, ActionSpeed)); }

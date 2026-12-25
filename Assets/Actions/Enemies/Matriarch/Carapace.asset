@@ -70,6 +70,7 @@ MonoBehaviour:
   StartsOnCooldown: 0
   CooldownPerDamageTaken: 0
   ChannelSeconds: 0
+  LandsAfterChannel: 0
   MissingHealthDamage: 0
   ChannelNeedsSight: 0
   ChannelIgnoresDamage: 0
@@ -93,11 +94,12 @@ MonoBehaviour:
     BreakStun: 0
     HealOnExpire: 0
     HealMissingOnExpire: 0
-    Shield: 35
+    Shield: 25
     Uses: 1
     DamageAsStrain: 0
     ReflectShare: 0
     ReflectDelay: 0.25
+    Force: 0
   - Id: carapace
     Duration: 3
     Modifiers:
@@ -122,6 +124,7 @@ MonoBehaviour:
     DamageAsStrain: 0
     ReflectShare: 0
     ReflectDelay: 0.25
+    Force: 0
   SelfStatusesOnWindup: 0
   TargetStatusesOnHit: []
   SelfStatusesOnHit: []
@@ -163,6 +166,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  TranscendRecovery: -1
   Icon: {fileID: 0}
   ExtraCinematic: 0
   Visuals:

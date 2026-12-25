@@ -264,6 +264,32 @@ namespace TacticsGame.Core
             });
         }
 
+        /// <summary>Every projectile and shell in flight falls apart where it is, and nothing fires any more.</summary>
+        internal void Clear()
+        {
+            emitters.Clear();
+            for (int i = projectiles.Count - 1; i >= 0; i--) End(i, null);
+            foreach (var s in shells) { s.Path.EndsAt = sim.Now; sim.Emit(EventType.ProjectileEnded, s.Owner.Id, null, s.Path); }
+            shells.Clear();
+        }
+
+        /// <summary>
+        /// A projectile for show: it flies along 'arc' and gets to its end when the arc's time is up, touching nothing (an
+        /// execution's: whoever fires it lands the blow). Drawn like any other.
+        /// </summary>
+        internal void Show(Unit owner, ActionDefinition def, LeapArc arc, string targetId)
+        {
+            float now = sim.Now;
+            var path = new ProjectilePath
+            {
+                Id = ++projectileCounter, OwnerId = owner.Id, ActionId = def.Id, TargetId = targetId, HitId = targetId, Radius = def.ProjectileRadius, Lifetime = arc.Seconds,
+                MaxSpeed = Vector3.Distance(arc.From, arc.To) / Mathf.Max(TickLength, arc.Seconds), Homing = def.ProjectileHoming, EndsAt = now + arc.Seconds,
+            };
+            const int points = 12;
+            for (int i = 0; i <= points; i++) { path.Times.Add(now + arc.Seconds * i / points); path.Points.Add(arc.At((float)i / points)); }
+            sim.Emit(EventType.ProjectileLaunched, owner.Id, targetId, path);
+        }
+
         /// <summary>Is 'owner' still firing from an emitter of 'def' (a Carapace stream, a volley not yet all out)?</summary>
         public bool IsEmitting(Unit owner, ActionDefinition def)
         {

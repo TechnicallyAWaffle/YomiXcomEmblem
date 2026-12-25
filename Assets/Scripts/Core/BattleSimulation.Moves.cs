@@ -86,6 +86,7 @@ namespace TacticsGame.Core
         private void FallHurts(Unit u, float dealt, Unit source)
         {
             if (dealt <= 0f) return;
+            dealt = Executions.Struck(u, source, dealt);
             u.Health -= dealt;
             if (source != null) u.LastAttackerId = source.Id;
             u.LastHitAction = null;
