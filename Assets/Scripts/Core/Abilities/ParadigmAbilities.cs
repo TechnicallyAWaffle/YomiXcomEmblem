@@ -488,6 +488,7 @@ namespace TacticsGame.Core
         public override bool Dashes { get { return true; } }
         public override bool RollsToHit(ActionDefinition def) { return true; }
         public override bool UsesAreaRadius(ActionDefinition def) { return true; }   // the shockwave
+        public override bool SpreadsFromUser(ActionDefinition def) { return true; }   // the strike; not the shockwave
 
         public override IEnumerable<BehaviorParam> Parameters
         {
@@ -532,7 +533,7 @@ namespace TacticsGame.Core
                             s.StrikeNow(new AttackEffect
                             {
                                 Source = actor, TargetId = u.Id, Definition = def, DamageMultiplier = mult * share, StunMultiplier = share,
-                                Tag = tag, IgnoreRange = true, IgnoreCover = true,
+                                Tag = tag, IgnoreRange = true, IgnoreCover = true, PastShields = true,
                             });
                 },
             });

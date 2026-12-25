@@ -468,7 +468,7 @@ namespace TacticsGame.Core
                     sim.ScheduleStrike(new AttackEffect
                     {
                         Source = actor, TargetId = u.Id, Definition = def, DamageMultiplier = mult, Tag = a.Tag,
-                        IgnoreRange = true, IgnoreCover = true, Unerring = true, NoStatuses = true,
+                        IgnoreRange = true, IgnoreCover = true, Unerring = true, NoStatuses = true, From = start,
                     }, reached + interval * i);
             }
             sim.PhaseDashTo(actor, start + dir * range, BattleSimulation.DashDuration);

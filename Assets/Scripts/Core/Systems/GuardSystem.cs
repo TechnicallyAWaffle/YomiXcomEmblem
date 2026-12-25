@@ -19,8 +19,8 @@ namespace TacticsGame.Core
 
     /// <summary>
     /// Shields held toward one side, owned by the battle (BattleSimulation.Guards): Block's, and the one Savior gives an ally. A
-    /// status with Block and StunTaken modifiers, raised here, gives them only against hits from its side. Areas go
-    /// round it, and a Heavy impact breaks it (Guard Broken).
+    /// status with Block and StunTaken modifiers, raised here, gives them only against hits from its side. Areas that don't
+    /// spread from their user go round it, and a Heavy impact breaks it (Guard Broken).
     /// </summary>
     public sealed class GuardSystem
     {
@@ -79,7 +79,7 @@ namespace TacticsGame.Core
         public bool Covers(Unit u, Vector3 from) { return Covers(u, Of(u), from); }
 
         /// <summary>Would the shield 'u' holds now meet 'def' used from 'from'?</summary>
-        public bool Meets(Unit u, ActionDefinition def, Vector3 from) { return !HitsArea(def) && Covers(u, from); }
+        public bool Meets(Unit u, ActionDefinition def, Vector3 from) { return !GoesRound(def) && Covers(u, from); }
 
         private bool Covers(Unit u, GuardState g, Vector3 from)
         {
@@ -88,17 +88,18 @@ namespace TacticsGame.Core
             return d.sqrMagnitude < 1e-6f || Mathf.Abs(Mathf.DeltaAngle(YawNow(g), YawOf(d))) <= Rules.Arc * 0.5f + 1e-3f;
         }
 
-        /// <summary>Does 'def' hit an area (which goes round a shield)?</summary>
-        public static bool HitsArea(ActionDefinition def) { return def.Shape != AreaShape.None || ActionBehaviors.Get(def.BehaviorId).UsesAreaRadius(def); }
+        /// <summary>Does 'def' go round a shield (an area that doesn't spread from its user: ActionBehavior.SpreadsFromUser)?</summary>
+        public static bool GoesRound(ActionDefinition def) { return !ActionBehaviors.Get(def.BehaviorId).SpreadsFromUser(def); }
 
         /// <summary>A hit has landed, before its damage is worked out: a shield on that side meets it.</summary>
         internal void Meet(HitContext hit)
         {
             var u = hit.Target;
             var g = u.GetState<GuardState>();
-            if (g == null || hit.Source == null || hit.Source == u || HitsArea(hit.Definition) || BlockBehavior.FullGuard(u) != null) return;
+            if (g == null || hit.Source == null || hit.Source == u || BlockBehavior.FullGuard(u) != null) return;
+            if (GoesRound(hit.Definition) || (hit.Effect != null && hit.Effect.PastShields)) return;
             bool up = g.BrokenAt < 0f ? u.HasStatus(g.StatusId) : g.BrokenAt >= sim.Now - 1e-4f;   // hits landing together all meet it
-            if (!up || !Covers(u, g, hit.Source.Position)) return;
+            if (!up || !Covers(u, g, hit.Origin)) return;
             hit.Guarded = true;
             hit.Block = Mathf.Clamp01(hit.Block + g.Block);
             hit.StunScale *= g.StunTaken;

@@ -240,11 +240,14 @@ namespace TacticsGame.Core
         }
 
         /// <summary>Has 'unit' a shield up already that will meet 'incoming' as it lands? (Nothing more to do about it: Block costs it no time.)</summary>
-        protected static bool GuardedAgainst(BattleSimulation sim, Unit unit, ActionInstance incoming)
+        protected static bool GuardedAgainst(BattleSimulation sim, Unit unit, ActionInstance incoming) { return ShieldedUntil(sim, unit, incoming.ResolveAt, incoming.Actor); }
+
+        /// <summary>Has 'unit' a shield up toward 'source' that lasts past 'time'?</summary>
+        private static bool ShieldedUntil(BattleSimulation sim, Unit unit, float time, Unit source)
         {
             var g = sim.Guards.Of(unit);
             var up = g != null ? unit.GetStatus(g.StatusId) : null;
-            return up != null && up.ExpiresAt > incoming.ResolveAt && sim.Guards.Covers(unit, incoming.Actor.Position);
+            return up != null && source != null && up.ExpiresAt > time && sim.Guards.Covers(unit, source.Position);
         }
 
         // ------------------------------------------------------------------ getting out of the way (BattleSimulation.Evasion)
@@ -343,18 +346,19 @@ namespace TacticsGame.Core
                 }
             }
 
-            // Can't get out: guard, timed so the block is still up when it lands (areas go round a shield: only a Transcended Block
-            // meets one). Nothing to guard against in a zone.
+            // Can't get out: guard, timed so the block is still up when it lands (Transcended against one that goes round a shield:
+            // GuardSystem.GoesRound). Nothing to guard against in a zone.
             if (zonesOnly) return null;
             var block = AbilityRoles.Find(unit, AbilityRole.Guard);
-            bool shield = block != null && ActionBehaviors.Get(block.BehaviorId).AimsDirection;
-            if (block != null && Affordable(sim, unit, block, shield))
+            bool allRound = block != null && ActionBehaviors.Get(block.BehaviorId).AimsDirection && (first.Source == null || first.Definition == null || GuardSystem.GoesRound(first.Definition));
+            if (!allRound && ShieldedUntil(sim, unit, first.LandsAt, first.Source)) return null;   // it has one up toward it: on with what it was doing
+            if (block != null && Affordable(sim, unit, block, allRound))
             {
                 float guard = GuardSeconds(block);
                 float until = landsAt - sim.Now;
                 if (until > guard * 0.85f) return UnitCommand.Idle(unit.Id, Mathf.Max(BattleSimulation.TickLength, until - guard * 0.6f));
-                bool transcend = shield || (first.Definition != null && first.Definition.Impact == ImpactType.Heavy && Affordable(sim, unit, block, true));
-                return UnitCommand.Guard(unit, block, null).Transcended(transcend);
+                bool transcend = allRound || (first.Definition != null && first.Definition.Impact == ImpactType.Heavy && Affordable(sim, unit, block, true));
+                return UnitCommand.Guard(unit, block, first.Source).Transcended(transcend);
             }
             return null;
         }

@@ -303,10 +303,12 @@ namespace TacticsGame.Core
             if (left < TickLength * 0.5f) return;
             Vector3 from = u.GlideFrom, path = u.GlideTo - u.GlideFrom;
             float len2 = path.sqrMagnitude;
+            var shape = a.Definition.Shape;
             for (int i = effects.Count - 1; i >= first; i--)
             {
                 var atk = effects[i] as AttackEffect;
                 if (atk == null || atk.Source != u) continue;
+                if (shape != AreaShape.None && !atk.From.HasValue) atk.From = shape == AreaShape.Circle ? u.GlideTo : from;   // a circle spreads from where it lands, a line from where it set off
                 var t = GetUnit(atk.TargetId);
                 float k = t != null && len2 > 1e-4f ? Mathf.Clamp01(Vector3.Dot(t.Position - from, path) / len2) : 1f;
                 float delay = left * k;

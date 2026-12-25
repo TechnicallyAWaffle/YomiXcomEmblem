@@ -624,7 +624,7 @@ namespace TacticsGame.Core
         {
             var target = hit.Target; var src = hit.Source;
             if (src == null || src == target || hit.Raw <= 0f || !hit.Guarded) return;
-            Vector3 away = target.Position - src.Position; away.y = 0f;
+            Vector3 away = target.Position - hit.Origin; away.y = 0f;
             if (away.sqrMagnitude < 1e-6f) return;
             float distance = hit.Raw * Rules.BlockKnockbackPerDamage;
             if (distance < 0.05f) return;

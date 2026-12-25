@@ -155,7 +155,7 @@ MonoBehaviour:
     - Unit: {fileID: 11400000, guid: d86f79d27c898af4aba4b4449007afff, type: 2}
       Cost: 1
       MinCount: 1
-      MaxCount: 5
+      MaxCount: 3
       MissionCooldown: 0
       MinimumMissionLevel: 0
       NeedsObjective: 0

@@ -146,6 +146,7 @@ namespace TacticsGame.Core
     public class ArrivalBehavior : BlinkBehavior
     {
         public override bool RollsToHit(ActionDefinition def) { return true; }
+        public override bool SpreadsFromUser(ActionDefinition def) { return true; }
 
         protected override void DescribeMovement(AbilityTip tip)
         {
@@ -399,7 +400,7 @@ namespace TacticsGame.Core
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
         {
             var actor = a.Actor; var def = a.Definition;
-            Vector3 dir = a.TargetPos - actor.Position; dir.y = 0f;
+            Vector3 from = actor.Position, dir = a.TargetPos - from; dir.y = 0f;
             float up = a.Stat(ActionStat.DisplaceDistance), mult = a.DamageMultiplier * actor.DamageDealtMult();
             sim.StartSweep(new Sweep
             {
@@ -407,7 +408,7 @@ namespace TacticsGame.Core
                 Range = a.Stat(ActionStat.Range), HalfWidth = def.LineWidth / 2f, FxKind = "fissure",
                 OnHit = (s, enemy) => s.StrikeNow(new AttackEffect
                 {
-                    Source = actor, TargetId = enemy.Id, Definition = def, DamageMultiplier = mult, IgnoreRange = true, IgnoreCover = true, Unerring = true,
+                    Source = actor, TargetId = enemy.Id, Definition = def, DamageMultiplier = mult, IgnoreRange = true, IgnoreCover = true, Unerring = true, From = from,
                     OnLanded = up > 0f ? (s2, t) => s2.LiftUnit(t, up, actor) : (System.Action<BattleSimulation, Unit>)null,
                 }),
             });
