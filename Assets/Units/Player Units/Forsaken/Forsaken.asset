@@ -15,11 +15,11 @@ MonoBehaviour:
   Id: 
   DisplayName: Forsaken
   Ratings:
-    Utility: 4
+    Utility: 3
     Offense: 4
     Defense: 4
     Complexity: 4
-    Speed: 4
+    Speed: 3
   MaxHealth: 125
   BaseDodge: 0
   BaseBlock: 0

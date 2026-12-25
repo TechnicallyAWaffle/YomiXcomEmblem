@@ -389,7 +389,6 @@ namespace TacticsGame.Presentation
             if (pool.Count <= size) { NewCampaign(start); return; }
             PendingStart = start;
             PickedClasses.Clear();
-            foreach (var u in Campaign.Squad) if (u != null && pool.Contains(u) && PickedClasses.Count < size && !PickedClasses.Contains(u)) PickedClasses.Add(u);   // the usual squad, to start from
             InspectedClass = pool[0];
             Show(CampaignScreen.ClassSelect);
         }
