@@ -62,6 +62,10 @@ namespace TacticsGame.Core
 
             foreach (var u in units)
             {
+                // Its part in an execution (ExecutionSystem): all three abilities or none, and each made for it.
+                if (!u.CanExecute && u.ExecutionActions().Any()) error(u, "has only some of its execution abilities (Starter, Followup, Finisher): it takes no part in executions.");
+                foreach (var x in u.ExecutionActions())
+                    for (var v = x; v != null; v = v.DivergedVersion) if (!(ActionBehaviors.Get(v.BehaviorId) is ExecutionBehavior)) error(u, "execution ability '" + v.Id + "' has behavior '" + v.BehaviorId + "', which is not an execution's (exec_...).");
                 if (u.Passives != null)
                     foreach (var p in u.Passives) if (!ContentIds.Passives.Contains(p)) error(u, "passive '" + p + "' is not a known passive (Core/ContentIds.cs).");
                 if (!string.IsNullOrEmpty(u.AIProfile) && !UnitAIs.Has(u.AIProfile)) error(u, "AIProfile '" + u.AIProfile + "' is not an AI style.");

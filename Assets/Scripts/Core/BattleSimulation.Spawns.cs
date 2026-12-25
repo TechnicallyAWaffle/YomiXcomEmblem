@@ -120,6 +120,20 @@ namespace TacticsGame.Core
             }
         }
 
+        /// <summary>Everything on its way to land is taken away: blasts, projectiles, hits and effects held back for later (an
+        /// execution starts: nothing else touches the ones in it).</summary>
+        internal void ClearIncoming()
+        {
+            foreach (var b in blasts)
+                Emit(EventType.BlastCancelled, b.Source != null ? b.Source.Id : null, null, new BlastInfo { Id = b.Id, ActionId = b.ActionId ?? b.Definition.Id, Center = b.Center, Radius = b.Radius, At = b.At });
+            blasts.Clear();
+            delayedStrikes.Clear();
+            delayed.Clear();
+            freeActions.Clear();
+            pendingDashes.Clear();
+            Projectiles.Clear();
+        }
+
         /// <summary>How often (in ticks) the views are told where a blast that follows a unit has got to.</summary>
         public const int BlastMoveTicks = 2;
 
@@ -243,6 +257,7 @@ namespace TacticsGame.Core
             if (amount <= 1e-4f) return;
             float asStrain;
             float lost = TakeAsStrain(target, amount, out asStrain);   // Strange Axis
+            lost = Executions.Struck(target, source, lost);
             target.Health -= lost;
             if (source != null) target.LastAttackerId = source.Id;
             target.LastHitAction = def;

@@ -32,6 +32,7 @@ namespace TacticsGame.Presentation
         public EnemyInspector Inspector;
         public DownedMoment Downed;
         public ShowcaseCamera Showcase;
+        public ExecutionCamera Execution;
 
         /// <summary>Focused View: the battle darkened around the units something picks out (made here, not on the prefab).</summary>
         [System.NonSerialized] public readonly FocusedView Focus = new FocusedView();

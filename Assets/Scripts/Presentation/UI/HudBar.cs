@@ -15,10 +15,13 @@ namespace TacticsGame.Presentation
         public const string UssClass = "hud-bar";
         /// <summary>How much health or strain each segment of a bar stands for.</summary>
         public const float SegmentSize = 10f;
+        /// <summary>Real seconds of one pulse of a Pending stretch.</summary>
+        public const float PulseSeconds = 0.9f;
         /// <summary>Segments closer than this (panel units) are too many to tell apart: none are drawn.</summary>
         public const float MinSegmentWidth = 2.5f;
 
-        private readonly VisualElement fill, shield, tick, segments;
+        private readonly VisualElement fill, shield, tick, segments, pending;
+        private float pendingFrom = -1f, pendingWidth = -1f;
         private float fillShare = -1f, shieldStart = -1f, shieldWidth = -1f, tickAt = -2f, segmentMax = -1f, segmentWidth = -1f;
         private Color? fillColor;
 
@@ -27,6 +30,8 @@ namespace TacticsGame.Presentation
             AddToClassList(UssClass);
             pickingMode = PickingMode.Ignore;
             fill = Part("hud-bar__fill");
+            pending = Part("hud-bar__pending");
+            pending.AddToClassList("hidden");
             shield = Part("hud-bar__shield");
             segments = Part("hud-bar__segments");
             tick = Part("hud-bar__tick");
@@ -71,6 +76,20 @@ namespace TacticsGame.Presentation
             shield.style.width = Length.Percent(Mathf.Clamp01(width) * 100f);
         }
 
+        /// <summary>A stretch about to go or come (what an ability being aimed would do), pulsing: from 'from' to 'to' (shares
+        /// of the bar; none: not shown).</summary>
+        public void Pending(float from, float to)
+        {
+            from = Mathf.Clamp01(from); to = Mathf.Clamp01(to);
+            float width = Mathf.Max(0f, to - from);
+            if (width > 0f) pending.style.opacity = 0.2f + 0.8f * (0.5f + 0.5f * Mathf.Cos(Time.unscaledTime * 2f * Mathf.PI / PulseSeconds));   // per frame
+            if (Mathf.Approximately(from, pendingFrom) && Mathf.Approximately(width, pendingWidth)) return;
+            pendingFrom = from; pendingWidth = width;
+            pending.EnableInClassList("hidden", width <= 0f);
+            pending.style.left = Length.Percent(from * 100f);
+            pending.style.width = Length.Percent(width * 100f);
+        }
+
         /// <summary>The divider at 'at' (a share of the bar; 0 or less: none).</summary>
         public void Tick(float at)
         {
@@ -102,9 +121,11 @@ namespace TacticsGame.Presentation
 
         /// <summary>A strain bar: a segment per 10, flashing while it is full ('flash' false: never, as for the fallen). Real
         /// time, so it flashes while the battle is held for orders too.</summary>
-        public void Strain(float strain, float max, bool flash = true)
+        public void Strain(float strain, float max, bool flash = true, float change = 0f)
         {
-            Fill(max > 0f ? strain / max : 0f);
+            float after = Mathf.Clamp(strain + change, 0f, Mathf.Max(0f, max));
+            Fill(max > 0f ? Mathf.Min(strain, after) / max : 0f);
+            Pending(max > 0f ? Mathf.Min(strain, after) / max : 0f, max > 0f ? Mathf.Max(strain, after) / max : 0f);
             Segments(max);
             bool full = flash && max > 0f && strain >= max - 1e-3f;
             EnableInClassList("hud-bar--flash", full && Mathf.Repeat(Time.unscaledTime * 3f, 1f) < 0.5f);
@@ -112,12 +133,16 @@ namespace TacticsGame.Presentation
 
         /// <summary>A health bar: health in its fill, the shield's stretch after it, the bar standing for max health or for
         /// health and shield together when they come to more; 'executeAt' (a share of max health) puts the divider there.</summary>
-        public void Health(float health, float shieldAmount, float max, float executeAt)
+        /// <param name="lose">Health about to be lost (below 0: regained) and shield about to be used up: the stretch pulses.</param>
+        public void Health(float health, float shieldAmount, float max, float executeAt, float lose = 0f, float loseShield = 0f)
         {
             health = Mathf.Max(0f, health); shieldAmount = Mathf.Max(0f, shieldAmount);
             float scale = Mathf.Max(max, health + shieldAmount);
-            Fill(scale > 0f ? health / scale : 0f);
-            Shield(scale > 0f ? health / scale : 0f, scale > 0f && shieldAmount > 0f ? Mathf.Max(0.01f, shieldAmount / scale) : 0f);
+            float after = Mathf.Clamp(health - lose, 0f, Mathf.Max(health, max));
+            Fill(scale > 0f ? Mathf.Min(health, after) / scale : 0f);
+            Pending(scale > 0f ? Mathf.Min(health, after) / scale : 0f, scale > 0f ? Mathf.Max(health, after) / scale : 0f);
+            float kept = Mathf.Max(0f, shieldAmount - loseShield);
+            Shield(scale > 0f ? health / scale : 0f, scale > 0f && kept > 0f ? Mathf.Max(0.01f, kept / scale) : 0f);
             Tick(executeAt > 0f && scale > 0f ? executeAt * max / scale : 0f);
             Segments(scale);
         }

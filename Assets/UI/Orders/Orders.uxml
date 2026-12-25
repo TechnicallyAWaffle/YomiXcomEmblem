@@ -19,6 +19,7 @@
                 <ui:Label name="header" class="orders__header" />
                 <ui:Label name="hint" class="orders__hint" />
                 <ui:VisualElement name="tiles" class="orders__tiles">
+                    <ui:Label name="passives" class="orders__passives hidden" />
                     <ui:Label name="measure" class="order-tile__name orders__measure" />
                 </ui:VisualElement>
                 <ui:VisualElement name="actions" class="orders__row orders__actions">

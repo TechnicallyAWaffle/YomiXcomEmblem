@@ -16,9 +16,8 @@ MonoBehaviour:
   DisplayName: Fatebreak
   BehaviorId: fatebreak
   Roles: 0
-  Description: Heavily slows the target while you wind up, then strikes it with a
-    massive blow that knocks it far back. Used during Trance or Wrath, it ends that
-    state.
+  Description: Afflict a target with FATED while you wind up, then deliver a powerful
+    blow that knocks back. Ends Trance or Wrath upon use.
   Details: 
   TipOverrides: []
   HeadlineStats: []
@@ -37,7 +36,7 @@ MonoBehaviour:
   ConsumeOnResolve: 0
   Impact: 1
   WindupDisplay: 0
-  Damage: 40
+  Damage: 50
   BaseAccuracy: 1
   StunDuration: 1.5
   StrainOnTarget: 30
@@ -107,6 +106,7 @@ MonoBehaviour:
     DamageAsStrain: 0
     ReflectShare: 0
     ReflectDelay: 0.25
+    Force: 0
   SelfStatusesDuringWindup: []
   TrapArmDelay: 1
   TrapLifetime: 30
@@ -144,6 +144,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  TranscendRecovery: -1
   Icon: {fileID: 2800000, guid: 070e0f0633dcb6d45b28d3b0efe42797, type: 3}
   ExtraCinematic: 1
   Visuals:

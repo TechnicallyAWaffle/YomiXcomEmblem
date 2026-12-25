@@ -33,7 +33,7 @@ namespace TacticsGame.Presentation
             var cells = Cells(e);
             var s = new EtchingStats
             {
-                Body = owned ? body : null, Cells = cells, Note = note, Statuses = StatusRichText.PopupIds(new[] { body }, StatusRichText.TermsIn(cells.Select(c => c.Label))),
+                Body = owned ? body : null, Cells = cells, Note = note, Statuses = StatusRichText.PopupIds(new[] { body }),
                 Warning = scorched ? GameText.Get("tip.etching_scorched", "(mindscorched: no effect)") : null,
             };
             if (on != null) s.On.AddRange(on.Where(a => a != null));

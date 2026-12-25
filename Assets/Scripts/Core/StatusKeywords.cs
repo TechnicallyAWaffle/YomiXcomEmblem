@@ -89,24 +89,6 @@ namespace TacticsGame.Core
             return ids;
         }
 
-        /// <summary>
-        /// 'ids', then the statuses their own descriptions name, then the statuses those name, and so on. Each appears once,
-        /// in the order first reached (Broken Ascension names HASTE, so HASTE follows it).
-        /// </summary>
-        public static List<string> WithNamed(IEnumerable<string> ids, StatusCatalog catalog = null)
-        {
-            catalog = catalog ?? StatusCatalog.Current;
-            var all = new List<string>();
-            if (ids != null) foreach (var id in ids) if (!string.IsNullOrEmpty(id) && !all.Contains(id)) all.Add(id);
-            for (int i = 0; i < all.Count; i++)
-            {
-                var e = catalog != null ? catalog.Find(all[i]) : null;
-                if (e == null || string.IsNullOrEmpty(e.Description)) continue;
-                foreach (var id in IdsIn(e.Description, catalog)) if (!all.Contains(id)) all.Add(id);
-            }
-            return all;
-        }
-
         /// <summary>Words two statuses both claim, as "word: first_id, other_id" (only the first one's is used).</summary>
         public static List<string> Conflicts(StatusCatalog catalog)
         {

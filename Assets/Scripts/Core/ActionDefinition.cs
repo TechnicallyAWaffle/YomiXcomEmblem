@@ -266,7 +266,7 @@ namespace TacticsGame.Core
         public ActionDefinition LinkedAction;
 
         [Header("Charge (IsCharge)")]
-        [Tooltip("Using it starts a charge: the unit can only keep charging or release it, targeting at release. Any damage breaks the charge.")]
+        [Tooltip("Using it starts a charge: the unit can only keep charging or release it, targeting at release. Any unshielded damage breaks the charge.")]
         public bool IsCharge = false;
         public float MaxChargeSeconds = 2f;          // power stops growing here (the drain goes on)
         public float ChargeStrainPerSecond = 0f;     // resource drained while charging

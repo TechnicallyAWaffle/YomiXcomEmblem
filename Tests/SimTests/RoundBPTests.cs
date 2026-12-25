@@ -36,7 +36,7 @@ static partial class Program
             {
                 lines++;
                 if (l.Kind == "custom") worded.Add(d.Id + ": " + l.Label);
-                else if (StatKinds.Get(l.Kind).Unit == StatUnit.Text && l.Kind != "impact" && l.Kind != "target") unknown.Add(d.Id + ": " + l.Kind);
+                else if (StatKinds.Get(l.Kind).Unit == StatUnit.Text && l.Kind != "target") unknown.Add(d.Id + ": " + l.Kind);
             }
         }
         Check(worded.Count == 0 && unknown.Count == 0 && lines > 100, "Popups: " + defs.Count + " abilities, " + lines + " numbers, all of a standard kind" + (worded.Count > 0 ? " (worded: " + string.Join("; ", worded.Take(6)) + ")" : "") + (unknown.Count > 0 ? " (unknown: " + string.Join("; ", unknown.Take(6)) + ")" : ""));
@@ -58,7 +58,7 @@ static partial class Program
             var tip = new AbilityTip(slash, who);
             ActionBehavior.DescribeNumbers(tip, ActionBehaviors.Get(slash.BehaviorId));
             var dmg = tip.Lines.FirstOrDefault(l => l.Kind == "damage");
-            var others = tip.Lines.Where(l => l.Kind != "damage" && l.Kind != "impact");
+            var others = tip.Lines.Where(l => l.Kind != "damage");
             Check(dmg != null && dmg.Modified && Math.Abs(dmg.Number - (slash.Damage + 5f)) < 0.01f && others.All(l => !l.Modified),
                 "Modified: " + slash.DisplayName + "'s Damage " + (dmg != null ? dmg.Value : "-") + " is marked upgraded, nothing else");
         }

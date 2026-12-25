@@ -121,6 +121,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  TranscendRecovery: -1
   Icon: {fileID: 0}
   ExtraCinematic: 0
   Visuals:
@@ -133,6 +134,6 @@ MonoBehaviour:
   InterruptedByStun: 0
   Params:
   - Key: count
-    Value: 8
+    Value: 6
   - Key: every
     Value: 0.1

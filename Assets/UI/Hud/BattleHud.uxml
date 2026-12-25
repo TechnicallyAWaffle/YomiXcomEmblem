@@ -6,6 +6,7 @@
         </ui:VisualElement>
         <ui:VisualElement name="nameplates" class="hud__nameplates" picking-mode="Ignore" />
         <ui:Label name="banner" class="hud__banner hidden" />
+        <ui:Label name="alert" class="hud__alert hidden" />
         <ui:VisualElement name="log" class="hud__log">
             <ui:Label name="logHeader" class="hud__log-header" />
             <ui:VisualElement name="logLines" class="hud__log-lines" />

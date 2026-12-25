@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: LuminousMasses
   m_EditorClassIdentifier: Core::TacticsGame.Core.ActionDefinition
   Id: luminous_masses
-  DisplayName: 'Luminous Masses'
+  DisplayName: Luminous Masses
   BehaviorId: grant_sparks
   Roles: 0
-  Description: 'Grant an ally or yourself Sparks based on charge time.'
+  Description: Charge, amassing Sparks before granting them to an ally.
   Details: 
   TipOverrides: []
   HeadlineStats: []
@@ -121,6 +121,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  TranscendRecovery: -1
   Icon: {fileID: 2800000, guid: 97bd8656b58c6d2439bfe67282643252, type: 3}
   ExtraCinematic: 0
   Visuals:

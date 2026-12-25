@@ -180,6 +180,7 @@ namespace TacticsGame.Presentation
             while (!done() && Sim.Outcome == BattleOutcome.InProgress)
             {
                 yield return null;
+                FollowDodge(seg);
                 if (Director.Paused) continue;   // a tutorial popup being read stops every clock
                 var embrace = DeliverancePassives.FreedomsEmbraceHolder(Sim);
                 if (embrace != null) embraceClock += Time.unscaledDeltaTime;
@@ -198,6 +199,16 @@ namespace TacticsGame.Presentation
                     Director.CreepTo(Sim.Now, rate);
                 }
             }
+        }
+
+        /// <summary>The dodge being ordered now: the next one still to answer, or none once each has its dash (the others' orders
+        /// may still be coming in, with the clock held).</summary>
+        private void FollowDodge(SimSegmentResult seg)
+        {
+            if (DodgingUnitId == null || Sim.AwaitsDodge(DodgingUnitId)) return;
+            var next = seg.Decisions.Find(d => d.Kind == DecisionKind.DodgeDash && Sim.AwaitsDodge(d.UnitId));
+            DodgingUnitId = next != null ? next.UnitId : null;
+            DodgeAttackerId = next != null ? next.AttackerId : null;
         }
 
         /// <summary>Call after the battle ends (e.g. from a results-screen button).</summary>

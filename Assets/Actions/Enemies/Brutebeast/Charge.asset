@@ -16,7 +16,7 @@ MonoBehaviour:
   DisplayName: Charge
   BehaviorId: charge
   Roles: 0
-  Description: Charge in a direction, dragging enemies along the way and dealing
+  Description: Rush in a direction, dragging enemies along the way and dealing
     a large amount of stun and damage if a wall is hit.
   Details: 
   TipOverrides: []

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -8,7 +9,7 @@ namespace TacticsGame.Presentation
 {
     /// <summary>
     /// A unit on a Transcended Move (a walk or a flight whose MoveInfo.Ramp has a Boost): once it is wound up it leaves
-    /// translucent silhouettes of itself as it goes, which fade quickly, and the view around it bulges like through a fisheye
+    /// translucent silhouettes of itself as it goes, which fade quickly (a dash leaves the same), and the view around it bulges like through a fisheye
     /// lens (Resources/VFX/RealityLens), growing over the windup. Its way comes from the timeline's moves, so it stops with
     /// them: an arrival, a stun, a fall.
     /// </summary>
@@ -22,6 +23,18 @@ namespace TacticsGame.Presentation
         [Tooltip("The fisheye around it: its radius in metres, and how far its middle bulges.")]
         public float LensRadius = 2f;
         [Range(0f, 1f)] public float LensStrength = 0.4f;
+
+        // A dash under way: where it left its last silhouette, and until when it goes on.
+        private class Echo { public Vector3 LeftAt; public float From, Until; public bool Leaving; }
+        private readonly Dictionary<string, Echo> echoes = new Dictionary<string, Echo>();
+        // Every walk or flight under way (the tactical view's footsteps: CombatVfx.Tactical).
+        private readonly Dictionary<string, KeyValuePair<MoveInfo, float>> walks = new Dictionary<string, KeyValuePair<MoveInfo, float>>();
+
+        /// <summary>'unitId' dashes: it leaves silhouettes of itself all the way.</summary>
+        private void BeginEchoes(string unitId, DashInfo dash, float simTime)
+        {
+            echoes[unitId] = new Echo { LeftAt = dash.From, From = simTime, Until = simTime + dash.Duration };
+        }
 
         private class Rush { public MoveInfo Move; public float At, Lens; public Vector3 LeftAt; public bool Leaving; }
         private readonly Dictionary<string, Rush> rushes = new Dictionary<string, Rush>();
@@ -43,6 +56,7 @@ namespace TacticsGame.Presentation
         private void BeginRush(string unitId, MoveInfo move, float simTime)
         {
             if (unitId == null) return;
+            if (move.Path != null && move.Path.Count > 1) walks[unitId] = new KeyValuePair<MoveInfo, float>(move, simTime);
             if (move.Ramp.Boost <= 1f || move.Path == null || move.Path.Count < 2) { rushes.Remove(unitId); return; }
             Rush rush;
             if (!rushes.TryGetValue(unitId, out rush))
@@ -58,20 +72,35 @@ namespace TacticsGame.Presentation
             rush.Move = move; rush.At = simTime;
         }
 
-        private void EndRush(string unitId) { if (unitId != null) rushes.Remove(unitId); }
+        private void EndRush(string unitId) { if (unitId == null) return; rushes.Remove(unitId); walks.Remove(unitId); }
 
         private void ClearRushes()
         {
-            rushes.Clear();
+            rushes.Clear(); echoes.Clear(); walks.Clear();
             foreach (var s in silhouettes) Drop(s);
             silhouettes.Clear();
+        }
+
+        /// <summary>After the scene was rebuilt (a prediction ended), or while the tactical view hides them: the dashes that are over
+        /// leave nothing any more, and one under way goes on from where its unit is.</summary>
+        private void SettleEchoes()
+        {
+            foreach (var s in silhouettes) Drop(s);
+            silhouettes.Clear();
+            foreach (var id in echoes.Keys.ToArray())
+            {
+                var view = Director.FindView(id);
+                if (view == null || Clock >= echoes[id].Until - 1e-4f) { echoes.Remove(id); continue; }
+                echoes[id].LeftAt = view.transform.position;
+                echoes[id].Leaving = true;
+            }
         }
 
         private void Drop(Silhouette s) { foreach (var m in s.Baked) bakedPool.Push(m); }
 
         private void DrawRushes(float dt)
         {
-            if (rushes.Count == 0 && silhouettes.Count == 0) return;
+            if (rushes.Count == 0 && silhouettes.Count == 0 && echoes.Count == 0) return;
             if (silhouetteMaterial == null && !MakeRushMaterials()) return;
             float now = Clock;
             foreach (var pair in rushes)
@@ -89,6 +118,22 @@ namespace TacticsGame.Presentation
                 rush.Leaving = true; rush.LeftAt = at;
                 Leave(view);
             }
+            foreach (var id in echoes.Keys.ToArray())
+            {
+                var echo = echoes[id];
+                var view = Director.FindView(id);
+                if (view == null || view.IsDead) { echoes.Remove(id); continue; }
+                if (now < echo.From) continue;
+                // A dash covers several spacings a frame: one for each, along the way it came.
+                Vector3 at = view.transform.position;
+                if (!echo.Leaving) { echo.Leaving = true; Leave(view, echo.LeftAt - at); }
+                for (float gone = Vector3.Distance(at, echo.LeftAt); gone >= SilhouetteSpacing; gone -= SilhouetteSpacing)
+                {
+                    echo.LeftAt = Vector3.MoveTowards(echo.LeftAt, at, SilhouetteSpacing);
+                    Leave(view, echo.LeftAt - at);
+                }
+                if (now >= echo.Until) echoes.Remove(id);
+            }
             for (int i = silhouettes.Count - 1; i >= 0; i--)
             {
                 var s = silhouettes[i];
@@ -103,9 +148,10 @@ namespace TacticsGame.Presentation
             }
         }
 
-        /// <summary>A silhouette of 'view' as it is posed right now.</summary>
-        private void Leave(UnitView view)
+        /// <summary>A silhouette of 'view' as it is posed right now, 'offset' from where it is.</summary>
+        private void Leave(UnitView view, Vector3 offset = default(Vector3))
         {
+            var moved = Matrix4x4.Translate(offset);
             if (silhouettes.Count >= MaxSilhouettes) { Drop(silhouettes[0]); silhouettes.RemoveAt(0); }
             var s = new Silhouette();
             foreach (var r in Renderers(view))
@@ -118,12 +164,12 @@ namespace TacticsGame.Presentation
                     var mesh = bakedPool.Count > 0 ? bakedPool.Pop() : new Mesh { name = "Silhouette", hideFlags = HideFlags.HideAndDontSave };
                     skin.BakeMesh(mesh, true);
                     s.Baked.Add(mesh);
-                    s.Parts.Add(new KeyValuePair<Mesh, Matrix4x4>(mesh, skin.transform.localToWorldMatrix));
+                    s.Parts.Add(new KeyValuePair<Mesh, Matrix4x4>(mesh, moved * skin.transform.localToWorldMatrix));
                     continue;
                 }
                 var filter = r is MeshRenderer ? r.GetComponent<MeshFilter>() : null;
                 if (filter != null && filter.sharedMesh != null && r.gameObject.name != "TacticalEdges")
-                    s.Parts.Add(new KeyValuePair<Mesh, Matrix4x4>(filter.sharedMesh, r.transform.localToWorldMatrix));
+                    s.Parts.Add(new KeyValuePair<Mesh, Matrix4x4>(filter.sharedMesh, moved * r.transform.localToWorldMatrix));
             }
             silhouettes.Add(s);
         }

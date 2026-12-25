@@ -1445,3 +1445,102 @@ MonoBehaviour:
     - Dodges
     - Dodged
     - Dodging
+  - Id: term_channel
+    Name: Channel
+    Word: 
+    Color: {r: 0.45, g: 0.85, b: 0.8, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Tether: 0
+    Description: A unit that is Channeling cannot move, and is interrupted upon taking any unshielded damage.
+    NameInText: 0
+    Keywords:
+    - Channels
+    - Channeling
+    - Channeled
+  - Id: term_strain
+    Name: Strain
+    Word: 
+    Color: {r: 1, g: 0.62, b: 0.25, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Tether: 0
+    Description: 'Strong abilities and most universal options raise a unit''s strain when used. At maximum strain, being hit by a heavy impact UNRAVELS the unit.'
+    NameInText: 0
+    Keywords:
+    - Strains
+    - Straining
+    - Strained
+  - Id: term_unravel
+    Name: Unravel
+    Word: 
+    Color: {r: 0.95, g: 0.35, b: 0.6, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Tether: 0
+    Description: 'A long stun inflicted on a unit when they are hit with a Heavy Impact at maximum Strain.'
+    NameInText: 0
+    Keywords:
+    - Unravels
+    - Unraveled
+    - Unraveling
+  - Id: term_charge
+    Name: Charge
+    Word: 
+    Color: {r: 1, g: 0.85, b: 0.4, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Tether: 0
+    Description: A unit that is Charging is heavily slowed, and is interrupted upon taking any unshielded damage.
+    NameInText: 0
+    Keywords:
+    - Charges
+    - Charging
+    - Charged
+  - Id: term_followup
+    Name: Followup
+    Word: 
+    Color: {r: 0.55, g: 0.9, b: 0.5, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Tether: 0
+    Description: Allows an ability to be cast on the same target if used consecutively.
+    NameInText: 0
+    Keywords:
+    - Followups
+    - Follow-up
+    - Follow-ups
+    - Follow up
+    - Follow ups
+  - Id: term_stun
+    Name: Stun
+    Word: 
+    Color: {r: 0.6, g: 0.7, b: 1, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Tether: 0
+    Description: A unit that is stunned cannot act or Dodge.
+    NameInText: 0
+    Keywords:
+    - Stuns
+    - Stunned
+    - Stunning
+  - Id: term_shield
+    Name: Shield
+    Word: 
+    Color: {r: 0.7, g: 0.9, b: 1, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Tether: 0
+    Description: A barrier that blocks damage. Prevents units that are Channeling or Charging from being interrupted.
+    NameInText: 0
+    Keywords:
+    - Shields
+    - Shielding

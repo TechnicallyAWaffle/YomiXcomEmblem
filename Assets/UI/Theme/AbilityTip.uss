@@ -44,10 +44,62 @@
     font-size: 13px;
 }
 
+.ability-tip__head {
+    flex-direction: row;
+    align-items: flex-start;
+    margin-bottom: 2px;
+}
+
 .ability-tip .ability-tip__title {
+    flex-grow: 1;
+    flex-shrink: 1;
     font-size: 15px;
     -unity-font-style: bold;
-    margin-bottom: 2px;
+}
+
+/* The name says how hard it hits: a light impact blue, a heavy one red and outlined. */
+.ability-tip .ability-tip__title--light {
+    color: var(--color-impact-light);
+}
+
+.ability-tip .ability-tip__title--heavy {
+    color: var(--color-impact-heavy);
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: rgb(110, 12, 10);
+}
+
+/* Windup, recovery, cooldown, while the popup is short. */
+.ability-tip__timing {
+    flex-direction: row;
+    flex-shrink: 0;
+    align-items: center;
+    margin-left: 10px;
+}
+
+.ability-tip__timing-icon {
+    width: 16px;
+    height: 16px;
+    margin-left: 8px;
+    margin-right: 3px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.ability-tip__timing-icon--windup {
+    background-image: url("project://database/Assets/UI/StatIcons/icon_windup.png");
+}
+
+.ability-tip__timing-icon--recovery {
+    background-image: url("project://database/Assets/UI/StatIcons/icon_recovery.png");
+}
+
+.ability-tip__timing-icon--cooldown {
+    background-image: url("project://database/Assets/UI/StatIcons/icon_cooldown.png");
+}
+
+.ability-tip .ability-tip__timing-value {
+    font-size: 13px;
+    -unity-font-style: bold;
+    white-space: nowrap;
 }
 
 .ability-tip .ability-tip__body {

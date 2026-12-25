@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace TacticsGame.Core
@@ -32,6 +33,13 @@ namespace TacticsGame.Core
         public bool Finished;             // played out to the end within the time allowed
     }
 
+    /// <summary>What an order would do to one unit if it connects (BattleSimulation.Forecast).</summary>
+    public class HitForecast
+    {
+        public float Damage, Blocked, Shielded, Healed, Strain;   // Blocked: stopped by its Block. Strain below 0: relieved
+        public readonly List<Vector3> Weakpoints = new List<Vector3>();   // the ones it would break (directions, as WeakpointsInfo)
+    }
+
     /// <summary>
     /// BattleSimulation: predicting how an order would play out (the order panel's hold-right-click preview). The battle is
     /// forked (Fork: the same battle, nothing shared with this one), the order given in the fork, and the fork run on with
@@ -52,6 +60,7 @@ namespace TacticsGame.Core
             var b = Fork();
             if (b == null) return null;
             b.NoDodges = true;
+            b.NoExecutions = true;
             var nothing = new IdleAI { Seconds = 0.25f };
             b.EnemyAI = nothing; b.AllyAI = nothing; b.MaddenedAI = nothing;
             var p = new Prediction { Branch = b, Order = order.Clone(), StartsAt = b.Now, FirstEvent = b.Timeline.Events.Count };
@@ -80,13 +89,20 @@ namespace TacticsGame.Core
         /// </summary>
         public PlanPreview PredictPlan(IList<UnitCommand> orders, IList<DecisionRequest> pending, float maxSeconds = 30f)
         {
+            return PredictPlan(orders, pending, maxSeconds, false);
+        }
+
+        private PlanPreview PredictPlan(IList<UnitCommand> orders, IList<DecisionRequest> pending, float maxSeconds, bool hitsLand)
+        {
             if (orders == null || orders.Count == 0 || orders[0] == null) return null;
             string id = orders[0].UnitId;
             var b = Fork();
             if (b == null) return null;
             b.NoDodges = true;
+            b.NoExecutions = true;
             var nothing = new IdleAI { Seconds = 0.25f };
             b.EnemyAI = nothing; b.AllyAI = nothing; b.MaddenedAI = nothing;
+            if (hitsLand) b.HitsLand = true;
             var p = new PlanPreview { Branch = b, UnitId = id, StartsAt = b.Now, FirstEvent = b.Timeline.Events.Count };
             foreach (var o in orders) if (o != null) b.SubmitCommand(o.Clone());
             if (pending != null) foreach (var d in pending) if (d != null && d.UnitId != id) DoNothing(b, d);
@@ -109,6 +125,82 @@ namespace TacticsGame.Core
             p.EndsAt = b.Now;
             p.Ghost = b.GetUnit(id);
             return p;
+        }
+
+        /// <summary>
+        /// What the last of 'orders' would do to each unit it touches, if it connects: the orders played out in a fork
+        /// (PredictPlan) with every hit landing, and 'tailSeconds' more for what is still on its way (a projectile, a burn).
+        /// By unit id; empty if it does nothing to anyone or can't be given. Nothing in this battle changes.
+        /// </summary>
+        public Dictionary<string, HitForecast> Forecast(IList<UnitCommand> orders, IList<DecisionRequest> pending, float tailSeconds = 1.5f)
+        {
+            var found = new Dictionary<string, HitForecast>();
+            var p = PredictPlan(orders, pending, 30f, true);
+            if (p == null || p.FailedReason != null) return found;
+            var b = p.Branch;
+            float until = b.Now + tailSeconds;
+            for (int i = 0; i < 2000 && b.Outcome == BattleOutcome.InProgress && b.Now < until - 1e-4f; i++)
+            {
+                var seg = b.RunUntilDecision(until - b.Now);
+                if (seg.Decisions != null) foreach (var d in seg.Decisions) if (d != null) DoNothing(b, d);
+            }
+            ReadForecast(b.Timeline.Events, p.FirstEvent, orders[orders.Count - 1], found);
+            return found;
+        }
+
+        private void ReadForecast(List<TimelineEvent> events, int first, UnitCommand order, Dictionary<string, HitForecast> found)
+        {
+            string actor = order.UnitId, ability = order.Action != null ? order.Action.Id : null;
+            int from = first;
+            for (int i = first; i < events.Count; i++)   // a plan: only what its last order does
+                if (events[i].Type == EventType.ActionStarted && events[i].ActorId == actor && events[i].Payload is ActionStartedInfo && ((ActionStartedInfo)events[i].Payload).ActionId == ability) from = i;
+            var open = new Dictionary<string, Vector3[]>();   // the weakpoints each unit had
+            for (int i = 0; i < events.Count; i++)
+            {
+                var e = events[i];
+                if (e.Type == EventType.Weakpoints)
+                {
+                    var w = (WeakpointsInfo)e.Payload;
+                    Vector3[] had;
+                    if (i >= from && w.Broken > 0 && open.TryGetValue(e.ActorId, out had) && had != null)
+                        foreach (var d in had)
+                            if (w.Directions == null || !w.Directions.Any(x => (x - d).sqrMagnitude < 1e-4f)) Of(found, e.ActorId).Weakpoints.Add(d);
+                    open[e.ActorId] = w.Directions;
+                }
+                if (i < from) continue;
+                bool own = e.ActorId == actor && e.TargetId != null;
+                if (own && e.TargetId != actor && e.Type == EventType.Damage)
+                {
+                    var d = (DamageInfo)e.Payload;
+                    var f = Of(found, e.TargetId);
+                    f.Damage += d.Amount; f.Blocked += d.BlockedAmount; f.Shielded += d.ShieldedAmount;
+                }
+                else if (own && e.Type == EventType.Heal && e.Payload is float) Of(found, e.TargetId).Healed += (float)e.Payload;
+                else if (e.Type == EventType.StrainChanged && e.ActorId != actor)
+                {
+                    // Its own recovery and drift go on meanwhile: only a gain, or a change as the order touches it, is the order's.
+                    var u = GetUnit(e.ActorId);
+                    float amount = ((StrainInfo)e.Payload).Amount;
+                    if ((amount > 0f && u != null && u.StrainDrift <= 0f) || TouchedNow(events, i, actor)) Of(found, e.ActorId).Strain += amount;
+                }
+            }
+        }
+
+        /// <summary>Does 'actor' do something to the unit whose strain changed (event 'i') at that very moment?</summary>
+        private static bool TouchedNow(List<TimelineEvent> events, int i, string actor)
+        {
+            var e = events[i];
+            for (int step = -1; step <= 1; step += 2)
+                for (int j = i + step; j >= 0 && j < events.Count && Mathf.Abs(events[j].SimTime - e.SimTime) < 1e-4f; j += step)
+                    if (events[j].ActorId == actor && events[j].TargetId == e.ActorId) return true;
+            return false;
+        }
+
+        private static HitForecast Of(Dictionary<string, HitForecast> found, string id)
+        {
+            HitForecast f;
+            if (!found.TryGetValue(id, out f)) found[id] = f = new HitForecast();
+            return f;
         }
 
         /// <summary>Answer a decision in a prediction by doing nothing: stand idle, keep charging, let a redirect choose itself.</summary>

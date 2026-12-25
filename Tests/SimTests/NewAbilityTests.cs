@@ -215,9 +215,11 @@ static partial class Program
             Run(sim, u => null, 3);
             Check(Vector3.Distance(self.Position, new Vector3(-6, 0, 0)) < 0.05f, "Wrinkles: on yourself (" + self.Position + ")");
             self.CooldownReadyAt.Clear();
-            sim.SubmitCommand(UnitCommand.UseActionOn("p", A(self, "wrinkles_of_reality"), "e", sim.GetUnit("e").Position + new Vector3(0, 0, 10.5f)));
-            var seg = sim.RunUntilDecision(5f);
-            Check(seg.Decisions.Any(d => d.UnitId == "p" && d.Reason == "destination out of range"), "Wrinkles: a point more than 10m from the target is refused");
+            Vector3 stood = sim.GetUnit("e").Position;
+            sim.SubmitCommand(UnitCommand.UseActionOn("p", A(self, "wrinkles_of_reality"), "e", stood + new Vector3(0, 0, 14f)));
+            Run(sim, u => null, 3);
+            float sent = (sim.GetUnit("e").Position - stood).magnitude;
+            Check(sent > 9.5f && sent <= 10.01f, "Wrinkles: aimed 14m from the target, it is sent the 10m it can be (" + sent.ToString("0.00") + ")");
         }
 
         // --- Amblivate: lifted 7m and held for the stun, then dropped for fall damage.

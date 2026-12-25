@@ -74,6 +74,14 @@ namespace TacticsGame.Core
         BlastMoved,            // a delayed explosion that follows a unit is at BlastInfo.Center now; payload BlastInfo
         BlastCancelled,        // a delayed explosion was taken away before it went off; payload BlastInfo
         TerritoryChanged,      // actor guards the ground around target, or no longer does; payload TerritoryInfo
+        ExecutionMark,         // target, the last enemy, is executed below this share of its max health; payload float (0: the mark is gone)
+        ExecutionStarted,      // the squad starts executing target (actor = who set it off): it is helpless from here on
+        ExecutionHold,         // target is stunned for as long as it lasts (payload true), or let go for a moment (false)
+        ExecutionTurn,         // actor's part in it starts; payload ExecutionTurnInfo
+        ExecutionPose,         // actor draws back for a blow at target; payload ExecutionPoseInfo. No windup is shown
+        ExecutionReady,        // actor waits in position for its part, facing target
+        ExecutionStrike,       // that blow lands on target (no damage of its own); payload ExecutionStrikeInfo
+        ExecutionEnded,        // it is over, a moment after the kill
     }
 
     /// <summary>
@@ -237,6 +245,13 @@ namespace TacticsGame.Core
     /// ThresholdStart of max health at ArrivesAt, ThresholdPerSecond more each second after, up to all of it.</summary>
     public struct TemperanceInfo { public float StartedAt; public float ArrivesAt; public float WarningSeconds; public float ThresholdStart; public float ThresholdPerSecond; }
     public struct ExecutionInfo { public float At; }
+    /// <summary>A unit's part in an execution (ExecutionSystem). Starter: its blow set it off. Finisher: it kills.</summary>
+    public enum ExecutionRole { Starter, Followup, Finisher }
+    public struct ExecutionTurnInfo { public ExecutionRole Role; public string ActionId; }
+    // PoseId: the ability whose poses it borrows (its own, with none of the class's named).
+    public struct ExecutionPoseInfo { public string ActionId; public string PoseId; public float Seconds; }
+    // From: where the blow comes from. Silent: a projectile or a blast the views draw anyway lands it, so no swing or shot of its own.
+    public struct ExecutionStrikeInfo { public string ActionId; public string PoseId; public ImpactType Impact; public Vector3 From; public bool Silent; }
     // A storm around a unit (Mnemonic Storm): Radius wide, up (Active) or blown away until it reforms.
     public struct StormInfo { public float Radius; public bool Active; }
     // Radius at the start of the battle, Growth more each second; Active false: it guards nothing any more.

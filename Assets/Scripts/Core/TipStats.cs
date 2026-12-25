@@ -67,7 +67,6 @@ namespace TacticsGame.Core
             K("dome_height", "Dome Height", StatUnit.Metres, StatGroup.Use);
             K("max_charge", "Max Charge", StatUnit.Seconds, StatGroup.Use);
             K("max_channel", "Max Channel", StatUnit.Seconds, StatGroup.Use);
-            K("impact", "Impact", StatUnit.Text, StatGroup.Use);
             K("target", "Target", StatUnit.Text, StatGroup.Use);
 
             // ---- what it does
@@ -86,7 +85,7 @@ namespace TacticsGame.Core
             K("strain_dealt", "Strain Dealt", StatUnit.Signed, StatGroup.Effect, 40);
             K("strain_relief", "Strain Relieved", StatUnit.Plain, StatGroup.Effect, 60);
             K("strain_per_second", "Strain per Second", StatUnit.PerSecond, StatGroup.Effect, 55);
-            K("self_strain_per_second", "Your Strain per Second", StatUnit.PerSecond, StatGroup.Effect, 50);
+            K("self_strain_per_second", "Self Strain per Second", StatUnit.PerSecond, StatGroup.Effect, 50);
             K("strain_taken", "Strain Taken On", StatUnit.Plain, StatGroup.Effect, 55);
             K("ally_strain", "Ally Strain", StatUnit.Signed, StatGroup.Effect, 30);
             K("heal", "Heal", StatUnit.Plain, StatGroup.Effect, 90);
@@ -170,7 +169,7 @@ namespace TacticsGame.Core
             K("fall_damage", "Fall Damage", StatUnit.Multiplier);
             K("air_speed", "Slam Speed", StatUnit.Multiplier);
             K("target_strain_bonus", "Damage per Target Strain", StatUnit.PercentSigned);
-            K("own_strain_bonus", "Damage per Your Strain", StatUnit.PercentSigned);
+            K("own_strain_bonus", "Damage per Self Strain", StatUnit.PercentSigned);
             K("transcend_damage", "Transcend Damage", StatUnit.Signed, StatGroup.Effect, 20);
             K("transcend_hysteria", "Transcend HYSTERIA", StatUnit.Signed);
             K("unravel_damage", "Damage on Unravel", StatUnit.Plain);

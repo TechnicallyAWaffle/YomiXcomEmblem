@@ -57,7 +57,7 @@ static partial class Program
             Check(Has(subjugate, "Headbutt Damage") && Has(subjugate, "Throw Damage") && Has(subjugate, "Hold Duration") && !Has(subjugate, "Accuracy"), "Describe: Subjugate: " + Lines(subjugate));
             Check(Has(arrival, "Damage") && Has(arrival, "Lift Height") && !Has(arrival, "Knockback"), "Describe: Behemoth's Arrival: " + Lines(arrival));
             Check(Has(skyward, "Height") && !Has(skyward, "Knockback"), "Describe: Skyward Demise: " + Lines(skyward));
-            Check(Has(ascent, "Slam Height") && Has(ascent, "Impact") && !Has(ascent, "Knockback"), "Describe: Heretic's Ascent: " + Lines(ascent));
+            Check(Has(ascent, "Slam Height") && ascent.Impact.HasValue && !Has(ascent, "Knockback"), "Describe: Heretic's Ascent: " + Lines(ascent));
             Check(!Has(stutter, "Accuracy") && !Has(stutter, "Damage"), "Describe: Stutter has no hit lines: " + Lines(stutter));
             Check(Has(amblivate, "Lift Height") && Has(hook, "Pull") && trap.TargetStatusesTitle == "SPRUNG BY", "Describe: Amblivate lifts, Chain Hook pulls, Trap's statuses are 'sprung by'");
         }

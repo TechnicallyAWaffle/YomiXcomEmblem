@@ -14,6 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.UnitDefinition
   Id: 
   DisplayName: Forsaken
+  Ratings:
+    Utility: 4
+    Offense: 4
+    Defense: 4
+    Complexity: 4
+    Speed: 4
   MaxHealth: 125
   BaseDodge: 0
   BaseBlock: 0
@@ -33,6 +39,7 @@ MonoBehaviour:
   CannotFocus: 0
   CannotMove: 0
   CannotDash: 0
+  CannotTranscendMove: 0
   CannotDodge: 0
   MapObjective: 0
   StrainPerSecond: 0
@@ -62,6 +69,9 @@ MonoBehaviour:
   DivergeAction: {fileID: 11400000, guid: 3703756e973f3724a93f4b2d85b18321, type: 2}
   RegressAction: {fileID: 11400000, guid: 0996928709e7a4b47b46a9d0e0e21390, type: 2}
   InsanityAction: {fileID: 11400000, guid: 31dc7142ec98a574e8a70e14fcdf896a, type: 2}
+  ExecutionStarter: {fileID: 11400000, guid: 34be4bffae435b743a1f148ce674371c, type: 2}
+  ExecutionFollowup: {fileID: 11400000, guid: 8bbbaed79626e4f4f90486e8ec47bc8a, type: 2}
+  ExecutionFinisher: {fileID: 11400000, guid: ffad64818c2686e44bd1b11863e4b4a0, type: 2}
   Description: A mind split in two. Composed, it harries from range; at maximum Strain
     it is torn into its Diverged form, a fast, heavily guarded beast that rips through
     enemies until its Strain runs dry.
@@ -91,6 +101,8 @@ MonoBehaviour:
   Passives:
   - entropy_beast
   AIProfile: 
+  Tactics: {fileID: 0}
+  StyleWeights: {fileID: 0}
   Boss: 0
   ViewPrefab: {fileID: 2525647911054256709, guid: b57f9a915ba94bb468bedf8d04e76ee2, type: 3}
   Model: {fileID: 919132149155446097, guid: 077a008f9916f7d40861ea32540e81ad, type: 3}

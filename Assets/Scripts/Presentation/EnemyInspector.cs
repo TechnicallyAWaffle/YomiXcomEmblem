@@ -85,7 +85,7 @@ namespace TacticsGame.Presentation
             {
                 var keys = GameInput.Inspect;
                 bool over = orders.OrderingUnit != orderer || view == null || view.IsDead || UiModal.Open;
-                if (over || (Time.frameCount > openedFrame && keys.Close.WasPressedThisFrame())) Close();
+                if (over || (Time.frameCount > openedFrame && keys.Close.WasPressedThisFrame() && !AbilityDetails.Pressed)) Close();
                 else hud.ScrollInspect(-keys.Scroll.ReadValue<float>() * ScrollStep);
             }
             if (Open || dark > 0f)

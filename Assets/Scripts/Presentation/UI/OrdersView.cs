@@ -17,6 +17,10 @@ namespace TacticsGame.Presentation
         public string Header, Hint;
         public bool HintIsMessage;
         public float TilesHeight, PanelWidth;
+        /// <summary>Where the target's bars are (shares of the screen, from its top left; empty: nowhere): its popup keeps off them.</summary>
+        public Rect TargetPlate;
+        /// <summary>The unit's passives' corner of the tile area (empty: it has none), its title along the top.</summary>
+        public Rect PassivesAt;
         public string Note, Plan;
 
         public readonly List<OrderTileSpec> Tiles = new List<OrderTileSpec>();
@@ -43,10 +47,10 @@ namespace TacticsGame.Presentation
 
         public void Clear()
         {
-            Panel = false; Header = Hint = Note = Plan = null; HintIsMessage = false; TilesHeight = 0f;
+            Panel = false; Header = Hint = Note = Plan = null; HintIsMessage = false; TilesHeight = 0f; PassivesAt = new Rect();
             Tiles.Clear(); Actions.Clear(); PlanButtons.Clear(); buttonsUsed = 0;
             Veil = Flash = BannerAlpha = 0f; Banner = null; HoldTimer = null;
-            Marker = null; Combos.Clear(); MoveLabelAt = null; MoveLabel = null; CursorText = null; Target = null;
+            Marker = null; Combos.Clear(); MoveLabelAt = null; MoveLabel = null; CursorText = null; Target = null; TargetPlate = new Rect();
         }
 
         /// <summary>The next tile (reset), added to Tiles.</summary>
@@ -80,7 +84,7 @@ namespace TacticsGame.Presentation
     {
         private readonly UIDocument document;
         private VisualElement root, orders, panel, tiles, actions, planButtons, labels, veil, vignette, flash;
-        private Label header, hint, note, plan, banner, holdTimer, marker, moveLabel, cursorBox, measure;
+        private Label header, hint, note, plan, banner, holdTimer, marker, moveLabel, cursorBox, measure, passives;
         private AbilityTipGroup tip;
         private TargetPopup targetPopup;
         private readonly List<OrderTile> tileViews = new List<OrderTile>();
@@ -120,6 +124,7 @@ namespace TacticsGame.Presentation
             tip = orders.Q<AbilityTipGroup>("tip");
             targetPopup = orders.Q<TargetPopup>("targetPopup");
             measure = orders.Q<Label>("measure");
+            passives = orders.Q<Label>("passives");
             vignette.style.backgroundImage = Background.FromTexture2D(Vignette());
             // Only the panel and its controls take the pointer.
             orders.Query<VisualElement>().ForEach(e => e.pickingMode = PickingMode.Ignore);
@@ -221,6 +226,14 @@ namespace TacticsGame.Presentation
                 hint.EnableInClassList("orders__hint--message", f.HintIsMessage);
                 tiles.EnableInClassList("hidden", f.Tiles.Count == 0);
                 tiles.style.height = f.TilesHeight;
+                bool any = f.PassivesAt.height > 0f;
+                SetText(passives, any ? GameText.Get("orders.passives", "Passives") : null);
+                if (any)
+                {
+                    passives.style.top = f.PassivesAt.y;
+                    passives.style.width = f.PassivesAt.width;
+                    passives.style.height = f.PassivesAt.height;
+                }
                 while (tileViews.Count < f.Tiles.Count) { var t = new OrderTile(measure); tiles.Add(t); tileViews.Add(t); }
                 for (int i = 0; i < tileViews.Count; i++)
                 {
@@ -248,9 +261,15 @@ namespace TacticsGame.Presentation
             targetPopup.Show(hovering ? f.Target : null);
             if (hovering && f.Target != null)
             {
-                // Above the cursor, kept on screen (its size as last laid out).
-                float w = targetPopup.resolvedStyle.width, h = targetPopup.resolvedStyle.height;
-                targetPopup.style.left = Mathf.Clamp(at.x + 18f, 4f, Mathf.Max(4f, Width - (float.IsNaN(w) ? 0f : w) - 4f));
+                // Above the cursor, beside the target's bars (what the ability would do pulses on them), kept on screen (its size
+                // as last laid out).
+                float w = targetPopup.resolvedStyle.width, h = targetPopup.resolvedStyle.height, x = at.x + 18f;
+                if (f.TargetPlate.width > 0f)
+                {
+                    x = Mathf.Max(x, f.TargetPlate.xMax * Width + 10f);
+                    if (!float.IsNaN(w) && x + w > Width - 4f) x = f.TargetPlate.xMin * Width - w - 10f;
+                }
+                targetPopup.style.left = Mathf.Clamp(x, 4f, Mathf.Max(4f, Width - (float.IsNaN(w) ? 0f : w) - 4f));
                 targetPopup.style.top = Mathf.Max(4f, at.y - 6f - (float.IsNaN(h) ? 0f : h));
             }
         }

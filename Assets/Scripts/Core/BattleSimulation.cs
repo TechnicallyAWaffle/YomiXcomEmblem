@@ -96,6 +96,12 @@ namespace TacticsGame.Core
         /// it is set off again.</summary>
         public bool HoldEnemies { get { return On(BattleFlag.HoldEnemies); } set { Set(BattleFlag.HoldEnemies, value); } }
 
+        /// <summary>The last enemy is never executed (a prediction: it shows what the order itself does).</summary>
+        public bool NoExecutions { get { return On(BattleFlag.NoExecutions); } set { Set(BattleFlag.NoExecutions, value); } }
+
+        /// <summary>Every hit that could land does, and none is critical by luck (a forecast: what an ability does if it connects).</summary>
+        public bool HitsLand { get { return On(BattleFlag.HitsLand); } set { Set(BattleFlag.HitsLand, value); } }
+
         /// <summary>What a held enemy does when it would decide (HoldEnemies).</summary>
         private readonly IUnitAI heldAI = new IdleAI();
 
@@ -135,6 +141,8 @@ namespace TacticsGame.Core
         public readonly GrantSystem Grants;
         /// <summary>The orders each unit has waiting, and a plan's HASTE (PlanSystem).</summary>
         public readonly PlanSystem Plans;
+        /// <summary>The squad finishing off the last enemy together (ExecutionSystem).</summary>
+        public readonly ExecutionSystem Executions;
         private bool playerTurnOpen;   // true while the sim is paused on a player unit's turn (move-cancel window)
         private int deployCounter;
         private readonly Dictionary<string, int> serials = new Dictionary<string, int>();
@@ -197,6 +205,7 @@ namespace TacticsGame.Core
             Melds = new MeldSystem(this);
             Grants = new GrantSystem(this);
             Plans = new PlanSystem(this);
+            Executions = new ExecutionSystem(this);
             Timeline = new BattleTimeline { InitialState = start.Clone() };
             State = start.Clone();
             if (State.Terrain == null) State.Terrain = Timeline.InitialState.Terrain = new TerrainMap();
@@ -275,6 +284,9 @@ namespace TacticsGame.Core
         public bool IsInviolable(Unit u) { return u != null && Hooks.Inviolable.Count > 0 && Hooks.Inviolable.Run(this, new UnitCheck { Unit = u }).Result; }
 
         /// <summary>A dodge decision 'u' was to be asked for is dropped (it can't dash now).</summary>
+        /// <summary>Has 'unitId' dodged with the way it dashes still to be picked?</summary>
+        public bool AwaitsDodge(string unitId) { return pendingDashes.Exists(d => d.UnitId == unitId); }
+
         internal void DropDodgeDecision(Unit u) { pendingDashes.RemoveAll(d => d.UnitId == u.Id); }
 
         /// <summary>Appends an order to the unit's queue. Works for busy units too: queued orders start, in order,
@@ -284,6 +296,7 @@ namespace TacticsGame.Core
             Recording(BattleCall.Submit(cmd));
             try
             {
+            if (Executions.Running) return;   // the execution has everyone: no orders until it is over
             Plans.Enqueue(cmd);
             var u = GetUnit(cmd.UnitId);
             if (CommandSubmitted != null && u != null && u.Team == Team.Player && !u.AIControlled) CommandSubmitted(cmd);
@@ -401,9 +414,9 @@ namespace TacticsGame.Core
             pendingDashes.RemoveAt(idx);
             var unit = GetUnit(unitId);
             if (unit == null || !unit.IsAlive) return;
-            Vector3 to = DashDestination(unit, point);
+            Vector3 lane, to = DashDestination(unit, point, false, out lane);
             if ((to - unit.Position).sqrMagnitude <= 0.25f) { ExecuteDash(unit, BestDashDirection(unit, GetUnit(d.AttackerId))); return; }
-            DodgeTo(unit, to);
+            DodgeTo(unit, to, lane);
             }
             finally { EndRecording(); }
         }
@@ -413,11 +426,11 @@ namespace TacticsGame.Core
         public void DashUnitTo(Unit unit, Vector3 point, bool transcended = false)
         {
             if (!unit.IsAlive || unit.IsRooted) return;
-            Vector3 to = DashDestination(unit, point, transcended);
+            Vector3 lane, to = DashDestination(unit, point, transcended, out lane);
             if ((to - unit.Position).sqrMagnitude <= 1e-4f) return;
             var dash = Hooks.Dashing.Run(this, new Dashing { Unit = unit, To = to, Transcended = transcended });
             if (dash.Blink) { TeleportUnit(unit, to, unit); return; }   // a blink (Acceleration Bypass)
-            Relocate(unit, to, DashSeconds(transcended, dash.Speedup), false);
+            Relocate(unit, to, DashSeconds(transcended, dash.Speedup), false, null, lane);
         }
 
         /// <summary>How long a dash takes: DashDuration (Transcended: the rules' TranscendDashSeconds), divided by its speedup.</summary>
@@ -435,10 +448,45 @@ namespace TacticsGame.Core
         /// <summary>Where a dash toward 'point' lands: capped at the unit's dash distance and clamped to walkable space.</summary>
         public Vector3 DashDestination(Unit unit, Vector3 point, bool transcended = false)
         {
+            Vector3 lane;
+            return DashDestination(unit, point, transcended, out lane);
+        }
+
+        /// <summary>'lane': where the way there is clear from (Relocate's phaseFrom): the unit's spot, or a step beside it.</summary>
+        private Vector3 DashDestination(Unit unit, Vector3 point, bool transcended, out Vector3 lane)
+        {
             Vector3 d = point - unit.Position; d.y = 0f;
             float max = DashReach(unit, transcended);
             if (d.magnitude > max) d = d.normalized * max;
-            return Paths.ClampDash(unit.Position, unit.Position + d);
+            return SlipPast(unit.Position, d, out lane);
+        }
+
+        /// <summary>
+        /// Where a dash from 'from' along 'd' ends. One that only clips a wall, a corner or a ledge beside it slips past: if it
+        /// gets further from a step to one side (up to BattleRules.DashForgiveness, the shortest that will do), it goes the way
+        /// it would from there. One that runs straight into something stops at it, as ever.
+        /// </summary>
+        private Vector3 SlipPast(Vector3 from, Vector3 d, out Vector3 lane)
+        {
+            const int steps = 3;
+            const float worthIt = 0.3f;
+            lane = from;
+            Vector3 best = Paths.ClampDash(from, from + d);
+            float want = d.magnitude;
+            if (want < 0.1f || Rules.DashForgiveness <= 0f) return best;
+            Vector3 dir = d / want, across = new Vector3(dir.z, 0f, -dir.x);
+            float far = Vector3.Dot(best - from, dir);
+            for (int i = 1; i <= steps && far < want - 0.05f; i++)
+                foreach (float side in new[] { 1f, -1f })
+                {
+                    Vector3 beside = from + across * (side * Rules.DashForgiveness * i / steps), at = Paths.ClampDash(from, beside);
+                    if (FlatDistance(at, beside) > 0.05f) continue;   // no room on that side
+                    Vector3 end = Paths.ClampDash(at, at + d);
+                    float gets = Vector3.Dot(end - from, dir);
+                    if (gets < far + worthIt) continue;
+                    far = gets; best = end; lane = at;
+                }
+            return best;
         }
 
 

@@ -227,6 +227,7 @@ MonoBehaviour:
     Inspector: {fileID: 4980888749827678180}
     Downed: {fileID: 707496667441525103}
     Showcase: {fileID: 3141592653589793117}
+    Execution: {fileID: 3394826464416688790}
     Controls: {fileID: 1453347788682542728}
     NewCampaign: {fileID: 3754601669221695383}
     Context: {fileID: 0}
@@ -330,6 +331,7 @@ GameObject:
   - component: {fileID: 3268398364824531983}
   - component: {fileID: 707496667441525103}
   - component: {fileID: 3141592653589793117}
+  - component: {fileID: 3394826464416688790}
   m_Layer: 0
   m_Name: BattleController
   m_TagString: Untagged
@@ -748,6 +750,37 @@ MonoBehaviour:
   DropDistance: 7
   DropPitch: 30
   BarHeight: 2.3
+--- !u!114 &3394826464416688790
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2053822272600676735}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0d117f9fdaa39fd40870feb170b3f2dc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Apotheom.Presentation::TacticsGame.Presentation.ExecutionCamera
+  Director: {fileID: 0}
+  NearDistance: 3.8
+  FarDistance: 9.5
+  DistancePerMetre: 0.6
+  MaxOffEnemy: 4
+  Pitch: 15
+  YawOffsets:
+  - 65
+  - 95
+  - 40
+  - 125
+  - 150
+  FollowRate: 9
+  Blockers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  HiddenSeconds: 0.25
+  ReturnSeconds: 0.6
+  DarkenSeconds: 0.2
 --- !u!1 &2173828942469279888
 GameObject:
   m_ObjectHideFlags: 0

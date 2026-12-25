@@ -14,6 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.UnitDefinition
   Id: 
   DisplayName: Strategist
+  Ratings:
+    Utility: 5
+    Offense: 2
+    Defense: 2
+    Complexity: 4
+    Speed: 3
   MaxHealth: 80
   BaseDodge: 0.1
   BaseBlock: 0
@@ -60,6 +66,9 @@ MonoBehaviour:
   DivergeAction: {fileID: 0}
   RegressAction: {fileID: 0}
   InsanityAction: {fileID: 0}
+  ExecutionStarter: {fileID: 11400000, guid: c0c4acc3ca0c18047b17c9c9ba47976e, type: 2}
+  ExecutionFollowup: {fileID: 11400000, guid: 5aaf2cce869468a42b9243912ea0cc86, type: 2}
+  ExecutionFinisher: {fileID: 11400000, guid: 4f509468d62f11449bfddce17a791dda, type: 2}
   Description: "Wielding an artifact stolen from the grave of The Ogem Makina Prima,
     the Strategist molds and bends reality into inextricable mazes of madness. They
     specialize in controlling effects that displace and confound, setting up allies

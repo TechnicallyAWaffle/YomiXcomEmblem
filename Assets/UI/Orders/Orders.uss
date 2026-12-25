@@ -21,8 +21,8 @@
     --orders-empowered: rgb(255, 179, 71);
     --orders-pulse: rgb(255, 236, 150);
     --orders-combo: rgba(255, 191, 38, 0.95);
-    --orders-impact-light: rgb(89, 153, 255);
-    --orders-impact-heavy: rgb(255, 77, 64);
+    --orders-impact-light: var(--color-impact-light);
+    --orders-impact-heavy: var(--color-impact-heavy);
     --orders-key: rgb(255, 217, 115);
     --orders-detail: rgba(191, 217, 255, 0.95);
     --orders-message: rgb(255, 191, 102);
@@ -257,6 +257,24 @@
 
 .orders__tiles {
     margin-top: 2px;
+}
+
+/* The unit's passives, in the bottom left corner: a title over their tiles, a line between them and the abilities. */
+.orders .orders__passives {
+    position: absolute;
+    left: 0;
+    font-size: 10px;
+    -unity-font-style: bold;
+    -unity-text-align: upper-left;
+    color: var(--color-text-dim);
+    border-right-width: 1px;
+    border-color: rgb(70, 74, 86);
+}
+
+.order-tile--passive .order-tile__body,
+.order-tile--passive:hover .order-tile__body {
+    background-color: rgb(34, 36, 44);
+    border-radius: 18px;
 }
 
 .orders .orders__measure {

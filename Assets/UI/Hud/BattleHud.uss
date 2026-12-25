@@ -134,14 +134,17 @@
     height: 7px;
 }
 
+.np--player .np__health .hud-bar__pending,
 .np--player .np__health .hud-bar__fill {
     background-color: var(--hud-health-player);
 }
 
+.np--enemy .np__health .hud-bar__pending,
 .np--enemy .np__health .hud-bar__fill {
     background-color: var(--hud-health-enemy);
 }
 
+.np--rogue .np__health .hud-bar__pending,
 .np--rogue .np__health .hud-bar__fill {
     background-color: var(--hud-health-rogue);
 }
@@ -151,6 +154,7 @@
     margin-top: 2px;
 }
 
+.np__strain .hud-bar__pending,
 .np__strain .hud-bar__fill {
     background-color: var(--hud-strain);
 }
@@ -167,6 +171,29 @@
 
 .np__strain--pulse-on {
     border-color: rgb(255, 236, 150);
+}
+
+/* A hit its Block would stop part of: a slash through that part of the bar, and a word beside it (HudNameplate.ShowForecast). */
+.np__slash {
+    position: absolute;
+    top: 50%;
+    height: 3px;
+    width: 34px;
+    background-color: rgb(255, 255, 255);
+    border-width: 1px;
+    border-color: rgba(20, 20, 24, 0.9);
+    transform-origin: left center;
+    rotate: -52deg;
+}
+
+.np .np__guarded {
+    position: absolute;
+    right: 100%;
+    top: -8px;
+    margin-right: 6px;
+    font-size: 15px;
+    -unity-font-style: bold;
+    color: rgb(150, 205, 255);
 }
 
 .np__important {
@@ -552,6 +579,22 @@
     -unity-text-align: middle-center;
     background-color: rgba(20, 20, 24, 0.8);
     border-radius: 3px;
+}
+
+/* An order that failed (BattleHUD.Alert): large and red across the top, as Temperance's warning. */
+.hud .hud__alert {
+    position: absolute;
+    top: 17%;
+    left: 5%;
+    right: 5%;
+    font-size: 40px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    white-space: normal;
+    color: rgb(255, 66, 54);
+    -unity-font-definition: url("project://database/Assets/UI/Theme/NameplateFont.asset");
+    -unity-text-outline-width: 2px;
+    -unity-text-outline-color: rgb(12, 4, 4);
 }
 
 .hud__hint {

@@ -6,7 +6,7 @@ namespace TacticsGame.Presentation
     /// <summary>
     /// A dodge, as the player sees it: while the stretch playing ends in a unit's dodge (BattleController.DodgingUnitId, the
     /// clock easing to its stop: PlaybackDirector.PlayUntil with ease seconds) and while that dodge is being ordered, the
-    /// screen darkens toward the edges and the camera glides onto the dodger. The edge darkening follows the slowdown in and
+    /// screen darkens toward the edges and the camera glides onto the dodger, over whom "Dodge!" comes up once it is there. The edge darkening follows the slowdown in and
     /// fades out once the dodge is ordered. It is part of the HUD (BattleHUD.Darken), under its bars.
     /// Every dodge, the squad's or anyone's, also shows in Focused View (FocusedView): the dodger and the attacker it dodged
     /// stay bright while the rest of the battle darkens: while a dodge is being ordered, and for
@@ -21,6 +21,7 @@ namespace TacticsGame.Presentation
             rig = s.CameraRig;
             hud = s.Hud;
             focus = s.Focus;
+            vfx = s.Vfx;
         }
 
         public BattleController Controller;
@@ -42,6 +43,8 @@ namespace TacticsGame.Presentation
         private TacticsCamera rig;
         private BattleHUD hud;
         private FocusedView focus;
+        private CombatVfx vfx;
+        private string toTell;      // the dodger whose "Dodge!" is still to come up, once the camera is on it
 
         private void OnDisable()
         {
@@ -89,6 +92,13 @@ namespace TacticsGame.Presentation
             if (hud != null) hud.Darken(this, 0f, EdgeDark * strength);   // behind the HUD: bars (a windup's too) and buttons stay clear; Focused View darkens the battle
         }
 
+        /// <summary>"Dodge!" over the dodger, fading as it rises.</summary>
+        private void Tell()
+        {
+            if (toTell != null && vfx != null) vfx.TellDodge(toTell);
+            toTell = null;
+        }
+
         private void Follow()
         {
             string id = Controller != null ? Controller.DodgingUnitId : null;
@@ -96,16 +106,20 @@ namespace TacticsGame.Presentation
             if (id == null || director == null)
             {
                 focusedOn = null;
+                Tell();
                 strength = Mathf.MoveTowards(strength, 0f, Time.unscaledDeltaTime / FadeOutSeconds);
                 return;
             }
             // In with the slowdown (it is already full if the stop came at once), so the moment builds as time does.
             strength = Mathf.Max(strength, director.ReachedTarget ? 1f : Mathf.SmoothStep(0f, 1f, director.EaseProgress));
+            if (toTell != null && director.ReachedTarget && (rig == null || !rig.Gliding)) Tell();
             if (focusedOn == id) return;
             var view = director.FindView(id);
             if (view == null) return;
             if (rig != null) rig.FocusOn(view.transform.position, false);
             focusedOn = id;
+            toTell = id;
+            if (vfx != null) vfx.DodgeToldBy(id);
         }
     }
 }
