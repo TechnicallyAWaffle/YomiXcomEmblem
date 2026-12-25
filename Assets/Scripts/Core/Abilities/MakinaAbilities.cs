@@ -67,6 +67,7 @@ namespace TacticsGame.Core
 
         public override bool MovesUser { get { return true; } }
         public override bool RollsToHit(ActionDefinition def) { return true; }
+        public override bool SpreadsFromUser(ActionDefinition def) { return true; }
 
         protected override void DescribeMovement(AbilityTip tip)
         {
@@ -148,6 +149,7 @@ namespace TacticsGame.Core
         public override bool MovesUser { get { return true; } }
         public override bool RollsToHit(ActionDefinition def) { return true; }
         public override bool AlwaysConnects(ActionDefinition def) { return true; }
+        public override bool SpreadsFromUser(ActionDefinition def) { return true; }
 
         protected override void DescribeMovement(AbilityTip tip)
         {
@@ -181,6 +183,7 @@ namespace TacticsGame.Core
         public override bool MovesUser { get { return true; } }
         public override bool Dashes { get { return true; } }
         public override bool RollsToHit(ActionDefinition def) { return false; }
+        public override bool SpreadsFromUser(ActionDefinition def) { return true; }
 
         public override void Describe(AbilityTip tip)
         {

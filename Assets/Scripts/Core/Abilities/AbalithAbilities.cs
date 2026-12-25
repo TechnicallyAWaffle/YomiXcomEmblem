@@ -52,7 +52,7 @@ namespace TacticsGame.Core
             sim.StartSweep(new Sweep
             {
                 Source = actor, Definition = def, Origin = from, Dir = dir, Range = range, HalfWidth = def.LineWidth / 2f, Rider = actor,
-                OnHit = (s, e) => s.StrikeNow(new AttackEffect { Source = actor, TargetId = e.Id, Definition = def, DamageMultiplier = multiplier, Tag = tag, IgnoreRange = true, IgnoreCover = true }),
+                OnHit = (s, e) => s.StrikeNow(new AttackEffect { Source = actor, TargetId = e.Id, Definition = def, DamageMultiplier = multiplier, Tag = tag, IgnoreRange = true, IgnoreCover = true, From = from }),
             });
 
             string id = FollowupStatusOf(def);

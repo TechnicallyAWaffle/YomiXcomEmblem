@@ -64,6 +64,7 @@ namespace TacticsGame.Core
 
         public override bool MovesUser { get { return true; } }   // not while airborne
         public override bool Dashes { get { return true; } }      // a CRIPPLED unit can't
+        public override bool SpreadsFromUser(ActionDefinition def) { return true; }
 
         public override bool RollsToHit(ActionDefinition def) { return true; }
 

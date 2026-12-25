@@ -46,6 +46,8 @@ namespace TacticsGame.Core
         public bool WillStun { get { return Unravel || StunFor > 0f; } }
         /// <summary>How it lands: the ability's impact, or Heavy if the attack says so (AttackEffect.Heavy).</summary>
         public ImpactType Impact { get { return Effect != null && Effect.ImpactOverride.HasValue ? Effect.ImpactOverride.Value : Effect != null && Effect.Heavy ? ImpactType.Heavy : Definition.Impact; } }
+        /// <summary>Where it comes from: AttackEffect.From, else where Source is.</summary>
+        public UnityEngine.Vector3 Origin { get { return Effect != null && Effect.From.HasValue ? Effect.From.Value : Source.Position; } }
         /// <summary>A reflecting status its target held as the hit came in (StatusEffect.ReflectShare: Wrathful Reflection).</summary>
         public StatusEffect Reflector;
     }

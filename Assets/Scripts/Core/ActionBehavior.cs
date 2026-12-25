@@ -225,6 +225,8 @@ namespace TacticsGame.Core
         public bool IgnoreCover;    // area hits land regardless of the target's exposure
         public bool Unerring;       // no hit roll and no dodge: it always connects (a chain snapping taut)
         public bool Heavy;          // lands as a Heavy impact whatever the ability's own (Praa's Hatred deep in its chain)
+        public Vector3? From;       // where it comes from, for one whose Source has moved on by the time it lands (a dash through its targets)
+        public bool PastShields;    // it goes round a shield whatever the ability's own hits do (Overload's shockwave, from its target)
         public bool NoStatuses;     // lands without the ability's TargetStatusesOnHit: they were put on already (Conjecture's slashes)
         public string Tag;
         /// <summary>Runs once the hit has landed (damage, statuses and stun applied) on a target that is still alive:
@@ -302,6 +304,13 @@ namespace TacticsGame.Core
         /// <summary>Is its circle centred on its user rather than on what it aims at (the windup's telegraph and the tactical
         /// view)? One used on the user itself; and one aimed at a unit that reaches out around the user (Howling Lament).</summary>
         public virtual bool AreaAroundUser(ActionDefinition def) { return def.Targeting == TargetType.Self; }
+
+        /// <summary>Do its hits come from its user, so that a shield held toward the user meets them (GuardSystem)? Not a circle
+        /// set down anywhere else. One that takes its user to the middle of its circle says so.</summary>
+        public virtual bool SpreadsFromUser(ActionDefinition def)
+        {
+            return def.Shape == AreaShape.Line || def.Shape == AreaShape.Cone || !UsesAreaRadius(def) || AreaAroundUser(def);
+        }
 
         /// <summary>For one that MovesUser as it lands: are its hits held until the user reaches each target
         /// (BattleSimulation.HoldHitsForArrival)? False for those that time their own (Conjecture's slashes).</summary>

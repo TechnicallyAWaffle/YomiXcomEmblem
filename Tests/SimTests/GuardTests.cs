@@ -51,7 +51,55 @@ static partial class Program
             Check(open.x > 0f && Mathf.Abs(front.x - open.x * 0.5f) < 0.01f && Mathf.Abs(edge.x - front.x) < 0.01f, "Shield: a hit from its side does " + front.x.ToString("0.0") + " of " + open.x.ToString("0.0") + ", out to 45 degrees");
             Check(Mathf.Abs(side.x - open.x) < 0.01f && Mathf.Abs(back.x - open.x) < 0.01f, "Shield: hits from the side and behind do all their damage");
             Check(open.y > 0f && Mathf.Abs(front.y - open.y * 0.5f) < 0.03f && Mathf.Abs(back.y - open.y) < 0.03f, "Shield: stun is halved too (" + front.y.ToString("0.00") + "s of " + open.y.ToString("0.00") + "s), not from behind");
-            Check(Mathf.Abs(blast.x - open.x) < 0.01f && Mathf.Abs(blast.y - open.y) < 0.03f, "Shield: an area attack goes round it");
+            Check(Mathf.Abs(blast.x - open.x) < 0.01f && Mathf.Abs(blast.y - open.y) < 0.03f, "Shield: an area set down away from its user goes round it");
+            var around = blow(ImpactType.Light, AreaShape.Circle); around.Targeting = TargetType.Self;
+            foreach (var spread in new[] { around, blow(ImpactType.Light, AreaShape.Line), blow(ImpactType.Light, AreaShape.Cone) })
+            {
+                var met = on("n", spread, true); var past = on("s", spread, true);
+                Check(Mathf.Abs(met.x - open.x * 0.5f) < 0.01f && Mathf.Abs(met.y - open.y * 0.5f) < 0.03f && Mathf.Abs(past.x - open.x) < 0.01f, "Shield: a " + spread.Shape + " spreading from its user is met from its side, not from behind");
+            }
+        }
+
+        // --- An AI unit that can't get out of an area raises its shield at it, once; Transcended only if the area goes round one.
+        foreach (bool round in new[] { false, true })
+        {
+            var a = blow(ImpactType.Light, round ? AreaShape.Circle : AreaShape.Line); a.BehaviorId = "area_attack"; a.Targeting = TargetType.Position; a.Range = 12f; a.LineWidth = 2f; a.AreaRadius = 3f; a.Windup = 1.6f; a.Damage = 30f;
+            var p = Dummy("p", Team.Player, 0f, 0f, 5000f); p.Actions.Add(a);
+            var e = U(squad.Melee, "e", Team.Enemy, 0f, 6f); e.BaseDodge = 0f; e.MaxHealth = e.Health = 60f; e.Strain = 0f;
+            e.Actions.RemoveAll(x => x != null && x.Id != "block");
+            var sim = DSim(p, e); e = sim.GetUnit("e"); sim.ApplyStatus(e, new StatusEffect { Id = StatusIds.Rooted, SourceId = "p", ExpiresAt = 99f, Flags = StatusFlags.Rooted }, p);
+            bool sent = false;
+            RunWithAI(sim, 2.2f, new BasicEnemyAI(), u => { if (sent) return UnitCommand.Idle(u.Id, 0.1f); sent = true; return UnitCommand.UseActionAt("p", a, new Vector3(0f, 0f, 6f)); });
+            var ups = Ev(sim, EventType.ActionStarted).Where(x => x.ActorId == "e" && ((ActionStartedInfo)x.Payload).ActionId == "block").Select(x => ((ActionStartedInfo)x.Payload).Transcended).ToList();
+            float took = 60f - e.Health;
+            Check(ups.Count == 1 && ups[0] == round && Mathf.Abs(took - (round ? 0f : 15f)) < 0.1f, "AI: held in " + (round ? "a circle set on it, it raises a Transcended Block" : "a line, it raises its shield toward it") + ", once (" + ups.Count + ", took " + took.ToString("0.0") + " of 30)");
+        }
+
+        // --- Areas whose user moves: a line dashed through the unit comes from where it set off, a burst from the middle of it.
+        {
+            Func<string, AreaShape, Vector3, Vector3, bool[]> used = (behavior, shape, to, side) =>
+            {
+                var a = blow(ImpactType.Heavy, shape); a.BehaviorId = behavior; a.Targeting = TargetType.Position; a.Range = 8f; a.LineWidth = 2f; a.Windup = 0.1f; a.AreaRadius = 3f;
+                var n = Dummy("n", Team.Enemy, 0f, 3f, 5000f); n.Actions.Add(a);
+                var f = U(squad.Melee, "f", Team.Player, 0, 0); f.BaseDodge = 0f; f.MaxHealth = f.Health = 5000f;
+                var sim = DSim(f, n); bool sent = false;
+                RunTo(sim, 0.1f, u => UnitCommand.Idle(u.Id, 0.05f));
+                raise(sim, side, false);
+                RunTo(sim, 1f, u => { if (u.Id != "n" || sent) return UnitCommand.Idle(u.Id, 0.05f); sent = true; return UnitCommand.UseActionAt("n", a, to); });
+                return new[] { Ev(sim, EventType.Damage).Any(x => x.TargetId == "f"), Ev(sim, EventType.GuardBroke).Any() };
+            };
+            Vector3 south = new Vector3(0f, 0f, -40f), through = new Vector3(0f, 0f, -5f);
+            foreach (string dash in new[] { "gouge", "massacre", "line_dash" })
+            {
+                var front = used(dash, AreaShape.Line, through, north); var back = used(dash, AreaShape.Line, through, south);
+                Check(front[0] && front[1] && back[0] && !back[1], "Shield: a dash through it (" + dash + ") is met on the side it came from, not the one it ends on");
+            }
+            Vector3 beyond = new Vector3(0f, 0f, -2f);
+            foreach (string burst in new[] { "outburst", "arrival" })
+            {
+                var near = used(burst, AreaShape.Circle, beyond, south); var far = used(burst, AreaShape.Circle, beyond, north);
+                Check(near[0] && near[1] && far[0] && !far[1], "Shield: a burst (" + burst + ") is met toward where its user comes down");
+            }
         }
 
         // --- Costs 10 strain, no windup, no recovery; up for 1s; raised again it moves over in 0.1s and lasts anew.
