@@ -419,16 +419,14 @@ namespace TacticsGame.Presentation
 
         /// <summary>
         /// Pick the squad: the classes on the left (click one to inspect it), the inspected one's description, stats and
-        /// starting abilities on the right, with a button to put it in or take it out. Begins once the squad is full.
+        /// starting abilities on the right, with a button to put it in or take it out.
+        /// Begins with any squad from one member up to a full one.
         /// </summary>
         private void BuildClassSelect(VisualElement p)
         {
             var pool = F.ClassPool();
             int size = Mathf.Max(1, Campaign.SquadSize);
             if (F.InspectedClass == null || !pool.Contains(F.InspectedClass)) F.InspectedClass = pool.Count > 0 ? pool[0] : null;
-            Text(p, GameText.Get("campaign.classes.title", "Choose your squad"), "campaign__title");
-            Text(p, GameText.Format("campaign.classes.intro", "Pick {0} classes. Click a class to inspect it, then add it to the squad.", size), "campaign__small");
-            Space(p);
             var body = Box(p, "campaign__row", "campaign__fill", "campaign__top");
 
             // ---- the classes
@@ -440,9 +438,6 @@ namespace TacticsGame.Presentation
                 var b = Act(list, (inSquad ? "[x]  " : "[  ]  ") + c.DisplayName, () => F.InspectedClass = cls, "campaign-classes__class");
                 b.EnableInClassList("campaign__button--chosen", c == F.InspectedClass);
             }
-            Box(list, "campaign__grow");
-            Text(list, GameText.Format("campaign.classes.squad", "Squad: {0} / {1}", F.PickedClasses.Count, size), "campaign__head");
-            foreach (var c in F.PickedClasses) Text(list, c.DisplayName, "campaign__text");
 
             // ---- the inspected class
             var detail = Box(body, "campaign-classes__detail");
@@ -490,9 +485,9 @@ namespace TacticsGame.Presentation
 
             var bottom = Box(p, "campaign__row", "campaign__footer");
             Act(bottom, GameText.Get("campaign.classes.back", "Back"), () => F.Screen = CampaignScreen.NewCampaign, "campaign-classes__back");
-            var begin = Act(bottom, F.PickedClasses.Count == size ? GameText.Get("campaign.classes.begin", "Begin campaign") : GameText.Format("campaign.classes.pick_more", "Pick {0} more", size - F.PickedClasses.Count),
+            var begin = Act(bottom, GameText.Get("campaign.classes.begin", "Begin campaign"),
                 () => F.NewCampaign(F.PendingStart, new List<UnitDefinition>(F.PickedClasses)), "campaign__grow", "campaign__button--tall");
-            begin.SetEnabled(F.PickedClasses.Count == size);
+            begin.SetEnabled(F.PickedClasses.Count > 0);
         }
 
         /// <summary>A class's stats, one under the other, each with a bar: full for the most any class of 'pool' has of it.</summary>
@@ -513,9 +508,9 @@ namespace TacticsGame.Presentation
             };
             stat(GameText.Get("campaign.classes.health", "Health"), u.MaxHealth.ToString("0"), c => c.MaxHealth);
             stat(GameText.Get("campaign.classes.max_strain", "Max strain"), u.MaxStrain.ToString("0"), c => c.MaxStrain);
+            stat(GameText.Get("campaign.classes.strain_recovery", "Strain recovery"), GameText.Format("campaign.classes.strain_recovery_value", "{0:0.#}/s", u.StrainRecoveryPerSecond), c => c.StrainRecoveryPerSecond);
             stat(GameText.Get("campaign.classes.move_speed", "Move speed"), GameText.Format("campaign.classes.move_speed_value", "{0:0.#} m/s", u.MoveSpeed), c => c.MoveSpeed);
             stat(GameText.Get("campaign.classes.dodge", "Dodge"), GameText.Format("campaign.classes.dodge_value", "{0:0}%", u.BaseDodge * 100f), c => c.BaseDodge);
-            stat(GameText.Get("campaign.classes.dash", "Dash"), GameText.Format("campaign.classes.dash_value", "{0:0.#}m", u.DashDistance), c => c.DashDistance);
         }
 
         // The class whose radar chart is up, and since when (RadarChart opens out from there).

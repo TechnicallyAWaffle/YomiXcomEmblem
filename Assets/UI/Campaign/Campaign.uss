@@ -493,7 +493,7 @@
 }
 
 .campaign .campaign-classes__stat-name {
-    width: 84px;
+    width: 110px;
 }
 
 .campaign .campaign-classes__stat-value {
