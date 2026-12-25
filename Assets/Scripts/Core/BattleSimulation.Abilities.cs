@@ -13,7 +13,7 @@ namespace TacticsGame.Core
         /// A charge ability (ActionDefinition.IsCharge): pay its costs and start charging. From here the unit can only keep
         /// charging (ContinueCharge), walk on charging (a Move, at ChargeMoveSpeedMultiplier of its speed, until the walk ends)
         /// or release it (ReleaseCharge, which picks the target); it is asked at once and then every time its ContinueCharge
-        /// or walk runs out. Charging drains the definition's per-second resources and breaks on any damage.
+        /// or walk runs out. Charging drains the definition's per-second resources and breaks on any damage its shields don't soak whole.
         /// </summary>
         private void StartCharge(Unit unit, UnitCommand cmd, ActionBehavior behavior)
         {
@@ -70,15 +70,11 @@ namespace TacticsGame.Core
             var charged = unit.ActiveAction;
             if (charged == null) { reason = "not charging"; return false; }
             var def = charged.Definition;
-            var release = def.Targeting == TargetType.Position ? UnitCommand.UseActionAt(unit.Id, def, cmd.TargetPos)
+            var release = def.Targeting == TargetType.Position ? UnitCommand.UseActionAt(unit.Id, def, ClampAim(unit, def, unit.Position, cmd.TargetPos))
                                                                : UnitCommand.UseAction(unit.Id, def, cmd.TargetUnitId ?? unit.Id);
             if (def.Targeting == TargetType.Enemy || def.Targeting == TargetType.Ally || def.Targeting == TargetType.AnyUnit)
             {
                 if (!CanUse(unit, def, GetUnit(release.TargetUnitId), out reason, false)) return false;   // already paid for
-            }
-            else if (def.Targeting == TargetType.Position && def.Shape != AreaShape.Line && Vector3.Distance(unit.Position, cmd.TargetPos) > unit.ActionStat(def, ActionStat.Range))
-            {
-                reason = "out of range"; return false;
             }
             float level = ChargeLevel(unit);
             unit.ActiveAction = null;

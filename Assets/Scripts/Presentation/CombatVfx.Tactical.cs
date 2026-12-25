@@ -17,7 +17,7 @@ namespace TacticsGame.Presentation
     ///   Projectiles: an arrowhead at each one, and its predicted course in small running arrows (ProjectilePath.Predict):
     ///              a homing one's toward where its target is now, as if it stays there; any other straight on, until it
     ///              would meet the ground or a wall, or fall apart.
-    ///   Flights:   the rest of the way of every unit flying on a Transcended Move, in small running dots.
+    ///   Paths:     the rest of the way of every unit on the move, as footsteps (circles left and right of it by turns).
     /// Arrows move on real time, so they keep running while the world is held for orders.
     /// </summary>
     public partial class CombatVfx
@@ -71,38 +71,32 @@ namespace TacticsGame.Presentation
                 TacticalArrow(Chest(actor), Chest(target), TeamColor(TeamOf(pair.Key)), 0.45f, 0.6f);
             }
             DrawTacticalProjectiles();
-            DrawTacticalFlights();
+            DrawTacticalPaths();
             DrawTacticalWeakpoints();
         }
 
-        private const float DotSpacing = 0.45f, DotLength = 0.14f, DotSpeed = 1.5f;
+        private const float StepSpacing = 0.5f, StepWidth = 0.16f, StepRadius = 0.11f;
 
-        /// <summary>The way still ahead of every unit in the air on a Transcended Move: a dotted line, running along it.</summary>
-        private void DrawTacticalFlights()
+        /// <summary>The way still ahead of every unit on the move, as footsteps: small circles left and right of it by turns. They
+        /// stay where they are as it comes up to them; up in the air they follow its flight.</summary>
+        private void DrawTacticalPaths()
         {
-            const int steps = 48;
-            foreach (var pair in rushes)
+            var terrain = Director.Timeline != null && Director.Timeline.InitialState != null ? Director.Timeline.InitialState.Terrain : null;
+            foreach (var pair in walks)
             {
-                var move = pair.Value.Move;
+                var move = pair.Value.Key;
                 var view = Director.FindView(pair.Key);
-                if (!move.Fly || view == null || view.IsDead) continue;
-                float length = FlightSystem.Length(move.Path), at = Mathf.Max(0f, move.DistanceAt(Clock - pair.Value.At));
-                if (at >= length) continue;
-                Color c = TeamColor(TeamOf(pair.Key));
-                Vector3 up = Vector3.up * 0.1f, last = FlightSystem.Along(move.Path, at) + up;
-                float next = Mathf.Repeat(Time.unscaledTime * DotSpeed, DotSpacing), gone = 0f;
-                for (int i = 1; i <= steps; i++)
+                if (view == null || view.IsDead) continue;
+                float length = FlightSystem.Length(move.Path), at = Mathf.Max(0f, move.DistanceAt(Clock - pair.Value.Value));
+                Color c = WithAlpha(TeamColor(TeamOf(pair.Key)), 0.85f);
+                for (int i = Mathf.FloorToInt(at / StepSpacing) + 1; i * StepSpacing <= length; i++)
                 {
-                    Vector3 p = FlightSystem.Along(move.Path, Mathf.Lerp(at, length, i / (float)steps)) + up, d = p - last;
-                    float step = d.magnitude;
-                    for (; step > 1e-4f && next <= gone + step; next += DotSpacing)
-                    {
-                        Vector3 dot = last + d * ((next - gone) / step);
-                        markers.Line(new[] { dot, dot + d / step * DotLength }, c, c, 0.07f, 0.07f);
-                    }
-                    gone += step;
-                    last = p;
+                    Vector3 p = FlightSystem.Along(move.Path, i * StepSpacing), way = Flat(p - FlightSystem.Along(move.Path, (i - 0.5f) * StepSpacing)).normalized;
+                    p += Vector3.Cross(Vector3.up, way) * (i % 2 == 0 ? StepWidth : -StepWidth);
+                    if (!move.Fly && terrain != null) p = terrain.OnGround(p);
+                    markers.Disc(p, StepRadius, c);
                 }
+                if (at < length) markers.Circle(!move.Fly && terrain != null ? terrain.OnGround(move.Path[move.Path.Count - 1]) : move.Path[move.Path.Count - 1], 0.3f, c, 0.05f, 24);
             }
         }
 

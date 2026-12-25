@@ -14,6 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.UnitDefinition
   Id: 
   DisplayName: Forsaken
+  Ratings:
+    Utility: 4
+    Offense: 4
+    Defense: 4
+    Complexity: 4
+    Speed: 4
   MaxHealth: 125
   BaseDodge: 0
   BaseBlock: 0

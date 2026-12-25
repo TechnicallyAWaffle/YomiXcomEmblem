@@ -2,12 +2,14 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
+using TacticsGame.Core;
 
 namespace TacticsGame.Presentation
 {
     /// <summary>
     /// The ability popup (the element; Core.AbilityTip is the data) (TipContent: AbilityTipView's sections), the one look it
-    /// has in the orders UI (OrdersView) and on the campaign screens (CampaignScreens). A title (and tag), the words, then
+    /// has in the orders UI (OrdersView) and on the campaign screens (CampaignScreens). A title (and tag; its colour is
+    /// the ability's impact) with, while it is short, its windup, recovery and cooldown at the right, the words, then
     /// each section: USE chips, big headline cells, the stat grid, notes and text; a plain button's line of stats and warning
     /// last. Styled in Assets/UI/Theme/AbilityTip.uss. The popups that come up for an ability, and those of the statuses they
     /// name, are an AbilityTipGroup of these.
@@ -20,7 +22,7 @@ namespace TacticsGame.Presentation
         private const float MinCellWidth = 128f, CellGap = 4f;
 
         private readonly Label title, body, stats, warning;
-        private readonly VisualElement sections;
+        private readonly VisualElement sections, timing;
         private TipContent shown;
         private float width = AbilityTipPanel.Width;
 
@@ -28,7 +30,13 @@ namespace TacticsGame.Presentation
         {
             AddToClassList("ability-tip");
             pickingMode = PickingMode.Ignore;
-            title = Text("ability-tip__title");
+            var head = new VisualElement { pickingMode = PickingMode.Ignore };
+            head.AddToClassList("ability-tip__head");
+            Add(head);
+            title = Text("ability-tip__title", head);
+            timing = new VisualElement { pickingMode = PickingMode.Ignore };
+            timing.AddToClassList("ability-tip__timing");
+            head.Add(timing);
             body = Text("ability-tip__body");
             sections = new VisualElement { pickingMode = PickingMode.Ignore };
             sections.AddToClassList("ability-tip__sections");
@@ -82,7 +90,8 @@ namespace TacticsGame.Presentation
         private static bool Same(TipContent a, TipContent b)
         {
             if (a == null || b == null) return a == b;
-            if (a.Title != b.Title || a.Tag != b.Tag || a.Body != b.Body || a.Stats != b.Stats || a.Warning != b.Warning) return false;
+            if (a.Title != b.Title || a.Tag != b.Tag || a.Body != b.Body || a.Stats != b.Stats || a.Warning != b.Warning || a.Impact != b.Impact) return false;
+            if ((a.Timing == null) != (b.Timing == null) || (a.Timing != null && !a.Timing.Select(AbilityTipView.ValueText).SequenceEqual(b.Timing.Select(AbilityTipView.ValueText)))) return false;
             int na = a.Sections != null ? a.Sections.Count : 0, nb = b.Sections != null ? b.Sections.Count : 0;
             if (na != nb) return false;
             for (int i = 0; i < na; i++)
@@ -98,6 +107,18 @@ namespace TacticsGame.Presentation
         private void Build(TipContent c)
         {
             title.text = string.IsNullOrEmpty(c.Tag) ? c.Title : c.Title + "  <color=#B9A6E6>(" + c.Tag + ")</color>";
+            title.EnableInClassList("ability-tip__title--light", c.Impact == ImpactType.Light);
+            title.EnableInClassList("ability-tip__title--heavy", c.Impact == ImpactType.Heavy);
+            timing.Clear();
+            if (c.Timing != null)
+                foreach (var t in c.Timing)
+                {
+                    var icon = new VisualElement { pickingMode = PickingMode.Ignore };
+                    icon.AddToClassList("ability-tip__timing-icon");
+                    icon.AddToClassList("ability-tip__timing-icon--" + t.Kind);
+                    timing.Add(icon);
+                    Text("ability-tip__timing-value", timing).text = AbilityTipView.ValueText(t);
+                }
             Set(body, c.Body);
             Set(stats, c.Stats);
             Set(warning, c.Warning);

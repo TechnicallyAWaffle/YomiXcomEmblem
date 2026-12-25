@@ -117,6 +117,7 @@ namespace TacticsGame.Core
         public List<string> Offer = new List<string>();
         public int EtchingDraws;                                     // offers drawn this phase (seeds the next draw)
         public List<string> AbilityOffer = new List<string>();   // locked class abilities it may learn this phase (ids)
+        public int UpgradeTab;   // the upgrade menu's tab it was last left on (CampaignScreens.UpgradeTab; 0: Knowledge)
         public List<string> PhaseRituals = new List<string>();   // rituals done this phase, by id, one per use (Amass grows with them)
 
         public bool Down { get { return Wounds >= 1f - 1e-4f; } }

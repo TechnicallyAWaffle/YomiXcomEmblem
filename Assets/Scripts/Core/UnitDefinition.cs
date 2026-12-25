@@ -11,6 +11,14 @@ namespace TacticsGame.Core
         Nothing,       // nothing happens (Convergence): an Unravel still can
     }
 
+    /// <summary>What a class is like to play, each from 1 to 5 (class selection's radar chart). 0: not rated.</summary>
+    [System.Serializable]
+    public class ClassRatings
+    {
+        [Range(0, 5)] public int Utility, Offense, Defense, Complexity, Speed;
+        public bool Rated { get { return Utility + Offense + Defense + Complexity + Speed > 0; } }
+    }
+
     /// <summary>Author-time stat template. Copied into a runtime Unit at battle start.</summary>
     [CreateAssetMenu(menuName = "TacticsGame/Unit Definition")]
     public class UnitDefinition : ScriptableObject
@@ -18,6 +26,8 @@ namespace TacticsGame.Core
         [Tooltip("Stable id for saves (rosters name classes by it). Empty: the asset's name.")]
         public string Id = "";
         public string DisplayName;
+        [Tooltip("A class of the squad's: how it is rated in class selection, 1 to 5 each (its radar chart). All 0: no chart.")]
+        public ClassRatings Ratings = new ClassRatings();
         public float MaxHealth = 100f;
         public float BaseDodge = 0.1f;
         public float BaseBlock = 0f;

@@ -14,6 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.UnitDefinition
   Id: 
   DisplayName: Duelist
+  Ratings:
+    Utility: 1
+    Offense: 5
+    Defense: 2
+    Complexity: 3
+    Speed: 5
   MaxHealth: 70
   BaseDodge: 0.3
   BaseBlock: 0

@@ -14,6 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.UnitDefinition
   Id: 
   DisplayName: Paradigm Caster
+  Ratings:
+    Utility: 4
+    Offense: 4
+    Defense: 2
+    Complexity: 3
+    Speed: 1
   MaxHealth: 75
   BaseDodge: 0.1
   BaseBlock: 0

@@ -104,13 +104,18 @@ namespace TacticsGame.Core
         }
 
         /// <summary>Metres it goes (on the ground, as they are walked: on the level).</summary>
-        private static float LengthOf(TranscendedRoute route)
+        private static float LengthOf(TranscendedRoute route) { return LengthOf(route.Path, route.Air); }
+
+        private static float LengthOf(List<Vector3> path, bool air)
         {
-            if (route.Air) return FlightSystem.Length(route.Path);
+            if (air) return FlightSystem.Length(path);
             float length = 0f;
-            for (int i = 1; i < route.Path.Count; i++) length += BattleSimulation.FlatDistance(route.Path[i - 1], route.Path[i]);
+            for (int i = 1; i < path.Count; i++) length += BattleSimulation.FlatDistance(path[i - 1], path[i]);
             return length;
         }
+
+        /// <summary>Is 'route' longer than one can be (TranscendedMoveRules.MaxDistance)? Its deviations don't count.</summary>
+        private bool TooLong(TranscendedRoute route) { return Rules.MaxDistance > 0f && LengthOf(route.Plain, route.Air) > Rules.MaxDistance + 0.01f; }
 
         /// <summary>How its speed goes along 'route': up to the unit's move speed over the windup, then SpeedMultiplier times that.</summary>
         private WalkRamp RampFor(TranscendedRoute route)
@@ -126,10 +131,37 @@ namespace TacticsGame.Core
         }
 
         /// <summary>
-        /// The way 'u' would go from 'from' to the walkable point nearest 'aim', through 'waypoints' if any. Null: there is none
-        /// ('reason'). 'jagged' false: without its deviations (its length, near enough, for less work).
+        /// The way 'u' would go from 'from' to the walkable point nearest 'aim', through 'waypoints' if any; if that is too far
+        /// (TranscendedMoveRules.MaxDistance), as far along it as it gets. Null: there is none ('reason'). 'jagged' false: without
+        /// its deviations (its length, near enough, for less work).
         /// </summary>
         public TranscendedRoute Plan(Unit u, Vector3 from, Vector3 aim, out string reason, IList<Vector3> waypoints = null, bool jagged = true)
+        {
+            var route = Way(u, from, aim, out reason, waypoints, false);
+            if (route == null) return null;
+            if (!TooLong(route)) return jagged ? Finish(u, route.Plain, route.Air, true) : route;
+            for (float along = Rules.MaxDistance; along > 0.5f; along -= 0.5f)
+            {
+                var via = new List<Vector3>();   // the waypoints it still gets to
+                if (waypoints != null)
+                    foreach (var w in waypoints)
+                    {
+                        string why;
+                        var there = Way(u, from, w, out why, via, false);
+                        if (there == null || LengthOf(there.Plain, there.Air) > along) break;
+                        via.Add(w);
+                    }
+                var shorter = Way(u, from, FlightSystem.Along(route.Plain, along), out reason, via, false);
+                if (shorter != null && !TooLong(shorter)) return jagged ? Finish(u, shorter.Plain, shorter.Air, true) : shorter;
+            }
+            reason = TooFar;
+            return null;
+        }
+
+        private const string TooFar = "too far";
+
+        /// <summary>Plan, however long it is.</summary>
+        private TranscendedRoute Way(Unit u, Vector3 from, Vector3 aim, out string reason, IList<Vector3> waypoints = null, bool jagged = true)
         {
             reason = "something in the way";
             var legs = new List<TranscendedRoute>();
@@ -157,12 +189,20 @@ namespace TacticsGame.Core
             return Finish(u, way, air, jagged);
         }
 
-        /// <summary>The way 'u' would go at 'target' now: to beside (or under) it; past it up there, if it hangs in the air. Null: there is none.</summary>
-        public TranscendedRoute PlanAt(Unit u, Unit target, bool jagged = true)
+        /// <summary>The way 'u' would go at 'target' now: to beside (or under) it; past it up there, if it hangs in the air. Null: there
+        /// is none ('why'), or it is too long.</summary>
+        public TranscendedRoute PlanAt(Unit u, Unit target, out string why, bool jagged = true)
+        {
+            var route = WayAt(u, target, jagged);
+            why = route == null ? "something in the way" : TooLong(route) ? TooFar : null;
+            return why == null ? route : null;
+        }
+
+        private TranscendedRoute WayAt(Unit u, Unit target, bool jagged)
         {
             string why;
             Vector3 beside = Beside(u, target);
-            if (!sim.HangsInAir(target)) return Plan(u, u.Position, beside, out why, null, jagged);
+            if (!sim.HangsInAir(target)) return Way(u, u.Position, beside, out why, null, jagged);
             Vector3 to = sim.Terrain.OnGround(sim.FreeSpotNear(u, Standing(u.Position, beside), beside, false));
             var up = Flown(u, u.Position, target.Position);
             if (up == null || !OpenAir(u, target.Position, to)) return null;
@@ -341,7 +381,7 @@ namespace TacticsGame.Core
         {
             string why;
             bool aloft = Mathf.Max(to.y - sim.Terrain.HeightAt(to), from.y - sim.Terrain.HeightAt(from)) > TerrainMap.LowLedge;
-            var route = aloft ? null : Plan(u, from, to, out why);
+            var route = aloft ? null : Way(u, from, to, out why);
             if (route == null)
             {
                 var up = Flown(u, from, to);
@@ -373,7 +413,8 @@ namespace TacticsGame.Core
         private bool TakeOff(Unit u, TranscendedMoveState m)
         {
             var target = m.Next != null ? sim.GetUnit(m.Next.TargetUnitId) : null;
-            var route = target != null && target.IsAlive && !u.IsRooted ? PlanAt(u, target) : null;
+            string why;
+            var route = target != null && target.IsAlive && !u.IsRooted ? PlanAt(u, target, out why) : null;
             if (route == null)
             {
                 End(u);
@@ -519,8 +560,7 @@ namespace TacticsGame.Core
         {
             route = null;
             if (!CanUse(u, out reason)) return false;
-            route = PlanAt(u, target);
-            if (route == null) reason = "something in the way";
+            route = PlanAt(u, target, out reason);
             return route != null;
         }
 
@@ -599,8 +639,8 @@ namespace TacticsGame.Core
             float walk = sim.PlanPath(u, u.Position, to, path) ? sim.MoveSeconds(u, path) : float.MaxValue;
             if (walk == float.MaxValue ? target != null : d.magnitude < Rules.AiMinDistance) return false;   // the chase goes at it that way by itself
             if (walk < float.MaxValue && u.Team != Team.Player && !HasPack(u, target ?? ClosingOn(u, to))) return false;
-            var route = target != null ? PlanAt(u, target, false) : Plan(u, u.Position, to, out reason, null, false);
-            if (route == null || walk - SecondsFor(u, route) < Rules.AiSecondsSaved) return false;
+            var route = target != null ? PlanAt(u, target, out reason, false) : Way(u, u.Position, to, out reason, null, false);
+            if (route == null || TooLong(route) || walk - SecondsFor(u, route) < Rules.AiSecondsSaved) return false;
             return target != null ? At(u, target, cmd, out reason) : sim.TryStartCommand(u, UnitCommand.MoveTo(u.Id, to).Transcended(), out reason);
         }
     }

@@ -17,6 +17,8 @@ namespace TacticsGame.Presentation
         public readonly VisualElement Root;
         private readonly Label rank, name, activity, windupLabel, statuses;
         private readonly VisualElement windup, windupIcon, important;
+        private readonly VisualElement slash;   // through the damage its Block would stop
+        private readonly Label guarded;
         private readonly HudBar windupBar, health, strain;
         private readonly List<HudBar> importantBars = new List<HudBar>();
         private string teamClass, windupClass, iconKind;
@@ -38,6 +40,12 @@ namespace TacticsGame.Presentation
             strain = Root.Q<HudBar>("strain");
             important = Root.Q("important");
             statuses = Root.Q<Label>("statuses");
+            slash = new VisualElement();
+            slash.AddToClassList("np__slash");
+            health.Add(slash);
+            guarded = new Label();
+            guarded.AddToClassList("np__guarded");
+            health.Add(guarded);
             Root.Query<VisualElement>().ForEach(e => e.pickingMode = PickingMode.Ignore);
         }
 
@@ -62,9 +70,10 @@ namespace TacticsGame.Presentation
         /// <summary>
         /// Show 'r' as of 'clock' (the playback clock). 'actRank' &gt; 0: the tactical view's act order. 'declutter' (Alt):
         /// only the windup, health, strain and important-status bars. 'executeAt': the share of its health it is executed at
-        /// (the squad: Temperance's threshold; the last enemy: the squad's own execution); 0: no divider.
+        /// (the squad: Temperance's threshold; the last enemy: the squad's own execution); 0: no divider. 'forecast': what the
+        /// ability being aimed would do to it, up for 'forecastAge' real seconds: those stretches of its bars pulse.
         /// </summary>
-        public void Show(UnitHudModel.UnitReadout r, float clock, int actRank, bool declutter, float executeAt)
+        public void Show(UnitHudModel.UnitReadout r, float clock, int actRank, bool declutter, float executeAt, HitForecast forecast = null, float forecastAge = 0f)
         {
             SetTeam(r.Team == Team.Player ? "np--player" : r.Team == Team.Enemy ? "np--enemy" : "np--rogue");
             Root.EnableInClassList("np--dead", r.Dead);
@@ -81,8 +90,10 @@ namespace TacticsGame.Presentation
             activity.EnableInClassList("hidden", shownActivity.Length == 0);
             if (winding) ShowWindup(r, clock);
 
-            health.Health(r.Health, r.Dead ? 0f : r.Shield, r.MaxHealth, !r.Dead ? executeAt : 0f);
-            strain.Strain(r.Strain, r.MaxStrain, !r.Dead);
+            if (r.Dead) forecast = null;
+            float lose = ShowGuarded(r, forecast, forecastAge);
+            health.Health(r.Health, r.Dead ? 0f : r.Shield, r.MaxHealth, !r.Dead ? executeAt : 0f, lose, forecast != null ? forecast.Shielded : 0f);
+            strain.Strain(r.Strain, r.MaxStrain, !r.Dead, forecast != null ? forecast.Strain : 0f);
             ShowImportant(r, clock);
 
             shownStatuses.Clear();
@@ -91,6 +102,39 @@ namespace TacticsGame.Presentation
                     if (!StatusDisplay.IsHidden(s) && !r.Timers.ContainsKey(s)) shownStatuses.Add(UnitHudModel.StatusLabel(r, s));
             statuses.text = string.Join(" · ", shownStatuses);
             statuses.EnableInClassList("hidden", shownStatuses.Count == 0);
+        }
+
+        /// <summary>Its health bar, on the panel.</summary>
+        public Rect Bars { get { return health.worldBound; } }
+
+        private const float SlashAt = 0.25f, SlashSeconds = 0.12f, SlashFade = 0.35f, GuardedSeconds = 0.9f, GuardedFade = 0.3f;
+
+        /// <summary>
+        /// The health 'f' would cost it (below 0: give it) as the bar shows it now. What its Block would stop is in it for
+        /// SlashAt; then a slash cuts through that part, "Guarded!" comes up for a moment, and only what gets through is left.
+        /// </summary>
+        private float ShowGuarded(UnitHudModel.UnitReadout r, HitForecast f, float age)
+        {
+            bool blocks = f != null && f.Blocked > 0.5f;
+            float cut = age - SlashAt;
+            bool slashing = blocks && cut >= 0f && cut < SlashSeconds + SlashFade, word = blocks && cut >= 0f && cut < GuardedSeconds;
+            slash.EnableInClassList("hidden", !slashing);
+            guarded.EnableInClassList("hidden", !word);
+            if (f == null) return 0f;
+            if (slashing)
+            {
+                float scale = Mathf.Max(1f, Mathf.Max(r.MaxHealth, r.Health + r.Shield));
+                float right = r.Health - f.Damage, left = Mathf.Max(0f, right - f.Blocked);
+                slash.style.left = Length.Percent(Mathf.Clamp01((left + Mathf.Max(left, right)) * 0.5f / scale) * 100f);
+                slash.style.scale = new Scale(new Vector3(Mathf.Clamp01(cut / SlashSeconds), 1f, 1f));   // per frame: it is drawn across
+                slash.style.opacity = 1f - Mathf.Clamp01((cut - SlashSeconds) / SlashFade);
+            }
+            if (word)
+            {
+                guarded.text = GameText.Get("hud.forecast.guarded", "Guarded!");
+                guarded.style.opacity = Mathf.Clamp01((GuardedSeconds - cut) / GuardedFade);
+            }
+            return f.Damage + (blocks && cut < 0f ? f.Blocked : 0f) - f.Healed;
         }
 
         private void SetTeam(string cls)

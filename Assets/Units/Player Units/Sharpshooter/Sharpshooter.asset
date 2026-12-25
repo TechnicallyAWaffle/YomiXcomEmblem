@@ -14,6 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.UnitDefinition
   Id: 
   DisplayName: Sharpshooter
+  Ratings:
+    Utility: 2
+    Offense: 4
+    Defense: 2
+    Complexity: 1
+    Speed: 3
   MaxHealth: 85
   BaseDodge: 0.15
   BaseBlock: 0

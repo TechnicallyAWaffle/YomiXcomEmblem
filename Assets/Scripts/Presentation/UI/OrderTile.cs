@@ -17,12 +17,14 @@ namespace TacticsGame.Presentation
         public System.Action Click;
         /// <summary>The popup while hovered: an ability's (TipDef, built only when it is shown), or a plain one.</summary>
         public ActionDefinition TipDef;
+        /// <summary>A passive's popup, by its id.</summary>
+        public string TipPassive;
         public string TipTitle, TipBody, TipStats, TipWarning;
 
         public virtual void Reset()
         {
             Enabled = true; Down = null; Click = null; TipDef = null;
-            TipTitle = TipBody = TipStats = TipWarning = null;
+            TipPassive = TipTitle = TipBody = TipStats = TipWarning = null;
         }
     }
 
@@ -46,6 +48,8 @@ namespace TacticsGame.Presentation
         /// <summary>The impact stripe of a damaging ability (null: none).</summary>
         public ImpactType? Impact;
         public bool Transcendable;
+        /// <summary>One of the unit's passives: nothing to press, only its popup.</summary>
+        public bool Passive;
         /// <summary>A press held toward a Transcend or a long Focus: the bar's fill (0..1) and the tint, both off below 0.</summary>
         public float Hold = -1f;
         /// <summary>The ability is EMPOWERED (Empowerment): a slowly pulsing outline.</summary>
@@ -59,7 +63,7 @@ namespace TacticsGame.Presentation
         {
             base.Reset();
             Key = Name = Detail = null; Icon = null; Captioned = false; Frame = OrderTileFrame.None;
-            Cooldown = 0f; Impact = null; Transcendable = false; Hold = -1f; Id = null; Pulse = false; Empowered = false;
+            Cooldown = 0f; Impact = null; Transcendable = false; Hold = -1f; Id = null; Pulse = false; Empowered = false; Passive = false;
         }
     }
 
@@ -148,6 +152,7 @@ namespace TacticsGame.Presentation
             EnableInClassList("order-tile--linked", spec.Frame == OrderTileFrame.Linked);
             EnableInClassList("order-tile--scorched", spec.Frame == OrderTileFrame.Scorched);
             EnableInClassList("order-tile--empowered", spec.Empowered);
+            EnableInClassList("order-tile--passive", spec.Passive);
             if (spec.Empowered) empower.style.opacity = 0.35f + 0.65f * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 2f * Mathf.PI / PulseSeconds));   // per frame
             // A pulsing outline: the class flips every half second and the USS transition eases between the two.
             EnableInClassList("order-tile--pulse", spec.Pulse);

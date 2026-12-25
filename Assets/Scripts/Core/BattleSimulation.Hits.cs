@@ -232,6 +232,7 @@ namespace TacticsGame.Core
             if (atk.Unerring) { hit.HitChance = 1f; return true; }
             float accuracy = src.ActionStat(def, ActionStat.Accuracy);
             hit.HitChance = Mathf.Clamp01(accuracy * hit.Exposure + hit.AccuracyBonus);
+            if (HitsLand && hit.HitChance > 0f) return true;
             double roll;
             if (!TakePreRoll(src, def, target, out roll)) roll = rng.NextDouble();   // drawn already if the target rolled its dodge
             if (roll < hit.HitChance) return true;
@@ -516,7 +517,7 @@ namespace TacticsGame.Core
             Guards.Meet(hit);
             // A critical strike: CritDamage more. No roll at all for an ability that can't crit, so other battles' draws don't move.
             float crit = atk.CritChance >= 0f ? atk.CritChance : CritChanceFor(src, def, false);
-            if (crit > 0f && !hit.Negated && rng.NextDouble() < crit)
+            if (crit > 0f && !hit.Negated && (HitsLand ? crit >= 1f : rng.NextDouble() < crit))
             {
                 hit.Critical = true;
                 hit.DamageMultiplier *= 1f + Mathf.Max(0f, src.ActionStat(def, ActionStat.CritDamage));
@@ -583,8 +584,8 @@ namespace TacticsGame.Core
             }
             if (!steady && (def.Displace == DisplaceMode.TowardSource || def.Displace == DisplaceMode.AwayFromSource)) DisplaceUnit(target, src, def);
             hit.StunFor = (atk.FlatStun >= 0f ? atk.FlatStun : src.ActionStat(def, ActionStat.StunDuration)) * atk.StunMultiplier * Weakpoints.BonusOf(hit) * hit.StunScale;
-            // A unit winding up or channeling whose shields soaked the hit whole carries on: the shield takes its stun too.
-            bool guarded = hit.Soaked && (target.Phase == UnitPhase.Windup || target.Phase == UnitPhase.Channeling);
+            // A unit winding up, charging or channeling whose shields soaked the hit whole carries on: the shield takes its stun too.
+            bool guarded = hit.Soaked && (target.Phase == UnitPhase.Windup || target.Phase == UnitPhase.Charging || target.Phase == UnitPhase.Channeling);
             if (steady || guarded) hit.StunFor = 0f;
             // Weakpoints the hit opens: the ability's own (when its hits carry them), what its user's Etchings add (on enemies:
             // Gaps In Their Mind), and a granted Transcend's (Unwind Their Self).
@@ -596,10 +597,10 @@ namespace TacticsGame.Core
             if (atk.HasPush) { if (!steady) Relocate(target, atk.PushTo, DisplaceDuration, true, src, null, false, 0f, atk.PushHeight); }
             else if (!steady && !MovesWhatItHits(def)) GuardKnockback(hit);
             // Any damage breaks a charge or a channel, and a Heavy one a windup, unless the unit is Unstoppable (Unravel, below,
-            // still does) or, for a windup or a channel, its shields soaked the hit whole. A Heavy one a Block's shield met breaks
+            // still does) or its shields soaked the hit whole. A Heavy one a Block's shield met breaks
             // the shield, not the windup.
             bool unstoppable = target.IsUnstoppable, heavy = hit.Impact == ImpactType.Heavy && !hit.Guarded;
-            if (target.Phase == UnitPhase.Charging && !unstoppable) Interrupt(target, "charge broken", !willStun);
+            if (target.Phase == UnitPhase.Charging && !unstoppable && !hit.Soaked) Interrupt(target, "charge broken", !willStun);
             foreach (var s in target.States.ToArray()) s.OnDamaged(this, hit);   // breaks a channel, knocks a slam out of the air (ControlState.OnDamaged)
             if (target.Phase == UnitPhase.Windup && target.ActiveAction != null && !unstoppable && !hit.Soaked &&
                 (heavy || target.ActiveAction.Definition.InterruptedByDamage))
@@ -719,10 +720,10 @@ namespace TacticsGame.Core
         /// Dodge dash. A windup goes on through it, on its own clock: the ability lands when it would have, from wherever the
         /// dash has taken the unit by then.
         /// </summary>
-        internal void DodgeTo(Unit unit, Vector3 to)
+        internal void DodgeTo(Unit unit, Vector3 to, Vector3? lane = null)
         {
             if ((to - unit.Position).sqrMagnitude <= 1e-4f) return;
-            Relocate(unit, to, DodgeDuration, false);
+            Relocate(unit, to, DodgeDuration, false, null, lane);
         }
     }
 }

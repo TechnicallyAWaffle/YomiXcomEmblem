@@ -67,6 +67,9 @@ namespace TacticsGame.Presentation
         public bool Redirecting;
         /// <summary>The notice shown under the panel (why an order can't be given...); null for none.</summary>
         public string Message;
+        /// <summary>An order given earlier couldn't go ahead: why, to be told once.</summary>
+        public event System.Action<string> OrderFailed;
+        private DecisionRequest toldOf;
         /// <summary>A rotatable placement's turn (Obstruction's wall), in degrees; NaN: not turned (across the line to the cursor).</summary>
         public float PlaceYaw = float.NaN;
 
@@ -154,9 +157,12 @@ namespace TacticsGame.Presentation
             Selected = Releasing ? current.ActiveAction.Definition : Redirecting ? current.Channel.Action.Definition : null;
             SelectedTranscend = false; MoveTranscend = false;
             var failed = Pending[0].Failed;
-            Message = Pending[0].Reason == null ? null
-                    : failed != null ? GameText.Format("orders.notice.queued_failed", "Queued {0} couldn't go ahead ({1}): the rest of the plan was dropped.", OrderName(failed), Pending[0].Reason)
-                    : GameText.Format("orders.notice.order_failed", "Last order failed: {0}", Pending[0].Reason);
+            Message = null;
+            string failure = Pending[0].Reason == null || Pending[0] == toldOf ? null
+                    : failed != null ? GameText.Format("orders.notice.queued_failed", "Queued {0} couldn't go ahead ({1}): the rest of the plan was dropped.", OrderName(failed), ReasonText.Of(Pending[0].Reason))
+                    : GameText.Format("orders.notice.order_failed", "Last order failed: {0}", ReasonText.Of(Pending[0].Reason));
+            toldOf = Pending[0];
+            if (failure != null && OrderFailed != null) OrderFailed(failure);
             if (Began != null) Began();
         }
 
@@ -283,11 +289,34 @@ namespace TacticsGame.Presentation
             if (Looked != null) Looked(Current);
         }
 
-        /// <summary>The current unit is done: on to the next one (or finish).</summary>
+        /// <summary>The current unit is done: its order starts now, then on to the next one (or finish).</summary>
         public void Next()
         {
             if (Pending.Count > 0) Pending.RemoveAt(0);
+            if (Pending.Count > 0) StartGiven();
             BeginCurrent();
+        }
+
+        /// <summary>
+        /// The orders given so far start at this instant (RunUntilDecision(0) never moves time on) while others are still being
+        /// asked for, so their windups, walks and dodges show at once instead of once everyone has answered. The rest keep their
+        /// turn; a unit whose order was refused, or that came up just now, is asked in turn after them, but a dodge first.
+        /// </summary>
+        private void StartGiven()
+        {
+            var seg = Sim.RunUntilDecision(0f);
+            var open = seg.End == SegmentEnd.DecisionNeeded && seg.Decisions != null ? seg.Decisions : new List<DecisionRequest>();
+            var asked = new List<DecisionRequest>();
+            foreach (var p in Pending)
+            {
+                var still = open.Find(d => d.UnitId == p.UnitId && d.Kind == p.Kind);
+                if (still == null) continue;
+                asked.Add(p);   // as first asked: it may carry why its last order failed
+                open.Remove(still);
+            }
+            asked.AddRange(open);
+            Pending.Clear();
+            Pending.AddRange(asked.OrderBy(r => r.Kind == DecisionKind.DodgeDash ? 0 : 1));
         }
 
         /// <summary>Every decision given: hand the battle back.</summary>
@@ -768,8 +797,7 @@ namespace TacticsGame.Presentation
                     {
                         bool move = IsMove(Selected);
                         Vector3 point = move ? pick.Floor : pick.Aim;
-                        if (Selected.Shape != AreaShape.Line && Selected.Shape != AreaShape.Cone && !ActionBehaviors.Get(Selected.BehaviorId).AimsDirection
-                            && Vector3.Distance(from, point) > Sim.ReachNow(unit, Selected)) { Message = GameText.Get("orders.notice.out_of_range", "Out of range."); return; }
+                        point = Sim.ClampAim(unit, Selected, from, point);   // past its range: as far that way as it reaches
                         var at = UnitCommand.UseActionAt(unit.Id, Selected, point).Transcended(SelectedTranscend);
                         if (ActionBehaviors.Get(Selected.BehaviorId).Rotatable(Selected)) at.Facing = PlaceFacing(from, point);   // Obstruction: as the preview showed it
                         AddOrder(at, (move ? Selected.DisplayName : GameText.Format("orders.plan.point", "{0} (point)", Selected.DisplayName)),
@@ -795,8 +823,7 @@ namespace TacticsGame.Presentation
                         AddOrder(two, GameText.Format("orders.plan.pair", "{0} > {1} and {2}", Selected.DisplayName, who.DisplayName, clickedUnit.DisplayName), from);
                         break;
                     }
-                    Vector3 point = pick.Destination;
-                    if (FlatDistance(who.Position, point) > Selected.DestinationRange) { Message = GameText.Format("orders.notice.too_far", "Too far: pick a point within {0:0}m of {1}.", Selected.DestinationRange, who.DisplayName); return; }
+                    Vector3 point = Sim.ClampDestination(Selected, who, pick.Destination);
                     string label = GameText.Format("orders.plan.on", "{0} > {1}", Selected.DisplayName, who.Id == unit.Id ? GameText.Get("orders.plan.self", "self") : who.DisplayName);
                     DestinationFor = null;
                     AddOrder(UnitCommand.UseActionOn(unit.Id, Selected, who.Id, point).Transcended(SelectedTranscend), label, who.Id == unit.Id ? point : from);

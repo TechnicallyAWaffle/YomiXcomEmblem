@@ -14,6 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.UnitDefinition
   Id: 
   DisplayName: Tank
+  Ratings:
+    Utility: 3
+    Offense: 2
+    Defense: 5
+    Complexity: 2
+    Speed: 2
   MaxHealth: 180
   BaseDodge: 0.05
   BaseBlock: 0

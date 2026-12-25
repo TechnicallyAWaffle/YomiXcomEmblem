@@ -162,7 +162,7 @@ namespace TacticsGame.Core
                 {
                     var behavior = ActionBehaviors.Get(cmd.Action.BehaviorId);
                     if (cmd.Action.Targeting == TargetType.Position) cmd.TargetPos = target.Position;   // aimed at its feet, wherever it has gone
-                    if (PointOutOfRange(u, cmd, behavior)) reason = "out of range";
+                    if (!InAimRange(u, cmd.Action, u.Position, cmd.TargetPos)) reason = "out of range";
                     else if (behavior.CanStart(this, u, cmd, out reason))   // in reach: strike at once
                     {
                         ClearChase(u);

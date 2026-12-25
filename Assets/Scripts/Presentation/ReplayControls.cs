@@ -8,7 +8,7 @@ namespace TacticsGame.Presentation
     /// in the battle (deaths marked on it), and the playback speed. Keys: Space play / pause, comma / period back / ahead
     /// SeekStep seconds, [ / ] slower / faster, Home back to the start.
     /// While the UI is hidden (Alt; a replay starts that way) the bar shows only as a thin progress line until the
-    /// cursor comes near the bottom of the screen, or while paused. On the battle root (BattleScene binds it).
+    /// cursor comes near the bottom of the screen, or while paused; with everything hidden (Alt again) it is gone. On the battle root (BattleScene binds it).
     /// </summary>
     public class ReplayControls : MonoBehaviour, IBattleBound
     {
@@ -117,7 +117,7 @@ namespace TacticsGame.Presentation
         private void OnGUI()
         {
             if (UiModal.Open) return;   // a UI Toolkit screen (Controls...) is up over the battle
-            if (!Active) return;
+            if (!Active || UiDeclutter.Bare) return;   // nothing at all on screen: its keys still work
             UiScale.Begin();
             Styles();
             GUI.depth = -10;   // over the battle's own panels

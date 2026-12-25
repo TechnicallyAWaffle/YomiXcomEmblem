@@ -38,11 +38,11 @@ namespace TacticsGame.Presentation
 
     /// <summary>
     /// An ability's popup, built once for every place that shows one (the battle's orders panel, the campaign screens):
-    ///   USE        chips: what it targets, its area, windup, recovery, cooldown, range, channel or charge, impact.
+    ///   USE        chips: what it targets, its area, windup, recovery, cooldown, range, channel or charge.
     ///   (headline) up to three big cells: the ability's own pick (ActionDefinition.HeadlineStats), else its most telling
     ///              numbers by their kind's Headline weight.
     ///   STATS      every other number it has: its behavior's (Describe: AbilityTip.Stat), and each status it puts out:
-    ///              "<Status> Duration" and what it changes ("Move Speed -50%"; "Your ..." on its user).
+    ///              "<Status> Duration" and what it changes ("Move Speed -50%"; "Self ..." on its user).
     ///   COST       strain, health, HYSTERIA, its Transcend.
     ///   DETAILS / ETCHED: the asset's Details, the Etchings on it.
     /// What its statuses do in words is not a section: it is the popups beside it (TipContent.Statuses, StatusTipStack).
@@ -157,9 +157,33 @@ namespace TacticsGame.Presentation
             return sections;
         }
 
+        /// <summary>How hard 'def' hits (null: it hits nothing), for the look of its name and its tiles.</summary>
+        public static ImpactType? ImpactOf(ActionDefinition def, Unit who = null, BattleSimulation sim = null)
+        {
+            if (def == null) return null;
+            var tip = new AbilityTip(def, who, sim);
+            ActionBehavior.DescribeNumbers(tip);
+            return tip.Impact;
+        }
+
+        /// <summary>Its windup, recovery and cooldown, in that order (Kind: which).</summary>
+        public static List<TipCell> Timing(ActionDefinition def, Unit who = null, BattleSimulation sim = null)
+        {
+            var tip = new AbilityTip(def, who, sim);
+            var cells = new List<TipCell>();
+            foreach (var stat in new[] { new KeyValuePair<string, ActionStat>("windup", ActionStat.Windup), new KeyValuePair<string, ActionStat>("recovery", ActionStat.Recovery), new KeyValuePair<string, ActionStat>("cooldown", ActionStat.Cooldown) })
+            {
+                var k = StatKinds.Get(stat.Key);
+                float seconds = Mathf.Max(0f, tip.V(stat.Value));
+                // No cooldown is 0s: only a windup or a recovery is "instant".
+                cells.Add(new TipCell { Label = StatKinds.Label(k), Value = seconds <= 0f && stat.Value == ActionStat.Cooldown ? "0s" : StatKinds.Format(k.Unit, seconds), Change = tip.ChangeOf(stat.Value), Kind = stat.Key });
+            }
+            return cells;
+        }
+
         /// <summary>
         /// A status the ability puts out, as cells in the stat grid: "<Status> Duration", and each change it makes ("Move
-        /// Speed -50%"; on the ability's user, "Your Move Speed +50%"). Two statuses changing the same thing are told apart by
+        /// Speed -50%"; on the ability's user, "Self Move Speed +50%"). Two statuses changing the same thing are told apart by
         /// the status's name. What it does beyond numbers is in its popup beside this one (StatusTipStack).
         /// </summary>
         private static void AddStatus(TipSection into, StatusSpec s, bool onUser, string lastsText, float scale, int headline, TipChange lastsChange = TipChange.None)
@@ -172,7 +196,7 @@ namespace TacticsGame.Presentation
                 into.Add(durLabel, lastsText ?? StatKinds.Format(StatUnit.Seconds, s.Duration * scale), lastsChange, headline, dk.Id).OfShield = s.Shield > 0f;
             System.Action<string, string> change = (stat, value) =>
             {
-                string label = onUser ? GameText.Format("tip.status.your_stat", "Your {0}", stat) : stat;
+                string label = onUser ? GameText.Format("tip.status.self_stat", "Self {0}", stat) : stat;
                 if (into.Cells.Exists(c => c.Label == label)) label = label + " (" + name + ")";
                 into.Add(label, value);
             };

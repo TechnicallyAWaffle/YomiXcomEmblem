@@ -121,6 +121,9 @@ namespace TacticsGame.Presentation
             }
         }
 
+        /// <summary>What the ability being aimed would do (PlayerOrdersUI; null: none): the weakpoints it would break pulse.</summary>
+        [System.NonSerialized] public Dictionary<string, HitForecast> Forecast;
+
         /// <summary>Each open weakpoint: a gold triangle on the ground at that side of the unit, pointing out; it flickers in
         /// its last 0.4s.</summary>
         private void DrawWeakpoints()
@@ -128,6 +131,8 @@ namespace TacticsGame.Presentation
             if (weakpoints.Count == 0) return;
             foreach (var pair in weakpoints)
             {
+                HitForecast coming = null;
+                if (Forecast != null) Forecast.TryGetValue(pair.Key, out coming);
                 var view = Director.FindView(pair.Key);
                 if (view == null) continue;
                 Vector3 feet = view.transform.position + Vector3.up * 0.06f;
@@ -137,9 +142,13 @@ namespace TacticsGame.Presentation
                     Vector3 d = w.Directions[i], side = new Vector3(d.z, 0f, -d.x);
                     float left = w.ExpiresAt != null && i < w.ExpiresAt.Length ? w.ExpiresAt[i] - Clock : 9f;
                     float alpha = left < 0.4f ? 0.35f + 0.65f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 22f)) : 1f;
-                    Color c = WithAlpha(Palette.Accent, alpha);
-                    Vector3 a = feet + d * 0.72f + side * 0.26f, b = feet + d * 0.72f - side * 0.26f, tip = feet + d * 1.2f;
-                    markers.Polyline(new[] { a, tip, b, a }, c, 0.07f);
+                    // The ability being aimed would break this one: it swells and brightens in time with the bars.
+                    bool broken = coming != null && coming.Weakpoints.Exists(x => (x - d).sqrMagnitude < 1e-3f);
+                    float pulse = broken ? 0.5f + 0.5f * Mathf.Cos(Time.unscaledTime * 2f * Mathf.PI / HudBar.PulseSeconds) : 0f, size = 1f + 0.55f * pulse;
+                    Color c = broken ? WithAlpha(Color.Lerp(Palette.Accent, Color.white, 0.6f * pulse), 0.45f + 0.55f * pulse) : WithAlpha(Palette.Accent, alpha);
+                    Vector3 a = feet + d * 0.72f + side * 0.26f * size, b = feet + d * 0.72f - side * 0.26f * size, tip = feet + d * (0.72f + 0.48f * size);
+                    if (broken) markers.Fill(new[] { a, tip, b }, WithAlpha(c, 0.5f * pulse));
+                    markers.Polyline(new[] { a, tip, b, a }, c, 0.07f * size);
                     markers.Segment(feet + d * 0.86f, tip, c, 0.05f);
                 }
             }

@@ -61,6 +61,9 @@ namespace TacticsGame.Core
         /// <summary>Transcended Dash: this many times the dash distance, covered in TranscendDashSeconds.</summary>
         public float TranscendDashDistanceMult = 1.8f;
         public float TranscendDashSeconds = 0.1f;
+        /// <summary>A dash that would clip a wall, corner or ledge slips past it if that takes a sidestep of no more than this many
+        /// metres (0: it stops there).</summary>
+        public float DashForgiveness = 0.75f;
         /// <summary>
         /// The Enemy side would rather fight the squad than a third side (Deliverance's): a target that isn't the squad's
         /// counts as SquadTargetPreference farther off, or worth that much less, wherever an AI picks one by distance or value
@@ -218,6 +221,8 @@ namespace TacticsGame.Core
         /// <summary>It flies to higher or lower ground it could walk to when walking is this many times as long as straight there, and this
         /// many metres longer.</summary>
         public float DetourRatio = 1.5f, DetourMin = 4f;
+        /// <summary>The longest its way can be, in metres along it from corner to corner (0: any length). Aimed further, it stops there.</summary>
+        public float MaxDistance = 25f;
         /// <summary>An enemy that could walk there goes at a unit this way only while this many others are going at it.</summary>
         public int AiPack = 2;
         /// <summary>An enemy uses one instead of walking when that gets it there this many seconds sooner, it is between this near and

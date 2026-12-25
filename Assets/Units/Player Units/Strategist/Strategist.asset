@@ -14,6 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.UnitDefinition
   Id: 
   DisplayName: Strategist
+  Ratings:
+    Utility: 5
+    Offense: 2
+    Defense: 2
+    Complexity: 4
+    Speed: 3
   MaxHealth: 80
   BaseDodge: 0.1
   BaseBlock: 0

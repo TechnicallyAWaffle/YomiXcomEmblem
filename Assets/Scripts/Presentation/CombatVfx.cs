@@ -187,6 +187,7 @@ namespace TacticsGame.Presentation
             if (glow != null) glow.Clear();
             foreach (var f in flashPool) { f.Light.enabled = false; f.Age = f.Life = 0f; }
             corpses.RemoveAll(c => Clock >= c.At + UnitView.CrumbleSeconds);   // dust already: no more to throw up
+            SettleEchoes();
             ResetInk();
         }
 
@@ -399,7 +400,8 @@ namespace TacticsGame.Presentation
                 }
                 case TacticsGame.Core.EventType.Dodge:
                     if (target == null) break;
-                    AddText(Head(target), GameText.Get("float.dodge", "DODGE"), new Color(0.4f, 1f, 0.95f), 19f);
+                    if (evt.TargetId == dodgeToldFor) dodgeToldFor = null;   // DodgeMoment tells it, once the camera is there
+                    else AddText(Head(target), GameText.Get("float.dodge", "DODGE"), DodgeColor, 19f);
                     if (Inked)
                     {
                         // A sway out of the way: a short colour-split smear across the body.
@@ -426,26 +428,14 @@ namespace TacticsGame.Presentation
                         break;
                     }
                     if (dash.Fall) break;   // the Fall event and the landing's Damage show it
-                    BeginTrail(actor, dash.To, dash.Duration);   // the streaks grow behind it as it goes
                     if (dash.Forced)
                     {
+                        BeginTrail(actor, dash.To, dash.Duration);   // the streak grows behind it as it goes
                         AddLine(new[] { dash.From + Vector3.up * 0.8f, dash.To + Vector3.up * 0.8f }, new Color(1f, 0.6f, 0.3f), 0.18f, 0.4f);
                         Burst(puffs, dash.To + Vector3.up * 0.1f, 10, new Color(0.7f, 0.65f, 0.55f, 0.7f), 1.2f, 0.4f, 0.6f);
+                        EndTrail();
                     }
-                    else if (Inked)
-                    {
-                        // Afterimage: a colour-split smear from where it stood to where it goes.
-                        Smear(dash.From, dash.To, 0.4f);
-                        rings.Add(new RingFx { Center = dash.From, From = 0.5f, To = 0.2f, Width = 0.06f, Life = 0.4f, Color = SmearA });
-                    }
-                    else
-                    {
-                        // Afterimage: a few streaks at body heights plus a ghost ring where the unit stood.
-                        foreach (float h in new[] { 0.3f, 1f, 1.6f })
-                            AddLine(new[] { dash.From + Vector3.up * h, dash.To + Vector3.up * h }, new Color(0.4f, 1f, 0.95f, 0.7f), 0.12f, 0.35f, 0.02f);
-                        rings.Add(new RingFx { Center = dash.From, From = 0.5f, To = 0.2f, Width = 0.06f, Life = 0.4f, Color = new Color(0.4f, 1f, 0.95f) });
-                    }
-                    EndTrail();
+                    else BeginEchoes(evt.ActorId, dash, evt.SimTime);   // silhouettes of itself, as on a Transcended Move
                     break;
                 }
                 case TacticsGame.Core.EventType.MoveStarted:
@@ -1507,7 +1497,7 @@ namespace TacticsGame.Presentation
             if (TacticalView.On)
             {
                 // The tactical view: no effects (passing ones are dropped), only the targeting arrows and the weakpoints.
-                lines.Clear(); rings.Clear();
+                lines.Clear(); rings.Clear(); SettleEchoes();
                 foreach (var f in flashPool) f.Light.enabled = false;
                 markers.Begin();
                 if (Inked) kit.Begin();
@@ -2315,6 +2305,20 @@ namespace TacticsGame.Presentation
             l.FollowUntil = trailUntil;
             l.Points[last] = l.Points[0];
             return l;
+        }
+
+        private static readonly Color DodgeColor = new Color(0.4f, 1f, 0.95f);
+        private string dodgeToldFor;
+
+        /// <summary>The dodge 'unitId' is about to make is told by TellDodge, not as it happens.</summary>
+        public void DodgeToldBy(string unitId) { dodgeToldFor = unitId; }
+
+        /// <summary>"Dodge!" over 'unitId' now.</summary>
+        public void TellDodge(string unitId)
+        {
+            dodgeToldFor = null;
+            var view = Director != null ? Director.FindView(unitId) : null;
+            if (view != null) AddText(Head(view), GameText.Get("float.dodge_told", "Dodge!"), DodgeColor, 24f, 1.2f);
         }
 
         private void AddText(Vector3 pos, string text, Color color, float size, float weight = 1f)

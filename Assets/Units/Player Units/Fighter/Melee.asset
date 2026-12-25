@@ -14,6 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.UnitDefinition
   Id: 
   DisplayName: Fighter
+  Ratings:
+    Utility: 1
+    Offense: 5
+    Defense: 3
+    Complexity: 1
+    Speed: 4
   MaxHealth: 100
   BaseDodge: 0.35
   BaseBlock: 0

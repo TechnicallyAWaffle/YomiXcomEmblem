@@ -229,7 +229,7 @@ namespace TacticsGame.Presentation
         private void OnGUI()
         {
             if (UiModal.Open) return;   // a UI Toolkit screen (Controls...) is up over the battle
-            if (!coming || Director == null) return;
+            if (!coming || Director == null || UiDeclutter.Bare) return;
             UiScale.Begin();
             if (white == null) white = Texture2D.whiteTexture;
             if (bannerStyle == null)
