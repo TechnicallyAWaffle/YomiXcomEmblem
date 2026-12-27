@@ -56,6 +56,7 @@ MonoBehaviour:
   AuraStatuses: []
   AuraSeconds: 0
   AuraAtTarget: 0
+  AuraOutlivesUser: 0
   AuraDamagePerSecond: 0
   AuraStrainPerSecond: 0
   AuraDamageGrowth: 0
@@ -123,7 +124,7 @@ MonoBehaviour:
   TranscendCooldown: -1
   TranscendRecovery: -1
   Icon: {fileID: 2800000, guid: 9cb67d7f987142242b77e28d14e83dcc, type: 3}
-  ExtraCinematic: 0
+  ExtraCinematic: 1
   Visuals:
     Kind: 5
     Color: {r: 0.65, g: 0.3, b: 1, a: 1}

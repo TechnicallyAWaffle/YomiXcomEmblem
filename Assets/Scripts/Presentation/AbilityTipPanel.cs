@@ -79,18 +79,24 @@ namespace TacticsGame.Presentation
             return group;
         }
 
-        /// <summary>A passive's popups: its name, marked (Passive), and what it does; then, with 'details', the statuses it names and the abilities it casts.</summary>
-        public static List<TipContent> Passive(string id, bool details, UnitDefinition user)
+        /// <summary>A passive's popups: its name, marked (Passive), and what it does; then, with 'details', its numbers ('sim': that
+        /// battle's rules), the statuses it names and the abilities it casts.</summary>
+        public static List<TipContent> Passive(string id, bool details, UnitDefinition user, BattleSimulation sim = null)
         {
             string text = PassiveDisplay.DescriptionOf(id);
             var statuses = StatusRichText.PopupIds(new[] { text });
+            var stats = PassiveTip.StatsOf(id, user, sim != null ? sim.Rules : BattleTuning.Shipped());
             var group = new List<TipContent>
             {
-                new TipContent { Title = PassiveDisplay.NameOf(id), Tag = PassiveTag, Body = StatusRichText.Format(text), Statuses = details ? statuses : null },
+                new TipContent
+                {
+                    Title = PassiveDisplay.NameOf(id), Tag = PassiveTag, Body = StatusRichText.Format(text), Statuses = details ? statuses : null,
+                    Sections = details && stats != null ? new List<TipSection> { stats } : null,
+                },
             };
             var casts = RelatedAbilities.OfPassive(id, user);
             if (details) foreach (var r in casts) group.Add(For(r.Def));
-            else group[0].More = casts.Count > 0 || statuses.Count > 0;
+            else group[0].More = casts.Count > 0 || statuses.Count > 0 || stats != null;
             return group;
         }
     }

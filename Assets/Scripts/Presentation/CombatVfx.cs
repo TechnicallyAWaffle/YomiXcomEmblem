@@ -626,6 +626,15 @@ namespace TacticsGame.Presentation
                         rings.Add(new RingFx { Center = f.Center, From = 0.3f, To = f.Radius * 0.5f, Width = 0.15f, Life = 0.4f, Color = Color.white, Segments = 48 });
                         Burst(sparks, f.Center + Vector3.up * 1f, 30, c, 6f, 0.12f, 0.5f, Vector3.up);
                     }
+                    else if (f.Kind == PurposeBehavior.Id)
+                    {
+                        // PURPOSE: the Martyr comes apart: a black and violet blast rolling out to its edge.
+                        var c = new Color(0.6f, 0.2f, 0.85f);
+                        rings.Add(new RingFx { Center = f.Center, From = 0.5f, To = f.Radius, Width = 0.6f, Life = 0.45f, Color = c, Segments = 96 });
+                        rings.Add(new RingFx { Center = f.Center, From = 0.3f, To = f.Radius * 0.6f, Width = 0.3f, Life = 0.3f, Color = Color.white, Segments = 64 });
+                        Burst(sparks, f.Center + Vector3.up, 60, c, 14f, 0.2f, 0.7f, Vector3.up * 2f);
+                        Burst(puffs, f.Center + Vector3.up, 60, new Color(0.05f, 0.02f, 0.08f, 0.9f), 11f, 1.6f, 1.2f, Vector3.up);
+                    }
                     else if (f.Kind == "storm_rise")
                     {
                         // The Mnemonic Storm raises the fallen: grey smoke pulled up off the body.

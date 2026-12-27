@@ -89,7 +89,9 @@ MonoBehaviour:
   - Key: orders.button.move_speed
     Text: Speed {0:0.#} m/s
   - Key: orders.button.move_tip
-    Text: Move to a point. In Planning Mode ({0}), queue moves to set waypoints
+    Text: Move to a location. Transcend this ability to drastically increase your movement
+      speed after an initial charging period. While Transcended, this ability can
+      reach higher elevations.
   - Key: orders.button.rooted
     Text: Rooted
   - Key: orders.button.stop_other

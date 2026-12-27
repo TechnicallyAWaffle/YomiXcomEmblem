@@ -29,6 +29,8 @@ namespace TacticsGame.Core
         [UnityEngine.InspectorName("(retired: vault speed)")] RetiredVaultSpeed,   // keeps the numbers after it in place
         FlightHeight,       // how high it hovers while it flies, in m; base UnitDefinition.FlightHeight (Carapace: Add -4)
         Lifesteal,          // LIFESTEAL: the share of the damage it deals (after block and shields) that heals it, base 0 (Add)
+        CooldownReduction,  // how much shorter every ability's cooldown is (0.2: 20%; negative: longer), base 0 (Add): Unit.CooldownMult
+        DamageTaken,        // multiplier on the damage that lands on it, damage over time included (a Totalizer's tether: x0.25), base 1
     }
 
     /// <summary>

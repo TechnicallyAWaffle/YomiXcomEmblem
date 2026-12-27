@@ -200,7 +200,7 @@ namespace TacticsGame.Presentation
             q.SetPropertyBlock(block);
         }
 
-        private static Mesh MakeQuad()
+        internal static Mesh MakeQuad()
         {
             var m = new Mesh { name = "VfxQuad" };
             m.vertices = new[] { new Vector3(-0.5f, -0.5f, 0f), new Vector3(0.5f, -0.5f, 0f), new Vector3(0.5f, 0.5f, 0f), new Vector3(-0.5f, 0.5f, 0f) };

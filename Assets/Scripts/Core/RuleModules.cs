@@ -28,6 +28,7 @@ namespace TacticsGame.Core
             new DeliverancePassivesModule(),
             new DuelistModule(),
             new TerritoryModule(),
+            new MartyrModule(),
         };
     }
 
@@ -44,6 +45,20 @@ namespace TacticsGame.Core
         {
             TerritoryRules.Tick(sim);   // whoever is here already picks what it guards before its first decision
             sim.Hooks.PassivesTick.Add((s, _) => TerritoryRules.Tick(s));
+        }
+    }
+
+    /// <summary>The Martyr hiding among the enemies (MartyrRules).</summary>
+    public class MartyrModule : RuleModule
+    {
+        public override void Attach(BattleSimulation sim)
+        {
+            var h = sim.Hooks;
+            h.HoldingOn.Add((s, c) => { if (!c.Result && MartyrRules.Collapse(s, c.Unit)) c.Result = true; });
+            h.Inviolable.Add((s, c) => { if (!c.Result && MartyrRules.IsCasting(s, c.Unit)) c.Result = true; });
+            h.NotExecuted.Add((s, c) => { if (!c.Result && MartyrRules.IsMartyr(s, c.Unit)) c.Result = true; });
+            h.DevKilling.Add((s, u) => MartyrRules.Spend(s, u));   // no PURPOSE after a dev kill
+            h.Tick.Add((s, _) => MartyrRules.Tick(s));
         }
     }
 
@@ -143,7 +158,7 @@ namespace TacticsGame.Core
         public override void Attach(BattleSimulation sim)
         {
             sim.Hooks.CooldownScale.Add((s, c) => c.Scale *= StrategistPassives.CooldownScale(c.Unit, c.Target));
-            sim.Hooks.PassivesTick.Add((s, _) => ForceSystem.ShareWithSummons(s));   // Shared Force
+            sim.Hooks.PassivesTick.Add((s, _) => ForceSystem.ShareWithSummons(s));   // Conscience Flows Into A Shell
         }
     }
 

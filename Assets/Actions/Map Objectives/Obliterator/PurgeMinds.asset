@@ -16,8 +16,7 @@ MonoBehaviour:
   DisplayName: PURGE MINDS
   BehaviorId: purge_minds
   Roles: 0
-  Description: Release a pulse that stuns enemies. Stun duration is increased the
-    closer the target is.
+  Description: Release a pulse that stuns enemies.
   Details: 
   TipOverrides: []
   HeadlineStats: []
@@ -38,7 +37,7 @@ MonoBehaviour:
   WindupDisplay: 2
   Damage: 0
   BaseAccuracy: 1
-  StunDuration: 0
+  StunDuration: 2
   StrainOnTarget: 0
   StrainOnSelf: 0
   HealthCost: 0
@@ -67,7 +66,7 @@ MonoBehaviour:
   SummonCount: 0
   SummonAIStyle: 
   GuardBreakSeconds: 0
-  StartsOnCooldown: 0
+  StartsOnCooldown: 1
   CooldownPerDamageTaken: 0
   ChannelSeconds: 0
   LandsAfterChannel: 0
@@ -132,12 +131,4 @@ MonoBehaviour:
     Orb: 0
   InterruptedByDamage: 0
   InterruptedByStun: 0
-  Params:
-  - Key: min_stun
-    Value: 1.5
-  - Key: max_stun
-    Value: 3
-  - Key: near
-    Value: 5
-  - Key: far
-    Value: 30
+  Params: []

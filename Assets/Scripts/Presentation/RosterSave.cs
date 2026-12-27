@@ -41,7 +41,11 @@ namespace TacticsGame.Presentation
                 var roster = JsonUtility.FromJson<SquadRoster>(File.ReadAllText(path));
                 if (roster == null) error = "the file is empty";
                 else if (roster.SaveVersion > SquadRoster.CurrentSaveVersion) error = "it was written by a newer version of the game (save version " + roster.SaveVersion + ")";
-                else return new SaveLoadResult { Status = SaveLoadStatus.Loaded, Roster = roster };
+                else
+                {
+                    roster.Upgrade();
+                    return new SaveLoadResult { Status = SaveLoadStatus.Loaded, Roster = roster };
+                }
             }
             catch (System.Exception e) { error = e.Message; }
 

@@ -24,6 +24,7 @@ namespace TacticsGame.Core
         public const float DodgeDuration = 0.1f;
         public const float DisplaceDuration = 0.3f;
         public const float StandingGap = 0.2f;     // kept between bodies where units stop (see FreeSpotNear)
+        private const float OverlapTolerance = 0.02f;   // bodies this little into each other are only touching (see SettleArrival)
         public const float SettleDuration = 0.2f;  // shuffle out of an overlap (see SettleOutOfBodies)
         /// <summary>
         /// Every "X per second" effect (strain recovery and Clear Mind's drain, heal and strain over time, domes' damage and

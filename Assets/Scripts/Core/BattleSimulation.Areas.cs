@@ -23,6 +23,8 @@ namespace TacticsGame.Core
             public bool Channeled;   // ends with Source's channel
             public bool Anchored;    // stays at Center (a zone) instead of moving with Source
             public Vector3 Center;
+            public float FixedRadius = -1f;   // one that outlives its user (AuraOutlivesUser): its radius as it went up
+            public float Radius { get { return FixedRadius >= 0f ? FixedRadius : Source.ActionStat(Definition, ActionStat.AreaRadius); } }
             public readonly HashSet<string> Inside = new HashSet<string>();
 
             public Vector3 Where { get { return Anchored ? Center : Source.Position; } }
@@ -42,6 +44,7 @@ namespace TacticsGame.Core
         {
             if (source == null || !source.IsAlive || seconds <= 0f) return;
             var aura = new Aura { Id = "aura_" + (++auraCounter), Source = source, Definition = def, EndsAt = Now + seconds, StartedAt = Now, Channeled = channeled, Anchored = at.HasValue, Center = at.HasValue ? Terrain.OnGround(at.Value) : Vector3.zero };
+            if (def.AuraOutlivesUser) aura.FixedRadius = aura.Radius;
             auras.Add(aura);
             EmitAura(aura);
             UpdateAura(aura);
@@ -51,7 +54,7 @@ namespace TacticsGame.Core
         {
             Emit(EventType.AuraStarted, aura.Source.Id, null, new AuraInfo
             {
-                Id = aura.Id, ActionId = aura.Definition.Id, Radius = aura.Source.ActionStat(aura.Definition, ActionStat.AreaRadius), Height = aura.Definition.AreaHeight, EndsAt = aura.EndsAt,
+                Id = aura.Id, ActionId = aura.Definition.Id, Radius = aura.Radius, Height = aura.Definition.AreaHeight, EndsAt = aura.EndsAt,
                 Anchored = aura.Anchored, Center = aura.Center,
             });
         }
@@ -133,7 +136,7 @@ namespace TacticsGame.Core
         {
             var list = new List<AuraInfo>();
             foreach (var a in auras)
-                if (a.Source == u) list.Add(new AuraInfo { Id = a.Id, ActionId = a.Definition.Id, Radius = a.Source.ActionStat(a.Definition, ActionStat.AreaRadius), Height = a.Definition.AreaHeight, EndsAt = a.EndsAt, Anchored = a.Anchored, Center = a.Center });
+                if (a.Source == u) list.Add(new AuraInfo { Id = a.Id, ActionId = a.Definition.Id, Radius = a.Radius, Height = a.Definition.AreaHeight, EndsAt = a.EndsAt, Anchored = a.Anchored, Center = a.Center });
             return list;
         }
 
@@ -142,7 +145,7 @@ namespace TacticsGame.Core
             for (int i = auras.Count - 1; i >= 0; i--)
             {
                 var a = auras[i];
-                if (!a.Source.IsAlive || Now + 1e-4f >= a.EndsAt) { EndAura(a); continue; }
+                if ((!a.Source.IsAlive && !a.Definition.AuraOutlivesUser) || Now + 1e-4f >= a.EndsAt) { EndAura(a); continue; }
                 UpdateAura(a);
             }
             TickAuraEffects();
@@ -172,7 +175,7 @@ namespace TacticsGame.Core
             foreach (var u in State.Units)
             {
                 if (u == a.Source && !a.Anchored) continue;   // a dome leaves its own unit out; a zone on the ground doesn't (Counterpoise)
-                bool inside = u.IsAlive && InDome(a.Where, a.Source.ActionStat(a.Definition, ActionStat.AreaRadius), a.Definition.AreaHeight, u);
+                bool inside = u.IsAlive && InDome(a.Where, a.Radius, a.Definition.AreaHeight, u);
                 if (inside == a.Inside.Contains(u.Id)) continue;
                 if (!inside)
                 {

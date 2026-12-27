@@ -169,6 +169,14 @@ namespace TacticsGame.Core
             if (!g.Throwing && unit.IsAlive && unit.Phase == UnitPhase.Recovery) sim.EndRecoveryNow(unit);
         }
 
+        /// <summary>Stop holding, with no throw to follow: the held unit stays where it was carried, out of anyone's body.</summary>
+        public void PutDown(Unit unit)
+        {
+            var held = unit.Grapple != null ? sim.GetUnit(unit.Grapple.TargetId) : null;
+            End(unit);
+            if (held != null) sim.SettleArrival(held);
+        }
+
         /// <summary>Free 'held' from whoever is holding it.</summary>
         internal void ReleaseHeld(Unit held)
         {
@@ -204,7 +212,7 @@ namespace TacticsGame.Core
                 var g = u.Grapple;
                 var held = sim.GetUnit(g.TargetId);
                 // The hold breaks if either goes down, the holder is knocked out of it (Unravel, a fall), or the held unit is lifted away.
-                if (!u.IsAlive || held == null || !held.IsAlive || u.Phase == UnitPhase.Stunned || held.IsLifted || held.FallLandAt >= 0f) { End(u); continue; }
+                if (!u.IsAlive || held == null || !held.IsAlive || u.Phase == UnitPhase.Stunned || held.IsLifted || held.FallLandAt >= 0f) { PutDown(u); continue; }
                 if (!g.Throwing && u.Phase == UnitPhase.Moving && u.Move != null && u.Move.NextIndex < u.Move.Path.Count)
                 {
                     Vector3 d = u.Move.Path[u.Move.NextIndex] - u.Position; d.y = 0f;

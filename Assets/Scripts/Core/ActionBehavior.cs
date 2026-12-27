@@ -885,6 +885,8 @@ namespace TacticsGame.Core
             { "converge_realities", new ConvergeRealitiesBehavior() },
             { "broken_ascension", new BrokenAscensionBehavior() },
             { "purge_minds", new PurgeMindsBehavior() },
+            { "totality", new TotalityBehavior() },
+            { "purpose", new PurposeBehavior() },
             { "overwrite", new OverwriteBehavior() },
             { "anamnesis", new AnamnesisBehavior() },
             { "outburst", new OutburstBehavior() },

@@ -70,6 +70,26 @@ MonoBehaviour:
       NeedsObjective: 0
       Together: 0
       Rules: []
+    - Unit: {fileID: 11400000, guid: 8512a6d33a9b4f6e8daec6fd974916a2, type: 2}
+      Cost: 3
+      MinCount: 1
+      MaxCount: 1
+      MissionCooldown: 1
+      MinimumMissionLevel: 2
+      NeedsObjective: 0
+      Together: 0
+      Rules: []
+    - Unit: {fileID: 11400000, guid: 2c5f675001fe442cac015663aa89a60f, type: 2}
+      Cost: 4
+      MinCount: 1
+      MaxCount: 1
+      MissionCooldown: 1
+      MinimumMissionLevel: 2
+      NeedsObjective: 0
+      Together: 0
+      Rules:
+      - Id: martyr
+        Params: []
     Enemies:
     - Unit: {fileID: 11400000, guid: 83cb6da5dfd1a1b4b9abb25a0305e2cf, type: 2}
       Cost: 2
@@ -215,10 +235,10 @@ MonoBehaviour:
       NeedsObjective: 1
       Together: 0
       Rules: []
-    FirstWavePoints: 10
+    FirstWavePoints: 15
     FirstWavePointsPerMission: 1
-    WavePointsMin: 10
-    WavePointsMax: 15
+    WavePointsMin: 15
+    WavePointsMax: 20
     WaveDelayMin: 5
     WaveDelayMax: 7
   GraspPerMission: 50

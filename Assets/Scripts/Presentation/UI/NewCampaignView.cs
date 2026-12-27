@@ -50,7 +50,7 @@ namespace TacticsGame.Presentation
             if (show && !shown && campaign != null)   // its words, as it comes up
             {
                 title.text = campaign.DisplayName;
-                intro.text = GameText.Format("campaign.intro", "A run of {0} missions. After each win every member gains Grasp, spent on stat rituals, Etchings (permanent passives) and abilities. Lose a battle and the run is over.", campaign.MissionCount);
+                intro.text = GameText.Format("campaign.intro", "Welcome to Apotheom pre-alpha. This game currently plays as a roguelike run of {0} generated missions, but expect the level structure to be tweaked and changed throughout development.", campaign.MissionCount);
                 question.text = GameText.Get("campaign.start_question", "How does the squad start?");
                 string recommended = GameText.Get("campaign.recommended", "  (recommended)");
                 defaultButton.text = GameText.Get("campaign.default_loadouts", "Default loadouts") + (config != null && config.DefaultStart == LoadoutStart.Default ? recommended : "");

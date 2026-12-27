@@ -524,7 +524,7 @@ namespace TacticsGame.Core
             }
             float missing = def.MissingHealthDamage > 0f ? def.MissingHealthDamage * Mathf.Max(0f, target.MaxHealth - target.Health) : 0f;   // Witness To The End
             float baseDamage = atk.FlatDamage >= 0f ? atk.FlatDamage : src.ActionStat(def, ActionStat.Damage);   // a reflected share: its own number
-            hit.Raw = (baseDamage + missing) * atk.DamageMultiplier * hit.DamageMultiplier;
+            hit.Raw = (baseDamage + missing) * atk.DamageMultiplier * hit.DamageMultiplier * target.DamageTakenMult();
             float effectiveBlock = hit.Negated ? 1f : Mathf.Clamp01(hit.Block * (1f - Mathf.Clamp01(src.ActionStat(def, ActionStat.BlockPierce) + atk.BlockPierceBonus)));
             hit.Dealt = hit.Raw * (1f - effectiveBlock);
             float dealt = hit.Dealt; DevAdjustDamage(src, target, ref dealt); hit.Dealt = dealt;

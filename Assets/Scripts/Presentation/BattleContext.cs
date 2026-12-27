@@ -32,6 +32,8 @@ namespace TacticsGame.Presentation
             [System.NonSerialized] public UnitGrowth Growth;
             /// <summary>Max health it gets on top of its definition's (a map objective's HealthPerMission); it starts full.</summary>
             [System.NonSerialized] public float ExtraMaxHealth;
+            /// <summary>Max strain it gets on top of its definition's (a map objective's StrainPerMission).</summary>
+            [System.NonSerialized] public float ExtraMaxStrain;
         }
 
         public List<Placement> Placements = new List<Placement>();
@@ -48,6 +50,7 @@ namespace TacticsGame.Presentation
                 string id = p.Definition.name + "_" + i;
                 var unit = Unit.FromDefinition(p.Definition, id, p.Team, p.View.transform.position, p.Loadout, p.Growth);
                 if (p.ExtraMaxHealth > 0f) { unit.MaxHealth += p.ExtraMaxHealth; unit.Health += p.ExtraMaxHealth; }
+                if (p.ExtraMaxStrain > 0f) unit.MaxStrain += p.ExtraMaxStrain;
                 Campaign.ApplyWounds(unit, p.Wounds);
                 state.Units.Add(unit);
                 p.View.UnitId = id;

@@ -15,7 +15,7 @@ namespace TacticsGame.Core
     /// StatId.DamageDealt multiplier. One per source, and they multiply (StacksAcrossAbilities). A status that boosts damage
     /// gives it through its Force (StatusSpec.Force: Wrath, Madness, Desecrated): BattleSimulation.ApplyStatus puts on a
     /// FORCE tied to it, which lasts exactly as long as it does (TiedTo, DropUntied).
-    /// Shared Force (StrategistPassives.SharedForce): a Strategist's FORCE is its Makina's too, for as long as it has it
+    /// Conscience Flows Into A Shell (StrategistPassives.ConscienceFlows): a Strategist's FORCE is its Makina's too, for as long as it has it
     /// (ShareWithSummons, each tick).
     /// </summary>
     public static class ForceSystem
@@ -65,14 +65,14 @@ namespace TacticsGame.Core
             }
         }
 
-        /// <summary>The FORCE a Makina holds because its Strategist does (Shared Force): Source is the Strategist's.</summary>
+        /// <summary>The FORCE a Makina holds because its Strategist does (Conscience Flows Into A Shell): Source is the Strategist's.</summary>
         private class Shared
         {
             public StatusEffect Source;
         }
 
         /// <summary>
-        /// Shared Force, each tick: each summon whose summoner has the passive holds a copy of every FORCE the summoner has
+        /// Conscience Flows Into A Shell, each tick: each summon whose summoner has the passive holds a copy of every FORCE the summoner has
         /// (gained before or after it was summoned), for as long as the summoner has it. Copies of ones it lost go.
         /// </summary>
         public static void ShareWithSummons(BattleSimulation sim)
@@ -83,7 +83,7 @@ namespace TacticsGame.Core
                 var summoned = m.GetState<SummonedState>();
                 if (summoned == null) continue;
                 var summoner = sim.GetUnit(summoned.SummonerId);
-                bool shares = summoner != null && summoner.IsAlive && summoner.Passives.Contains(StrategistPassives.SharedForce);
+                bool shares = summoner != null && summoner.IsAlive && summoner.Passives.Contains(StrategistPassives.ConscienceFlows);
                 // Copies whose source is gone (or no longer shared) go; the rest follow it.
                 foreach (var s in m.Statuses.ToArray())
                 {

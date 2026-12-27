@@ -35,6 +35,8 @@ namespace TacticsGame.Presentation
                 case StatId.StunTaken: return GameText.Get("stat.unit.stun_taken", "Stuns taken");
                 case StatId.FlightHeight: return GameText.Get("stat.unit.flight_height", "Flight height");
                 case StatId.Lifesteal: return GameText.Get("stat.unit.lifesteal", "LIFESTEAL");
+                case StatId.CooldownReduction: return GameText.Get("stat.unit.cooldown_reduction", "Cooldown Reduction");
+                case StatId.DamageTaken: return GameText.Get("stat.unit.damage_taken", "Damage taken");
             }
             return stat.ToString();
         }
@@ -70,7 +72,7 @@ namespace TacticsGame.Presentation
         }
 
         /// <summary>How a unit stat's numbers read: fractions (dodge, block, hit chance) as percentages, distances in metres.</summary>
-        private static bool IsFraction(StatId stat) { return stat == StatId.Dodge || stat == StatId.Block || stat == StatId.IncomingAccuracy || stat == StatId.Lifesteal; }
+        private static bool IsFraction(StatId stat) { return stat == StatId.Dodge || stat == StatId.Block || stat == StatId.IncomingAccuracy || stat == StatId.Lifesteal || stat == StatId.CooldownReduction; }
         public static bool IsFraction(ActionStat stat)
         {
             return stat == ActionStat.Accuracy || stat == ActionStat.BlockPierce || stat == ActionStat.CritChance || stat == ActionStat.CritDamage
