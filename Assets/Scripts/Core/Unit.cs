@@ -404,6 +404,7 @@ namespace TacticsGame.Core
                 float haste = ActionStat(def, Core.ActionStat.Haste, 0f, carried);
                 if (haste > 0f) v /= 1f + haste;
             }
+            if (stat == Core.ActionStat.Cooldown) v *= CooldownMult();
             return Stats.AllowsNegative(stat) ? v : Mathf.Max(0f, v);
         }
 
@@ -512,6 +513,12 @@ namespace TacticsGame.Core
 
         /// <summary>Walking speed: action speed statuses (Trance, Second Mind, Fatebreak, Chronosphere) scale walking too.</summary>
         public float EffectiveMoveSpeed() { return Mathf.Max(0.1f, Stat(StatId.MoveSpeed, MoveSpeed) * StatusMultiplier(StatId.ActionSpeed)); }
+
+        /// <summary>What every ability's cooldown is multiplied by (StatId.CooldownReduction): never below a tenth.</summary>
+        public float CooldownMult() { return Mathf.Max(0.1f, 1f - Stat(StatId.CooldownReduction, 0f)); }
+
+        /// <summary>What the damage that lands on it is multiplied by (StatId.DamageTaken).</summary>
+        public float DamageTakenMult() { return Mathf.Max(0f, Stat(StatId.DamageTaken, 1f)); }
 
         public float DashDistanceNow() { return Mathf.Max(0f, Stat(StatId.DashDistance, DashDistance)); }
 

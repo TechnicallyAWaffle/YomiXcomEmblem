@@ -96,6 +96,7 @@ namespace TacticsGame.Core
         private float ThresholdFor(Unit foe)
         {
             if (foe == null || sim.NoExecutions || !sim.State.Units.Any(CanTakePart)) return 0f;
+            if (sim.Hooks.NotExecuted.Count > 0 && sim.Hooks.NotExecuted.Run(sim, new UnitCheck { Unit = foe }).Result) return 0f;
             return Mathf.Clamp01(Rules.ThresholdPerUnit * sim.State.Units.Count(InSquad));
         }
 

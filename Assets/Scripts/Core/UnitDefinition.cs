@@ -11,6 +11,14 @@ namespace TacticsGame.Core
         Nothing,       // nothing happens (Convergence): an Unravel still can
     }
 
+    /// <summary>What kind of map objective one is (UnitDefinition.Category): the mission builder never puts two of a kind in a
+    /// mission of two. Assets save the number: new ones go at the end.</summary>
+    public enum ObjectiveCategory
+    {
+        Objective,   // something to go and deal with (the Obliterator, the Omen, the Totalizer)
+        Disruptor,   // something that changes the fight around it (Convergence, Fifth Notion, the Martyr)
+    }
+
     /// <summary>What a class is like to play, each from 1 to 5 (class selection's radar chart). 0: not rated.</summary>
     [System.Serializable]
     public class ClassRatings
@@ -85,7 +93,7 @@ namespace TacticsGame.Core
         [Range(0f, 1f)] public float ReviveShare = 0.5f;
         [Tooltip("A storm never raises it (Wraiths, raised or not).")]
         public bool CannotBeRevived;
-        [Tooltip("The wander AI (Convergence): it keeps within this many metres of the map's centre.")]
+        [Tooltip("The storm AI (Convergence): it keeps within this many metres of the map's centre.")]
         [Min(0f)] public float WanderRadius = 30f;
         [Tooltip("Statuses it comes onto the field with, at the start of the battle or when it arrives (Convergence: HIDDEN for its first 10s).")]
         public List<StatusSpec> StartingStatuses = new List<StatusSpec>();
@@ -99,8 +107,16 @@ namespace TacticsGame.Core
         [Tooltip("A map objective: max health it gains for every mission the squad got through before the one it spawns in (mission 1: +0, mission 2: +1x, mission 3: +2x).")]
         [Min(0f)] public float HealthPerMission = 10f;
 
+        [Tooltip("A map objective: max Strain it gains for every mission the squad got through before the one it spawns in, as Health Per Mission.")]
+        [Min(0f)] public float StrainPerMission = 0f;
+        [Tooltip("A map objective's category. A mission with two objectives gets one of each.")]
+        public ObjectiveCategory Category = ObjectiveCategory.Objective;
+
         /// <summary>The max health a map objective spawning in mission 'missionIndex' (0: the first) gains (HealthPerMission).</summary>
         public float ObjectiveHealthBonus(int missionIndex) { return MapObjective ? HealthPerMission * Mathf.Max(0, missionIndex) : 0f; }
+
+        /// <summary>The max strain it gains the same way (StrainPerMission).</summary>
+        public float ObjectiveStrainBonus(int missionIndex) { return MapObjective ? StrainPerMission * Mathf.Max(0, missionIndex) : 0f; }
 
         [Tooltip("What its Strain is called on screen (the Forsaken: Entropy). Empty: Strain. It works as Strain whatever its name.")]
         public string StrainName = "";

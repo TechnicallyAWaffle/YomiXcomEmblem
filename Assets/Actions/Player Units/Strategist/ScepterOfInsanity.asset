@@ -91,6 +91,9 @@ MonoBehaviour:
     - Stat: 7
       Op: 1
       Value: 1.5
+    - Stat: 4
+      Op: 1
+      Value: 0
     ActionModifiers: []
     Flags: 4096
     ForbidsActions: []

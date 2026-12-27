@@ -158,6 +158,14 @@ namespace TacticsGame.Presentation
                 .Add(PrimitiveType.Cube, new Vector3(-0.4f, 1.05f, 0f), new Vector3(0.1f, 0.45f, 0.1f), new Color(0.85f, 0.75f, 1f), new Vector3(0f, 0f, 20f), true)
                 .Add(PrimitiveType.Cube, new Vector3(0f, -0.85f, 0f), new Vector3(1.4f, 0.25f, 1.4f), new Color(0.15f, 0.12f, 0.2f))                            // plinth
                 .Particles(new Color(0.8f, 0.65f, 1f, 0.6f), 16f, 0.12f, 0.6f, 1f, true) },
+            { "Totalizer", L(1.1f, 1.15f)   // placeholder: a burning core caught between four leaning pylons
+                .Add(PrimitiveType.Sphere, new Vector3(0f, 0.75f, 0f), new Vector3(0.5f, 0.5f, 0.5f), new Color(1f, 0.55f, 0.2f), default(Vector3), true)
+                .Add(PrimitiveType.Cube, new Vector3(0.55f, 0.5f, 0.55f), new Vector3(0.12f, 1.3f, 0.12f), Dark, new Vector3(15f, 0f, -15f))
+                .Add(PrimitiveType.Cube, new Vector3(-0.55f, 0.5f, 0.55f), new Vector3(0.12f, 1.3f, 0.12f), Dark, new Vector3(15f, 0f, 15f))
+                .Add(PrimitiveType.Cube, new Vector3(0.55f, 0.5f, -0.55f), new Vector3(0.12f, 1.3f, 0.12f), Dark, new Vector3(-15f, 0f, -15f))
+                .Add(PrimitiveType.Cube, new Vector3(-0.55f, 0.5f, -0.55f), new Vector3(0.12f, 1.3f, 0.12f), Dark, new Vector3(-15f, 0f, 15f))
+                .Add(PrimitiveType.Cylinder, new Vector3(0f, -0.85f, 0f), new Vector3(1.6f, 0.06f, 1.6f), new Color(1f, 0.55f, 0.2f), default(Vector3), true)
+                .Particles(new Color(1f, 0.6f, 0.3f, 0.6f), 14f, 0.1f, 0.6f, 1.1f, true) },
             { "Convergence", L(1f, 1.05f)   // placeholder: a hooded core with two tilted halos (its storm is drawn by MnemonicStormView)
                 .Add(PrimitiveType.Sphere, new Vector3(0f, 0.5f, 0f), new Vector3(0.6f, 0.6f, 0.6f), new Color(0.75f, 0.8f, 0.95f), default(Vector3), true)
                 .Add(PrimitiveType.Cylinder, new Vector3(0f, 0.5f, 0f), new Vector3(1.3f, 0.02f, 1.3f), new Color(0.6f, 0.65f, 0.8f), new Vector3(25f, 0f, 10f), true)

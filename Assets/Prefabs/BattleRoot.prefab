@@ -332,6 +332,8 @@ GameObject:
   - component: {fileID: 707496667441525103}
   - component: {fileID: 3141592653589793117}
   - component: {fileID: 3394826464416688790}
+  - component: {fileID: 4417730265518290341}
+  - component: {fileID: 4417730265518290342}
   m_Layer: 0
   m_Name: BattleController
   m_TagString: Untagged
@@ -706,6 +708,52 @@ MonoBehaviour:
   Grow: 1.3
   GrowSeconds: 0.6
   Gold: {r: 1, g: 0.82, b: 0.3, a: 1}
+--- !u!114 &4417730265518290341
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2053822272600676735}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e019e00ab74649c1821590cf96a1ede5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Apotheom.Presentation::TacticsGame.Presentation.MartyrLook
+  Director: {fileID: 0}
+  RevealPanSeconds: 0.4
+  RevealHoldSeconds: 1.2
+  RevealReturnSeconds: 0.5
+  RevealDistance: 7
+  CollapseSeconds: 2
+  CollapsePanSeconds: 0.35
+  CollapseDistance: 4
+  TwitchMetres: 0.06
+  TwitchDegrees: 7
+  TwitchesPerSecond: 18
+  Darkness: 0.7
+  FadeSeconds: 0.4
+  ParticleRate: 70
+  WarpRadius: 2.6
+  WarpStrength: 0.45
+--- !u!114 &4417730265518290342
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2053822272600676735}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b59f77fcdf11480ab0a85d49e1fa8133, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Apotheom.Presentation::TacticsGame.Presentation.PurgeStatic
+  Director: {fileID: 0}
+  Tint: {r: 0.72, g: 0.6, b: 1, a: 1}
+  Arcs: 26
+  Reach: 0.13
+  JumpsPerSecond: 16
+  FadeSeconds: 0.25
 --- !u!114 &707496667441525103
 MonoBehaviour:
   m_ObjectHideFlags: 0

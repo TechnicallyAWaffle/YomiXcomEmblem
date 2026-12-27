@@ -14,7 +14,7 @@ namespace TacticsGame.Core
         {
             Core.Passives.StrainReliefOnDodge, Core.Passives.Ascension, Core.Passives.KarranosSigil, TerritoryRules.Territorial,
             ForsakenRules.EntropyBeast,
-            StrategistPassives.ConscienceFlows, StrategistPassives.SharedForce,
+            StrategistPassives.ConscienceFlows,
             DeliverancePassives.UnravelResistance, DeliverancePassives.FreedomsEmbrace, DeliverancePassives.SplitTheMinds,
             DeliverancePassives.UnboundTime, DeliverancePassives.HuntsTheSquad,
             DeliveranceParts.PathToVictory, DeliveranceParts.PlightUponStructure, DeliveranceParts.SingleMindedPerfection,

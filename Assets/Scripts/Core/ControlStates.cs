@@ -54,7 +54,7 @@ namespace TacticsGame.Core
         public bool Throwing;                 // the throw is winding up
         public bool AwaitingThrow;            // a player's grab ran out: it is asked which way to throw (any order throws)
 
-        public override void OnDeath(BattleSimulation sim) { sim.Grapples.End(Unit); }
+        public override void OnDeath(BattleSimulation sim) { sim.Grapples.PutDown(Unit); }
     }
 
     /// <summary>Chained to an anchor unit (You.; see BattleSimulation.TickTethers): pulled past Length for SnapDelay, it is yanked back.</summary>

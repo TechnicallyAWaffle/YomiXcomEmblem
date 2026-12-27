@@ -11,7 +11,7 @@ using TacticsGame.Core;
 public static class TestKits
 {
     public struct Squad { public UnitDefinition Sharpshooter, Melee, Tank, Paradigm, Strategist, Duelist, Forsaken; }
-    public struct Enemies { public UnitDefinition Sniper, Assassin, Skirmisher, Healer, Caster, Brutebeast, Wraith, Monarch, Zola, Primavaeran, Exemplar, Deliverance, Syne, Alio, Revl, Wex, Howler, Matriarch, Omen, FifthNotion, Obliterator, Convergence; }
+    public struct Enemies { public UnitDefinition Sniper, Assassin, Skirmisher, Healer, Caster, Brutebeast, Wraith, Monarch, Zola, Primavaeran, Exemplar, Deliverance, Syne, Alio, Revl, Wex, Howler, Matriarch, Omen, FifthNotion, Obliterator, Convergence, Totalizer, Martyr; }
 
 
     /// <summary>How long the universal Block guards for, in seconds.</summary>
@@ -1619,6 +1619,7 @@ public static class TestKits
             Deliverance = CreateDeliverance(viewPrefab, syne, alio, revl, wex), Syne = syne, Alio = alio, Revl = revl, Wex = wex,
             Howler = CreateHowler(viewPrefab), Matriarch = CreateMatriarch(viewPrefab), Omen = CreateOmen(viewPrefab),
             FifthNotion = CreateFifthNotion(), Obliterator = CreateObliterator(viewPrefab), Convergence = CreateConvergence(viewPrefab, wraith),
+            Totalizer = CreateTotalizer(viewPrefab), Martyr = CreateMartyr(),
         };
     }
 
@@ -1675,7 +1676,7 @@ public static class TestKits
         return Unit(c, u =>
         {
             u.DisplayName = "Fifth Notion"; u.MaxHealth = 1f; u.MaxStrain = 1f; u.MoveSpeed = 0f;
-            u.MapObjective = true; u.Bodiless = true; u.CarrierMinCost = 5; u.CarrierCostShare = 0.5f;
+            u.MapObjective = true; u.Bodiless = true; u.CarrierMinCost = 5; u.CarrierCostShare = 0.5f; u.Category = ObjectiveCategory.Disruptor;
             u.CannotMove = true; u.CannotBlock = true; u.CannotDash = true; u.CannotDodge = true; u.CannotFocus = true;
             u.Description = "Three seconds in, a beam of light strikes one of the strongest enemies, which casts BROKEN ASCENSION: far faster and tougher for the rest of the battle. Whoever kills it is struck in turn, and TEMPERANCE comes sooner.";
             u.Actions = new List<ActionDefinition> { ascension };
@@ -1694,9 +1695,8 @@ public static class TestKits
         {
             a.Id = "purge_minds"; a.DisplayName = "PURGE MINDS"; a.BehaviorId = "purge_minds";
             a.Targeting = TargetType.Self; a.IsRanged = false;
-            a.Windup = 2f; a.Recovery = 0f; a.Cooldown = 5f; a.Damage = 0f; a.StunDuration = 0f;
+            a.Windup = 2f; a.Recovery = 0f; a.Cooldown = 5f; a.Damage = 0f; a.StunDuration = 2f; a.StartsOnCooldown = true;
             a.Impact = ImpactType.Heavy; a.WindupDisplay = WindupDisplay.Heavy;
-            a.Params = new List<BehaviorParam> { new BehaviorParam("min_stun", 0.5f), new BehaviorParam("max_stun", 2f), new BehaviorParam("near", 5f), new BehaviorParam("far", 20f) };
         });
         var overwrite = Action(c, "Overwrite", a =>
         {
@@ -1712,7 +1712,7 @@ public static class TestKits
             u.Makina = true; u.StrainPerSecond = 0f; u.StrainRecoveryPerSecond = 0f; u.AtMaxStrain = MaxStrainRule.ChangeSides;
             u.ProximityAction = overwrite; u.ProximityRadius = 5f;
             u.CannotMove = true; u.CannotBlock = true; u.CannotDash = true; u.CannotDodge = true; u.CannotFocus = true; u.MapObjective = true;
-            u.Description = "A Makina that stuns the squad again and again, longer the closer they stand. Near it, a unit can Overwrite it: at maximum strain it fights for the squad, until an enemy Unravels it.";
+            u.Description = "A Makina that stuns the squad again and again. Near it, a unit can Overwrite it: at maximum strain it fights for the squad, until an enemy Unravels it.";
             u.Actions = new List<ActionDefinition> { purge };
             u.ViewPrefab = viewPrefab;
         });
@@ -1720,7 +1720,7 @@ public static class TestKits
 
     /// <summary>
     /// Convergence: a neutral map objective (NeutralObjective: Team.Rogue), a Makina that walks (MakinaWalks) but can't Dash,
-    /// Block or Focus, wandering within 30m of the map's centre (WanderAI). Its Mnemonic Storm (25m) cuts sight in and out and
+    /// Block or Focus, going where its storm takes in the most units within 30m of the map's centre (StormAI). Its Mnemonic Storm (25m) cuts sight in and out and
     /// raises the fallen in it as Wraiths. A killing blow makes it cast ANAMNESIS instead (LastStandAction).
     /// </summary>
     public static UnitDefinition CreateConvergence(GameObject viewPrefab, UnitDefinition wraith)
@@ -1739,7 +1739,7 @@ public static class TestKits
         });
         return Unit(c, u =>
         {
-            u.DisplayName = "Convergence"; u.MaxHealth = 300f; u.MaxStrain = 100f; u.BaseDodge = 0f; u.MoveSpeed = 3f; u.AIProfile = WanderAI.Style;
+            u.DisplayName = "Convergence"; u.MaxHealth = 300f; u.MaxStrain = 100f; u.BaseDodge = 0f; u.MoveSpeed = 3f; u.AIProfile = StormAI.Style; u.Category = ObjectiveCategory.Disruptor;
             u.Makina = true; u.MakinaWalks = true; u.StrainPerSecond = 0f; u.StrainRecoveryPerSecond = 0f; u.AtMaxStrain = MaxStrainRule.Nothing;
             u.CannotBlock = true; u.CannotDash = true; u.CannotFocus = true; u.MapObjective = true; u.NeutralObjective = true;
             u.StormRadius = 25f; u.ReviveAs = wraith; u.ReviveShare = 0.5f; u.WanderRadius = 30f;
@@ -1748,6 +1748,58 @@ public static class TestKits
             u.Description = "A neutral Makina wandering the middle of the map inside the Mnemonic Storm: sight can't pass in or out, and anyone who falls inside rises as an enemy Wraith. Unravelling it blows the storm away for a while. Struck down, it casts ANAMNESIS and pours out Wraiths before it dies.";
             u.Actions = new List<ActionDefinition>();
             u.ViewPrefab = viewPrefab;
+        });
+    }
+
+    /// <summary>
+    /// The Totalizer: a map objective, a Makina that stands still. Its always-on Totality ties it to an enemy of 4+ points, which
+    /// takes a quarter of the damage and has 25% FORCE while it lives; as it falls, that enemy is Maddened for 5s.
+    /// </summary>
+    public static UnitDefinition CreateTotalizer(GameObject viewPrefab)
+    {
+        const string c = "Totalizer";
+        var totality = Action(c, "Totality", a =>
+        {
+            a.Id = "totality"; a.DisplayName = "Totality"; a.BehaviorId = "totality"; a.InnatePassive = true;
+            a.Targeting = TargetType.Self; a.Windup = 0f; a.Recovery = 0f; a.Cooldown = 0f; a.Damage = 0f; a.StunDuration = 0f;
+            a.TargetStatusesOnHit = new List<StatusSpec>
+            {
+                new StatusSpec { Id = "totality", Duration = 0f }.Mult(StatId.DamageTaken, 0.25f).WithForce(0.25f),
+                new StatusSpec { Id = StatusIds.Madness, Duration = 5f }.Mult(StatId.Dodge, 0f).With(StatusFlags.Maddened),
+            };
+            a.Params = new List<BehaviorParam> { new BehaviorParam("min_cost", 4f) };
+        });
+        return Unit(c, u =>
+        {
+            u.DisplayName = "Totalizer"; u.MaxHealth = 120f; u.MaxStrain = 100f; u.BaseDodge = 0f; u.MoveSpeed = 0f; u.AIProfile = ObjectiveAI.Style;
+            u.Makina = true; u.StrainPerSecond = 0f; u.StrainRecoveryPerSecond = 0f; u.CarrierMinCost = 4; u.CarrierCostShare = 0f;
+            u.CannotMove = true; u.CannotBlock = true; u.CannotDash = true; u.CannotDodge = true; u.CannotFocus = true; u.MapObjective = true;
+            u.Actions = new List<ActionDefinition> { totality };
+            u.ViewPrefab = viewPrefab;
+        });
+    }
+
+    /// <summary>
+    /// The Martyr: a map objective with no body, one of the mission's enemies in hiding (MartyrRules). Its PURPOSE: 50 damage and a 2s
+    /// stun within 25m, and a zone as wide of 10 damage a second for 20s.
+    /// </summary>
+    public static UnitDefinition CreateMartyr()
+    {
+        const string c = "Martyr";
+        var purpose = Action(c, "Purpose", a =>
+        {
+            a.Id = "purpose"; a.DisplayName = "PURPOSE"; a.BehaviorId = "purpose";
+            a.Targeting = TargetType.Self; a.IsRanged = false; a.Shape = AreaShape.Circle; a.AreaRadius = 25f;
+            a.Windup = 2f; a.Recovery = 0f; a.Cooldown = 0f; a.Damage = 50f; a.StunDuration = 2f;
+            a.Impact = ImpactType.Heavy; a.WindupDisplay = WindupDisplay.Heavy;
+            a.SelfStatusesDuringWindup = new List<StatusSpec> { UnstoppableWindup(), new StatusSpec { Id = StatusIds.Unkillable, Duration = 0f }.With(StatusFlags.Unkillable) };
+            a.AuraSeconds = 20f; a.AuraAtTarget = true; a.AuraOutlivesUser = true; a.AuraDamagePerSecond = 10f;
+        });
+        return Unit(c, u =>
+        {
+            u.DisplayName = "Martyr"; u.MaxHealth = 1f; u.MaxStrain = 1f; u.MoveSpeed = 0f;
+            u.MapObjective = true; u.Bodiless = true; u.CarrierMinCost = 1; u.CarrierCostShare = 0f; u.Category = ObjectiveCategory.Disruptor;
+            u.Actions = new List<ActionDefinition> { purpose };
         });
     }
 

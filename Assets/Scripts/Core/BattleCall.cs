@@ -10,7 +10,7 @@ namespace TacticsGame.Core
         RunUntilDecision, SubmitCommand, SubmitDodgeDash, SubmitDodgeDashTo, CancelMove, StopWait, CancelMesmer, SetFlag,
         CreepWhileDeciding, UnleashFreedomsEmbrace, ScheduleDrop, SpawnUnitNow, StartReinforcementWaves, StopReinforcementWaves,
         StartTemperance, StartFifthNotion, DevKillTeam, DevKillUnit, DevRestoreTeam, DevWeakenTeam, PlaceCover, DevGrantTeamStatus, DevEndRecovery,
-        StopPlan,   // appended: values are saved
+        StopPlan, StartMartyr,   // appended: values are saved
     }
 
     /// <summary>Turns the content ids a saved battle names back into assets (BattleRecord's loader; null when every call
@@ -86,7 +86,7 @@ namespace TacticsGame.Core
         public Vector3 Point, Point2;
         public CommandRecord Command;
         public List<string> UnitDefIds = new List<string>();   // ScheduleDrop / SpawnUnitNow / StartFifthNotion: one; StartReinforcementWaves: the pool
-        public string ActionId;                                 // StartFifthNotion's ascension ability; DevGrantTeamStatus's status id
+        public string ActionId;                                 // StartFifthNotion's ascension ability, StartMartyr's PURPOSE; DevGrantTeamStatus's status id
         public List<string> ActionIds = new List<string>();     // SpawnUnitNow: the loadout it comes with, if HasLoadout
         public bool HasLoadout;                                 // SpawnUnitNow: ActionIds is its loadout (else its definition's abilities)
 
@@ -116,6 +116,14 @@ namespace TacticsGame.Core
             var list = new List<UnitDefinition>();
             for (int i = 0; i < UnitDefIds.Count; i++) list.Add(Def(i, resolver));
             return list;
+        }
+
+        /// <summary>The ability the call names (ActionId), or null.</summary>
+        private ActionDefinition Ability(BattleSimulation sim, IContentResolver resolver)
+        {
+            if (ActionDef != null || string.IsNullOrEmpty(ActionId)) return ActionDef;
+            if (resolver == null) throw new System.InvalidOperationException("A saved call names ability '" + ActionId + "' and no resolver was given");
+            return resolver.Action(sim, null, ActionId);
         }
 
         /// <summary>The loadout a SpawnUnitNow names (null: none named), for 'owner'.</summary>
@@ -150,17 +158,8 @@ namespace TacticsGame.Core
                 case BattleCallKind.StartReinforcementWaves: sim.Reinforcements.StartWaves(Defs(resolver), Team, A, B, Int, Int2); break;
                 case BattleCallKind.StopReinforcementWaves: sim.Reinforcements.StopWaves(Bool); break;
                 case BattleCallKind.StartTemperance: sim.Temperance.Start(A); break;
-                case BattleCallKind.StartFifthNotion:
-                {
-                    var action = ActionDef;
-                    if (action == null && !string.IsNullOrEmpty(ActionId))
-                    {
-                        if (resolver == null) throw new System.InvalidOperationException("A saved call names ability '" + ActionId + "' and no resolver was given");
-                        action = resolver.Action(sim, null, ActionId);
-                    }
-                    sim.StartFifthNotion(Def(0, resolver), action, A, B);
-                    break;
-                }
+                case BattleCallKind.StartFifthNotion: sim.StartFifthNotion(Def(0, resolver), Ability(sim, resolver), A, B); break;
+                case BattleCallKind.StartMartyr: MartyrRules.Start(sim, Def(0, resolver), Ability(sim, resolver), A, B, C); break;
                 case BattleCallKind.DevKillTeam: sim.DevKillTeam(Team); break;
                 case BattleCallKind.DevKillUnit: sim.DevKillUnit(sim.GetUnit(UnitId)); break;
                 case BattleCallKind.DevRestoreTeam: sim.DevRestoreTeam(Team); break;
@@ -193,5 +192,7 @@ namespace TacticsGame.Core
         { return new BattleCall { Kind = BattleCallKind.StartReinforcementWaves, UnitDefs = pool != null ? new List<UnitDefinition>(pool) : new List<UnitDefinition>(), Team = team, A = firstAt, B = every, Int = count, Int2 = cap }; }
         public static BattleCall FifthNotion(UnitDefinition carrier, ActionDefinition ascension, float strikeAfter, float hastenSeconds)
         { return new BattleCall { Kind = BattleCallKind.StartFifthNotion, UnitDefs = new List<UnitDefinition> { carrier }, ActionDef = ascension, A = strikeAfter, B = hastenSeconds }; }
+        public static BattleCall Martyr(UnitDefinition kind, ActionDefinition purpose, float revealAfter, float castAfter, float radiusScale)
+        { return new BattleCall { Kind = BattleCallKind.StartMartyr, UnitDefs = new List<UnitDefinition> { kind }, ActionDef = purpose, A = revealAfter, B = castAfter, C = radiusScale }; }
     }
 }

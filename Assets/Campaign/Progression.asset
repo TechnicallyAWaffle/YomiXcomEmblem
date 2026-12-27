@@ -148,10 +148,10 @@ MonoBehaviour:
     Name: Dash Distance
     BaseFloor: 0
     Effectiveness: 0.7
-  - Stat: 6
-    Name: Compute
-    BaseFloor: 0
-    Effectiveness: 0.5
+  - Stat: 20
+    Name: Cooldown Reduction
+    BaseFloor: 1
+    Effectiveness: 0.6
   Rituals:
   - Id: graft
     Name: Graft
@@ -220,6 +220,6 @@ MonoBehaviour:
     MaxShare: 0.05
     GraspCost: 25
     GraspBonus: 0
-    GrowthPerUse: 0.05
+    GrowthPerUse: 0.025
     FirstBattles: 0
     FirstBattlesShare: 0

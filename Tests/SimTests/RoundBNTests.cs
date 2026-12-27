@@ -110,7 +110,7 @@ static partial class Program
         // --- Never more than MaxObjectives (2), whatever the range and the map allow.
         {
             var wide = new MissionBuilderSettings { StartingPoints = 60, PointsPerMission = 0, ObjectivesMin = 5, ObjectivesMax = 5, MaxObjectives = 2, Enemies = settings.Enemies,
-                Objectives = new List<SpawnOption> { Opt(enemies.Omen, 1, 1, 5, 0, 0) } };
+                Objectives = new List<SpawnOption> { Opt(enemies.Omen, 1, 1, 5, 0, 0), Opt(enemies.Convergence, 1, 1, 5, 0, 0) } };
             int most = 0;
             for (int seed = 0; seed < 20; seed++)
                 most = Math.Max(most, MissionBuilder.Build(wide, 0, maps, id => 6, new MissionRunState(), new System.Random(seed)).Objectives.Count);

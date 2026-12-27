@@ -14,5 +14,12 @@ namespace TacticsGame.Core
         public const string ResourceName = "BattleTuning";
 
         public BattleRules Rules = new BattleRules();
+
+        /// <summary>The rules a battle is made with (the defaults when there is no asset), for screens outside one. Read only.</summary>
+        public static BattleRules Shipped()
+        {
+            var tuning = Resources.Load<BattleTuning>(ResourceName);
+            return tuning != null ? tuning.Rules : new BattleRules();
+        }
     }
 }

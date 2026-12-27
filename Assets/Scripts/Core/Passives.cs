@@ -9,7 +9,7 @@ namespace TacticsGame.Core
     /// </summary>
     public static class Passives
     {
-        public const string StrainReliefOnDodge = "strain_relief_on_dodge";   // Fighter: shed strain whenever you dodge (BattleSimulation.DodgeStrainRelief)
+        public const string StrainReliefOnDodge = "strain_relief_on_dodge";   // Fighter: shed strain whenever you dodge (BattleRules.DodgeStrainRelief)
         public const string Ascension = "ascension";   // Monarch: below AscensionHealth, shakes off stuns and casts its LowHealthAction
         public const string KarranosSigil = "karranos_sigil";   // Duelist: breaking a weakpoint makes that enemy its NEMESIS (see AttachKarranosSigil)
 

@@ -52,6 +52,8 @@ MonoBehaviour:
   Bodiless: 1
   CarrierMinCost: 5
   CarrierCostShare: 0.5
+  StrainPerMission: 0
+  Category: 1
   StrainName: 
   ExcludedEtchings: []
   DivergeAction: {fileID: 0}

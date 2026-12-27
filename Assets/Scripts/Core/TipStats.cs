@@ -201,10 +201,7 @@ namespace TacticsGame.Core
             K("headbutt_interval", "Headbutt Interval", StatUnit.Seconds);
             K("max_health_bonus", "Maximum Health", StatUnit.Signed, StatGroup.Effect, 70);
             K("max_strain_bonus", "Maximum Strain", StatUnit.Signed, StatGroup.Effect, 65);
-            K("max_stun", "Longest Stun", StatUnit.Seconds, StatGroup.Effect, 80);
-            K("max_stun_within", "Longest Stun Within", StatUnit.Metres);
-            K("min_stun", "Shortest Stun", StatUnit.Seconds, StatGroup.Effect, 75);
-            K("min_stun_beyond", "Shortest Stun Beyond", StatUnit.Metres);
+
             K("stun_per_weakpoint", "Stun per Weakpoint", StatUnit.Seconds, StatGroup.Effect, 75);
             K("damage_amp", "Damage Amp", StatUnit.PercentSigned, StatGroup.Effect, 70);
             K("nemesis_amp", "Damage Amp vs NEMESIS", StatUnit.PercentSigned, StatGroup.Effect, 65);
@@ -236,6 +233,7 @@ namespace TacticsGame.Core
             K("recovery_change", "Recovery", StatUnit.PercentSigned, StatGroup.Effect, 60);
             K("point_blank_windup", "Windup at Point-blank", StatUnit.PercentSigned, StatGroup.Effect, 70);
             K("stunned_windup", "Windup vs Stunned", StatUnit.PercentSigned, StatGroup.Effect, 70);
+            K("cooldown_change", "Cooldown", StatUnit.PercentSigned, StatGroup.Effect, 70);
             K("unravel_stun_change", "Unravel Stun", StatUnit.PercentSigned, StatGroup.Effect, 60);
             K("damage_bonus", "Damage Bonus", StatUnit.PercentSigned, StatGroup.Effect, 70);
             K("max_health_lost", "Max Health Lost", StatUnit.Percent, StatGroup.Effect, 60);

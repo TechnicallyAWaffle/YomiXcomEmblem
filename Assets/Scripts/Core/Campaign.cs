@@ -80,6 +80,14 @@ namespace TacticsGame.Core
         public bool AwaitReinforcements = false;
         [Tooltip("Temperance, the ship that comes over the map: whether it comes, and when (TemperanceSystem).")]
         public TemperanceSettings Temperance = new TemperanceSettings();
+
+        /// <summary>The objective assigned to one of the enemies (ObjectiveEntry.Carrier) whose first ability has this behavior
+        /// (null: none), for its mission rule.</summary>
+        public ObjectiveEntry CarriedObjective(string behaviorId)
+        {
+            return Objectives.Find(o => o != null && o.Unit != null && o.Carrier != null && o.Unit.Actions != null && o.Unit.Actions.Count > 0
+                                        && o.Unit.Actions[0] != null && o.Unit.Actions[0].BehaviorId == behaviorId);
+        }
     }
 
     /// <summary>Whether Temperance comes in an encounter, and how many seconds in it arrives (Omens bring it sooner).</summary>
@@ -157,7 +165,7 @@ namespace TacticsGame.Core
     {
         /// <summary>The save format this build writes. Bump it when a change to the roster's data needs old saves converted,
         /// and convert them on load (RosterSave). A save from a newer build is never overwritten.</summary>
-        public const int CurrentSaveVersion = 1;
+        public const int CurrentSaveVersion = 2;
         /// <summary>The format this roster was saved in: 0 for saves made before versions were recorded.</summary>
         public int SaveVersion;
 
@@ -169,6 +177,17 @@ namespace TacticsGame.Core
         public CampaignStage Stage = CampaignStage.Preparation;
         public int Seed;   // the campaign's draws (Etching offers, built missions) come from it
         public MissionRunState Run = new MissionRunState();   // the mission builder's maps, cooldowns and current mission
+
+        /// <summary>
+        /// Bring a roster an older build saved up to CurrentSaveVersion:
+        ///   2: Form rituals on Compute (action speed) are on Cooldown Reduction, which took its place.
+        /// </summary>
+        public void Upgrade()
+        {
+            if (SaveVersion < 2)
+                foreach (var m in Members) foreach (var r in m.Rituals) if (r.Stat == StatId.ActionSpeed) r.Stat = StatId.CooldownReduction;
+            SaveVersion = CurrentSaveVersion;
+        }
 
         public RosterMember Find(string memberId) { return Members.Find(m => m.Id == memberId); }
 

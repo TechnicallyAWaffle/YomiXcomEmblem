@@ -66,7 +66,7 @@ namespace TacticsGame.Core
                 u.Position = Flights.Place(u, FreeSpotNear(u, u.Position, u.Position, false));
                 if (!string.IsNullOrEmpty(s.AIStyle)) { u.AIControlled = true; u.AIProfile = s.AIStyle; }
                 if (s.Setup != null) s.Setup(u);
-                if (s.SummonerId != null) u.AddState(new SummonedState { SummonerId = s.SummonerId });   // whose it is (Shared Force)
+                if (s.SummonerId != null) u.AddState(new SummonedState { SummonerId = s.SummonerId });   // whose it is (Conscience Flows Into A Shell)
                 EnterField(u, s.SummonerId, s.Definition);
                 if (s.Arrived != null) arrivals.Add(new KeyValuePair<Unit, System.Action<Unit>>(u, s.Arrived));
             }
@@ -253,6 +253,7 @@ namespace TacticsGame.Core
         public void DealTickDamage(Unit source, Unit target, float amount, ActionDefinition def, string actionId = null)
         {
             if (target == null || !target.IsAlive || amount <= 0f || target.HasFlag(StatusFlags.NegatesDamage)) return;
+            amount *= target.DamageTakenMult();
             amount -= AbsorbWithShields(target, amount);
             if (amount <= 1e-4f) return;
             float asStrain;

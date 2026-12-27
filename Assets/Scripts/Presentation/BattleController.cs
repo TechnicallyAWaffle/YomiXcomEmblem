@@ -66,8 +66,7 @@ namespace TacticsGame.Presentation
             var state = Context.BuildBattleState();
             IStaticOcclusion staticOcclusion; IPathService paths;
             Services(out staticOcclusion, out paths);
-            var tuning = Resources.Load<BattleTuning>(BattleTuning.ResourceName);   // battle rule numbers (Tools > Combat Test > Tuning & Text)
-            Sim = new BattleSimulation(state, Seed, staticOcclusion, paths, rules: tuning != null ? tuning.Rules : null);
+            Sim = new BattleSimulation(state, Seed, staticOcclusion, paths, rules: BattleTuning.Shipped());   // battle rule numbers (Tools > Combat Test > Tuning & Text)
             if (OnSimCreated != null) OnSimCreated(Sim);
             SetUpScene();
             StartCoroutine(BattleLoop());

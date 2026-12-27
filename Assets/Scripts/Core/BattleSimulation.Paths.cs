@@ -220,6 +220,23 @@ namespace TacticsGame.Core
             Emit(EventType.Dash, u.Id, null, new DashInfo { From = from, To = to, Duration = SettleDuration, Forced = true, Settle = true });
         }
 
+        /// <summary>
+        /// A slide (dash, shove, pull, fall) has ended, there or partway. Its landing was free when it set off, but someone may
+        /// have come to stand there since: if so, it settles out of their body (SettleOutOfBodies). Only out of one it is
+        /// really inside: standing closer than StandingGap is where a step into melee may have meant to end.
+        /// </summary>
+        internal void SettleArrival(Unit u)
+        {
+            if (!u.IsAlive || u.IsLifted || u.HeldById != null) return;   // held: it goes where its holder carries it (GrappleSystem.PutDown)
+            foreach (var o in State.Units)
+            {
+                if (!o.IsAlive || o == u || o.IsLifted || o.Phase == UnitPhase.Moving || IsGliding(o) || Holds(u, o) || Holds(o, u)) continue;
+                if (Flat(u.Position, o.Position) >= u.BodyRadius + o.BodyRadius - OverlapTolerance) continue;
+                SettleOutOfBodies(u);
+                return;
+            }
+        }
+
         /// <summary>Units settling out of a body slide there, keeping pace with their models. It holds nothing up: walking off, a
         /// dash, or anything else that moves the unit ends it where it is.</summary>
         private void AdvanceSettles()

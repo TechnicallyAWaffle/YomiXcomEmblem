@@ -27,7 +27,7 @@ namespace TacticsGame.Core
             { "wraith", () => new WraithAI() },
             { "monarch", () => new MonarchAI() },
             { ObjectiveAI.Style, () => new ObjectiveAI() },
-            { WanderAI.Style, () => new WanderAI() },
+            { StormAI.Style, () => new StormAI() },
             { "zola", () => new ZolaAI() },
             { "primavaeran", () => new PrimavaeranAI() },
             { IdleAI.Style, () => new IdleAI() },

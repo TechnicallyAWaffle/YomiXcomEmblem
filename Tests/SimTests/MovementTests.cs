@@ -7,6 +7,49 @@ using EventType = TacticsGame.Core.EventType;
 
 static partial class Program
 {
+    /// <summary>Nobody is left standing in someone who came to its landing while it slid there, was thrown down there, or was held there.</summary>
+    static void ArrivalTests()
+    {
+        Func<Unit, UnitCommand> waitAll = u => UnitCommand.Wait(u.Id, 0.2f);
+        Func<BattleSimulation, bool> apart = sim => BattleSimulation_Flat(sim.GetUnit("a").Position, sim.GetUnit("b").Position) >= sim.GetUnit("a").BodyRadius + sim.GetUnit("b").BodyRadius - 0.001f;
+
+        // A shove whose landing someone took meanwhile.
+        {
+            var sim = DSim(Dummy("a", Team.Player, 0, 0, 5000f), Dummy("b", Team.Enemy, 20, 0, 5000f));
+            var a = sim.GetUnit("a"); var b = sim.GetUnit("b");
+            sim.PushUnit(a, new Vector3(6f, 0f, 0f), 0.5f, b);
+            RunTo(sim, 0.2f, waitAll);
+            b.Position = new Vector3(6.1f, 0f, 0f);
+            RunTo(sim, 1f, waitAll);
+            Check(apart(sim) && a.Position.x > 4f && Mathf.Abs(b.Position.x - 6.1f) < 0.01f, "Landing taken meanwhile: the one that slid in settles beside whoever stands there, who stays put");
+        }
+        // One stopped partway, on top of someone.
+        {
+            var sim = DSim(Dummy("a", Team.Player, 0, 0, 5000f), Dummy("b", Team.Enemy, 3, 0, 5000f));
+            var a = sim.GetUnit("a");
+            sim.PushUnit(a, new Vector3(6f, 0f, 0f), 1f, sim.GetUnit("b"));
+            for (float t = 0.1f; t < 1f && a.Position.x < 2.7f; t += 0.025f) RunTo(sim, t, waitAll);
+            bool inside = !apart(sim) && sim.IsGliding(a);
+            sim.StopGlide(a);
+            RunTo(sim, sim.Now + 0.4f, waitAll);
+            Check(inside && apart(sim), "A slide stopped inside someone: it settles out of them");
+        }
+        // Held by Grasp and Impel against someone, then dropped as the holder is stunned.
+        {
+            var sim = DSim(U(squad.Tank, "t", Team.Player, 0, 0), Dummy("a", Team.Player, 6, 0, 5000f), Dummy("b", Team.Enemy, 20, 0, 5000f));
+            var t = sim.GetUnit("t"); var a = sim.GetUnit("a"); var b = sim.GetUnit("b"); bool cast = false;
+            var grasp = t.Actions.First(x => x.BehaviorId == "grasp");
+            Func<Unit, UnitCommand> plan = u => { if (u == t && !cast) { cast = true; return UnitCommand.UseAction("t", grasp, "a"); } return waitAll(u); };
+            for (float at = 0.1f; at < 4f && !(a.HeldById == "t" && !sim.IsGliding(a)); at += 0.05f) RunTo(sim, at, plan);
+            b.Position = a.Position + new Vector3(0.1f, 0f, 0f);
+            RunTo(sim, sim.Now + 0.1f, plan);
+            bool held = a.HeldById == "t" && !apart(sim);
+            sim.StunUnit(t, 1f, b);
+            RunTo(sim, sim.Now + 0.4f, plan);
+            Check(held && a.HeldById == null && apart(sim), "Dropped inside someone: held it stays where it is carried, let go it settles out of them");
+        }
+    }
+
     /// <summary>
     /// Round MV: walks build up speed (BattleRules.MoveRampStartShare over MoveRampSeconds, again for every walk ordered), and
     /// nothing but the player stops a player unit on one. Then Transcended Moves (TranscendedMoveSystem) and Void Move.
@@ -14,6 +57,7 @@ static partial class Program
     static void MovementTests()
     {
         Console.WriteLine("\nRound MV: walks building up speed, Transcended Moves, Void Move");
+        ArrivalTests();
 
         // --- The ramp itself: 25% of the speed, all of it after 0.25s, times Boost from then on; SecondsToCover undoes Distance.
         {

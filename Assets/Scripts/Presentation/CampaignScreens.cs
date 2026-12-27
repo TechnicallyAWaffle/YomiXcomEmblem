@@ -548,8 +548,7 @@ namespace TacticsGame.Presentation
             if (objectives.Count == 0) Line(s, GameText.Get("prep.objective_none", "Defeat every enemy."), "campaign__text");
             foreach (var o in objectives)
             {
-                string name = o.Carrier != null ? GameText.Format("prep.objective_carried", "{0}   (carried by a {1})", o.Unit.DisplayName, o.Carrier.DisplayName) : o.Unit.DisplayName;
-                Line(s, name, "campaign__text");
+                Line(s, o.Unit.DisplayName, "campaign__text");   // never which enemy it is assigned to
                 if (!string.IsNullOrEmpty(o.Unit.Description)) Line(s, o.Unit.Description, "campaign__small");
             }
             Space(s);
@@ -1050,7 +1049,7 @@ namespace TacticsGame.Presentation
         {
             switch (stat)
             {
-                case StatId.Dodge: return (v * 100f).ToString("0.#") + "%";
+                case StatId.Dodge: case StatId.CooldownReduction: return (v * 100f).ToString("0.#") + "%";
                 case StatId.ActionSpeed: return change ? (v * 100f).ToString("0.#") + "%" : "x" + v.ToString("0.00");
                 case StatId.MoveSpeed: return v.ToString("0.##") + " m/s";
                 case StatId.StrainRecovery: return v.ToString("0.##") + "/s";

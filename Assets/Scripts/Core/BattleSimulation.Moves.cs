@@ -13,6 +13,7 @@ namespace TacticsGame.Core
 
         private void AdvanceGlides()
         {
+            List<Unit> arrived = null;
             foreach (var u in State.Units)
             {
                 if (u.GlideEnd < 0f) continue;
@@ -27,7 +28,10 @@ namespace TacticsGame.Core
                 u.GlideEnd = -1f;
                 u.GlideFollowId = null;
                 if (u.FallLandAt >= 0f) Land(u);
+                (arrived ?? (arrived = new List<Unit>())).Add(u);
             }
+            // Once everyone is where they are now: two that slid together (a charge and who it pushes) land together.
+            if (arrived != null) foreach (var u in arrived) SettleArrival(u);
         }
 
         /// <summary>A dash following a unit (FollowDuringGlide): if that unit has moved, aim the rest of it at where it is now,

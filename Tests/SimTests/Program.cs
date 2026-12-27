@@ -147,6 +147,7 @@ static partial class Program
         if (Environment.GetEnvironmentVariable("ONLY") == "ca") { RoundCATests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
         if (Environment.GetEnvironmentVariable("ONLY") == "cb") { RoundCBTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
         if (Environment.GetEnvironmentVariable("ONLY") == "cd") { RoundCDTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
+        if (Environment.GetEnvironmentVariable("ONLY") == "ce") { RoundCETests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
         if (Environment.GetEnvironmentVariable("ONLY") == "cc") { RoundCCTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
         if (Environment.GetEnvironmentVariable("ONLY") == "mv") { MovementTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
         if (Environment.GetEnvironmentVariable("ONLY") == "gd") { GuardTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
@@ -317,6 +318,7 @@ static partial class Program
         RoundCBTests();
         RoundCCTests();
         RoundCDTests();
+        RoundCETests();
         MovementTests();
         GuardTests();
         StatusKeywordTests();
@@ -361,7 +363,7 @@ static partial class Program
     static int overlapSamples, overlaps;
     static void CountOverlaps(BattleSimulation sim)
     {
-        var still = sim.State.Units.Where(u => u.IsAlive && u.Phase != UnitPhase.Moving && !u.IsLifted && u.GetState<SettleState>() == null).ToList();   // hovering (Skyward Demise) is above whoever is below
+        var still = sim.State.Units.Where(u => u.IsAlive && u.Phase != UnitPhase.Moving && !u.IsLifted && u.GetState<SettleState>() == null && !sim.IsGliding(u) && u.HeldById == null).ToList();   // hovering (Skyward Demise) is above whoever is below; one mid-dash or mid-shove is only passing by, and one held is carried along
         for (int i = 0; i < still.Count; i++)
             for (int j = i + 1; j < still.Count; j++)
             {
@@ -1094,7 +1096,7 @@ static partial class Program
         Console.WriteLine("  avg battle length: " + (totalTime / count).ToString("0.0") + "s sim time");
         Console.WriteLine("  actions started: " + string.Join(", ", actionsUsed.OrderByDescending(kv => kv.Value).Select(kv => kv.Key + "=" + kv.Value)));
         Console.WriteLine("  standing pairs overlapping: " + overlaps + " of " + overlapSamples + " samples");
-        Check(overlaps * 1000 < overlapSamples, "standing units almost never overlap (< 0.1%)");
+        Check(overlaps * 10000 < overlapSamples, "standing units almost never overlap (< 0.01%)");
         Check(exceptions == 0, "no exceptions");
         Check(unfinished == 0, "every battle finished (" + unfinished + " unfinished)");
         Check(invariantBreaks == 0, "invariants hold (dead units never act, health in bounds)");

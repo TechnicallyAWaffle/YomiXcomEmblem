@@ -119,6 +119,7 @@ namespace TacticsGame.Core
             u.GlideEnd = -1f;
             u.GlideFollowId = null;
             Emit(EventType.MoveEnded, u.Id, null, new MoveEndedInfo { Position = u.Position });
+            SettleArrival(u);
         }
 
         /// <summary>In the air: lifted, hovering, jumping, falling or otherwise above the ground under it.</summary>

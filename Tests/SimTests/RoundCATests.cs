@@ -77,7 +77,7 @@ static partial class Program
         // --- Shared Force: the Strategist's FORCE is on the Makina it summoned too, for as long as it has it.
         {
             var makina = Fake.Make<UnitDefinition>(); makina.Id = makina.DisplayName = "shell"; makina.Makina = true; makina.MaxHealth = 50f;
-            var strat = Made("s", Team.Player, 0, 0, 200f, d => d.Passives.Add(StrategistPassives.SharedForce), TestStrike());
+            var strat = Made("s", Team.Player, 0, 0, 200f, d => d.Passives.Add(StrategistPassives.ConscienceFlows), TestStrike());
             var sim = DSim(strat, Dummy("e", Team.Enemy, 0, 20f));
             var s = sim.GetUnit("s");
             sim.ApplyStatus(s, new StatusSpec { Id = StatusIds.Wrath, Duration = 2f }.WithForce(0.4f).Create(sim.Now, "s"), s);   // before it is summoned

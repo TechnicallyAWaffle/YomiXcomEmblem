@@ -191,6 +191,8 @@ namespace TacticsGame.Core
         public float AuraSeconds = 0f;
         [Tooltip("The dome is left on the ground at the target point (a zone: Abstract Decay) instead of moving with the user.")]
         public bool AuraAtTarget = false;
+        [Tooltip("A zone that stays its whole time even once its user is dead (PURPOSE), as wide as it was when it was left.")]
+        public bool AuraOutlivesUser = false;
         [Tooltip("Damage per second to every enemy inside the dome (no hit roll).")]
         public float AuraDamagePerSecond = 0f;
         [Tooltip("Strain per second added to every enemy inside the dome.")]

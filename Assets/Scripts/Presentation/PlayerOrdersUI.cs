@@ -1562,7 +1562,7 @@ namespace TacticsGame.Presentation
             }
             else if (c != null && c.TipPassive != null && !aiming)
             {
-                tips = TipContent.Passive(c.TipPassive, AbilityDetails.Held, unit.Definition);
+                tips = TipContent.Passive(c.TipPassive, AbilityDetails.Held, unit.Definition, sim);
                 anchor = View.BoundsOf(c);
             }
             else if (c != null && c.TipTitle != null && !aiming)
@@ -1871,7 +1871,7 @@ namespace TacticsGame.Presentation
                 t.Icon = MoveIcon;
                 t.Enabled = cantMove == null;
                 t.TipTitle = t.Name;
-                t.TipBody = GameText.Format("orders.button.move_tip", "Walk to any point on the navmesh. In Planning Mode ({0}), queue several moves to walk through each on the way.", GameInput.Display(GameInput.Orders.Queue));
+                t.TipBody = StatusRichText.Format(GameText.Get("orders.button.move_tip", "Move to a location. Transcend this ability to drastically increase your movement speed after an initial charging period. While Transcended, this ability can reach higher elevations."));
                 t.TipStats = GameText.Format("orders.button.move_speed", "speed {0:0.#} m/s", unit.EffectiveMoveSpeed());
                 t.TipWarning = cantMove;
                 if (cantMove == null && TranscendedMoveSystem.Has(unit))   // hold it for a Transcended Move

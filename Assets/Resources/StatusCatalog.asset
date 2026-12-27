@@ -531,7 +531,7 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Gain Bonus Action Speed and Damage while mindlessly attacking the
-      nearest unit. Cannot distinguish friend from foe
+      nearest unit. Dodge is reduced to 0. Cannot distinguish friend from foe
     NameInText: 0
     Keywords:
     - Insane
@@ -588,7 +588,7 @@ MonoBehaviour:
     Important: 1
     Tether: 0
     Description: Gain Bonus Action Speed and Damage while mindlessly attacking the
-      nearest unit.
+      nearest unit. Dodge is reduced to 0.
     NameInText: 0
     Keywords: []
   - Id: marked
@@ -1402,6 +1402,28 @@ MonoBehaviour:
     Description: Gains +500% move speed after a windup. The move can't be cancelled
     NameInText: 0
     Keywords: []
+  - Id: martyr
+    Name: Martyr
+    Word: 
+    Color: {r: 0.25, g: 0.1, b: 0.35, a: 1}
+    CountsUp: 0
+    Hidden: 1
+    Important: 0
+    Tether: 0
+    Description: 
+    NameInText: 0
+    Keywords: []
+  - Id: totality
+    Name: Totality
+    Word: TOTALITY
+    Color: {r: 1, g: 0.55, b: 0.2, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Tether: 1
+    Description: Protected by a Totalizer.
+    NameInText: 0
+    Keywords: []
   Terms:
   - Id: term_weakpoints
     Name: Weakpoints
@@ -1544,3 +1566,14 @@ MonoBehaviour:
     Keywords:
     - Shields
     - Shielding
+  - Id: term_makina
+    Name: Makina
+    Word: 
+    Color: {r: 0.45, g: 0.8, b: 0.95, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Tether: 0
+    Description: Destructive constructs summoned by the Strategist that move and attack independently.
+    NameInText: 0
+    Keywords: []

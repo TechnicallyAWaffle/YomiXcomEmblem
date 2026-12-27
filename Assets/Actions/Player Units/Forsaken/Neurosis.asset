@@ -31,8 +31,6 @@ MonoBehaviour:
   Windup: 1.5
   Recovery: 0
   Cooldown: 0
-  EnergyCost: 0
-  EnergyGain: 0
   RequiredStatus: 
   ConsumesRequiredStatus: 0
   RequiredStatusOnTarget: 0
@@ -60,6 +58,7 @@ MonoBehaviour:
   AuraStatuses: []
   AuraSeconds: 0
   AuraAtTarget: 0
+  AuraOutlivesUser: 0
   AuraDamagePerSecond: 0
   AuraStrainPerSecond: 0
   AuraDamageGrowth: 0
@@ -71,7 +70,9 @@ MonoBehaviour:
   SummonAIStyle: 
   GuardBreakSeconds: 0
   StartsOnCooldown: 0
+  CooldownPerDamageTaken: 0
   ChannelSeconds: 0
+  LandsAfterChannel: 0
   MissingHealthDamage: 0
   ChannelNeedsSight: 0
   ChannelIgnoresDamage: 0
@@ -96,14 +97,6 @@ MonoBehaviour:
     ForbidsActions:
     - block
     AppliesTo: 0
-    Look:
-      Name: Diverged
-      Word: DIVERGED
-      Color: {r: 0.55, g: 0.2, b: 0.65, a: 1}
-      CountsUp: 0
-      Hidden: 0
-      Important: 1
-      Description: 
     HealPerSecond: 0
     StrainPerSecond: 0
     StrainOnWeakpointBreak: 0
@@ -115,21 +108,7 @@ MonoBehaviour:
     DamageAsStrain: 0
     ReflectShare: 0
     ReflectDelay: 0.25
-    DodgeBonus: 0
-    BlockBonus: 0
-    IncomingAccuracyBonus: 0
-    DodgeDistanceBonus: 0
-    ActionSpeedMult: 1
-    MoveSpeedMult: 1
-    DamageDealtMult: 1
-    StrainCostMult: 1
-    Rooted: 0
-    Untargetable: 0
-    BreaksOnDamage: 0
-    StunImmune: 0
-    KeepsBlock: 0
-    Unstoppable: 0
-    RedirectsHits: 0
+    Force: 0
   SelfStatusesOnWindup: 0
   TargetStatusesOnHit: []
   SelfStatusesOnHit: []
@@ -142,14 +121,6 @@ MonoBehaviour:
     Flags: 128
     ForbidsActions: []
     AppliesTo: 0
-    Look:
-      Name: 
-      Word: 
-      Color: {r: 0, g: 0, b: 0, a: 0}
-      CountsUp: 0
-      Hidden: 0
-      Important: 0
-      Description: 
     HealPerSecond: 0
     StrainPerSecond: 0
     StrainOnWeakpointBreak: 0
@@ -161,21 +132,7 @@ MonoBehaviour:
     DamageAsStrain: 0
     ReflectShare: 0
     ReflectDelay: 0.25
-    DodgeBonus: 0
-    BlockBonus: 0
-    IncomingAccuracyBonus: 0
-    DodgeDistanceBonus: 0
-    ActionSpeedMult: 1
-    MoveSpeedMult: 1
-    DamageDealtMult: 1
-    StrainCostMult: 1
-    Rooted: 0
-    Untargetable: 0
-    BreaksOnDamage: 0
-    StunImmune: 0
-    KeepsBlock: 0
-    Unstoppable: 0
-    RedirectsHits: 0
+    Force: 0
   TrapArmDelay: 1
   TrapLifetime: 30
   LinkedAction: {fileID: 0}
@@ -212,7 +169,9 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
-  ExtraCinematic: 0
+  TranscendRecovery: -1
+  Icon: {fileID: 0}
+  ExtraCinematic: 1
   Visuals:
     Kind: 8
     Color: {r: 0.3, g: 0.05, b: 0.35, a: 1}
@@ -234,4 +193,3 @@ MonoBehaviour:
     Value: 10
   - Key: hysteria_damage
     Value: 1.5
-  DataVersion: 16

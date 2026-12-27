@@ -80,7 +80,7 @@ namespace TacticsGame.Core
         // interrupted throw drops the target where it is.
         public override void OnInterrupted(BattleSimulation sim, ActionInstance a)
         {
-            if (a.Tag == GrappleSystem.ThrowTag) sim.Grapples.End(a.Actor);
+            if (a.Tag == GrappleSystem.ThrowTag) sim.Grapples.PutDown(a.Actor);
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
@@ -353,7 +353,7 @@ namespace TacticsGame.Core
         public override bool AlwaysConnects(ActionDefinition def) { return true; }
         public override bool MovesTargets(ActionDefinition def) { return true; }
 
-        public override void OnInterrupted(BattleSimulation sim, ActionInstance a) { sim.Grapples.End(a.Actor); }   // let go where it is
+        public override void OnInterrupted(BattleSimulation sim, ActionInstance a) { sim.Grapples.PutDown(a.Actor); }   // let go where it is
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
         {

@@ -129,6 +129,7 @@ namespace TacticsGame.Core
         public readonly Hook<Unit> TranscendedGuardRaised = new Hook<Unit>();   // a Transcended Block goes up
         public readonly Hook<Intercepting> HitIntercepting = new Hook<Intercepting>();   // a hit is about to reach its target (COUNTERSIGN)
         public readonly Hook<UnitCheck> Inviolable = new Hook<UnitCheck>();
+        public readonly Hook<UnitCheck> NotExecuted = new Hook<UnitCheck>();   // the last enemy: does a rule keep it from being executed (a Martyr, which dies its own way)?
         public readonly Hook<UnitCheck> HoldingOn = new Hook<UnitCheck>();   // a unit at 0 health: does a rule keep it at 1 (Split The Minds)?
         public readonly Hook<BattleSimulation> PassivesTick = new Hook<BattleSimulation>();   // each tick, after units settle, before the AI watches (Deliverance's parts)   // nothing may stun, void or break it open now (Split The Minds)
     }

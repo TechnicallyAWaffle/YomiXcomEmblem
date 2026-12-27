@@ -59,25 +59,26 @@ static partial class Program
             Check(brokeAfter || !sim.IsChanneling(p), "Shields: with no shield left, the next hit breaks the channel");
         }
 
-        // --- Obliterator: Overwrite for the squad within 5m only; PURGE MINDS stuns longer close up.
+        // --- Obliterator: Overwrite for the squad within 5m only; PURGE MINDS stuns everyone alike.
         {
             var o = U(enemies.Obliterator, "o", Team.Enemy, 0, 0);
             var near = U(squad.Tank, "near", Team.Player, 0, 3); var mid = U(squad.Tank, "mid", Team.Player, 12.5f, 0); var far = U(squad.Tank, "far", Team.Player, 0, 30);
             foreach (var u in new[] { near, mid, far }) u.MaxHealth = u.Health = 5000f;
             var sim = DSim(o, near, mid, far);
             var purge = enemies.Obliterator.Actions[0];
-            bool cast = false;
-            RunTo(sim, 2.6f, u =>
+            RunTo(sim, 7.6f, u =>
             {
-                if (u.Id == "o" && !cast) { cast = true; return UnitCommand.UseAction(u.Id, purge, u.Id); }
-                return UnitCommand.Wait(u.Id, 0.1f);
+                string no;
+                return u.Id == "o" && sim.CanUse(u, purge, u, out no) ? UnitCommand.UseAction(u.Id, purge, u.Id) : UnitCommand.Wait(u.Id, 0.1f);
             });
+            float first = Ev(sim, EventType.ActionStarted).Where(e => e.ActorId == "o" && ((ActionStartedInfo)e.Payload).ActionId == purge.Id).Select(e => e.SimTime).DefaultIfEmpty(-1f).First();
+            Check(first >= 5f && first < 5.3f, "PURGE MINDS: on cooldown as the battle starts, first cast at " + first.ToString("0.0") + "s");
             var overwrite = enemies.Obliterator.ProximityAction;
             Check(sim.GetUnit("near").Actions.Contains(overwrite) && !sim.GetUnit("far").Actions.Contains(overwrite) && !sim.GetUnit("mid").Actions.Contains(overwrite),
                 "Obliterator: Overwrite for squad units within 5m only");
             Func<string, float> stun = id => Ev(sim, EventType.Stun).Where(e => e.TargetId == id).Select(e => ((StunInfo)e.Payload).Duration).DefaultIfEmpty(0f).Max();
-            Check(Math.Abs(stun("near") - 2f) < 0.05f && Math.Abs(stun("far") - 0.5f) < 0.05f && Math.Abs(stun("mid") - 1.25f) < 0.05f,
-                "PURGE MINDS: " + stun("near").ToString("0.00") + "s at 3m, " + stun("mid").ToString("0.00") + "s at 12.5m, " + stun("far").ToString("0.00") + "s at 30m (2 within 5m, 0.5 from 20m)");
+            Check(new[] { "near", "mid", "far" }.All(id => Math.Abs(stun(id) - 2f) < 0.05f),
+                "PURGE MINDS: " + stun("near").ToString("0.00") + "s at 3m, " + stun("mid").ToString("0.00") + "s at 12.5m, " + stun("far").ToString("0.00") + "s at 30m");
         }
 
         // --- Overwrite: the channel fills the Obliterator's strain; at max it goes over to the squad; an Unravel sends it back.
@@ -234,23 +235,25 @@ static partial class Program
                 "Howling End: its reach grows with the charge, x1 to x3 (not charging: its own Range)");
         }
 
-        // --- Convergence wanders, within 30m of the centre (a start outside heads in).
+        // --- Convergence goes where its storm takes in the most units, of either side, within 30m of the centre (a start outside heads in).
         {
-            var c = U(enemies.Convergence, "c", Team.Rogue, 45, 0);
-            var p = U(squad.Tank, "p", Team.Player, -45, -45); p.MaxHealth = p.Health = 50000f;
-            var sim = AISim(3, c, p);
+            var c = U(enemies.Convergence, "c", Team.Rogue, 45, 0); c.Definition.StormRadius = 10.8f;
+            var lone = Dummy("lone", Team.Player, 28, 0, 50000f);
+            var crowd = new[] { Dummy("a1", Team.Player, -20, 0, 50000f), Dummy("a2", Team.Enemy, -20, 14, 50000f), Dummy("a3", Team.Enemy, -11, 6, 50000f) };
+            var sim = DSim(new[] { c, lone }.Concat(crowd).ToArray());
             sim.State.Terrain.AreaMin = new Vector2(-60f, -60f); sim.State.Terrain.AreaMax = new Vector2(60f, 60f);
             c = sim.GetUnit("c");
-            float maxOut = 0f; bool cameIn = false; var spots = new List<Vector3>();
-            RunAI(sim, 40f, () =>
+            var ai = new StormAI(); float arrived = -1f, strayed = 0f; bool left = false;
+            RunTo(sim, 45f, u => u.Id == "c" ? ai.Decide(sim, u) : UnitCommand.Wait(u.Id, 0.2f), () =>
             {
+                bool all = crowd.All(o => BattleSimulation_Flat(sim.GetUnit(o.Id).Position, c.Position) <= c.Definition.StormRadius);
+                if (all && arrived < 0f) arrived = sim.Now;
+                if (!all && arrived >= 0f) left = true;
                 float d = new Vector2(c.Position.x, c.Position.z).magnitude;
-                if (d <= 30.5f) cameIn = true;
-                if (cameIn) maxOut = Mathf.Max(maxOut, d);
-                if (sim.IsStep(20)) spots.Add(c.Position);
+                if (sim.Now > 10f) strayed = Mathf.Max(strayed, d);
             });
-            float spread = spots.Count > 1 ? spots.Max(a => spots.Max(b => Vector3.Distance(a, b))) : 0f;
-            Check(cameIn && maxOut <= 30.5f && spread > 8f, "Convergence: walks in from outside, then wanders within 30m (farthest " + maxOut.ToString("0.0") + "m, ranged over " + spread.ToString("0") + "m)");
+            Check(arrived > 0f && !left && strayed <= 30.5f, "Convergence: past the lone unit to the three together, by " + arrived.ToString("0") + "s, and stays on them (within " + strayed.ToString("0.0") + "m of the centre)");
+            c.Definition.StormRadius = 25f;
         }
     }
 }

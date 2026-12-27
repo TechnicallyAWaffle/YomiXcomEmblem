@@ -12,6 +12,7 @@ namespace TacticsGame.Presentation
     /// camera goes up close with the windup bar in view and creeps in for Windup Creep Seconds, then goes back.</item>
     /// <item>Reinforcements dropping in (EventType.DropStarted): the clock stops and the camera visits each in turn, holding
     /// on each Drop Hold Seconds, then goes back.</item>
+    /// <item>What something else asks it to film (Film: the Martyr), with the clock stopped or running on.</item>
     /// </list>
     /// The clock-stopping shots play one at a time, in the order they came. Not in a replay
     /// (InteractionCamera films those) or under a prediction.
@@ -61,7 +62,7 @@ namespace TacticsGame.Presentation
 
         // A clock-stopping shot: the units it visits (one stop each), and how long it is at each.
         private class Stop { public string UnitId; public Vector3 Fallback; public float Blend, Hold, FromDistance, ToDistance, Pitch; public bool FaceUnit; }
-        private class Sequence { public readonly List<Stop> Stops = new List<Stop>(); public float Return; }
+        private class Sequence { public readonly List<Stop> Stops = new List<Stop>(); public float Return; public bool ClockRuns; }
 
         private readonly Queue<Sequence> queued = new Queue<Sequence>();
         private Sequence playing;
@@ -148,13 +149,24 @@ namespace TacticsGame.Presentation
             }
         }
 
+        /// <summary>Film 'unitId' in live play: there in 'blend' real seconds, held for 'hold' from 'distance' away, back in
+        /// 'back'. 'stopClock': the battle stands still meanwhile. False (and nothing happens) in a replay or a prediction.</summary>
+        public bool Film(string unitId, float blend, float hold, float back, float distance, bool stopClock)
+        {
+            if (!Live(listening) || Rig == null || unitId == null) return false;
+            var s = new Sequence { Return = back, ClockRuns = !stopClock };
+            s.Stops.Add(new Stop { UnitId = unitId, Blend = blend, Hold = Mathf.Max(0f, hold), Pitch = stopClock ? WindupPitch : DropPitch, FromDistance = distance, ToDistance = distance * 0.85f, FaceUnit = stopClock });
+            Enqueue(s);
+            return true;
+        }
+
         /// <summary>Is 's' still waiting its turn (more drops can join it)?</summary>
         private bool NotBegun(Sequence s) { return queued.Contains(s); }
 
         private void Enqueue(Sequence s)
         {
             queued.Enqueue(s);
-            listening.SetMomentScale(this, 0f);   // the clock stops at once, before anything else plays out
+            if (!s.ClockRuns) listening.SetMomentScale(this, 0f);   // the clock stops at once, before anything else plays out
         }
 
         private void Update()

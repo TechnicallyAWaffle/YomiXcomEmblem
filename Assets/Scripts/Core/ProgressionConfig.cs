@@ -62,8 +62,8 @@ namespace TacticsGame.Core
         private static string Percent(float share) { return (Mathf.Round(share * 1000f) / 10f).ToString("0.#"); }
     }
 
-    /// <summary>A stat Form rituals work on, by name ("Compute" is action speed). BaseFloor: the base a share is taken of is at
-    /// least this (for a stat some units have none of). Effectiveness: how much of what a ritual rolls this stat really gets.</summary>
+    /// <summary>A stat Form rituals work on, by name. BaseFloor: the base a share is taken of is at least this (for a stat some
+    /// units have none of; 1 for Cooldown Reduction, so a share is that much of every cooldown). Effectiveness: how much of what a ritual rolls this stat really gets.</summary>
     [System.Serializable]
     public class FormStat
     {
@@ -135,7 +135,7 @@ namespace TacticsGame.Core
                 new FormStat { Stat = StatId.StrainRecovery, Name = "Strain Recovery" },
                 new FormStat { Stat = StatId.MoveSpeed, Name = "Movement Speed" },
                 new FormStat { Stat = StatId.DashDistance, Name = "Dash Distance" },
-                new FormStat { Stat = StatId.ActionSpeed, Name = "Compute" },
+                new FormStat { Stat = StatId.CooldownReduction, Name = "Cooldown Reduction", BaseFloor = 1f, Effectiveness = 0.6f },
             };
         }
 

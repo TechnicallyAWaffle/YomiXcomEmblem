@@ -43,7 +43,7 @@ MonoBehaviour:
   LastStandAction: {fileID: 11400000, guid: b826d485a017f684b8a4dca68177ac50, type: 2}
   LowHealthAction: {fileID: 0}
   PointCost: 0
-  StormRadius: 18
+  StormRadius: 10.8
   ReviveAs: {fileID: 11400000, guid: d86f79d27c898af4aba4b4449007afff, type: 2}
   ReviveShare: 0.5
   CannotBeRevived: 0
@@ -73,6 +73,8 @@ MonoBehaviour:
   CarrierMinCost: 0
   CarrierCostShare: 0.5
   HealthPerMission: 25
+  StrainPerMission: 0
+  Category: 1
   StrainName: 
   ExcludedEtchings: []
   DivergeAction: {fileID: 0}
@@ -90,7 +92,7 @@ MonoBehaviour:
   MinGroundClearance: 2
   Actions: []
   Passives: []
-  AIProfile: wander
+  AIProfile: storm
   Tactics: {fileID: 0}
   StyleWeights: {fileID: 0}
   Boss: 0
