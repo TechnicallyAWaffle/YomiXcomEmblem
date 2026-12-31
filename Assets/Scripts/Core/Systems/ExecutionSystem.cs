@@ -17,7 +17,7 @@ namespace TacticsGame.Core
         public float Start, EndsAt;
         public AerialSlamInfo? Slam;     // carrying the enemy up and down (Heretic's Ascent)
 
-        public override bool Airborne { get { return Aloft; } }
+        public override AirState Air { get { return Aloft ? AirState.Suspended : AirState.Grounded; } }
         public override bool BlocksDodgeDash { get { return true; } }
         public override bool BlocksMesmerCounter { get { return true; } }
         public override bool BlocksTeleport { get { return true; } }
@@ -591,9 +591,9 @@ namespace TacticsGame.Core
         public Vector3 ActorAt { get { return actorThen ?? Actor.Position; } }
 
         /// <summary>Is the user up in the air?</summary>
-        public bool Aloft { get { return actorThen.HasValue ? system.IsUp(actorThen.Value) : Actor.IsLifted; } }
+        public bool Aloft { get { return actorThen.HasValue ? system.IsUp(actorThen.Value) : Actor.IsHeldAloft; } }
         /// <summary>Is the enemy up in the air?</summary>
-        public bool Airborne { get { return enemyThen.HasValue ? system.IsUp(enemyThen.Value) : Enemy.IsLifted; } }
+        public bool Airborne { get { return enemyThen.HasValue ? system.IsUp(enemyThen.Value) : Enemy.IsHeldAloft; } }
 
         // ------------------------------------------------------------------ places
 

@@ -102,7 +102,7 @@ namespace TacticsGame.Core
         /// sends in are woken from a pause or a walk to go.</summary>
         public void Watch(BattleSimulation sim, Unit unit)
         {
-            if (unit.Phase == UnitPhase.Charging || unit.IsLifted) return;
+            if (unit.Phase == UnitPhase.Charging || unit.IsHeldAloft) return;
             var pack = PackOf(sim, unit);
             var mood = pack.Mood;
             string prey = pack.PreyId;

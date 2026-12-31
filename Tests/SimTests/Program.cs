@@ -367,7 +367,7 @@ static partial class Program
     static int overlapSamples, overlaps;
     static void CountOverlaps(BattleSimulation sim)
     {
-        var still = sim.State.Units.Where(u => u.IsAlive && u.Phase != UnitPhase.Moving && !u.IsLifted && u.GetState<SettleState>() == null && !sim.IsGliding(u) && u.HeldById == null).ToList();   // hovering (Skyward Demise) is above whoever is below; one mid-dash or mid-shove is only passing by, and one held is carried along
+        var still = sim.State.Units.Where(u => u.IsAlive && u.Phase != UnitPhase.Moving && !u.IsHeldAloft && u.GetState<SettleState>() == null && !sim.IsGliding(u) && u.HeldById == null).ToList();   // hovering (Skyward Demise) is above whoever is below; one mid-dash or mid-shove is only passing by, and one held is carried along
         for (int i = 0; i < still.Count; i++)
             for (int j = i + 1; j < still.Count; j++)
             {

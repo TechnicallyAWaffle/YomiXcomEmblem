@@ -4,7 +4,7 @@ using UnityEngine;
 namespace TacticsGame.Core
 {
     /// <summary>How a flying unit is going up or down (FlightSystem).</summary>
-    public class FlightState : ControlState
+    public class FlyerMotionState : ControlState
     {
         public float Speed;           // up (+) or down (-), m/s
         public float FellFrom = -1f;  // how high it was when it lost control; -1: it is in control
@@ -15,7 +15,7 @@ namespace TacticsGame.Core
     }
 
     /// <summary>An ability made the unit fly, or stop (FlightSystem.TakeOff, Land), whatever its definition says.</summary>
-    public class FlightModeState : ControlState
+    public class FlightOverrideState : ControlState
     {
         public bool Flies;
         public float Height;
@@ -40,7 +40,7 @@ namespace TacticsGame.Core
         public float HeightOver(Unit u, Vector3 p)
         {
             float ground = sim.Terrain.SolidTop(p, u.BodyRadius);   // the highest thing there, cover included
-            var mode = u.GetState<FlightModeState>();
+            var mode = u.GetState<FlightOverrideState>();
             float height = u.Stat(StatId.FlightHeight, mode != null ? mode.Height : u.Definition.FlightHeight);
             return Mathf.Max(ground + Clearance(u), Mathf.Min(ground + height, u.TemporaryFlight == null && u.Definition != null ? u.Definition.MaxFlightHeight : float.MaxValue));
         }
@@ -53,7 +53,7 @@ namespace TacticsGame.Core
             if (u == null || !u.IsAlive || u.Definition == null) return;
             sim.ClearHover(u);
             if (!u.IsFlyer && u.Phase == UnitPhase.Moving) sim.HaltWalk(u);   // its way was one on foot
-            var mode = u.GetState<FlightModeState>() ?? u.AddState(new FlightModeState());
+            var mode = u.GetState<FlightOverrideState>() ?? u.AddState(new FlightOverrideState());
             mode.Flies = true;
             mode.Height = height;
         }
@@ -65,11 +65,11 @@ namespace TacticsGame.Core
         /// </summary>
         public TemporaryFlightState TakeOffFor(Unit u, float height, float riseSeconds, float until, List<string> statuses = null, float descendSeconds = 0f)
         {
-            if (u == null || !u.IsAlive || u.IsFlyer || u.IsLifted || u.FallLandAt >= 0f) return null;
+            if (u == null || !u.IsAlive || u.IsFlyer || u.IsHeldAloft || u.FallLandAt >= 0f) return null;
             if (u.HeldById != null) sim.Grapples.ReleaseHeld(u);
             if (u.Phase == UnitPhase.Moving) sim.HaltWalk(u);
-            u.RemoveState<FlightModeState>();
-            u.AddState(new FlightModeState { Flies = true, Height = height });
+            u.RemoveState<FlightOverrideState>();
+            u.AddState(new FlightOverrideState { Flies = true, Height = height });
             var flight = u.AddState(new TemporaryFlightState { Statuses = statuses, DescendSeconds = descendSeconds });
             var f = StateOf(u);
             f.RiseFrom = u.Position.y;
@@ -89,7 +89,7 @@ namespace TacticsGame.Core
             if (flight.Statuses != null) foreach (var id in flight.Statuses) sim.RemoveStatus(u, id);
             if (!u.IsAlive) return;
             Land(u);
-            u.RemoveState<FlightModeState>();   // as it was made again
+            u.RemoveState<FlightOverrideState>();   // as it was made again
             sim.GlideDown(u, flight.DescendSeconds);
         }
 
@@ -98,9 +98,9 @@ namespace TacticsGame.Core
         {
             if (u == null || !u.IsFlyer) return;
             if (u.Phase == UnitPhase.Moving) sim.HaltWalk(u);
-            var mode = u.GetState<FlightModeState>() ?? u.AddState(new FlightModeState());
+            var mode = u.GetState<FlightOverrideState>() ?? u.AddState(new FlightOverrideState());
             mode.Flies = false;
-            u.RemoveState<FlightState>();
+            u.RemoveState<FlyerMotionState>();
             sim.Emit(EventType.Altitude, u.Id, null, new AltitudeInfo { Height = sim.Terrain.HeightAt(u.Position), Landed = true });
         }
 
@@ -158,9 +158,9 @@ namespace TacticsGame.Core
         }
 
         /// <summary>'u' was put somewhere else: whatever rise or drop it was in is over.</summary>
-        internal void Settle(Unit u) { u.RemoveState<FlightState>(); }
+        internal void Settle(Unit u) { u.RemoveState<FlyerMotionState>(); }
 
-        private static FlightState StateOf(Unit u) { return u.GetState<FlightState>() ?? u.AddState(new FlightState { Shown = u.Position.y }); }
+        private static FlyerMotionState StateOf(Unit u) { return u.GetState<FlyerMotionState>() ?? u.AddState(new FlyerMotionState { Shown = u.Position.y }); }
 
         /// <summary>The way through the air from 'from' to over 'to', at the height it keeps there (PlanOver), MinGroundClearance above anything solid.</summary>
         public void PlanPath(Unit u, Vector3 from, Vector3 to, List<Vector3> path)
@@ -260,7 +260,7 @@ namespace TacticsGame.Core
                     if (u.Position.y <= sim.Terrain.SolidAt(u.Position.x, u.Position.z) + 0.05f) { EndTemporary(u); continue; }   // it has dropped out of the sky
                 }
                 else if (brief != null && sim.Now + 1e-4f >= brief.EndsAt) { EndTemporary(u); continue; }
-                if (u.IsLifted || u.FallLandAt >= 0f || u.HeldById != null || (sim.IsVoided(u) && u.Phase == UnitPhase.Stunned)) continue;   // something else has it
+                if (u.IsHeldAloft || u.FallLandAt >= 0f || u.HeldById != null || (sim.IsVoided(u) && u.Phase == UnitPhase.Stunned)) continue;   // something else has it
                 var f = StateOf(u);
                 if (f.Shoved && !sim.IsGliding(u)) f.Shoved = false;
                 float dt = BattleSimulation.TickLength, ground = sim.Terrain.SolidAt(u.Position.x, u.Position.z), y = u.Position.y;

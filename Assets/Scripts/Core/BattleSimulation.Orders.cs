@@ -182,7 +182,7 @@ namespace TacticsGame.Core
         /// stunned, held, in the air or channeling)?</summary>
         public bool FreeToAct(Unit u)
         {
-            return (u.Phase == UnitPhase.Ready || u.Phase == UnitPhase.Moving) && u.HeldById == null && !u.IsLifted && u.Grapple == null
+            return (u.Phase == UnitPhase.Ready || u.Phase == UnitPhase.Moving) && u.HeldById == null && !u.IsHeldAloft && u.Grapple == null
                    && u.GlideEnd < 0f && u.FallLandAt < 0f;
         }
 
@@ -230,7 +230,7 @@ namespace TacticsGame.Core
             if (u.Grapple != null) Grapples.End(u);
             if (u.HeldById != null) Grapples.ReleaseHeld(u);
             ClearHover(u);
-            if (u.Flight != null) u.Position = Terrain.OnGround(u.Position);
+            if (u.TranscendedFlight != null) u.Position = Terrain.OnGround(u.Position);
             u.RemoveState<LiftState>();
             if (u.IsJumping) { u.Position = u.JumpTo; u.JumpEnd = -1f; }
             if (u.FallLandAt >= 0f || u.GlideEnd >= 0f) { u.Position = Terrain.OnGround(u.GlideEnd >= 0f ? u.GlideTo : u.Position); u.FallLandAt = -1f; u.GlideEnd = -1f; }
@@ -269,7 +269,7 @@ namespace TacticsGame.Core
         /// </summary>
         public bool ForceBlock(Unit u, Unit against)
         {
-            if (u == null || !u.IsAlive || u.Grapple != null || u.IsLifted) return false;
+            if (u == null || !u.IsAlive || u.Grapple != null || u.IsHeldAloft) return false;
             bool free = u.Phase == UnitPhase.Ready || u.Phase == UnitPhase.Moving || (u.Phase == UnitPhase.Recovery && u.Waiting);
             if (!free) return false;
             ActionDefinition block = null;
@@ -304,9 +304,8 @@ namespace TacticsGame.Core
                 if (cmd.Type != CommandType.Move) { reason = "grappling: move, keep headbutting or throw"; return false; }
             }
             else if (cmd.Type == CommandType.HoldGrapple || cmd.Type == CommandType.ReleaseGrapple) { reason = "not grappling"; return false; }
-            // Up in the air (Skyward Demise's hover, or lifted): no walking, dashing or other moves.
-            // A hover that flies (the Monarch's Ascension) moves about up there, but doesn't dash either.
-            if (unit.IsLifted && ((cmd.Type == CommandType.Move && !unit.CanFly) || (cmd.Action != null && ActionBehaviors.Get(cmd.Action.BehaviorId).MovesUser))) { reason = "in the air"; return false; }
+            // Held up in the air (hovering, or lifted): no walking, dashing or other moves.
+            if (unit.IsHeldAloft && (cmd.Type == CommandType.Move || (cmd.Action != null && ActionBehaviors.Get(cmd.Action.BehaviorId).MovesUser))) { reason = "in the air"; return false; }
             // CRIPPLED (NoDash): no dashes.
             if (cmd.Action != null && unit.HasFlag(StatusFlags.NoDash) && ActionBehaviors.Get(cmd.Action.BehaviorId).Dashes) { reason = "crippled: can't dash"; return false; }
 
@@ -334,7 +333,6 @@ namespace TacticsGame.Core
                 {
                     if (unit.IsRooted) { reason = "immobilized"; return false; }
                     if (unit.CannotMove) { reason = unit.IsMakina ? "a Makina can't move" : "it can't move"; return false; }
-                    if (unit.CanFly) { StartFlight(unit, cmd.TargetPos, FollowOnRamp(unit, cmd.TargetPos - unit.Position)); return true; }
                     if (cmd.Transcend)
                     {
                         if (!TranscendedMoves.CanUse(unit, out reason)) return false;

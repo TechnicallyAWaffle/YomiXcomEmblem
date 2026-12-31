@@ -106,7 +106,7 @@ namespace TacticsGame.Core
         {
             var actor = a.Actor;
             var target = sim.GetUnit(a.TargetUnitId);
-            if (target == null || actor.IsRooted || actor.IsLifted || actor.HasFlag(StatusFlags.NoDash)) return;
+            if (target == null || actor.IsRooted || actor.IsHeldAloft || actor.HasFlag(StatusFlags.NoDash)) return;
             float dash = Param(a.Definition, "dash_range"), range = a.Stat(ActionStat.Range) * 0.95f;
             // It always dashes: the spot furthest from its enemies that keeps the target in range; failing any, the one nearest the target.
             Vector3 best = actor.Position, closest = actor.Position;

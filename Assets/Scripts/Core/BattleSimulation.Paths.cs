@@ -199,7 +199,7 @@ namespace TacticsGame.Core
             {
                 if (!u.IsAlive || u == unit || Holds(unit, u) || Holds(u, unit)) continue;
                 var settling = u.GetState<SettleState>();
-                Vector3 spot = IsGliding(u) ? u.GlideTo : settling != null ? settling.To : u.Flight != null ? u.Flight.To
+                Vector3 spot = IsGliding(u) ? u.GlideTo : settling != null ? settling.To : u.TranscendedFlight != null ? u.TranscendedFlight.To
                     : u.Phase == UnitPhase.Moving && u.Move != null && u.Move.Path.Count > 0 ? u.Move.Path[u.Move.Path.Count - 1] : u.Position;
                 float dx = spot.x - p.x, dz = spot.z - p.z, min = unit.BodyRadius + u.BodyRadius + StandingGap;
                 if (dx * dx + dz * dz < min * min) return false;
@@ -227,10 +227,10 @@ namespace TacticsGame.Core
         /// </summary>
         internal void SettleArrival(Unit u)
         {
-            if (!u.IsAlive || u.IsLifted || u.HeldById != null) return;   // held: it goes where its holder carries it (GrappleSystem.PutDown)
+            if (!u.IsAlive || u.IsHeldAloft || u.HeldById != null) return;   // held: it goes where its holder carries it (GrappleSystem.PutDown)
             foreach (var o in State.Units)
             {
-                if (!o.IsAlive || o == u || o.IsLifted || o.Phase == UnitPhase.Moving || IsGliding(o) || Holds(u, o) || Holds(o, u)) continue;
+                if (!o.IsAlive || o == u || o.IsHeldAloft || o.Phase == UnitPhase.Moving || IsGliding(o) || Holds(u, o) || Holds(o, u)) continue;
                 if (Flat(u.Position, o.Position) >= u.BodyRadius + o.BodyRadius - OverlapTolerance) continue;
                 SettleOutOfBodies(u);
                 return;
@@ -296,8 +296,8 @@ namespace TacticsGame.Core
 
         private void Relocate(Unit unit, Vector3 to, float duration, bool forced, Unit source = null, Vector3? phaseFrom = null, bool step = false, float arc = 0f, float? height = null)
         {
-            if (forced && unit.Flight != null && CanDisplace(unit, source)) { BreakJump(unit, source); return; }   // shoved out of its flight
-            if (unit.FallLandAt >= 0f || unit.IsLifted) return;   // falling or held up in the air: nothing moves it
+            if (forced && unit.TranscendedFlight != null && CanDisplace(unit, source)) { BreakJump(unit, source); return; }   // shoved out of its flight
+            if (unit.FallLandAt >= 0f || unit.IsHeldAloft) return;   // falling or held up in the air: nothing moves it
             if (forced && !CanDisplace(unit, source)) return;     // Unstoppable: shoves, pulls and knockbacks don't move it
             if (forced && Withstands(unit, to, source)) return;    // Transcended Block: nothing knocks it back
             foreach (var s in unit.States.ToArray()) s.OnShoved(this);   // shoved out of a grip (HeldState)

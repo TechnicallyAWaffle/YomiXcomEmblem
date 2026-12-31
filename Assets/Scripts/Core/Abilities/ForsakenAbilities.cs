@@ -107,7 +107,7 @@ namespace TacticsGame.Core
         /// </summary>
         private static void Shift(BattleSimulation sim, Unit u, ActionDefinition def)
         {
-            if (def == null || u.Phase == UnitPhase.Stunned || u.Phase == UnitPhase.Channeling || u.HeldById != null || u.IsLifted || u.Grapple != null
+            if (def == null || u.Phase == UnitPhase.Stunned || u.Phase == UnitPhase.Channeling || u.HeldById != null || u.IsHeldAloft || u.Grapple != null
                 || u.GlideEnd >= 0f || u.FallLandAt >= 0f || u.HasStatus(StatusIds.Voided)) return;
             if (u.Phase == UnitPhase.Windup || u.Phase == UnitPhase.Charging) sim.Interrupt(u, "entropy beast", false);
             if (u.Phase == UnitPhase.Moving) sim.EndMove(u, false);
@@ -883,7 +883,7 @@ namespace TacticsGame.Core
                 bool lost = t == null || !t.IsAlive || !sim.IsTargetableBy(t, u) || !u.HasStatus(StatusIds.Diverged);
                 bool striking = u.ActiveAction != null && u.ActiveAction == u.Psyche.FrenzyCounted;
                 if (lost || (u.Psyche.FrenzyStrikes <= 0 && !striking)) EndFrenzy(sim, u);
-                else if (u.Psyche.FrenzyStrikes > 0 && u.Phase == UnitPhase.Ready && u.HeldById == null && !u.IsLifted)
+                else if (u.Psyche.FrenzyStrikes > 0 && u.Phase == UnitPhase.Ready && u.HeldById == null && !u.IsHeldAloft)
                 {
                     var basic = u.Actions.Find(x => x != null && x.Id == u.BasicAttackId);
                     string why;

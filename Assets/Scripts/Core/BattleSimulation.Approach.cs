@@ -20,7 +20,7 @@ namespace TacticsGame.Core
             if (a.Swing != null) return;   // it has committed: no following a dodge
             var t = GetUnit(a.TargetUnitId);
             if (t == null || t == u || !t.IsAlive || t.Team == u.Team) return;
-            if (u.IsRooted || u.IsLifted || u.IsJumping || u.FallLandAt >= 0f || u.AnyState(s => s.BlocksDodgeDash)) return;
+            if (u.IsRooted || u.IsHeldAloft || u.IsJumping || u.FallLandAt >= 0f || u.AnyState(s => s.BlocksDodgeDash)) return;
             if (u.GlideEnd >= 0f && Mathf.Abs(u.GlideEnd - a.ApproachGlideEnd) > 1e-4f) return;   // someone else's glide
             float left = a.ResolveAt - Now;
             if (left < TickLength * 0.5f) return;

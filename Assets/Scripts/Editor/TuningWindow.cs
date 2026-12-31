@@ -623,15 +623,16 @@ public class TuningWindow : EditorWindow
         so.Update();
         EditorGUI.indentLevel++;
         bool isAction = o is ActionDefinition;
-        var shown = isAction ? ActionSectionView.Shown(so) : ActionSection.None;
-        if (isAction) ActionSectionView.DrawHeader(so, shown);
-        var it = so.GetIterator();
-        bool enter = true;
-        while (it.NextVisible(enter))
+        if (isAction) ActionSectionView.Draw(so, DrawProperty, Draws);
+        else
         {
-            enter = false;
-            if (isAction && !ActionSectionView.Visible(it, shown)) continue;
-            DrawProperty(it.Copy());
+            var it = so.GetIterator();
+            bool enter = true;
+            while (it.NextVisible(enter))
+            {
+                enter = false;
+                DrawProperty(it.Copy());
+            }
         }
         EditorGUI.indentLevel--;
         so.ApplyModifiedProperties();
@@ -685,37 +686,49 @@ public class TuningWindow : EditorWindow
         }
     }
 
+    /// <summary>Does DrawProperty draw anything for this field (given the Text / Numbers filter)?</summary>
+    private bool Draws(SerializedProperty p)
+    {
+        if (DrawnSeparately.Contains(p.name)) return false;
+        switch (p.propertyType)
+        {
+            case SerializedPropertyType.String: return show != Show.Numbers;
+            case SerializedPropertyType.Float:
+            case SerializedPropertyType.Integer:
+            case SerializedPropertyType.Boolean:
+            case SerializedPropertyType.Enum:
+            case SerializedPropertyType.Vector3: return show != Show.Text && !Locked.Contains(p.name);
+            case SerializedPropertyType.Generic:
+                if (!p.isArray) return false;
+                return p.arrayElementType == "string" ? show != Show.Numbers : p.arraySize > 0 && !p.arrayElementType.StartsWith("PPtr");
+            default: return false;
+        }
+    }
+
     /// <summary>One field: strings and numbers (per the Text / Numbers filter); lists of statuses opened up entry by entry;
     /// references to other assets left out.</summary>
     private void DrawProperty(SerializedProperty p)
     {
-        if (DrawnSeparately.Contains(p.name)) return;
+        if (!Draws(p)) return;
         if (Locked.Contains(p.name))
         {
-            if (show != Show.Numbers && p.propertyType == SerializedPropertyType.String)
-                using (new EditorGUI.DisabledScope(true)) EditorGUILayout.TextField(p.displayName, p.stringValue);
+            using (new EditorGUI.DisabledScope(true)) EditorGUILayout.TextField(p.displayName, p.stringValue);
             return;
         }
         switch (p.propertyType)
         {
             case SerializedPropertyType.String:
-                if (show != Show.Numbers) EditorGUILayout.PropertyField(p);
+                EditorGUILayout.PropertyField(p);
                 return;
             case SerializedPropertyType.Float:
             case SerializedPropertyType.Integer:
             case SerializedPropertyType.Boolean:
             case SerializedPropertyType.Enum:
             case SerializedPropertyType.Vector3:
-                if (show != Show.Text) EditorGUILayout.PropertyField(p);
+                EditorGUILayout.PropertyField(p);
                 return;
-            case SerializedPropertyType.Generic:
-                if (!p.isArray) return;
-                if (p.arrayElementType == "string")
-                {
-                    if (show != Show.Numbers) EditorGUILayout.PropertyField(p, true);
-                    return;
-                }
-                if (p.arrayElementType.StartsWith("PPtr")) return;   // other assets (a unit's abilities): edit those in their own entry
+            case SerializedPropertyType.Generic:   // (lists of other assets aren't drawn, a unit's abilities: edit those in their own entry)
+                if (p.arrayElementType == "string") { EditorGUILayout.PropertyField(p, true); return; }
                 for (int i = 0; i < p.arraySize; i++)
                 {
                     var el = p.GetArrayElementAtIndex(i);

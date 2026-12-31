@@ -136,7 +136,7 @@ namespace TacticsGame.Core
         public List<Vector3> Path;
         public int NextIndex;
         public float Speed;
-        public bool Flying;   // a flight through the air at its height (a hover that flies: HoverState.Flies), no ground path
+        public bool Flying;   // a flight through the air at its height (a unit that flies: FlightSystem), no ground path
         public WalkRamp Ramp;    // how its speed builds up...
         public float RampFrom;   // ...and when that started: the walk's order
     }
@@ -269,12 +269,10 @@ namespace TacticsGame.Core
         public LiftState Lift { get { return GetState<LiftState>(); } }
         public HoverState Hover { get { return GetState<HoverState>(); } }
         /// <summary>In the air on a Transcended Move, or null.</summary>
-        public TranscendedFlightState Flight { get { return GetState<TranscendedFlightState>(); } }
-        /// <summary>It flies: always in the air, moving about up there. So it was made (UnitDefinition.Flies), unless an ability has changed it since (FlightModeState).</summary>
-        public bool IsFlyer { get { var m = GetState<FlightModeState>(); return m != null ? m.Flies : Definition != null && Definition.Flies; } }
+        public TranscendedFlightState TranscendedFlight { get { return GetState<TranscendedFlightState>(); } }
+        /// <summary>It flies: always in the air, moving about up there. So it was made (UnitDefinition.Flies), unless an ability has changed it since (FlightOverrideState).</summary>
+        public bool IsFlyer { get { var m = GetState<FlightOverrideState>(); return m != null ? m.Flies : Definition != null && Definition.Flies; } }
         public bool Hovering { get { return Hover != null; } }
-        /// <summary>Hovering in a flight that lets it move about up there (the Monarch's Ascension): moves fly straight, at its height.</summary>
-        public bool CanFly { get { var h = Hover; return h != null && h.Flies; } }
         /// <summary>It can't walk: a Makina, or a unit whose definition says so (a map objective).</summary>
         public bool CannotMove { get { return (IsMakina && (Definition == null || !Definition.MakinaWalks)) || (Definition != null && Definition.CannotMove); } }
         /// <summary>It never dodges (UnitDefinition.CannotDodge).</summary>
@@ -350,8 +348,23 @@ namespace TacticsGame.Core
         public bool IsMaddened { get { return HasFlag(StatusFlags.Maddened); } }
         /// <summary>Ordered by the player: on the squad's side, not played by the AI (an AI summon) and not Maddened.</summary>
         public bool PlayerOrdered { get { return Team == Team.Player && !AIControlled && !IsMaddened; } }
-        /// <summary>Up in the air and held there: lifted (Amblivate), hovering (Skyward Demise) or in an aerial slam (ControlState.Airborne).</summary>
-        public bool IsLifted { get { return AnyState(s => s.Airborne); } }
+        /// <summary>What keeps it off the ground now, if anything. Worked out from its states each time, never stored: a new kind of
+        /// state says it in ControlState.Air.</summary>
+        public AirState Air
+        {
+            get
+            {
+                for (int i = 0; i < States.Count; i++) if (States[i].Air != AirState.Grounded) return States[i].Air;
+                if (FallLandAt >= 0f) return AirState.Falling;
+                if (IsJumping) return AirState.Jumping;
+                return IsFlyer ? AirState.Flying : AirState.Grounded;
+            }
+        }
+        /// <summary>Something holds it up in the air (one of its states: ControlState.Air), its own hover included: nothing shoves it,
+        /// melee can't reach it, and it can't walk or use moving abilities. Not falling, jumping or flying.</summary>
+        public bool IsHeldAloft { get { return AnyState(s => s.Air != AirState.Grounded); } }
+        /// <summary>In the air and about to come down by itself: held aloft, falling or jumping. Not one that just flies.</summary>
+        public bool WillComeDown { get { var air = Air; return air != AirState.Grounded && air != AirState.Flying; } }
         public bool InAerialSlam { get { return Slam != null || SlammedById != null; } }
 
         // ------------------------------------------------------------------ stats
@@ -507,7 +520,7 @@ namespace TacticsGame.Core
         private bool IsDefenseless { get { return States.Count > 0 && AnyState(s => s.Defenseless); } }
 
         /// <summary>Dodge once any stun has worn off (previews of hits that land after the stun ends).</summary>
-        public float UnstunnedDodge() { return IsJumping || IsLifted || FallLandAt >= 0f ? 0f : Mathf.Clamp01(Stat(StatId.Dodge, BaseDodge)); }
+        public float UnstunnedDodge() { return IsJumping || IsHeldAloft || FallLandAt >= 0f ? 0f : Mathf.Clamp01(Stat(StatId.Dodge, BaseDodge)); }
 
         public float EffectiveBlock() { return IsDefenseless ? 0f : Mathf.Clamp01(Stat(StatId.Block, Block)); }
 

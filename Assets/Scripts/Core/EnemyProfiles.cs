@@ -140,7 +140,7 @@ namespace TacticsGame.Core
         /// <summary>The cases every profile hands to BasicEnemyAI: charging, holding someone, up in the air, no one to fight.</summary>
         protected bool Basic(BattleSimulation sim, Unit unit)
         {
-            return unit.Phase == UnitPhase.Charging || unit.Grapple != null || unit.IsLifted || sim.NearestEnemy(unit) == null;
+            return unit.Phase == UnitPhase.Charging || unit.Grapple != null || unit.IsHeldAloft || sim.NearestEnemy(unit) == null;
         }
     }
 

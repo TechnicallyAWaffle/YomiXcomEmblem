@@ -140,7 +140,7 @@ static partial class Program
             {
                 var t = sim.GetUnit("t");
                 if (d.HasStatus(StatusIds.Melded)) { meldSeen = true; untargetable = !sim.IsTargetableBy(d, t); }
-                if (t.IsLifted) liftedTo = Mathf.Max(liftedTo, t.Position.y);
+                if (t.IsHeldAloft) liftedTo = Mathf.Max(liftedTo, t.Position.y);
                 return u.Id == "d" && n++ == 0 ? UnitCommand.UseAction(u.Id, A(u, "stitch"), "t") : UnitCommand.Wait(u.Id, 0.1f);
             }, 40);
             float healed = Ev(sim, EventType.Heal).Where(x => x.TargetId == "d").Sum(x => Convert.ToSingle(x.Payload));

@@ -647,7 +647,7 @@ namespace TacticsGame.Core
             if (h <= 0f || a.IsFree) return;
             var actor = a.Actor;
             float rise = Mathf.Max(BattleSimulation.TickLength, a.ResolveAt - sim.Now);
-            a.OwnsHover = sim.HoverUnit(actor, actor.Position + Vector3.up * h, a.ResolveAt + Seconds(a.Definition, actor), null, rise, 0f, outlastsActions: true);
+            a.OwnsHover = sim.HoverUnit(actor, actor.Position + Vector3.up * h, a.ResolveAt + Seconds(a.Definition, actor), rise, 0f, outlastsActions: true);
         }
 
         public override void OnInterrupted(BattleSimulation sim, ActionInstance a)

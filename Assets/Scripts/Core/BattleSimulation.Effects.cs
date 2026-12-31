@@ -134,11 +134,11 @@ namespace TacticsGame.Core
             SettleArrival(u);
         }
 
-        /// <summary>In the air: lifted, hovering, jumping, falling or otherwise above the ground under it.</summary>
-        public bool IsAirborne(Unit u)
+        /// <summary>Off the ground in any way at all: coming down (Unit.WillComeDown), or simply above what is under it (flying).</summary>
+        public bool IsOffGround(Unit u)
         {
             if (u == null || !u.IsAlive) return false;
-            if (u.IsLifted || u.Hovering || u.IsJumping || u.FallLandAt >= 0f) return true;
+            if (u.WillComeDown) return true;
             return u.Position.y - Terrain.HeightAt(u.Position) > TerrainMap.LowLedge;
         }
 
@@ -149,7 +149,7 @@ namespace TacticsGame.Core
         /// </summary>
         public bool SlamToGround(Unit target, Unit source, float speed, float damageMult)
         {
-            if (!IsAirborne(target) || !CanDisplace(target, source)) return false;
+            if (!IsOffGround(target) || !CanDisplace(target, source)) return false;
             if (target.HeldById != null) Grapples.ReleaseHeld(target);
             ClearHover(target);
             target.RemoveState<LiftState>();

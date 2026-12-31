@@ -57,7 +57,7 @@ namespace TacticsGame.Core
             sim.ForceAction(u, split, u.Id);
             float windup = u.ActiveAction != null ? Mathf.Max(BattleSimulation.TickLength, u.ActiveAction.ResolveAt - sim.Now) : BattleSimulation.TickLength;
             sim.StunAllBut(u, windup);
-            sim.HoverUnit(u, sim.Terrain.OnGround(u.Position) + Vector3.up * sim.Rules.Deliverance.SplitRiseHeight, float.MaxValue, null, windup, 0f, true);
+            sim.HoverUnit(u, sim.Terrain.OnGround(u.Position) + Vector3.up * sim.Rules.Deliverance.SplitRiseHeight, float.MaxValue, windup, outlastsActions: true);
         }
 
         /// <summary>Is 'u' winding up its split (no stun, not even Unravel, stops it)?</summary>

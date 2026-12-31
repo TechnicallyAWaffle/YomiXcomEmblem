@@ -240,7 +240,7 @@ namespace TacticsGame.Core
             float touch = owner.ActionStat(def, ActionStat.Range);
             foreach (var e in new List<Unit>(sim.EnemiesOf(owner)))
             {
-                if (!e.IsAlive || e.HasStatus(StatusIds.Apotheosis) || sim.IsVoided(e) || e.IsUnstoppable || e.IsLifted || e.Hovering) continue;
+                if (!e.IsAlive || e.HasStatus(StatusIds.Apotheosis) || sim.IsVoided(e) || e.IsUnstoppable || e.IsHeldAloft) continue;
                 Vector3 d = e.Position - owner.Position; d.y = 0f;
                 if (d.magnitude - owner.BodyRadius - e.BodyRadius > touch + 1e-3f) continue;
                 Catch(sim, owner, def, e);

@@ -4,6 +4,23 @@ using UnityEngine;
 namespace TacticsGame.Core
 {
     /// <summary>
+    /// What keeps a unit off the ground, or brings it back down (Unit.Air). One at a time: what holds it up counts first
+    /// (a flyer that is lifted is Suspended). Every kind but Grounded and Flying comes down by itself.
+    /// </summary>
+    public enum AirState
+    {
+        Grounded,    // standing, walking, dashing or shoved along the ground
+        Flying,      // a unit that flies (Unit.IsFlyer): it moves about up there, and stays. Stunned, it may lie on the ground (BattleSimulation.IsFlyingAboveGround)
+        Hovering,    // up there by an ability of its own: it can act, not move (HoverState)
+        Suspended,   // held up there by someone else (LiftState: Amblivate), or in place for an execution
+        Slammed,     // in an aerial slam, carrying or carried (AerialSlamState, SlamCarriedState)
+        Leaping,     // on a Transcended Move through the air (TranscendedFlightState)
+        Dropping,    // coming in from the sky as a reinforcement (DropState)
+        Falling,     // on its way down out of control (Unit.FallLandAt)
+        Jumping,     // over a step in its walk (Unit.JumpEnd)
+    }
+
+    /// <summary>
     /// A special state a unit is in beyond its phase: holding someone, being held, lifted or hovering, in an aerial slam,
     /// channeling, in a Mesmerize counter. Kept on Unit.States. The simulation asks every state what it means for the unit
     /// (in the air? can it be teleported?) and tells every state what happens to it (a hit, a death, a shove), so a new
@@ -15,8 +32,9 @@ namespace TacticsGame.Core
         /// <summary>The unit it is on (set by Unit.AddState).</summary>
         public Unit Unit;
 
-        /// <summary>Held up in the air: nothing shoves it, melee can't reach it, and it can't walk or use moving abilities (Unit.IsLifted).</summary>
-        public virtual bool Airborne { get { return false; } }
+        /// <summary>How it holds the unit up in the air (Grounded: it doesn't). While it does, nothing shoves the unit, melee can't
+        /// reach it, and it can't walk or use moving abilities (Unit.IsHeldAloft).</summary>
+        public virtual AirState Air { get { return AirState.Grounded; } }
         /// <summary>A dodge doesn't dash it away (it dodges where it stands).</summary>
         public virtual bool BlocksDodgeDash { get { return false; } }
         /// <summary>A Mesmerize counter can't take it over.</summary>
@@ -106,21 +124,21 @@ namespace TacticsGame.Core
         public LeapArc Curve;           // the way it rises; without one (no Seconds), straight
         public string SourceId;
 
-        public override bool Airborne { get { return true; } }
+        public override AirState Air { get { return AirState.Suspended; } }
         public override void OnDeath(BattleSimulation sim) { Unit.RemoveState(this); }
     }
 
     /// <summary>
-    /// Hovering (Skyward Demise): a lift the unit made itself; it can act, and moves only if it Flies. The ability it starts up
-    /// there ends the hover once it lands (EndsAfterAction); Statuses come off when the hover ends. Damage knocks it down.
+    /// Hovering (Incineration): a lift the unit made itself; it can act, but not move. The ability it starts up there ends the
+    /// hover once it lands (EndsAfterAction). Damage knocks it down.
     /// </summary>
     public class HoverState : LiftState
     {
         public bool EndsAfterAction;
-        public List<string> Statuses;
-        public float DescendSeconds;   // the glide down when it ends; 0 = BattleSimulation.HoverDescendSeconds
-        public bool OutlastsActions;   // an ability started up there doesn't end it: only its time does (the Monarch's Ascension)
-        public bool Flies;             // it can move about up there: moves fly straight at its height (BattleSimulation.StartFlight)
+        public float DescendSeconds;   // the glide down when it ends; 0 = BattleRules.HoverDescendSeconds
+        public bool OutlastsActions;   // an ability started up there doesn't end it: only its time does (Split The Minds)
+
+        public override AirState Air { get { return AirState.Hovering; } }
 
         // Damage knocks it down, unless the unit is Unstoppable (it can't be knocked out of the air).
         public override void OnStruck(BattleSimulation sim, HitContext hit) { if (hit.Dealt > 0f && !Unit.IsUnstoppable) sim.EndHover(Unit, true, hit.Source); }
@@ -174,7 +192,7 @@ namespace TacticsGame.Core
         public ActionDefinition Definition;
         public AerialSlamInfo Path;     // the scripted flight both follow (AerialSlamPath)
 
-        public override bool Airborne { get { return true; } }
+        public override AirState Air { get { return AirState.Slammed; } }
         public override bool BlocksDodgeDash { get { return true; } }
         public override bool BlocksMesmerCounter { get { return true; } }
         public override bool BlocksTeleport { get { return true; } }
@@ -190,7 +208,7 @@ namespace TacticsGame.Core
     {
         public string CarrierId;
 
-        public override bool Airborne { get { return true; } }
+        public override AirState Air { get { return AirState.Slammed; } }
         public override bool BlocksDodgeDash { get { return true; } }
         public override bool BlocksMesmerCounter { get { return true; } }
         public override bool BlocksTeleport { get { return true; } }

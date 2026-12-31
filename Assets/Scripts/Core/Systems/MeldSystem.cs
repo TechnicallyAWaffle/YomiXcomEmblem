@@ -30,7 +30,7 @@ namespace TacticsGame.Core
         /// </summary>
         public void Begin(Unit u, Unit target, ActionDefinition def, float seconds, float healPerSecond, float exitDash, float strainReliefPerSecond = 0f)
         {
-            if (u == null || target == null || !u.IsAlive || !target.IsAlive || !target.IsLifted || u.GetState<MeldState>() != null) return;
+            if (u == null || target == null || !u.IsAlive || !target.IsAlive || !target.IsHeldAloft || u.GetState<MeldState>() != null) return;
             float ends = sim.Now + Mathf.Max(BattleSimulation.TickLength, seconds);
             u.AddState(new MeldState { TargetId = target.Id, Definition = def, EndsAt = ends, ExitDash = exitDash });
             sim.ApplyStatus(u, new StatusEffect
@@ -53,7 +53,7 @@ namespace TacticsGame.Core
                 var meld = u.GetState<MeldState>();
                 if (meld == null) continue;
                 var target = sim.GetUnit(meld.TargetId);
-                bool over = !u.IsAlive || sim.Now + 1e-4f >= meld.EndsAt || target == null || !target.IsAlive || !target.IsLifted;   // knocked out of the air: out early
+                bool over = !u.IsAlive || sim.Now + 1e-4f >= meld.EndsAt || target == null || !target.IsAlive || !target.IsHeldAloft;   // knocked out of the air: out early
                 if (over) End(u, meld, target);
             }
         }

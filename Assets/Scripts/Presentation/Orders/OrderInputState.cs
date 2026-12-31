@@ -507,7 +507,7 @@ namespace TacticsGame.Presentation
         /// <summary>The notice for why 'unit' can't be told to Move now: it is flying on a Transcended Move, or immobilized. Null: it can.</summary>
         public string CantMove(Unit unit)
         {
-            if (unit.Flight != null) return GameText.Get("orders.notice.flying", "Can't move while flying");
+            if (unit.TranscendedFlight != null) return GameText.Get("orders.notice.flying", "Can't move while flying");
             return Plan.Count == 0 && unit.IsRooted ? GameText.Get("orders.notice.immobilized", "Can't move: immobilized") : null;
         }
 

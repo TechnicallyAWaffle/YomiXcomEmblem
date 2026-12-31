@@ -174,7 +174,7 @@ namespace TacticsGame.Core
             var along = new List<float>();
             foreach (var e in sim.EnemiesOf(actor))
             {
-                if (e.IsLifted) continue;
+                if (e.IsHeldAloft) continue;
                 Vector3 v = e.Position - start; v.y = 0f;
                 float d = Vector3.Dot(v, dir), reach = actor.BodyRadius + e.BodyRadius;
                 if (d <= 0f || d > run + reach || (v - dir * d).magnitude > reach || !sim.HasSightOf(actor, def, e)) continue;

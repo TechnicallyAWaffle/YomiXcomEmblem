@@ -97,7 +97,7 @@ namespace TacticsGame.Core
             var target = sim.GetUnit(a.TargetUnitId);
             var actor = a.Actor;
             if (target != null) a.TargetPos = target.Position;   // the smite is set where the target stands now
-            if (actor.IsRooted || actor.IsLifted) return;
+            if (actor.IsRooted || actor.IsHeldAloft) return;
             var spot = BlinkSpot(sim, actor, a.TargetPos, Param(a.Definition, "blink_range"), Param(a.Definition, "min_distance"));
             sim.TeleportUnit(actor, spot, actor);
             float flies = Param(a.Definition, "flight_height");

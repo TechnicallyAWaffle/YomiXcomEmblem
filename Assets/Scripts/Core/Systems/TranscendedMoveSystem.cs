@@ -33,7 +33,8 @@ namespace TacticsGame.Core
     /// it where it is. From, To, Start and DropAt (when it lands) are LiftState's.</summary>
     public class TranscendedFlightState : LiftState
     {
-        public MoveInfo Flight;
+        public MoveInfo Way;
+        public override AirState Air { get { return AirState.Leaping; } }
     }
 
     /// <summary>It got where a Transcended Move took it with its attack still to come: that is its next order.</summary>
@@ -80,7 +81,7 @@ namespace TacticsGame.Core
             reason = null;
             if (!Has(u) || !u.IsAlive) reason = "it can't Transcend its Move";
             else if (u.IsRooted) reason = "immobilized";
-            else if (u.IsLifted) reason = "in the air";
+            else if (u.IsHeldAloft) reason = "in the air";
             else if (u.Phase == UnitPhase.Charging || u.Grapple != null) reason = "it can't Transcend its Move";
             else if (!Affords(u)) reason = "too much strain";
             return reason == null;
@@ -202,7 +203,7 @@ namespace TacticsGame.Core
         {
             string why;
             Vector3 beside = Beside(u, target);
-            if (!sim.HangsInAir(target)) return Way(u, u.Position, beside, out why, null, jagged);
+            if (!sim.IsFlyingAboveGround(target)) return Way(u, u.Position, beside, out why, null, jagged);
             Vector3 to = sim.Terrain.OnGround(sim.FreeSpotNear(u, Standing(u.Position, beside), beside, false));
             var up = Flown(u, u.Position, target.Position);
             if (up == null || !OpenAir(u, target.Position, to)) return null;
@@ -225,7 +226,7 @@ namespace TacticsGame.Core
 
         private Vector3 Beside(Unit u, Unit at)
         {
-            Vector3 under = sim.HangsInAir(at) ? sim.Terrain.OnGround(at.Position) : sim.LandingPoint(at);
+            Vector3 under = sim.IsFlyingAboveGround(at) ? sim.Terrain.OnGround(at.Position) : sim.LandingPoint(at);
             Vector3 back = u.Position - under; back.y = 0f;
             if (back.sqrMagnitude < 1e-4f) return under;
             Vector3 spot = sim.Terrain.OnGround(under + back.normalized * (u.BodyRadius + at.BodyRadius + BattleSimulation.StandingGap + 0.05f));
@@ -402,7 +403,7 @@ namespace TacticsGame.Core
             u.GlideEnd = -1f;
             var info = new MoveInfo { Path = new List<Vector3>(route.Path), Speed = u.EffectiveMoveSpeed(), Fly = true, Ramp = ramp, RampElapsed = elapsed };
             float lands = sim.Now + info.SecondsFor(FlightSystem.Length(route.Path));
-            u.AddState(new TranscendedFlightState { From = u.Position, To = route.End, Start = sim.Now, RiseEnd = lands, DropAt = lands, SourceId = u.Id, Flight = info });
+            u.AddState(new TranscendedFlightState { From = u.Position, To = route.End, Start = sim.Now, RiseEnd = lands, DropAt = lands, SourceId = u.Id, Way = info });
             sim.Emit(EventType.TranscendedFlight, u.Id, move.Next != null ? move.Next.TargetUnitId : null, info);
         }
 
@@ -435,7 +436,7 @@ namespace TacticsGame.Core
         internal void Fly(TranscendedFlightState f)
         {
             var u = f.Unit;
-            u.Position = FlightSystem.Along(f.Flight.Path, f.Flight.DistanceAt(sim.Now - f.Start));
+            u.Position = FlightSystem.Along(f.Way.Path, f.Way.DistanceAt(sim.Now - f.Start));
             if (u.IsRooted && Break(u, null)) return;
             if (sim.Now + 1e-4f < f.DropAt) return;
             u.RemoveState(f);
@@ -467,7 +468,7 @@ namespace TacticsGame.Core
             }
         }
 
-        private static bool UnderWay(Unit u, TranscendedMoveState m) { return m.Walk != null ? u.Move == m.Walk && u.Phase == UnitPhase.Moving : u.Flight != null; }
+        private static bool UnderWay(Unit u, TranscendedMoveState m) { return m.Walk != null ? u.Move == m.Walk && u.Phase == UnitPhase.Moving : u.TranscendedFlight != null; }
 
         /// <summary>It is where it was going: the attack it went for, if still to come, is what it does next.</summary>
         private void Arrive(Unit u)
@@ -504,7 +505,7 @@ namespace TacticsGame.Core
         /// <summary>Knocked out of the air: it falls straight down from where it is.</summary>
         internal bool Break(Unit u, Unit source)
         {
-            var f = u.Flight;
+            var f = u.TranscendedFlight;
             if (f == null) return false;
             u.RemoveState(f);
             End(u);
@@ -541,7 +542,7 @@ namespace TacticsGame.Core
         internal bool Holds(Unit u, out UnitCommand next)
         {
             next = null;
-            if (u.Flight != null)
+            if (u.TranscendedFlight != null)
             {
                 var m = u.GetState<TranscendedMoveState>();
                 if (m != null && m.Next != null) Strike(u, m);
@@ -631,7 +632,7 @@ namespace TacticsGame.Core
             else if (cmd.Type == CommandType.Action && cmd.WaitForRange && !cmd.AfterTranscendedMove && cmd.Action != null && !cmd.Action.IsRanged && (target = sim.GetUnit(cmd.TargetUnitId)) != null) to = target.Position;
             else return false;
             string reason;
-            if (target != null && (target.Flight != null || sim.CanUse(u, cmd.Action, target, out reason))) return false;
+            if (target != null && (target.TranscendedFlight != null || sim.CanUse(u, cmd.Action, target, out reason))) return false;
             Vector3 d = to - u.Position; d.y = 0f;
             if (d.magnitude > Rules.AiMaxDistance || !CanSpare(u)) return false;
 

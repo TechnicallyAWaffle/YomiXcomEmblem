@@ -99,7 +99,7 @@ static partial class Program
             var hits = Ev(sim, EventType.Damage).Where(x => x.ActorId == "s").Select(x => (DamageInfo)x.Payload).ToList();
             plainShot = rifle.Damage;
             moveWhy = Ev(sim, EventType.MoveStarted).Any(x => x.ActorId == "s") ? "accepted" : "refused";
-            bool down = !s.IsFlyer && !s.IsLifted && s.Position.y < 0.1f && !s.HasStatus(StatusIds.Skyward);
+            bool down = !s.IsFlyer && !s.IsHeldAloft && s.Position.y < 0.1f && !s.HasStatus(StatusIds.Skyward);
             Check(Math.Abs(leapt.z - 12f) < 0.5f && Math.Abs(leapt.y - 8f) < 0.1f, "Skyward Demise: leaps 12m out and 8m up (" + leapt + ")");
             Check(heightAtShot > 7.9f && moveWhy == "accepted" && Math.Abs(walked.x - 3f) < 0.3f, "Skyward Demise: flying at " + heightAtShot.ToString("0.0") + "m; a move order up there is " + moveWhy + " (to x " + walked.x.ToString("0.0") + ")");
             Check(hits.Count == 1 && Math.Abs(hits[0].Amount - plainShot * 1.5f) < 0.1f && down && !Ev(sim, EventType.Fall).Any(x => x.TargetId == "s"),

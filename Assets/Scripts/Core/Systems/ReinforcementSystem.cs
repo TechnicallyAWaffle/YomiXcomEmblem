@@ -20,6 +20,7 @@ namespace TacticsGame.Core
     /// </summary>
     public class DropState : LiftState
     {
+        public override AirState Air { get { return AirState.Dropping; } }
         public override void OnStruck(BattleSimulation sim, HitContext hit)
         {
             if (hit.Dealt > 0f && !Unit.IsUnstoppable) sim.Reinforcements.KnockOutOfDrop(Unit, hit.Source);

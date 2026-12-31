@@ -50,7 +50,7 @@ namespace TacticsGame.Core
             if (unit.Phase == UnitPhase.Charging) return DecideCharge(sim, unit, sim.NearestEnemy(unit));
             if (unit.Grapple != null) return UnitCommand.HoldGrapple(unit.Id);   // headbutt until the stun runs out, then throw
             if (sim.NearestEnemy(unit) == null) return UnitCommand.Idle(unit.Id, 1f);
-            if (unit.IsLifted) return FromTheAir(sim, unit);
+            if (unit.IsHeldAloft) return FromTheAir(sim, unit);
             return React(sim, unit) ?? Choose(sim, unit, Options(sim, unit));
         }
 
@@ -296,7 +296,7 @@ namespace TacticsGame.Core
             }
             float strainCap = tactics.EvasionJudgment > 0f && !major ? unit.MaxStrain * Mathf.Lerp(1f, W(unit).HighStrain, tactics.EvasionJudgment) : unit.MaxStrain;
 
-            bool canMove = !unit.IsRooted && !unit.CannotMove && (!unit.IsLifted || unit.CanFly);
+            bool canMove = !unit.IsRooted && !unit.CannotMove && !unit.IsHeldAloft;
             var exits = canMove ? Exits(sim, unit, clear) : new List<Vector3>();
 
             // Walk (or fly) out in time.
@@ -305,7 +305,7 @@ namespace TacticsGame.Core
             float speed = Mathf.Max(0.01f, sim.WalkSpeedOf(unit));
             foreach (var p in exits)
             {
-                float walk = unit.CanFly ? Flat(unit.Position, p) : PathLength(sim, unit, p);
+                float walk = PathLength(sim, unit, p);
                 if (walk < 0f || walk / speed > time) continue;
                 float s = score(p);
                 if (s > bestScore) { bestScore = s; best = p; }
@@ -314,7 +314,7 @@ namespace TacticsGame.Core
 
             if (minor) return null;   // not worth strain (a blink, a dash or a guard): it takes the hit and gets on with it
 
-            if (canMove && !unit.IsLifted)
+            if (canMove)
             {
                 // A blink or dash of its own aimed at the ground, quick enough.
                 var dashRole = AbilityRoles.Find(unit, AbilityRole.Dash);
@@ -403,7 +403,8 @@ namespace TacticsGame.Core
                     if (!clear(p)) continue;
                     Vector3 past = p + dir * W(unit).EvadeClearance;
                     if (clear(past)) p = past;
-                    if (!unit.CanFly) { p = sim.WalkablePointNear(p, unit.Position); if (!clear(p)) continue; }
+                    p = sim.WalkablePointNear(p, unit.Position);
+                    if (!clear(p)) continue;
                     if (!free(p)) continue;
                     exits.Add(p);
                     break;

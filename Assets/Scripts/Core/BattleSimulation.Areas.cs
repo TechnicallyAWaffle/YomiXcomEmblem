@@ -352,7 +352,7 @@ namespace TacticsGame.Core
             if (carrier == null || target == null || !carrier.IsAlive || !target.IsAlive || carrier == target) return;
             if (target.Phase != UnitPhase.Stunned || def.DisplaceDistance <= 0f) return;   // a stun-immune target slipped the grab
             if (!CanDisplace(target, carrier)) return;   // Unstoppable: not carried off
-            if (carrier.IsLifted || target.IsLifted || carrier.FallLandAt >= 0f || target.FallLandAt >= 0f || carrier.Phase == UnitPhase.Stunned) return;
+            if (carrier.IsHeldAloft || target.IsHeldAloft || carrier.FallLandAt >= 0f || target.FallLandAt >= 0f || carrier.Phase == UnitPhase.Stunned) return;
             if (target.HeldById != null) Grapples.ReleaseHeld(target);
             if (target.Grapple != null) Grapples.End(target);
             if (carrier.Grapple != null) Grapples.End(carrier);
