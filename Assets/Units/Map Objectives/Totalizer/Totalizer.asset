@@ -20,10 +20,10 @@ MonoBehaviour:
     Defense: 0
     Complexity: 0
     Speed: 0
-  MaxHealth: 120
+  MaxHealth: 80
   BaseDodge: 0
   BaseBlock: 0
-  MaxStrain: 100
+  MaxStrain: 80
   StrainRecoveryPerSecond: 0
   StrainRecoveryDelay: 1
   ActionSpeed: 1
@@ -71,7 +71,9 @@ MonoBehaviour:
   ExecutionStarter: {fileID: 0}
   ExecutionFollowup: {fileID: 0}
   ExecutionFinisher: {fileID: 0}
-  Description: 'An enemy elite is protected by a Totalizer, granting it unmatched power and defense as long as the Makina is alive. Destroy it to cut off the elite''s power, and its last hold on sanity.'
+  Description: An enemy elite is protected by a Totalizer, granting it unmatched
+    power and defense as long as the Makina is alive. Destroy it to cut off the elite's
+    power, and its last hold on sanity.
   Universal: {fileID: 0}
   Dash: {fileID: 0}
   Flies: 0
