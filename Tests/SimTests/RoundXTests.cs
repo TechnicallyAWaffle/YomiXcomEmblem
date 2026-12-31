@@ -153,7 +153,7 @@ static partial class Program
             Check(step == 3 && marked && fated && otherAllowed, "Chain: Destiny marks, Fate makes it FATED, Witness follows; linked, Fate could go at another target too");
             Check(yFate > 4.5f && yWitness > 4.5f, "Chain: still " + yFate.ToString("0.0") + "m / " + yWitness.ToString("0.0") + "m up for the follow-ups");
             Check(Math.Abs(witness - (30f + 0.2f * missingBefore)) < 0.6f, "Witness To The End: " + witness.ToString("0.0") + " = 30 + 20% of " + missingBefore.ToString("0") + " missing");
-            Check(s.Position.y < 0.2f && !s.Hovering, "Chain: back on the ground after Witness (" + s.Position.y.ToString("0.0") + "m)");
+            Check(s.Position.y < 0.2f && !s.IsFlyer, "Chain: back on the ground after Witness (" + s.Position.y.ToString("0.0") + "m)");
         }
 
         // --- Destiny dodged: linked all the same (it was used), and it comes down after its recovery.

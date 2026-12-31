@@ -32,6 +32,7 @@ namespace TacticsGame.Presentation
             public readonly Dictionary<string, int> Stacks = new Dictionary<string, int>();   // stack counts above 1 (Flowing Death's chain)
             // Timed statuses (Trance, Focus under way, a slow on it...): when each runs out, and how long it ran from (for its bar).
             public readonly Dictionary<string, StatusTimerInfo> Timers = new Dictionary<string, StatusTimerInfo>();
+            public readonly List<SchemaDefinition> Schemas = new List<SchemaDefinition>();   // the ones it holds, the next one used first
             public bool Dead;
             public bool Makina;   // a Makina (UnitDefinition.Makina): once down, its name and bars go, as a fallen enemy's do
             public string Activity = "";
@@ -50,6 +51,8 @@ namespace TacticsGame.Presentation
         public readonly Dictionary<string, UnitReadout> Units = new Dictionary<string, UnitReadout>();
         public readonly Dictionary<string, ActionDefinition> Defs = new Dictionary<string, ActionDefinition>();
         public readonly Dictionary<string, StatusSpec> StatusSpecs = new Dictionary<string, StatusSpec>();
+        /// <summary>The Schemas the battle's abilities give, by id.</summary>
+        private readonly Dictionary<string, SchemaDefinition> schemas = new Dictionary<string, SchemaDefinition>();
         private readonly HashSet<string> variedStatuses = new HashSet<string>();   // given by abilities with different numbers (Slowed)
         public readonly List<string> Lines = new List<string>();
         private BattleLogText logText;
@@ -60,6 +63,7 @@ namespace TacticsGame.Presentation
         {
             Units.Clear();
             Defs.Clear();
+            schemas.Clear();
             Lines.Clear();
             BattleOver = false;
             LogText();
@@ -74,7 +78,7 @@ namespace TacticsGame.Presentation
                     Makina = u.IsMakina,
                 };
                 foreach (var a in u.KnownActions())
-                    for (var d = a; d != null && !Defs.ContainsKey(d.Id); d = d.LinkedAction) Defs[d.Id] = d;
+                    Learn(a);
             }
             foreach (var a in timeline.InitialState.ExtraActions) if (a != null && !Defs.ContainsKey(a.Id)) Defs[a.Id] = a;   // BROKEN ASCENSION
             // What each status does, from the abilities that give it (for the details panel).
@@ -90,6 +94,16 @@ namespace TacticsGame.Presentation
                         if (!StatusSpecs.TryGetValue(s.Id, out known)) StatusSpecs[s.Id] = s;
                         else if (!s.Modifiers.SequenceEqual(known.Modifiers)) variedStatuses.Add(s.Id);
                     }
+            }
+        }
+
+        /// <summary>An ability of the battle's, with what it casts and the Schemas it gives.</summary>
+        private void Learn(ActionDefinition a)
+        {
+            for (var d = a; d != null && !Defs.ContainsKey(d.Id); d = d.LinkedAction)
+            {
+                Defs[d.Id] = d;
+                if (d.Schemas != null) foreach (var s in d.Schemas) if (s != null) schemas[s.Id] = s;
             }
         }
 
@@ -283,6 +297,11 @@ namespace TacticsGame.Presentation
                 case TacticsGame.Core.EventType.StatusExpired:
                     if (actor != null) { actor.Statuses.Remove((string)evt.Payload); actor.Timers.Remove((string)evt.Payload); actor.Stacks.Remove((string)evt.Payload); }
                     break;
+                case TacticsGame.Core.EventType.SchemasChanged:
+                    if (actor == null) break;
+                    actor.Schemas.Clear();
+                    foreach (var id in (string[])evt.Payload) { SchemaDefinition s; if (schemas.TryGetValue(id, out s)) actor.Schemas.Add(s); }
+                    break;
                 case TacticsGame.Core.EventType.StatusStacks:
                 {
                     var st = (StatusStacksInfo)evt.Payload;
@@ -332,7 +351,7 @@ namespace TacticsGame.Presentation
                     if (u == null) break;
                     Units[u.Id] = new UnitReadout { Name = u.DisplayName, Team = u.Team, Health = u.Health, MaxHealth = u.MaxHealth, Strain = u.Strain, MaxStrain = u.MaxStrain, StrainName = u.StrainName, Passives = u.Passives != null ? new List<string>(u.Passives) : new List<string>(), AlwaysOn = AlwaysOnOf(u), Makina = u.IsMakina };
                     foreach (var a in u.KnownActions())
-                        for (var d = a; d != null && !Defs.ContainsKey(d.Id); d = d.LinkedAction) Defs[d.Id] = d;
+                        Learn(a);
                     break;
                 }
                 case TacticsGame.Core.EventType.Death:

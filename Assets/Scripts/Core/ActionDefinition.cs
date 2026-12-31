@@ -168,6 +168,10 @@ namespace TacticsGame.Core
         public float BlockPierce = 0f;        // 0.5 = ignores half of the target's block
         [Tooltip("Damage multiplier against a target that is stunned when the hit lands (Lethal Prescience: 3). 1 = none.")]
         public float StunnedDamageMultiplier = 1f;
+        [Tooltip("Its own chance to strike critically (0.5: 50%). Schemas and Etchings add to it.")]
+        [Range(0f, 1f)] public float CritChance = 0f;
+        [Tooltip("How much more its critical strikes deal (1: double).")]
+        [Min(0f)] public float CritDamage = 0f;
 
         [Header("Forms (the Forsaken)")]
         [Tooltip("The Forsaken's other form of this ability: while Diverged, this one is swapped for it (Divulge -> Devour). Empty: the same in both forms.")]
@@ -266,6 +270,10 @@ namespace TacticsGame.Core
         [Header("Linked action")]
         [Tooltip("The action a stance or reaction fires: Take Aim's Snipe, Retaliate's free shot.")]
         public ActionDefinition LinkedAction;
+
+        [Header("Schemas")]
+        [Tooltip("The Schemas it gives its user (gain_schema), or picks from (random_schemas).")]
+        public List<SchemaDefinition> Schemas = new List<SchemaDefinition>();
 
         [Header("Charge (IsCharge)")]
         [Tooltip("Using it starts a charge: the unit can only keep charging or release it, targeting at release. Any unshielded damage breaks the charge.")]

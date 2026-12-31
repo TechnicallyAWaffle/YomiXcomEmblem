@@ -44,21 +44,6 @@ static partial class Program
             Check(Math.Abs(cm.SimTime - want) < 0.03f, "Mantra of Focus x" + copies + ": Clear Mind at " + cm.SimTime.ToString("0.000") + "s (" + want + ")");
         }
 
-        // --- Mark of the Unmaker: the shot at a 3-stack target asks for its own look.
-        {
-            var ss = squad.Sharpshooter;
-            var sim = FirstSeed(seed =>
-            {
-                var st = new BattleState(); st.Units.AddRange(new[] { U(ss, "p", Team.Player, 0, 0), Dummy("e", Team.Enemy, 0, 8, 1000f) });
-                var s = new BattleSimulation(st, seed, enemyAI: new WaitAI());
-                Run(s, u => UnitCommand.UseAction(u.Id, A(u, "mark_of_the_unmaker"), "e"), 12);
-                return s;
-            }, s => Ev(s, EventType.Unravel).Any(x => x.TargetId == "e"), 30);
-            var fx = Ev(sim, EventType.AbilityFx).Where(x => ((FxInfo)x.Payload).Kind == "unmade").ToList();
-            var fated = Ev(sim, EventType.StatusApplied).FirstOrDefault(x => x.TargetId == "e" && (string)x.Payload == StatusIds.Fated);
-            Check(fx.Count >= 1 && Math.Abs(fx[0].SimTime - fated.SimTime) < 1e-3f, "Mark of the Unmaker: the unmaking shot has its own effect (" + fx.Count + "), as it Fates the target");
-        }
-
         // --- Wraith: runs at the nearest enemy and rends it.
         {
             var st = new BattleState(); st.Units.AddRange(new[] { U(enemies.Wraith, "w", Team.Enemy, 0, 12), Dummy("p", Team.Player, 0, 0), Dummy("far", Team.Player, 20, 20) });

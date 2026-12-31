@@ -23,6 +23,7 @@ namespace TacticsGame.Core
         LinkedAction = 1 << 9,
         Charge = 1 << 10,
         Projectiles = 1 << 11,
+        Schemas = 1 << 12,
     }
 
     // ---- Id fields the editor offers as a list (Editor/IdDrawers.cs). Validate Content checks the same ids.

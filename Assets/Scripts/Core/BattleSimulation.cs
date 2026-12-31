@@ -144,6 +144,8 @@ namespace TacticsGame.Core
         public readonly PlanSystem Plans;
         /// <summary>The squad finishing off the last enemy together (ExecutionSystem).</summary>
         public readonly ExecutionSystem Executions;
+        /// <summary>The Schemas units hold and their abilities use up (SchemaSystem).</summary>
+        public readonly SchemaSystem Schemas;
         private bool playerTurnOpen;   // true while the sim is paused on a player unit's turn (move-cancel window)
         private int deployCounter;
         private readonly Dictionary<string, int> serials = new Dictionary<string, int>();
@@ -207,6 +209,7 @@ namespace TacticsGame.Core
             Grants = new GrantSystem(this);
             Plans = new PlanSystem(this);
             Executions = new ExecutionSystem(this);
+            Schemas = new SchemaSystem(this);
             Timeline = new BattleTimeline { InitialState = start.Clone() };
             State = start.Clone();
             if (State.Terrain == null) State.Terrain = Timeline.InitialState.Terrain = new TerrainMap();
@@ -565,6 +568,11 @@ namespace TacticsGame.Core
         /// checkResources = false previews a later queued order, whose resources are only known when it starts.</summary>
         public bool CanUse(Unit actor, ActionDefinition def, Unit target, out string reason, bool checkResources = true, bool transcend = false)
         {
+            using (Schemas.Judge(actor, def, transcend)) return CanUseNow(actor, def, target, out reason, checkResources, transcend);
+        }
+
+        private bool CanUseNow(Unit actor, ActionDefinition def, Unit target, out string reason, bool checkResources, bool transcend)
+        {
             reason = null;
             if (checkResources && !CanAfford(actor, def, out reason, target != null ? target.Id : null, transcend)) return false;
             if (def.Targeting == TargetType.Enemy)
@@ -701,6 +709,14 @@ namespace TacticsGame.Core
             return CanUse(actor, def, target, out reason, false);
         }
 
+        /// <summary>As a dash up to 'target' lands (its windup is over): does it still go? The target was in range as it set out;
+        /// one that has moved off since is still caught, as Phantom Strike's is. Not one that fell, hid or changed sides.</summary>
+        public bool DashStillGoes(Unit actor, ActionDefinition def, Unit target)
+        {
+            string reason;
+            return target != null && target.IsAlive && (CanUse(actor, def, target, out reason, false) || reason == "out of range");
+        }
+
         public IEnumerable<Unit> EnemiesOf(Unit unit)
         {
             foreach (var u in State.Units)
@@ -766,7 +782,10 @@ namespace TacticsGame.Core
         /// <summary>Grant an immediate reaction action (Retaliate's free shot, a Snipe from Take Aim...).
         /// It runs alongside the actor's normal state: it does not require or change the actor's phase.</summary>
         /// <param name="duringChannel">It is the channel's own reaction (a channel that fires reactions): allowed while channeling.</param>
-        public ActionInstance QueueFreeAction(Unit actor, ActionDefinition def, string targetId, float windupOverride = -1f, float damageMultiplier = 1f, bool duringChannel = false)
+        /// <param name="heavy">Its hits are Heavy impacts, whatever the ability's own (Take Aim's shots).</param>
+        /// <param name="schemas">The Schemas its hits have; null: those of the ability it is the LinkedAction of.</param>
+        public ActionInstance QueueFreeAction(Unit actor, ActionDefinition def, string targetId, float windupOverride = -1f, float damageMultiplier = 1f, bool duringChannel = false,
+                                              bool heavy = false, List<SchemaDefinition> schemas = null)
         {
             if (!actor.IsAlive || (actor.Phase == UnitPhase.Channeling && !duringChannel)) return null;   // a channel allows nothing else, reactions included
             var behavior = ActionBehaviors.Get(def.BehaviorId);
@@ -775,10 +794,11 @@ namespace TacticsGame.Core
             {
                 Actor = actor, Definition = def, Behavior = behavior, TargetUnitId = targetId,
                 StartedAt = Now, ResolveAt = Now + windup, IsFree = true, DamageMultiplier = damageMultiplier,
+                MadeHeavy = heavy, Schemas = schemas ?? Schemas.ForReaction(actor, def),
             };
             freeActions.Add(inst);
             Emit(EventType.ActionStarted, actor.Id, targetId,
-                new ActionStartedInfo { ActionId = def.Id, Windup = windup, Recovery = 0f, Free = true, Range = actor.RangeOf(def), Radius = actor.ActionStat(def, ActionStat.AreaRadius) });
+                new ActionStartedInfo { ActionId = def.Id, Windup = windup, Recovery = 0f, Free = true, Heavy = heavy, Range = actor.RangeOf(def), Radius = actor.ActionStat(def, ActionStat.AreaRadius) });
             return inst;
         }
     }

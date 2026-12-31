@@ -166,8 +166,8 @@ namespace TacticsGame.Core
         {
             var actor = a.Actor; var def = a.Definition;
             var target = sim.GetUnit(a.TargetUnitId);
-            if (target == null || !target.IsAlive || !sim.InReach(actor, def, target)) return;
-            DashBeside(sim, actor, target);
+            if (!sim.DashStillGoes(actor, def, target)) return;
+            if (!DashBeside(sim, actor, target)) return;
             effects.Add(new AttackEffect
             {
                 Source = actor, TargetId = target.Id, Definition = def, DamageMultiplier = a.DamageMultiplier, Tag = a.Tag, IgnoreRange = true,
@@ -176,11 +176,20 @@ namespace TacticsGame.Core
         }
 
         /// <summary>Dash 'actor' up to 'target', stopping at arm's length on the side it comes from, straight through walls and
-        /// cover (BattleSimulation.PhaseDashBeside).</summary>
-        public static void DashBeside(BattleSimulation sim, Unit actor, Unit target)
+        /// cover (BattleSimulation.PhaseDashBeside). False: it can't dash (IMMOBILIZED since it set out) and isn't beside it already.</summary>
+        public static bool DashBeside(BattleSimulation sim, Unit actor, Unit target)
         {
-            if (actor.IsRooted) return;
+            if (actor.IsRooted) return IsBeside(actor, target);
             sim.PhaseDashBeside(actor, target, BattleSimulation.DashDuration);
+            return true;
+        }
+
+        private const float ArmsLength = 1f;   // between their bodies: close enough to strike without the dash
+
+        /// <summary>Is 'actor' at arm's length from 'target' where it stands?</summary>
+        public static bool IsBeside(Unit actor, Unit target)
+        {
+            return Vector3.Distance(actor.Position, target.Position) <= actor.BodyRadius + target.BodyRadius + ArmsLength;
         }
     }
 
@@ -347,10 +356,9 @@ namespace TacticsGame.Core
         {
             var actor = a.Actor; var def = a.Definition;
             var target = sim.GetUnit(a.TargetUnitId);
-            if (target == null || !target.IsAlive || !sim.InReach(actor, def, target)) { a.TargetUnitId = null; return; }   // nothing there: no weakpoints either
+            if (!sim.DashStillGoes(actor, def, target) || !DuetBehavior.DashBeside(sim, actor, target)) { a.TargetUnitId = null; return; }   // nothing there: no weakpoints either
             foreach (var spec in def.TargetStatusesOnHit)
                 if (spec != null && spec.AppliesToUnit(actor, target)) effects.Add(new ApplyStatusEffect { Source = actor, TargetId = target.Id, Status = spec.Create(sim.Now, actor.Id, def.LinkedAction, actor.DurationScale(def)) });
-            DuetBehavior.DashBeside(sim, actor, target);
         }
     }
 
@@ -393,7 +401,7 @@ namespace TacticsGame.Core
         {
             var actor = a.Actor; var def = a.Definition;
             var target = sim.GetUnit(a.TargetUnitId);
-            if (target == null || !target.IsAlive || !sim.InReach(actor, def, target)) return;
+            if (!sim.DashStillGoes(actor, def, target) || (actor.IsRooted && !DuetBehavior.IsBeside(actor, target))) return;
             Vector3 dir = target.Position - actor.Position; dir.y = 0f;
             dir = dir.sqrMagnitude > 1e-6f ? dir.normalized : Vector3.forward;
             Vector3 beside = actor.IsRooted ? actor.Position : sim.PhaseDashBeside(actor, target, BattleSimulation.DashDuration);
@@ -756,8 +764,8 @@ namespace TacticsGame.Core
         {
             var actor = a.Actor; var def = a.Definition;
             var target = sim.GetUnit(a.TargetUnitId);
-            if (target == null || !target.IsAlive || !sim.InReach(actor, def, target)) return;
-            DashBeside(sim, actor, target);
+            if (!sim.DashStillGoes(actor, def, target)) return;
+            if (!DashBeside(sim, actor, target)) return;
             float radius = Param(def, "ally_radius");
             effects.Add(new AttackEffect
             {
@@ -878,8 +886,8 @@ namespace TacticsGame.Core
         {
             var actor = a.Actor; var def = a.Definition;
             var target = sim.GetUnit(a.TargetUnitId);
-            if (target == null || !target.IsAlive || !sim.InReach(actor, def, target)) return;
-            DuetBehavior.DashBeside(sim, actor, target);
+            if (!sim.DashStillGoes(actor, def, target)) return;
+            if (!DuetBehavior.DashBeside(sim, actor, target)) return;
             float scale = actor.DurationScale(def) * (Passives.NemesisOf(target, actor) != null ? Param(def, "nemesis_duration") : 1f);
             foreach (var spec in def.TargetStatusesOnHit)
                 if (spec != null && spec.AppliesToUnit(actor, target))

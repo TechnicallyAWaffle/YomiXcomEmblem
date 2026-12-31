@@ -93,6 +93,7 @@ namespace TacticsGame.Core
                 UnitCommand cmd = null;
                 if (!charging && TranscendedMoves.Holds(unit, out cmd)) continue;   // in the air on a Transcended Move: no orders until it lands
                 if (!charging && TryCompel(unit)) continue;   // Beckoned: it walks where it was called, not where it would go
+                if (!charging && TryRepeat(unit)) continue;   // an ability that keeps firing (Banish): its orders wait
 
                 bool isPlayer = unit.PlayerOrdered;   // an AI-played summon on the squad's side decides for itself, and so does a Maddened unit
                 if (isPlayer)
@@ -149,6 +150,25 @@ namespace TacticsGame.Core
         {
             cmd = HoldEnemies && unit.Team == Team.Enemy ? Plans.Next(unit) : null;
             return cmd != null;
+        }
+
+        /// <summary>'u's ability under way fires again on the same order once it is ready, for as long as its behavior says
+        /// (ActionBehavior.Repeats). What it was ordered to do next waits.</summary>
+        public void RepeatAction(Unit u, UnitCommand order)
+        {
+            u.RemoveState<RepeatState>();
+            u.AddState(new RepeatState { Order = order });
+        }
+
+        private bool TryRepeat(Unit u)
+        {
+            var again = u.GetState<RepeatState>();
+            if (again == null) return false;
+            var behavior = ActionBehaviors.Get(again.Order.Action.BehaviorId);
+            bool goes = behavior.Repeats(this, u, again.Order);
+            if (goes) StartAction(u, again.Order, behavior);   // still on it, so its Schemas are the first one's (SchemaSystem)
+            u.RemoveState(again);
+            return goes;
         }
 
         /// <summary>Gone without anyone killing it (a ghost whose cast is over): a death credited to itself.</summary>
@@ -360,7 +380,7 @@ namespace TacticsGame.Core
                     }
                     // Point-targeted actions must land in range; a line only takes its direction from the point.
                     var behavior = ActionBehaviors.Get(cmd.Action.BehaviorId);
-                    if (!InAimRange(unit, cmd.Action, unit.Position, cmd.TargetPos))
+                    using (Schemas.Judge(unit, cmd.Action, cmd.Transcend)) if (!InAimRange(unit, cmd.Action, unit.Position, cmd.TargetPos))
                     {
                         if (cmd.WaitForRange && target != null) { reason = "out of range"; return StartChase(unit, cmd, target, out reason); }   // aimed at a unit's feet (an automatic follow-up): it walks in
                         cmd = cmd.Clone();

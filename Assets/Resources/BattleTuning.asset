@@ -97,7 +97,7 @@ MonoBehaviour:
       AirClearance: 0.15
       DetourRatio: 1.5
       DetourMin: 4
-      MaxDistance: 25
+      MaxDistance: 35
       AiPack: 2
       AiSecondsSaved: 0.25
       AiMinDistance: 5
@@ -131,3 +131,13 @@ MonoBehaviour:
       TerritoryGrowth: 0.5
       NemesisSeconds: 5
       NemesisDamageBonus: 0.3
+    Executions:
+      ThresholdPerUnit: 0.25
+      LeftShare: 0.25
+      StarterShare: 0.25
+      FollowupShare: 0.5
+      OpeningSeconds: 0.12
+      Speed: 1.5
+      RushMaxSeconds: 0.4
+      DropSeconds: 0.35
+      AftermathSeconds: 1

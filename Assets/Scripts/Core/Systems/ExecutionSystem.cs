@@ -130,6 +130,9 @@ namespace TacticsGame.Core
             return Mathf.Min(lost, most);
         }
 
+        /// <summary>Did a blow of 'source''s just set off 'target''s execution (it starts as this tick ends)?</summary>
+        internal bool SetOffBy(Unit target, Unit source) { return struck != null && struck == target && striker == source; }
+
         /// <summary>'u', at 0 health, is kept alive by one: about to start or playing out.</summary>
         internal bool Spares(Unit u)
         {

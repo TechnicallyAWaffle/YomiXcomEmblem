@@ -281,7 +281,9 @@ namespace TacticsGame.Core
         public bool CannotDodge { get { return Definition != null && Definition.CannotDodge; } }
         /// <summary>A map objective (UnitDefinition.MapObjective): it doesn't count toward victory.</summary>
         public bool IsMapObjective { get { return Definition != null && Definition.MapObjective; } }
-        public bool HoverEndsAfterAction { get { var h = Hover; return h != null && h.EndsAfterAction; } }
+        public bool HoverEndsAfterAction { get { var h = Hover; if (h != null) return h.EndsAfterAction; var f = TemporaryFlight; return f != null && f.EndsAfterAction; } }
+        /// <summary>Flying for a while, or null.</summary>
+        public TemporaryFlightState TemporaryFlight { get { return GetState<TemporaryFlightState>(); } }
         /// <summary>The action of its own it is about to land (ActionInstance.ResolveAt): the one it winds up, or channels if the
         /// channel comes first (ActionDefinition.LandsAfterChannel). Null: none.</summary>
         public ActionInstance LandingAction
@@ -405,6 +407,7 @@ namespace TacticsGame.Core
                 if (haste > 0f) v /= 1f + haste;
             }
             if (stat == Core.ActionStat.Cooldown) v *= CooldownMult();
+            for (int i = 0; i < States.Count; i++) v = States[i].AdjustActionStat(def, stat, v);
             return Stats.AllowsNegative(stat) ? v : Mathf.Max(0f, v);
         }
 

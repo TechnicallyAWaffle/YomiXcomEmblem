@@ -86,53 +86,33 @@ static partial class Program
             var s = sim.GetUnit("s");
             int n = 0;
             float heightAtShot = 0f, plainShot = 0f;
-            string moveWhy = null;
+            string moveWhy = null; Vector3 leapt = Vector3.zero, walked = Vector3.zero;
             Run(sim, u =>
             {
                 n++;
                 if (n == 1) return UnitCommand.UseActionAt(u.Id, A(u, "skyward_demise"), new Vector3(0, 0, 12));
                 if (n == 2) { heightAtShot = u.Position.y; return UnitCommand.Wait(u.Id, 0.4f); }   // let the rise finish
-                if (n == 3) return UnitCommand.MoveTo(u.Id, new Vector3(3, 0, 12));   // refused up there: it is asked again
-                if (n == 4) { heightAtShot = u.Position.y; return UnitCommand.UseAction(u.Id, A(u, "rifle_shot"), "e"); }
+                if (n == 3) { leapt = u.Position; return UnitCommand.MoveTo(u.Id, new Vector3(3, 0, 12)); }
+                if (n == 4) { heightAtShot = u.Position.y; walked = u.Position; return UnitCommand.UseAction(u.Id, A(u, "rifle_shot"), "e"); }
                 return UnitCommand.Wait(u.Id, 0.5f);
             }, 10);
             var hits = Ev(sim, EventType.Damage).Where(x => x.ActorId == "s").Select(x => (DamageInfo)x.Payload).ToList();
             plainShot = rifle.Damage;
-            var lift = Ev(sim, EventType.Lift).FirstOrDefault(x => x.TargetId == "s");
-            var li = lift.Type == EventType.Lift ? (LiftInfo)lift.Payload : default(LiftInfo);
             moveWhy = Ev(sim, EventType.MoveStarted).Any(x => x.ActorId == "s") ? "accepted" : "refused";
-            bool down = !s.Hovering && !s.IsLifted && s.Position.y < 0.1f && !s.HasStatus(StatusIds.Skyward);
-            Check(li.Hover && Math.Abs(li.To.z - 12f) < 0.5f && Math.Abs(li.To.y - 8f) < 0.1f, "Skyward Demise: leaps 12m out and 8m up (" + li.To + ")");
-            Check(heightAtShot > 7.9f && moveWhy == "refused", "Skyward Demise: hovering at " + heightAtShot.ToString("0.0") + "m; a move order up there is " + moveWhy);
+            bool down = !s.IsFlyer && !s.IsLifted && s.Position.y < 0.1f && !s.HasStatus(StatusIds.Skyward);
+            Check(Math.Abs(leapt.z - 12f) < 0.5f && Math.Abs(leapt.y - 8f) < 0.1f, "Skyward Demise: leaps 12m out and 8m up (" + leapt + ")");
+            Check(heightAtShot > 7.9f && moveWhy == "accepted" && Math.Abs(walked.x - 3f) < 0.3f, "Skyward Demise: flying at " + heightAtShot.ToString("0.0") + "m; a move order up there is " + moveWhy + " (to x " + walked.x.ToString("0.0") + ")");
             Check(hits.Count == 1 && Math.Abs(hits[0].Amount - plainShot * 1.5f) < 0.1f && down && !Ev(sim, EventType.Fall).Any(x => x.TargetId == "s"),
                 "Skyward Demise: the shot from the air hits for " + (hits.Count > 0 ? hits[0].Amount.ToString("0.0") : "-") + " (1.5x), then it glides down, boost gone, no fall");
         }
 
-        // --- Skyward Demise: damage knocks the hovering unit down with fall damage; left alone it comes down after 2.5s.
+        // --- Skyward Demise: left alone it comes down after 2.5s.
         {
-            var zap = Fake.Make<ActionDefinition>();
-            zap.Id = "zap_air"; zap.Range = 50f; zap.Windup = 0.1f; zap.Recovery = 5f; zap.Damage = 5f; zap.BaseAccuracy = 5f; zap.PiercesTerrain = true;
-            var st = new BattleState(); st.Units.AddRange(new[] { U(squad.Sharpshooter, "s", Team.Player, 0, 0), U(gunner, "e", Team.Enemy, 0, 20) });
-            bool fired = false;
-            var sim = new BattleSimulation(st, 95, enemyAI: new FuncAI((sm, u) =>
-            {
-                var s0 = sm.GetUnit("s");
-                if (!fired && s0.Hovering && sm.Now > s0.Lift.RiseEnd) { fired = true; return UnitCommand.UseAction(u.Id, zap, "s"); }
-                return UnitCommand.Wait(u.Id, 0.2f);
-            }));
-            sim.GetUnit("s").BaseDodge = 0f;
-            int n = 0;
-            Run(sim, u => n++ == 0 ? UnitCommand.UseActionAt(u.Id, A(u, "skyward_demise"), new Vector3(0, 0, 10)) : UnitCommand.Wait(u.Id, 0.3f), 30);
-            var fall = Ev(sim, EventType.Fall).FirstOrDefault(x => x.TargetId == "s");
-            var fallHit = Ev(sim, EventType.Damage).FirstOrDefault(x => x.TargetId == "s" && ((DamageInfo)x.Payload).ActionId == "fall");
-            Check(fall.Type == EventType.Fall && fallHit.Type == EventType.Damage && Math.Abs(((DamageInfo)fallHit.Payload).Amount - (sim.Rules.FallDamageBase + sim.Rules.FallDamagePerMeter * 8f)) < 0.5f,
-                "Skyward Demise: hit in the air, it falls and takes " + (fallHit.Type == EventType.Damage ? ((DamageInfo)fallHit.Payload).Amount.ToString("0") : "-") + " fall damage");
-
+            int n;
             var st2 = new BattleState(); st2.Units.AddRange(new[] { U(squad.Sharpshooter, "s", Team.Player, 0, 0), Dummy("e", Team.Enemy, 0, 40) });
             var calm = new BattleSimulation(st2, 96, enemyAI: new WaitAI());
             n = 0;
             Run(calm, u => n++ == 0 ? UnitCommand.UseActionAt(u.Id, A(u, "skyward_demise"), new Vector3(0, 0, 10)) : UnitCommand.Wait(u.Id, 0.5f), 20);
-            var up = Ev(calm, EventType.Lift).First(x => x.TargetId == "s");
             var descent = Ev(calm, EventType.Dash).FirstOrDefault(x => x.ActorId == "s" && ((DashInfo)x.Payload).Fall);
             var applied = Ev(calm, EventType.StatusApplied).First(x => x.TargetId == "s" && (string)x.Payload == StatusIds.Skyward);
             Check(descent.Type == EventType.Dash && Math.Abs(descent.SimTime - applied.SimTime - 2.5f) < 0.06f && !Ev(calm, EventType.Fall).Any() &&

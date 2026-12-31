@@ -89,13 +89,23 @@ namespace TacticsGame.Core
         /// <summary>A hover ends: its statuses come off, and the unit glides down (or, knocked down by damage, falls).</summary>
         internal void EndHover(Unit u, bool knockedDown, Unit source)
         {
+            if (u.TemporaryFlight != null) { Flights.EndTemporary(u); return; }
             if (!u.Hovering) return;
-            float descend = u.Hover.DescendSeconds > 0f ? u.Hover.DescendSeconds : Rules.HoverDescendSeconds;
+            float descend = u.Hover.DescendSeconds;
             ClearHover(u);
             if (!u.IsAlive) return;
+            if (!knockedDown) { GlideDown(u, descend); return; }
             Vector3 ground = Terrain.OnGround(u.Position);
             Vector3 landing = Terrain.OnGround(FreeSpotNear(u, ground, ground, false));   // not on top of whoever is below
-            if (knockedDown) { StartFall(u, landing, u.Position.y - landing.y, 0f, source, false); return; }
+            StartFall(u, landing, u.Position.y - landing.y, 0f, source, false);
+        }
+
+        /// <summary>'u', in the air, glides down to a free spot below it over 'descend' seconds (0: Rules.HoverDescendSeconds).</summary>
+        internal void GlideDown(Unit u, float descend)
+        {
+            if (descend <= 0f) descend = Rules.HoverDescendSeconds;
+            Vector3 ground = Terrain.OnGround(u.Position);
+            Vector3 landing = Terrain.OnGround(FreeSpotNear(u, ground, ground, false));
             u.GlideFrom = u.Position;
             u.GlideTo = landing;
             u.GlideStart = Now;

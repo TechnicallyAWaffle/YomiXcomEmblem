@@ -10,27 +10,27 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b4d3416328b1ad3438229e3e79cfcc50, type: 3}
-  m_Name: CripplingPursuit
+  m_Name: RandomSchemas
   m_EditorClassIdentifier: Core::TacticsGame.Core.ActionDefinition
-  Id: crippling_pursuit
-  DisplayName: Crippling Pursuit
-  BehaviorId: crippling_pursuit
+  Id: random_schemas
+  DisplayName: Random Schemas
+  BehaviorId: random_schemas
   Roles: 0
-  Description: Dash to a target location and load your weapon with special rounds
-    that deal less damage but CRIPPLES enemies for a short duration.
-  Details: 
+  Description: Gain an assortment of random Schemas. Transcend to only create copies
+    of the most recent Schema gained.
+  Details: If you have no gained a Schema this combat, you are granted copies of
+    a random Schema
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
-  Targeting: 4
-  Range: 6
+  Targeting: 1
+  Range: 15
   IsRanged: 0
   CannotTargetSelf: 0
   DestinationRange: 0
-  Windup: 0.3
-  Recovery: 0
-  Cooldown: 7
-  EnergyCost: 0
-  EnergyGain: 0
+  Windup: 0.7
+  Recovery: 0.7
+  Cooldown: 14
   RequiredStatus: 
   ConsumesRequiredStatus: 0
   RequiredStatusOnTarget: 0
@@ -41,13 +41,15 @@ MonoBehaviour:
   BaseAccuracy: 1
   StunDuration: 0
   StrainOnTarget: 0
-  StrainOnSelf: 10
+  StrainOnSelf: 0
   HealthCost: 0
   HysteriaOnUse: 0
   UnravelsOverMaxStrain: 0
   PiercesTerrain: 0
   BlockPierce: 0
   StunnedDamageMultiplier: 1
+  CritChance: 0
+  CritDamage: 0
   DivergedVersion: {fileID: 0}
   Form: 0
   Shape: 0
@@ -58,6 +60,7 @@ MonoBehaviour:
   AuraStatuses: []
   AuraSeconds: 0
   AuraAtTarget: 0
+  AuraOutlivesUser: 0
   AuraDamagePerSecond: 0
   AuraStrainPerSecond: 0
   AuraDamageGrowth: 0
@@ -69,7 +72,9 @@ MonoBehaviour:
   SummonAIStyle: 
   GuardBreakSeconds: 0
   StartsOnCooldown: 0
+  CooldownPerDamageTaken: 0
   ChannelSeconds: 0
+  LandsAfterChannel: 0
   MissingHealthDamage: 0
   ChannelNeedsSight: 0
   ChannelIgnoresDamage: 0
@@ -79,106 +84,24 @@ MonoBehaviour:
   Heal: 0
   Displace: 0
   DisplaceDistance: 0
-  SelfStatuses:
-  - Id: crippling_rounds
-    Duration: 2
-    Modifiers:
-    - Stat: 10
-      Op: 1
-      Value: 0.7
-    ActionModifiers: []
-    Flags: 8192
-    ForbidsActions: []
-    AppliesTo: 0
-    Look:
-      Name: 
-      Word: 
-      Color: {r: 0, g: 0, b: 0, a: 0}
-      CountsUp: 0
-      Hidden: 0
-      Important: 0
-      Description: 
-    HealPerSecond: 0
-    StrainPerSecond: 0
-    StrainOnWeakpointBreak: 0
-    BreakStun: 0
-    HealOnExpire: 0
-    HealMissingOnExpire: 0
-    Shield: 0
-    Uses: 1
-    DamageAsStrain: 0
-    ReflectShare: 0
-    ReflectDelay: 0.25
-    DodgeBonus: 0
-    BlockBonus: 0
-    IncomingAccuracyBonus: 0
-    DodgeDistanceBonus: 0
-    ActionSpeedMult: 1
-    MoveSpeedMult: 1
-    DamageDealtMult: 1
-    StrainCostMult: 1
-    Rooted: 0
-    Untargetable: 0
-    BreaksOnDamage: 0
-    StunImmune: 0
-    KeepsBlock: 0
-    Unstoppable: 0
-    RedirectsHits: 0
+  SelfStatuses: []
   SelfStatusesOnWindup: 0
-  TargetStatusesOnHit:
-  - Id: crippled
-    Duration: 1
-    Modifiers:
-    - Stat: 7
-      Op: 1
-      Value: 0.5
-    - Stat: 8
-      Op: 1
-      Value: 0.5
-    ActionModifiers: []
-    Flags: 16384
-    ForbidsActions: []
-    AppliesTo: 2
-    Look:
-      Name: 
-      Word: 
-      Color: {r: 0, g: 0, b: 0, a: 0}
-      CountsUp: 0
-      Hidden: 0
-      Important: 0
-      Description: 
-    HealPerSecond: 0
-    StrainPerSecond: 0
-    StrainOnWeakpointBreak: 0
-    BreakStun: 0
-    HealOnExpire: 0
-    HealMissingOnExpire: 0
-    Shield: 0
-    Uses: 1
-    DamageAsStrain: 0
-    ReflectShare: 0
-    ReflectDelay: 0.25
-    DodgeBonus: 0
-    BlockBonus: 0
-    IncomingAccuracyBonus: 0
-    DodgeDistanceBonus: 0
-    ActionSpeedMult: 1
-    MoveSpeedMult: 1
-    DamageDealtMult: 1
-    StrainCostMult: 1
-    Rooted: 0
-    Untargetable: 0
-    BreaksOnDamage: 0
-    StunImmune: 0
-    KeepsBlock: 0
-    Unstoppable: 0
-    RedirectsHits: 0
+  TargetStatusesOnHit: []
   SelfStatusesOnHit: []
   TargetStatusesDuringWindup: []
   SelfStatusesDuringWindup: []
   TrapArmDelay: 1
   TrapLifetime: 30
   LinkedAction: {fileID: 0}
+  Schemas:
+  - {fileID: 11400000, guid: 1f75f33923cf3d015ea9314ccfa98b09, type: 2}
+  - {fileID: 11400000, guid: 4640724c80506eb94b08d7765ff34f16, type: 2}
+  - {fileID: 11400000, guid: f399d692da01f5ad0ec150e784ff195c, type: 2}
+  - {fileID: 11400000, guid: bd856041f891792f60ce091feb897b7d, type: 2}
+  - {fileID: 11400000, guid: 488380fa66b7933c496b48807c9520d3, type: 2}
+  - {fileID: 11400000, guid: 4712a273aafda4d2207a3757028437d9, type: 2}
+  - {fileID: 11400000, guid: a116c1e52ad386a6257ab5c9929fc67b, type: 2}
+  - {fileID: 11400000, guid: 6836bc4cd1e4704d2b473ac1af6affdc, type: 2}
   IsCharge: 0
   MaxChargeSeconds: 2
   ChargeStrainPerSecond: 0
@@ -208,19 +131,21 @@ MonoBehaviour:
   ProjectileTurnGrowth: 500
   LinkedAbilities: []
   RequiresLink: 0
-  CanTranscend: 0
-  TranscendStrain: 15
+  CanTranscend: 1
+  TranscendStrain: 20
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
-  Icon: {fileID: 2800000, guid: 953bcc7ba615a424e92adc333e10e0b9, type: 3}
+  TranscendRecovery: -1
+  Icon: {fileID: 2800000, guid: cfb45b2675e27c04f89dcad13618cd29, type: 3}
   ExtraCinematic: 0
   Visuals:
     Kind: 8
-    Color: {r: 1, g: 0.55, b: 0.2, a: 1}
-    Width: 0.06
+    Color: {r: 0.35, g: 0.6, b: 1, a: 1}
+    Width: 0.1
     Pierce: 0
     Orb: 0
   InterruptedByDamage: 0
   InterruptedByStun: 0
-  Params: []
-  DataVersion: 16
+  Params:
+  - Key: count
+    Value: 3

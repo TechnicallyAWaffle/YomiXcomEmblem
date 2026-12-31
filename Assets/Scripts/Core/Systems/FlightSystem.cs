@@ -11,6 +11,7 @@ namespace TacticsGame.Core
         public float Shown;           // the height the views have been told
         public bool Shoved;           // the shove or pull it is in takes it from ShoveFrom up or down to ShoveTo
         public float ShoveFrom, ShoveTo;
+        public float RiseFrom, RiseTo, RiseStart, RiseEnd = -1f;   // taking off at a pace of its own (TakeOffFor); RiseEnd -1: it isn't
     }
 
     /// <summary>An ability made the unit fly, or stop (FlightSystem.TakeOff, Land), whatever its definition says.</summary>
@@ -41,8 +42,10 @@ namespace TacticsGame.Core
             float ground = sim.Terrain.SolidTop(p, u.BodyRadius);   // the highest thing there, cover included
             var mode = u.GetState<FlightModeState>();
             float height = u.Stat(StatId.FlightHeight, mode != null ? mode.Height : u.Definition.FlightHeight);
-            return Mathf.Max(ground + u.Definition.MinGroundClearance, Mathf.Min(ground + height, u.Definition.MaxFlightHeight));
+            return Mathf.Max(ground + Clearance(u), Mathf.Min(ground + height, u.TemporaryFlight == null && u.Definition != null ? u.Definition.MaxFlightHeight : float.MaxValue));
         }
+
+        private static float Clearance(Unit u) { return u.Definition != null ? u.Definition.MinGroundClearance : 2f; }
 
         /// <summary>'u' flies from now on, 'height' up. It climbs there by itself.</summary>
         public void TakeOff(Unit u, float height)
@@ -53,6 +56,41 @@ namespace TacticsGame.Core
             var mode = u.GetState<FlightModeState>() ?? u.AddState(new FlightModeState());
             mode.Flies = true;
             mode.Height = height;
+        }
+
+        /// <summary>
+        /// 'u' flies until 'until' (or the ability it uses up there is over: TemporaryFlightState), 'height' up, taking
+        /// 'riseSeconds' to get there, wherever it goes meanwhile. 'statuses' come off as it goes back down. Null: it couldn't
+        /// (it flies already, or something holds it).
+        /// </summary>
+        public TemporaryFlightState TakeOffFor(Unit u, float height, float riseSeconds, float until, List<string> statuses = null, float descendSeconds = 0f)
+        {
+            if (u == null || !u.IsAlive || u.IsFlyer || u.IsLifted || u.FallLandAt >= 0f) return null;
+            if (u.HeldById != null) sim.Grapples.ReleaseHeld(u);
+            if (u.Phase == UnitPhase.Moving) sim.HaltWalk(u);
+            u.RemoveState<FlightModeState>();
+            u.AddState(new FlightModeState { Flies = true, Height = height });
+            var flight = u.AddState(new TemporaryFlightState { Statuses = statuses, DescendSeconds = descendSeconds });
+            var f = StateOf(u);
+            f.RiseFrom = u.Position.y;
+            f.RiseTo = HeightOver(u, u.Position);
+            f.RiseStart = sim.Now;
+            f.RiseEnd = sim.Now + Mathf.Max(BattleSimulation.TickLength, riseSeconds);
+            flight.EndsAt = Mathf.Max(f.RiseEnd, until);
+            return flight;
+        }
+
+        /// <summary>'u's flight for a while is over: its statuses come off, and it glides back down.</summary>
+        public void EndTemporary(Unit u)
+        {
+            var flight = u.TemporaryFlight;
+            if (flight == null) return;
+            u.RemoveState(flight);
+            if (flight.Statuses != null) foreach (var id in flight.Statuses) sim.RemoveStatus(u, id);
+            if (!u.IsAlive) return;
+            Land(u);
+            u.RemoveState<FlightModeState>();   // as it was made again
+            sim.GlideDown(u, flight.DescendSeconds);
         }
 
         /// <summary>'u' doesn't fly any more. It is on its way down or about to move: whoever calls sees to where it lands.</summary>
@@ -127,7 +165,7 @@ namespace TacticsGame.Core
         /// <summary>The way through the air from 'from' to over 'to', at the height it keeps there (PlanOver), MinGroundClearance above anything solid.</summary>
         public void PlanPath(Unit u, Vector3 from, Vector3 to, List<Vector3> path)
         {
-            PlanOver(from, TerrainMap.Level(to, HeightOver(u, to)), u.BodyRadius, u.Definition.MinGroundClearance, path);
+            PlanOver(from, TerrainMap.Level(to, HeightOver(u, to)), u.BodyRadius, Clearance(u), path);
         }
 
         /// <summary>
@@ -216,6 +254,12 @@ namespace TacticsGame.Core
             foreach (var u in sim.State.Units)
             {
                 if (!u.IsFlyer || !u.IsAlive) continue;
+                var brief = u.TemporaryFlight;
+                if (brief != null && u.Phase == UnitPhase.Stunned)
+                {
+                    if (u.Position.y <= sim.Terrain.SolidAt(u.Position.x, u.Position.z) + 0.05f) { EndTemporary(u); continue; }   // it has dropped out of the sky
+                }
+                else if (brief != null && sim.Now + 1e-4f >= brief.EndsAt) { EndTemporary(u); continue; }
                 if (u.IsLifted || u.FallLandAt >= 0f || u.HeldById != null || (sim.IsVoided(u) && u.Phase == UnitPhase.Stunned)) continue;   // something else has it
                 var f = StateOf(u);
                 if (f.Shoved && !sim.IsGliding(u)) f.Shoved = false;
@@ -224,6 +268,7 @@ namespace TacticsGame.Core
                 else if (u.Phase == UnitPhase.Stunned)
                 {
                     if (f.FellFrom < 0f) { f.FellFrom = y; f.Speed = 0f; }
+                    f.RiseEnd = -1f;
                     f.Speed -= sim.Rules.FallGravity * dt;
                     y += f.Speed * dt;
                     if (y <= ground)
@@ -234,7 +279,14 @@ namespace TacticsGame.Core
                         if (drop > TerrainMap.LowLedge) sim.HitGround(u, drop, sim.GetUnit(u.LastAttackerId));
                     }
                 }
-                else if (BattleSimulation.IsWalking(u) && u.Move.NextIndex < u.Move.Path.Count) { f.FellFrom = -1f; f.Speed = 0f; }   // its way takes it up and down (Step)
+                else if (BattleSimulation.IsWalking(u) && u.Move.NextIndex < u.Move.Path.Count) { f.FellFrom = -1f; f.Speed = 0f; f.RiseEnd = -1f; }   // its way takes it up and down (Step)
+                else if (f.RiseEnd >= 0f)
+                {
+                    float k = Mathf.Clamp01((sim.Now - f.RiseStart) / (f.RiseEnd - f.RiseStart));
+                    y = Mathf.Max(ground, Mathf.Lerp(f.RiseFrom, f.RiseTo, k * k * (3f - 2f * k)));
+                    f.FellFrom = -1f; f.Speed = 0f;
+                    if (k >= 1f) f.RiseEnd = -1f;
+                }
                 else
                 {
                     f.FellFrom = -1f;

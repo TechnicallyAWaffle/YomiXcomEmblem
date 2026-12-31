@@ -180,7 +180,7 @@ namespace TacticsGame.Presentation
             { StatusIds.MovementSlowed, 1 }, { StatusIds.Fated, 1 }, { StatusIds.Decayed, 1 },
             { StatusIds.Reduction, 1 }, { StatusIds.Crippled, 1 }, { StatusIds.Withering, 1 },
             // Watching or unseen: an eye.
-            { StatusIds.Hidden, 2 }, { StatusIds.TakeAim, 2 },
+            { StatusIds.Hidden, 2 },
             // Held in place: a crossed diamond.
             { StatusIds.Rooted, 3 }, { StatusIds.Immobilized, 3 }, { StatusIds.Chained, 3 }, { StatusIds.Grappled, 3 },
         };

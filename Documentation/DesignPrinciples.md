@@ -13,7 +13,8 @@ Where existing code breaks a rule, it's migrated when it's next touched, or in t
 ## 2. The battle simulation
 
 - The sim is **deterministic**: one seeded random stream, fixed ticks, no wall-clock time, no Unity physics or scene queries except through the `IVisibilityService`/`IPathService`/`IStaticOcclusion` interfaces.
-- **Everything that enters the sim from outside is a data record** (a command record with its tick). There are no closures in the journal. Prediction (`Fork`) and saved replays use the same records.
+- **Everything that enters the sim from outside is a data record** (a command record with its tick). There are no closures in the journal. Saved replays are played from these records.
+- **Prediction (`Fork`) copies the battle as it stands** (`BattleCopier`), so it costs the same however long the battle has gone on. New battle state is copied without being listed anywhere, on two conditions: a Core class marked `[Serializable]` is data the copy shares, so **live state is never marked `[Serializable]`**; and live state never sits in a static field. `PlayAgain` replays the journal instead, and the tests check that both give the same battle.
 - **A battle is fully described by** `BattleRecord { FormatVersion, GameVersion, ContentHash, Seed, Setup, Commands }`. The timeline is derived output.
 - Views **never** read the live sim during playback. They rebuild their state from timeline events and `OnPlaybackReset`. Only order input queries the live sim, at decision points.
 - Battle rule numbers live in **structured `[Serializable]` settings classes** (`BattleRules`, with one `RuleSettings` group per subsystem or content set: `Rules.Temperance.BlastEvery`), not in public fields read by reflection. Renamed fields keep their data with `[FormerlySerializedAs]`; a reshaped group is moved by a migration that keeps every value, and raises `BattleRecord.CurrentFormat`.

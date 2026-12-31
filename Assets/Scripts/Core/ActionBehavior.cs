@@ -46,6 +46,8 @@ namespace TacticsGame.Core
         public bool Channeled;               // its channel has run its course: it lands now (ActionDefinition.LandsAfterChannel)
         public bool FromFlight;              // started in the air on a Transcended Move: its reach is measured over the ground
         public SwingAim Swing;               // a melee strike: the cone it committed to then (BattleSimulation.LockSwing); null: not yet
+        public string SettledOnId;           // the unit it picked as it started, to act on later (Dodging Shot); it isn't hit as the action resolves
+        public List<SchemaDefinition> Schemas;   // a reaction: the Schemas its hits have (SchemaSystem); null: those of the ability's latest use
 
         /// <summary>One of this action's numbers for its actor, upgrades and statuses included (Unit.ActionStat), with what it carries.</summary>
         public float Stat(ActionStat stat) { return Actor.ActionStat(Definition, stat, Stats.Base(Definition, stat), Carried); }
@@ -208,6 +210,14 @@ namespace TacticsGame.Core
         public float BlockPierceBonus;   // added to the definition's BlockPierce (Steady Strikes' follow-up)
         public float StunMultiplier = 1f;
         public float CritChance = -1f;   // its chance to strike critically, set as its action resolves (Transcended or not); -1: the ability's own as it lands
+        public float MinCritDamage;      // a critical strike of it deals at least this much more (a Schema's: 1, double)
+        public float Effectiveness = 1f; // the share of its damage, its stun and the time its statuses last that it lands with (a ricochet's)
+        public float StrainMultiplier = 1f;   // scales the strain it puts on, or takes off, its target
+        public float Reach;              // how far it goes from where it is fired (0: its ability's Range)
+        public bool CannotUnravel;       // it never Unravels its target, whatever its impact (one that helps an ally)
+        public List<SchemaDefinition> Schemas;   // the Schemas on it (SchemaSystem); null: not looked up yet
+        public bool Empowered;           // their numbers are in already (SchemaSystem.Empower)
+        public bool Ricochet;            // it bounced off somebody else: it doesn't again
         public int BreakWeakpoints;      // it breaks this many of the target's weakpoints from any side (a Transcend an Etching gave: Brute Force)
         public int ExtraWeakpoints;      // it opens this many more on an enemy it hits, for ExtraWeakpointSeconds (Unwind Their Self's Transcend)
         public float ExtraWeakpointSeconds;
@@ -235,6 +245,9 @@ namespace TacticsGame.Core
         /// <summary>Runs once the hit's damage is dealt (killing or not), with everything worked out about it: what it broke,
         /// whether it crit (A Duet's cooldown reset on a weakpoint).</summary>
         public System.Action<BattleSimulation, HitContext> AfterHit;
+
+        /// <summary>The same hit again, to be changed and made on somebody else.</summary>
+        public AttackEffect Copy() { return (AttackEffect)MemberwiseClone(); }
     }
 
     public class HealEffect : SimEffect { public string TargetId; public float Amount; }
@@ -272,6 +285,15 @@ namespace TacticsGame.Core
 
         /// <summary>True if it may be used now although it is on cooldown (a chain's follow-ups). targetId null = on anyone.</summary>
         public virtual bool IgnoresCooldown(BattleSimulation sim, Unit actor, ActionDefinition def, string targetId) { return false; }
+
+        /// <summary>Is it a damaging ability, which uses up its user's Schemas (SchemaSystem)?</summary>
+        public virtual bool UsesSchemas(ActionDefinition def) { return def.Damage > 0f; }
+
+        /// <summary>Does it fire again on the same order, now that its user is ready (BattleSimulation.RepeatAction)?</summary>
+        public virtual bool Repeats(BattleSimulation sim, Unit actor, UnitCommand order) { return false; }
+
+        /// <summary>The share of its health an enemy it hits is killed under (0: none), marked on health bars while it is aimed.</summary>
+        public virtual float ExecutesBelow(Unit actor, ActionDefinition def) { return 0f; }
 
         /// <summary>A grab's hold (GrappleSystem.Tick): what it strikes the held unit with every Grapples.HeadbuttSeconds
         /// (Subjugate's headbutt: its LinkedAction), or null for a hold that only holds.</summary>
@@ -898,7 +920,12 @@ namespace TacticsGame.Core
             { "splinter", new SplinterBehavior() },
             { "baneful_domain", new BanefulDomainBehavior() },
             { "mindshatter", new MindshatterBehavior() },
-            { "crippling_pursuit", new CripplingPursuitBehavior() },
+            { "gain_schema", new GainSchemaBehavior() },
+            { "random_schemas", new RandomSchemasBehavior() },
+            { "relief_shot", new ReliefShotBehavior() },
+            { "dodging_shot", new DodgingShotBehavior() },
+            { "execution_shot", new ExecutionShotBehavior() },
+            { "banish", new BanishBehavior() },
             { "mental_weapon", new MentalWeaponBehavior() },
             { "unleashed_impact", new UnleashedImpactBehavior() },
             { "axe", new AxeBehavior() },

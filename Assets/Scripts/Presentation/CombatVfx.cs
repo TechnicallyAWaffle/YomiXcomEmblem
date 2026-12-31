@@ -826,9 +826,9 @@ namespace TacticsGame.Presentation
                         AddLine(new[] { f.From, to }, Color.white, 0.04f, 0.2f);
                         Burst(puffs, to, 8, WithAlpha(c, 0.8f), 1.2f, 0.25f, 0.4f);
                     }
-                    else if (f.Kind == MentalWeaponBehavior.FxKind)
+                    else if (f.Kind == SchemaSystem.RicochetFx)
                     {
-                        // Mental Weapon's bullet out of the ally's mind: a cyan tracer from them to their target.
+                        // A shot bouncing off the unit it hit (Accrual): a cyan tracer on to the next.
                         Vector3 from = actor != null ? Chest(actor) : f.From + Vector3.up * 1f;
                         Vector3 to = target != null ? Chest(target) : f.Center + Vector3.up * 1f;
                         AddLine(new[] { from, to }, BulletColor, 0.14f, 0.35f, 0.04f);

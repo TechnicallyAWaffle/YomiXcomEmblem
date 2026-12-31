@@ -13,7 +13,8 @@ using TacticsGame.Core;
 ///     looping Idle, Run (or Walk) and Stun (the rest play once and hold their last frame);
 ///   - builds or rebuilds &lt;Unit&gt;.controller beside it: one state per clip it knows (Clips below), driven by the
 ///     parameters UnitView sets on battle events (its triggers, the Moving / Stunned / Dead bools, DashDir), plus one
-///     state per ability clip ("&lt;ability id&gt;.Windup", ".Dash", ".Strike"), which UnitView plays by name;
+///     state per ability clip ("&lt;ability id&gt;.Windup", ".Channel", ".Dash", ".Strike", and ".Windup2" / ".Strike2" for every other use in a run),
+///     which UnitView plays by name;
 ///   - points every unit definition with that Display Name at the model, the controller and &lt;Unit&gt;Etchings.png
 ///     (UnitDefinition.Model, ModelAnimations, ModelEtchings), so the next battle shows it.
 /// A clip missing from the file is just left out (an ability without its own clips uses Windup and Strike).
@@ -31,7 +32,7 @@ public class UnitModelImport : AssetPostprocessor
     };
 
     /// <summary>The phases an ability's own clips can have: "&lt;ability id&gt;.&lt;phase&gt;".</summary>
-    public static readonly string[] AbilityPhases = { "Windup", "Dash", "Strike" };
+    public static readonly string[] AbilityPhases = { "Windup", "Channel", "Dash", "Strike", "Windup2", "Strike2" };
 
     /// <summary>The Animator state for an ability's clip: its name with a space for the dot (UnitView.AbilityState).</summary>
     public static string AbilityState(string clipName) { return clipName.Replace('.', ' '); }
@@ -137,7 +138,8 @@ public class UnitModelImport : AssetPostprocessor
     /// UnitView), a hit (HitLight, HitHeavy; Unravel plays HitHeavy), Interrupted, Stun or Death, none of them once Dead.
     /// The one-shot clips go back to Idle when they end (Block after a second); Stun when Stunned clears; Windup waits
     /// for Resolve or Interrupted, playing at WindupSpeed (UnitView fits it to the windup's length).
-    /// An ability's own clips are states UnitView cross-fades to by name: its Windup (at WindupSpeed, held), then its
+    /// An ability's own clips are states UnitView cross-fades to by name: its Windup (at WindupSpeed, held), its Channel if
+    /// it lands as a channel ends (the same), then its
     /// Dash (if any, straight into its Strike) or its Strike, which goes back to Idle when it ends.
     /// </summary>
     private static AnimatorController BuildController(string path, List<AnimationClip> clips)
@@ -241,11 +243,11 @@ public class UnitModelImport : AssetPostprocessor
                 if (!byName.TryGetValue(ability + "." + p, out clip)) continue;
                 var s = sm.AddState(AbilityState(clip.name), new Vector3(900f + 260f * col, 60f * r++, 0f));
                 s.motion = clip;
-                if (p == "Windup") { s.speedParameterActive = true; s.speedParameter = "WindupSpeed"; }
+                if (p == "Windup" || p == "Windup2" || p == "Channel") { s.speedParameterActive = true; s.speedParameter = "WindupSpeed"; }
                 phase[p] = s;
             }
             col++;
-            AnimatorState dash, strike;
+            AnimatorState dash, strike, strike2;
             phase.TryGetValue("Strike", out strike);
             if (phase.TryGetValue("Dash", out dash) && strike != null)
             {
@@ -253,6 +255,7 @@ public class UnitModelImport : AssetPostprocessor
             }
             else backToRest(dash, 1f);
             backToRest(strike, 1f);
+            if (phase.TryGetValue("Strike2", out strike2)) backToRest(strike2, 1f);
         }
         EditorUtility.SetDirty(controller);
         return controller;

@@ -14,8 +14,8 @@ Source files live here, outside `Assets/`, so Unity doesn't try to import `.blen
 ## The Fighter file
 
 - `FighterRig`: the armature. 15 body bones (hips, spine, head, upper_arm / forearm / hand .L/.R, thigh / shin / foot
-  .L/.R) and 3 weapon bones: `sword` (right hand), `dagger.L`, `dagger.R`.
-- `FighterBody`: one mesh of boxes (208 vertices); each box is weighted 100% to one bone. Material slots:
+  .L/.R) and 4 weapon bones: `sword` and `axe` (right hand), `dagger.L`, `dagger.R`.
+- `FighterBody`: one mesh of tapered boxes (372 vertices); each part is weighted 100% to one bone. Material slots:
   - `Body`: becomes the team's colour in Unity.
   - `Metal`: the gauntlets and the weapons.
   - `Etched`: the upper arms and forearms. In Unity it is the team's colour with the etching pattern's dark lines on it.
@@ -29,7 +29,7 @@ Source files live here, outside `Assets/`, so Unity doesn't try to import `.blen
 - **Animations** are **Actions**, one per clip. In Blender, open the **Action Editor** (Dope Sheet > Action Editor),
   pick the action from the drop-down, and edit its keys. 30 fps.
 - **Optional scripts:** `fighter_tools.py` and `fighter_poses.py` are the scripts the mesh and the poses were made
-  with: two-bone IK for limbs and aim directions for hands and weapons. You don't need them to edit by hand. Re-running
+  with, on the shared helpers (run `common/unit_tools.py` first, then these, in one namespace). You don't need them to edit by hand. Re-running
   `build_all()` rebuilds every action and overwrites hand edits.
 - **Backup:** `Fighter_v1_backup.blend` is the first version, with the sword. Delete it if you don't need it.
 
@@ -41,11 +41,11 @@ Idle, Run, Block, signature windup, signature strike, Death).
 
 | Unit | Look | Its own clips (besides the shared set) |
 |---|---|---|
-| Duelist | Lean fencer in a split coat, one long straight blade | `finite_blade` (Finite Blade), `gouge` (Gouge, with a `.Dash`), `unsigned_rebuttal` (Parry; also its `Block`) |
+| Duelist | Lean fencer in a split coat, one long straight blade | every ability but Follow, which only allies use (`duelist_abilities.py`; Finite Blade, Gouge and Parry, also its `Block`, in `duelist.py`) |
 | Tank | Heavy plate, flanged mace, tower shield | `mace_strike` (Crush), `shockwave` (Tremors). Shared Windup / Strike: a shield bash |
-| Sharpshooter | Hood, short cape, long scoped rifle held two-handed | `rifle_shot` (Fire Rifle), `snipe` (Precision Shot, kneeling) |
-| Paradigm | Robed caster, every bit of skin Etched (`ParadigmEtchings.png`), halo frame | `spark` (Spark), `cataclysm` (Cataclysm) |
-| Strategist | Long coat, mantle, crown, gem-topped scepter, three Makina shards | `scepter_of_tyranny`, and one construct clip under all four Makina abilities |
+| Sharpshooter | Hood, short cape, long scoped rifle held two-handed | every ability but Pull The Trigger, which only the ally it is lent to fires; `rifle_shot` (Fire Rifle) and `snipe` (Precision Shot, kneeling) are in `sharpshooter.py`, the rest in `sharpshooter_abilities.py` |
+| Paradigm | Robed caster, every bit of skin Etched (`ParadigmEtchings.png`), halo frame | every ability but Spark, which flies itself (`paradigm_abilities.py`; Jolt, `spark`, and Cataclysm in `paradigm.py`) |
+| Strategist | Long coat, mantle, crown, gem-topped scepter, three Makina shards | every ability but Conform and Travel Along Axes, which only the allies they are lent to use (`strategist_abilities.py`) |
 
 Unlike the Fighter's summoned weapons, these weapons are always out: they're weighted straight to the hand bone, so
 there are no weapon bones and nothing to key for them. A held weapon runs along the fist's front, so a pose aims it
@@ -57,6 +57,8 @@ axis and its `fwd` is where the shield faces.
   aims in the chest's frame (`cdir` / `cblade`), and shared Run, dash and reaction clips built from each unit's stance.
   It also generates etching patterns, exports the FBX, and renders preview sheets.
 - `<Unit>/<unit>.py`: that unit's mesh (`build_mesh`), its stance and its clips (`build_clips`).
+- `<Unit>/<unit>_abilities.py` (optional): a function for each further ability's clips, listed in `ABILITIES` (the Duelist's, posed with
+  `unit_tools`' `flow`, which keys every frame and keeps the feet above the floor).
 - `common/build_unit.py`: builds one unit from scratch and exports it:
   ```
   blender -b Art/Fighter/Fighter.blend --python Art/common/build_unit.py -- Duelist [preview.png]
@@ -132,7 +134,7 @@ Shared clips, for every unit:
 | `Run` (or `Walk`) | moving | yes |
 | `Windup` | an ability without a windup clip of its own; stretched to fit the windup's length (an ability with no windup but a `.Windup` clip of its own, like a Transcended Parry, plays that at normal speed) | no |
 | `Strike` | that ability landing | no |
-| `Block` | raising Block; held about a second | no |
+| `Block` | nothing any more: the shared Block has no animation, only its shield (the Duelist's Parry has clips of its own) | no |
 | `DashForward` / `DashBack` / `DashSide` | a dash or dodge, by where it goes against where the unit faces (see below) | no |
 | `HitLight` / `HitHeavy` | taking a light / heavy hit (an Unravel plays `HitHeavy`) | no |
 | `Interrupted` | its windup broken (this also cancels an ability's own windup) | no |
@@ -151,11 +153,13 @@ ActionDefinition asset; Rend The Flesh's is `slash`. Make any of these phases:
 
 | Phase | When it plays |
 |---|---|
-| `<id>.Windup` | its windup, stretched to fit the windup's length and held until it lands or is interrupted |
+| `<id>.Windup` | its windup, stretched to fit the windup's length and held until it lands or is interrupted. For a charge (Unleashed Impact): stretched to the full charge, then held until released |
+| `<id>.Channel` | for an ability that lands as a channel ends (Axe, hanging in the air): the channel, stretched to fit it. Without it the windup plays again |
 | `<id>.Dash` | for an ability that dashes (Phantom Strike): when it goes, then straight into `.Strike` |
 | `<id>.Strike` | the hit and its recovery; back to `Idle` / `Run` when it ends |
+| `<id>.Windup2` / `<id>.Strike2` | every other use when the ability is used again within 2.5 s (A Thousand Cuts: the other hand). With a `.Strike2`, the later hits of a channel (Ruin, A Million Cuts) also play the two strikes in turn; without one only its first hit is animated. Another ability fired from inside the channel (a shot from Take Aim) plays the channel's `.Strike2` too, which should end in the channel's pose |
 
-An ability without its own clips uses the shared `Windup` and `Strike`. The Fighter has `slash.Windup`,
+An ability without its own clips uses the shared `Windup` and `Strike`. The Fighter has clips for every ability he can equip, such as `slash.Windup`,
 `slash.Strike` (Rend The Flesh), `phantom_strike.Windup`, `phantom_strike.Dash` and `phantom_strike.Strike`.
 
 The names must match exactly (case too). Any of them can be left out; extra actions are imported but not played.
@@ -180,7 +184,7 @@ The names must match exactly (case too). Any of them can be left out; extra acti
 **To change the etchings,** edit `Assets/Models/<Unit>/<Unit>Etchings.png` in any image editor. Keep the 4x2 tile
 layout, or move the UVs in Blender to match a new layout.
 
-**To tune how a clip plays** (blend times, how long Block holds), change `UnitModelImport.BuildController`. A
+**To tune how a clip plays** (its blend times), change `UnitModelImport.BuildController`. A
 hand-edited controller is rebuilt on every import.
 
 **To give a new unit a model,** make `Art/<Unit>/` and export to `Assets/Models/<Unit>/<Unit>.fbx`; the same

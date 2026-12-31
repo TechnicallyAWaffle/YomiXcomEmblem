@@ -41,6 +41,9 @@ namespace TacticsGame.Core
         /// <summary>Something else moved the unit: a shove, pull or knockback that took (BattleSimulation.Relocate), or a teleport
         /// (BattleSimulation.TeleportUnit).</summary>
         public virtual void OnDisplaced(BattleSimulation sim) { }
+
+        /// <summary>One of the unit's numbers for an ability (Unit.ActionStat), last of all: what this state makes of it.</summary>
+        public virtual float AdjustActionStat(ActionDefinition def, ActionStat stat, float value) { return value; }
     }
 
     /// <summary>Subjugate in progress, on the grappler (see GrappleSystem.Tick).</summary>
@@ -121,6 +124,30 @@ namespace TacticsGame.Core
 
         // Damage knocks it down, unless the unit is Unstoppable (it can't be knocked out of the air).
         public override void OnStruck(BattleSimulation sim, HitContext hit) { if (hit.Dealt > 0f && !Unit.IsUnstoppable) sim.EndHover(Unit, true, hit.Source); }
+    }
+
+    /// <summary>
+    /// Flying for a while (Skyward Demise, Destiny Closes In: FlightSystem.TakeOffFor): a flying unit in every way, which moves
+    /// about at its height, until EndsAt, or, with EndsAfterAction, until the ability it started up there is over. Statuses
+    /// come off as it goes back down.
+    /// </summary>
+    public class TemporaryFlightState : ControlState
+    {
+        public float EndsAt;
+        public bool EndsAfterAction;
+        public List<string> Statuses;
+        public float DescendSeconds;   // the glide down; 0 = BattleRules.HoverDescendSeconds
+        public override void OnDeath(BattleSimulation sim) { Unit.RemoveState(this); }
+    }
+
+    /// <summary>
+    /// The unit's ability fires again by itself as it comes ready (BattleSimulation.RepeatAction; ActionBehavior.Repeats says for
+    /// how long), ahead of its orders. A stun ends that (BanishBehavior).
+    /// </summary>
+    public class RepeatState : ControlState
+    {
+        public UnitCommand Order;
+        public override void OnDeath(BattleSimulation sim) { Unit.RemoveState(this); }
     }
 
     /// <summary>A channeled ability running (UnitPhase.Channeling; see BattleSimulation.StartChannel).</summary>

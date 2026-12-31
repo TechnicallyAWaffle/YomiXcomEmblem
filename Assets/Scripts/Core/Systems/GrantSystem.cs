@@ -26,6 +26,7 @@ namespace TacticsGame.Core
             public float EndsAt;
             public System.Func<bool> Holds;   // it lasts only while this holds (null: until EndsAt)
             public bool OneUse;               // each unit can use it once
+            public Unit Only;                 // only this unit has it (Pull The Trigger); null: every ally in reach
             public bool InRangeOnly;          // only units with TargetId within the lent ability's own range have it (Follow)
             internal readonly HashSet<string> Spent = new HashSet<string>();
             internal bool Ended;
@@ -59,14 +60,14 @@ namespace TacticsGame.Core
         /// and while 'holds' does. The first units get it straight away.
         /// </summary>
         public Grant Lend(Unit source, ActionDefinition from, ActionDefinition action, Unit around, Vector3 point, float radius, float seconds,
-                          string targetId = null, System.Func<bool> holds = null, bool oneUse = false, bool inRangeOnly = false)
+                          string targetId = null, System.Func<bool> holds = null, bool oneUse = false, bool inRangeOnly = false, Unit only = null)
         {
             if (source == null || action == null) return null;
             var g = new Grant
             {
                 Source = source, From = from, Action = action, TargetId = targetId, Around = around, Point = point, Radius = radius,
                 EndsAt = seconds >= BattleSimulation.UntimedStatus ? float.MaxValue : sim.Now + Mathf.Max(BattleSimulation.TickLength, seconds),
-                Holds = holds, OneUse = oneUse, InRangeOnly = inRangeOnly,
+                Holds = holds, OneUse = oneUse, InRangeOnly = inRangeOnly, Only = only,
             };
             grants.Add(g);   // what it lends is the lending ability's LinkedAction, whose behavior attached with it
             Tick();
@@ -115,10 +116,15 @@ namespace TacticsGame.Core
             Tick();
         }
 
+        /// <summary>Abilities have just resolved: one lent for a single use goes before its user, who may be ready again at once,
+        /// can order it a second time.</summary>
+        internal void TakeBackSpent() { if (grants.Exists(g => g.OneUse && g.Spent.Count > 0)) Tick(); }
+
         /// <summary>Does 'g' lend its ability to 'u' now?</summary>
         private bool Wants(Grant g, Unit u)
         {
             if (u == g.Source || !u.IsAlive || u.Team != g.Source.Team || !u.PlayerOrdered || u.CannotMove) return false;
+            if (g.Only != null && u != g.Only) return false;
             if (g.OneUse && g.Spent.Contains(u.Id)) return false;
             if (!g.Reaches(u)) return false;
             if (!g.InRangeOnly) return true;

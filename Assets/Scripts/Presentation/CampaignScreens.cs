@@ -758,8 +758,8 @@ namespace TacticsGame.Presentation
             foreach (var id in m.Offer) EtchingCard(cards, m, def, config.Etching(id));
         }
 
-        /// <summary>One offered Etching, outlined in its category's colour: its icon and name, what it does, its Grasp, and (for a
-        /// One Ability one) that it asks for an ability. Its numbers are in its popup. Click to take it.</summary>
+        /// <summary>One offered Etching, outlined in its category's colour: its icon and name, what it does and its Grasp.
+        /// Its numbers are in its popup. Click to take it.</summary>
         private void EtchingCard(VisualElement into, RosterMember m, UnitDefinition def, EtchingDefinition e)
         {
             if (e == null) return;
@@ -769,8 +769,6 @@ namespace TacticsGame.Presentation
             int price = Progression.EtchingPrice(m, Config);
             string grasp = price > free ? GameText.Format("upgrades.card_grasp_over", "<color=#FF7A6A>{0} Grasp (overburdens)</color>", price)
                                         : GameText.Format("upgrades.card_grasp", "<color=#BBBBBB>{0} Grasp</color>", price);
-            string pick = e.Scope == EtchingScope.TwoAbilities ? GameText.Get("upgrades.card_pick_two", "<i><color=#7FE6D9>Click, then pick the two abilities</color></i>\n")
-                        : one ? GameText.Get("upgrades.card_pick_one", "<i><color=#7FE6D9>Click, then pick the ability</color></i>\n") : "";
             var b = Act(into, "", () =>
             {
                 if (one) { F.EtchingId = e.Id; F.FirstAbilityId = null; F.Message = null; resetScroll = true; hoverOff = true; hoverOffAt = null; }
@@ -782,7 +780,7 @@ namespace TacticsGame.Presentation
             head.Add(EtchingTile.IconOf(e, e.Name));
             Text(head, e.Name, "campaign-card__name");
             Text(b, EtchingRichText.Of(e.Description, m, def, Config), "campaign-card__text");
-            Text(b, pick + grasp, "campaign-card__foot");
+            Text(b, grasp, "campaign-card__foot");
             b.Query<VisualElement>().ForEach(x => { if (x != b) x.pickingMode = PickingMode.Ignore; });
             Tip(b, EtchingTip(e, m, null));
             etchingFx.Attach(b, e.Category);

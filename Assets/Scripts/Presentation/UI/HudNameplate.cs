@@ -7,7 +7,7 @@ namespace TacticsGame.Presentation
 {
     /// <summary>
     /// One unit's nameplate in the battle HUD (UI Toolkit, Assets/UI/Hud/Nameplate.uxml), at the unit's place on screen:
-    /// above its bars the tactical view's act order, its name and what it is doing, or the windup it is in (name, time
+    /// above its bars the Schemas it holds as banners, the tactical view's act order, its name and what it is doing, or the windup it is in (name, time
     /// left, a bar filling to the moment it lands, an icon for an attack's reach); below them its important statuses as
     /// duration bars and its lasting statuses. State is classes (np--player, np--dead,
     /// windup--heavy...), styled in BattleHud.uss; code sets text, place, fills and data colours.
@@ -16,7 +16,8 @@ namespace TacticsGame.Presentation
     {
         public readonly VisualElement Root;
         private readonly Label rank, name, activity, windupLabel, statuses;
-        private readonly VisualElement windup, windupIcon, important;
+        private readonly VisualElement windup, windupIcon, important, schemas;
+        private readonly List<SchemaBanner> banners = new List<SchemaBanner>();
         private readonly VisualElement slash;   // through the damage its Block would stop
         private readonly Label guarded;
         private readonly HudBar windupBar, health, strain;
@@ -39,6 +40,7 @@ namespace TacticsGame.Presentation
             health = Root.Q<HudBar>("health");
             strain = Root.Q<HudBar>("strain");
             important = Root.Q("important");
+            schemas = Root.Q("schemas");
             statuses = Root.Q<Label>("statuses");
             slash = new VisualElement();
             slash.AddToClassList("np__slash");
@@ -95,6 +97,7 @@ namespace TacticsGame.Presentation
             health.Health(r.Health, r.Dead ? 0f : r.Shield, r.MaxHealth, !r.Dead ? executeAt : 0f, lose, forecast != null ? forecast.Shielded : 0f);
             strain.Strain(r.Strain, r.MaxStrain, !r.Dead, forecast != null ? forecast.Strain : 0f);
             ShowImportant(r, clock);
+            ShowSchemas(r);
 
             shownStatuses.Clear();
             if (!r.Dead)
@@ -102,6 +105,22 @@ namespace TacticsGame.Presentation
                     if (!StatusDisplay.IsHidden(s) && !r.Timers.ContainsKey(s)) shownStatuses.Add(UnitHudModel.StatusLabel(r, s));
             statuses.text = string.Join(" · ", shownStatuses);
             statuses.EnableInClassList("hidden", shownStatuses.Count == 0);
+        }
+
+        private void ShowSchemas(UnitHudModel.UnitReadout r)
+        {
+            int n = r.Dead ? 0 : r.Schemas.Count;
+            schemas.EnableInClassList("hidden", n == 0);
+            while (banners.Count < n) { var b = new SchemaBanner(); schemas.Add(b); banners.Add(b); }
+            for (int i = 0; i < banners.Count; i++) banners[i].Show(i < n ? r.Schemas[i] : null);
+        }
+
+        /// <summary>The Schema's banner at 'at' (on the panel), or null.</summary>
+        public SchemaBanner BannerAt(Vector2 at)
+        {
+            if (Root.ClassListContains("hidden") || Root.ClassListContains("np--declutter")) return null;
+            foreach (var b in banners) if (b.Schema != null && b.worldBound.Contains(at)) return b;
+            return null;
         }
 
         /// <summary>Its health bar, on the panel.</summary>

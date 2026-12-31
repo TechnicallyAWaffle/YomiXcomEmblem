@@ -443,16 +443,18 @@
 6.25 MoveStarted P_du - MoveInfo{Path=[(-3.5234,0,8.1235);(-0.5361,0,1.5471);(0.0697,0,0.1177);(-0.0194,0,-0.1449)] Speed=4 Fly=0 Ramp=WalkRamp{StartShare=0.25 Seconds=0.25 Boost=0 Stands=0} RampElapsed=0.625}
 6.25 UnitReady P_ss - null
 6.25 StrainChanged P_du - StrainInfo{Amount=2.5 Total=51}
-6.25 Lift P_ss P_ss LiftInfo{From=(-4.3347,0,0.1943) To=(-4.3347,5,0.1943) RiseSeconds=0.4 DropAt=340282300000000000000000000000000000000 Hover=1 Curve=LeapArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady}}
 6.25 ActionStarted P_ss E_b ActionStartedInfo{ActionId="destiny_closes_in" Windup=0.4 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=16 Radius=0 Heavy=0}
 6.275 StatusExpired P_ss - "focusing"
 6.275 ActionStarted R_d P_du ActionStartedInfo{ActionId="slip" Windup=0 Recovery=0 TargetPos=(0,0,0) Free=0 Transcended=0 Range=60 Radius=0 Heavy=0}
+6.3 Altitude P_ss - AltitudeInfo{Height=0.2148 Seconds=0.05 Landed=0}
 6.3 Dash R_d - DashInfo{From=(-6.4614,0,9.9903) To=(-2.5717,0,7.352) Duration=0 Forced=0 Settle=0 Fall=0 Teleport=1 Blink=1 Step=0 Arc=0 Curve=LeapArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady}}
 6.3 ActionResolved R_d P_du ActionResolvedInfo{ActionId="slip" Recovery=0 Free=0}
 6.3 UnitReady R_d - null
 6.3 StrainChanged R_d - StrainInfo{Amount=5 Total=157}
 6.3 ActionStarted R_d P_du ActionStartedInfo{ActionId="praas_hatred" Windup=0.1 Recovery=0.1 TargetPos=(0,0,0) Free=0 Transcended=0 Range=2 Radius=0 Heavy=0}
 6.325 MoveStarted P_tk - MoveInfo{Path=[(-0.9175,0,-2.5159);(-2.1777,0,-0.6122);(-2.4629,0,1.089);(-2.5717,0,7.352)] Speed=5.5 Fly=0 Ramp=WalkRamp{StartShare=0.25 Seconds=0.25 Boost=0 Stands=0} RampElapsed=1.225}
+6.35 Altitude P_ss - AltitudeInfo{Height=0.7812 Seconds=0.05 Landed=0}
+6.4 Altitude P_ss - AltitudeInfo{Height=1.582 Seconds=0.05 Landed=0}
 6.4 StatusApplied R_d R_d "praas_hatred_chain"
 6.4 StatusTimer R_d R_d StatusTimerInfo{Id="praas_hatred_chain" ExpiresAt=7.1 Duration=0.7}
 6.4 ActionResolved R_d P_du ActionResolvedInfo{ActionId="praas_hatred" Recovery=0.1 Free=0}
@@ -463,6 +465,8 @@
 6.4 MoveEnded P_du - MoveEndedInfo{Position=(-3.2753,0,7.5772)}
 6.4 Dash P_du - DashInfo{From=(-3.2753,0,7.5772) To=(-3.5753,0,8.0968) Duration=0.2 Forced=1 Settle=1 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0 Curve=LeapArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady}}
 6.4 Stun R_d P_du StunInfo{Duration=0.52}
+6.45 Altitude P_ss - AltitudeInfo{Height=2.5 Seconds=0.05 Landed=0}
+6.5 Altitude P_ss - AltitudeInfo{Height=3.418 Seconds=0.05 Landed=0}
 6.5 StatusExpired R_d - "blocking"
 6.5 UnitReady R_d - null
 6.5 StrainChanged P_du - StrainInfo{Amount=2.5 Total=60}
@@ -472,6 +476,7 @@
 6.525 ActionResolved R_d P_du ActionResolvedInfo{ActionId="slip" Recovery=0 Free=0}
 6.525 UnitReady R_d - null
 6.525 ActionStarted R_d P_du ActionStartedInfo{ActionId="slip" Windup=0 Recovery=0 TargetPos=(0,0,0) Free=0 Transcended=0 Range=60 Radius=0 Heavy=0}
+6.55 Altitude P_ss - AltitudeInfo{Height=4.2188 Seconds=0.05 Landed=0}
 6.55 AimLocked P_ss E_b (-0.0194,0.9,-0.1449)
 6.55 Dash R_d - DashInfo{From=(-4.6813,0,9.0164) To=(-1.4154,0,7.2694) Duration=0 Forced=0 Settle=0 Fall=0 Teleport=1 Blink=1 Step=0 Arc=0 Curve=LeapArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady}}
 6.55 ActionResolved R_d P_du ActionResolvedInfo{ActionId="slip" Recovery=0 Free=0}
@@ -481,6 +486,7 @@
 6.575 ActionResolved R_d P_du ActionResolvedInfo{ActionId="slip" Recovery=0 Free=0}
 6.575 UnitReady R_d - null
 6.575 ActionStarted R_d P_du ActionStartedInfo{ActionId="slip" Windup=0 Recovery=0 TargetPos=(0,0,0) Free=0 Transcended=0 Range=60 Radius=0 Heavy=0}
+6.6 Altitude P_ss - AltitudeInfo{Height=4.7852 Seconds=0.05 Landed=0}
 6.6 Dash R_d - DashInfo{From=(-4.2009,0,8.9498) To=(-2.3042,0,6.1243) Duration=0 Forced=0 Settle=0 Fall=0 Teleport=1 Blink=1 Step=0 Arc=0 Curve=LeapArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady}}
 6.6 ActionResolved R_d P_du ActionResolvedInfo{ActionId="slip" Recovery=0 Free=0}
 6.6 UnitReady R_d - null
@@ -489,6 +495,7 @@
 6.625 ActionResolved R_d P_du ActionResolvedInfo{ActionId="slip" Recovery=0 Free=0}
 6.625 UnitReady R_d - null
 6.625 ActionStarted R_d P_du ActionStartedInfo{ActionId="slip" Windup=0 Recovery=0 TargetPos=(0,0,0) Free=0 Transcended=0 Range=60 Radius=0 Heavy=0}
+6.65 Altitude P_ss - AltitudeInfo{Height=5 Seconds=0.05 Landed=0}
 6.65 MoveStarted P_tk - MoveInfo{Path=[(-1.9042,0,-1.0254);(-2.1639,0,-0.6252);(-2.4715,0,1.0722);(-4.5754,0,7.0643);(-4.8465,0,8.7679);(-3.819,0,9.5424)] Speed=5.5 Fly=0 Ramp=WalkRamp{StartShare=0.25 Seconds=0.25 Boost=0 Stands=0} RampElapsed=1.55}
 6.65 ActionResolved P_ss E_b ActionResolvedInfo{ActionId="destiny_closes_in" Recovery=0.4 Free=0}
 6.65 StatusApplied P_ss P_ss "linked"
@@ -576,6 +583,7 @@
 7.95 UnitReady E_b - null
 7.95 MoveStarted E_b - MoveInfo{Path=[(-0.0194,0,-0.1449);(3.7222,0,-2.6449)] Speed=7.5 Fly=0 Ramp=WalkRamp{StartShare=0.25 Seconds=0.25 Boost=0 Stands=0} RampElapsed=0}
 8.025 AimLocked P_pu E_b (0.1501,0.9,-0.2581)
+8.05 Altitude P_ss - AltitudeInfo{Height=0 Seconds=0 Landed=1}
 8.05 Dash P_ss - DashInfo{From=(-4.3347,5,0.1943) To=(-4.3347,0,0.1943) Duration=0.4 Forced=0 Settle=0 Fall=1 Teleport=0 Blink=0 Step=0 Arc=0 Curve=LeapArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady}}
 8.125 ActionResolved P_pu E_b ActionResolvedInfo{ActionId="splinters" Recovery=0.1 Free=0}
 8.125 StrainChanged E_b - StrainInfo{Amount=15 Total=94}

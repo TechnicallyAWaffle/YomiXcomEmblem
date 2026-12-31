@@ -59,30 +59,22 @@ static partial class Program
             Check(Math.Abs(pos.z + 5f) < 0.3f && Math.Abs(pos.x) < 0.3f, "Extricate: blasted back to z = " + pos.z.ToString("0.0") + " (-5)");
         }
 
-        // --- Mark of the Unmaker: three stacks, then the fourth shot Fates the target for 1s and Unravels it at low strain.
+        // --- Mark of the Unmaker: each stack is 20% of max health; under what they come to, it Unravels and they are spent.
         {
-            var sim = FirstSeed(seed =>
-            {
-                var st = new BattleState(); st.Units.AddRange(new[] { U(ss, "p", Team.Player, 0, 0), Dummy("e", Team.Enemy, 0, 8, 1000f) });
-                var s = new BattleSimulation(st, seed, enemyAI: new WaitAI());
-                Run(s, u => UnitCommand.UseAction(u.Id, A(u, "mark_of_the_unmaker"), "e"), 12);
-                return s;
-            }, s => Ev(s, EventType.Unravel).Any(x => x.TargetId == "e"), 30);
-            var hits = Ev(sim, EventType.Damage).Where(x => x.TargetId == "e").Select(x => x.SimTime).ToList();
-            var fated = Ev(sim, EventType.StatusApplied).FirstOrDefault(x => x.TargetId == "e" && (string)x.Payload == StatusIds.Fated);
+            var e = Dummy("e", Team.Enemy, 0, 8, 100f); e.Health = 45f;
+            var sim = DSim(U(ss, "p", Team.Player, 0, 0), e);
+            var mark = A(sim.GetUnit("p"), "mark_of_the_unmaker");
+            Func<int> stacks = () => { var m = sim.GetUnit("e").GetStatus(StatusIds.Unmake); return m != null ? m.Stacks : 0; };
+            RunTo(sim, 2f, Script(UnitCommand.UseAction("p", mark, "e")));
+            int one = stacks(); float healthOne = sim.GetUnit("e").Health;   // 40, over the 20 of one stack
+            RunTo(sim, 4f, Script(UnitCommand.UseAction("p", mark, "e")));
+            int two = stacks(); bool early = Ev(sim, EventType.Unravel).Any();   // 35: under the 40 of two, but the second came after that hit
+            RunTo(sim, 6f, Script(UnitCommand.UseAction("p", mark, "e")));
             var unravel = Ev(sim, EventType.Unravel).FirstOrDefault(x => x.TargetId == "e");
-            int maxStacks = Ev(sim, EventType.StatusStacks).Where(x => x.ActorId == "e").Select(x => ((StatusStacksInfo)x.Payload).Stacks).DefaultIfEmpty(0).Max();
-            Check(maxStacks == 3 && hits.Count >= 4 && Math.Abs(fated.SimTime - hits[3]) < 1e-3f && Math.Abs(unravel.SimTime - fated.SimTime - 1f) < 0.03f,
-                "Mark of the Unmaker: stacks to " + maxStacks + "; the 4th hit Fates at " + fated.SimTime.ToString("0.0") + "s, Unravel " + (unravel.SimTime - fated.SimTime).ToString("0.00") + "s later");
-
-            var st2 = new BattleState(); st2.Units.AddRange(new[] { U(ss, "p", Team.Player, 0, 0), Dummy("e", Team.Enemy, 0, 8) });
-            var sim2 = new BattleSimulation(st2, 3, enemyAI: new WaitAI());
-            bool hiddenInWindup = false;
-            sim2.Triggers.Subscribe(TriggerType.ActionStarted, ctx => { if (ctx.Subject.Id == "p") hiddenInWindup = ctx.Subject.HasStatus(StatusIds.Hidden); });
-            int k = 0;
-            Run(sim2, u => k++ == 0 ? UnitCommand.UseAction(u.Id, A(u, "mark_of_the_unmaker"), "e").Transcended(true) : UnitCommand.Wait(u.Id, 0.5f), 3);
-            bool gone = !sim2.GetUnit("p").HasStatus(StatusIds.Hidden);
-            Check(hiddenInWindup && gone, "Mark of the Unmaker, Transcended: hidden through the windup, seen again once it fires");
+            var fx = Ev(sim, EventType.AbilityFx).Where(x => ((FxInfo)x.Payload).Kind == "unmade").ToList();
+            Check(one == 1 && two == 2 && !early && unravel.TargetId == "e" && fx.Count == 1,
+                "Mark of the Unmaker: " + one + ", then " + two + " stacks (" + healthOne + " health after the first); the next hit under the threshold Unravels it at " + unravel.SimTime.ToString("0.00") + "s");
+            Check(stacks() == 1, "Mark of the Unmaker: the stacks were spent; the shot that Unravels it leaves its own (" + stacks() + ")");
         }
     }
 }

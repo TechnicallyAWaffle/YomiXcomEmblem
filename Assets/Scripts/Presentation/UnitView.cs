@@ -68,6 +68,34 @@ namespace TacticsGame.Presentation
         private static readonly Vector3[] Lunges = { new Vector3(1f, 1f, 0f), new Vector3(0.75f, 0.8f, 12f), new Vector3(1.15f, 1.1f, -10f), new Vector3(0.6f, 1.2f, 7f), new Vector3(1f, 0.7f, -14f) };
         private const float LungeRunSeconds = 1.2f;
         private int lungeVariant;
+        // The same ability used again within RunSeconds of landing (A Thousand Cuts' follow-ups): every other use plays its
+        // second set of clips ("<id>.Windup2" / ".Strike2"), if the model has them.
+        private const float RunSeconds = 2.5f;
+        private string runAction;
+        private float runAt = -1f;
+        private bool secondOfRun;
+        // The ability it is channeling, whose later hits (Ruin, A Million Cuts) each replay its strike, and when the last landed.
+        private string channelAction;
+        private float channelHitAt;
+        // A channel's strike clip runs on past it by less than ChannelTailSeconds, its last ChannelReturnSeconds back to rest.
+        private const float ChannelTailSeconds = 1f, ChannelReturnSeconds = 0.5f;
+        private const float ChannelHitGap = 0.04f;   // events closer than this are one hit's
+        // The ability it is charging, if that has a windup clip of its own: held until released, but for walking.
+        private string chargeAction;
+        private float chargeStart, chargeSeconds;
+        private bool chargeWalking;
+
+        /// <summary>What an ability is being used on: a unit, faced wherever it goes until LocksAt, then a point.</summary>
+        private struct CastAim
+        {
+            public UnitView At;
+            public Vector3 Point;
+            public float LocksAt;
+            public bool Held;   // it is being used now, so its user keeps facing it
+        }
+        // Its own ability's, and that of a reaction alongside it (a shot from Take Aim), which goes first.
+        private CastAim castAim, reactionAim;
+        private const float AimLockSeconds = 0.1f;   // an attack commits to its direction this long before it lands (BattleRules.DodgeLead)
 
         private void Awake()
         {
@@ -97,7 +125,12 @@ namespace TacticsGame.Presentation
             transform.rotation = initialRotation;
             windupStart = windupEnd = lungeStart = flinchStart = wobbleStart = stunnedUntil = -1f;
             dead = false;
-            abilityDashUntil = -1f;
+            ownClipUntil = -1f;
+            runAction = null;
+            secondOfRun = false;
+            channelAction = null;
+            chargeAction = null;
+            castAim = reactionAim = default(CastAim);
             Uncrumble();
             Unmirror();
             MakinaLooks.Restore(this);
@@ -272,8 +305,11 @@ namespace TacticsGame.Presentation
         private RuntimeAnimatorController paramsFor;
         private readonly HashSet<string> animatorParams = new HashSet<string>();
         private readonly Dictionary<string, float> clipSeconds = new Dictionary<string, float>();
-        // An ability's own dash clip is playing (its Dash phase): the glide that goes with it plays no dash of its own.
-        private float abilityDashUntil = -1f;
+        // An ability's own Channel, Dash or Strike clip has just begun: until then, the dash events of its own movement (Axe's
+        // blink and fall, Phantom Strike's dash) don't put the plain dash clips over it.
+        private float ownClipUntil = -1f;
+        private const float OwnClipSeconds = 0.08f, OwnDashSeconds = 0.25f;
+        private bool OwnClipBegun { get { return Director != null && Clock < ownClipUntil; } }
         // A dash to the left plays the side dash mirrored (the model flipped left for right) until this time.
         private float mirrorUntil = -1f;
         private bool mirrored;
@@ -296,12 +332,21 @@ namespace TacticsGame.Presentation
         /// <summary>The Animator state of an ability's own clip ("slash.Windup" plays as state "slash Windup"; see UnitModelImport).</summary>
         private static string AbilityState(string actionId, string phase) { return actionId + " " + phase; }
 
+        /// <summary>'phase', or its second version when it is that one's turn in a run and the ability has one.</summary>
+        private string TurnOf(string actionId, string phase)
+        {
+            return secondOfRun && actionId == runAction && HasState(AbilityState(actionId, phase + "2")) ? phase + "2" : phase;
+        }
+
         /// <summary>Does the controller have a state of this name (an ability's own clip)?</summary>
         private bool HasState(string state)
         {
             if (Animator == null || Animator.runtimeAnimatorController == null || string.IsNullOrEmpty(state)) return false;
             return Animator.HasState(0, Animator.StringToHash(Animator.GetLayerName(0) + "." + state));
         }
+
+        /// <summary>Does its model have a windup clip of this ability's own?</summary>
+        public bool HasOwnWindup(string actionId) { return HasState(AbilityState(actionId, "Windup")); }
 
         private float ClipSeconds(string clip)
         {
@@ -311,6 +356,15 @@ namespace TacticsGame.Presentation
         }
 
         private void Play(string state) { Animator.CrossFadeInFixedTime(state, 0.05f, 0); }
+
+        /// <summary>Play an ability's own clip for a moment it may move in, holding off that movement's dash clip (which may
+        /// have been asked for just before it, too) for 'seconds'.</summary>
+        private void PlayOwn(string state, float seconds)
+        {
+            Play(state);
+            if (HasParam("Dodge")) Animator.ResetTrigger("Dodge");
+            if (Director != null) ownClipUntil = Clock + seconds;
+        }
 
         private void Mirror(bool on)
         {
@@ -330,13 +384,24 @@ namespace TacticsGame.Presentation
             bool walking = motionPath != null && timedKind == TimedKind.None && carrier == null
                            && !motionWalk.StandsAt(Clock - motionStart) && motionWalk.DistanceAt(Clock - motionStart) < motionLength;
             if (HasParam("Moving")) Animator.SetBool("Moving", walking);
+            if (chargeAction != null && walking != chargeWalking)
+            {
+                // Walking on while it charges: it runs, then takes the charge's pose up again where that has got to.
+                chargeWalking = walking;
+                if (walking && HasState("Run")) Play("Run");
+                else
+                {
+                    float share = Mathf.Clamp01((Clock - chargeStart) / Mathf.Max(0.01f, chargeSeconds));
+                    Animator.CrossFadeInFixedTime(AbilityState(chargeAction, "Windup"), 0.1f, 0, share * ClipSeconds(chargeAction + ".Windup"));
+                }
+            }
             if (HasParam("Stunned")) Animator.SetBool("Stunned", Clock < stunnedUntil);
         }
 
         // A carried unit follows its carrier after the carrier has moved this frame.
         private void LateUpdate()
         {
-            if (carrier == null) return;
+            if (carrier == null) { HoldAim(); return; }   // once everyone has moved
             Vector3 f = carrier.transform.forward; f.y = 0f;
             f = f.sqrMagnitude > 1e-6f ? f.normalized : Vector3.forward;
             transform.position = carrier.transform.position + f * carryOffset + Vector3.up * CarryHeight;
@@ -482,50 +547,165 @@ namespace TacticsGame.Presentation
             if (look.sqrMagnitude > 1e-6f) transform.rotation = Quaternion.LookRotation(look);
         }
 
-        // ---- Presentation hooks: fill in with your animation controller / VFX ----
-        public void PlayWindup(string actionId, float windupSeconds, UnitView target)
+        /// <summary>It begins using an ability on 'at', or toward 'point' (zero: neither, a wait), landing 'seconds' after 'start':
+        /// it faces that way until EndAim. reaction: one alongside whatever it is doing.</summary>
+        public void BeginAim(UnitView at, Vector3 point, float start, float seconds, bool reaction)
         {
+            if (at != null && at.carrier == this) at = null;   // throwing the one it holds: toward the point
+            bool onItself = at == this;
+            var aim = new CastAim { At = at, Point = at != null ? at.transform.position : point, LocksAt = start + seconds - AimLockSeconds };
+            aim.Held = !onItself && (at != null || point != Vector3.zero);
+            if (reaction) reactionAim = aim; else castAim = aim;
+            if (aim.Held) glideKeepsFacing = true;   // the step or shove it is still in turns it no more
+            HoldAim();
+        }
+
+        /// <summary>It goes on facing what it just used an ability on, for a channel of 'seconds' from 'start'.</summary>
+        public void KeepAim(UnitView at, float start, float seconds)
+        {
+            if (at != null && at != this) castAim.At = at;
+            castAim.Held = castAim.At != this && (castAim.At != null || castAim.Point != Vector3.zero);
+            castAim.LocksAt = start + seconds - AimLockSeconds;
+        }
+
+        /// <summary>That ability has landed, or was cut short: it stays as it is turned until something else turns it.</summary>
+        public void EndAim(bool reaction) { if (reaction) reactionAim.Held = false; else castAim.Held = false; }
+
+        /// <summary>Is it held to facing what it uses an ability on?</summary>
+        public bool Aiming { get { return reactionAim.Held || castAim.Held; } }
+
+        private void HoldAim()
+        {
+            if (!Aiming || dead || carrier != null) return;
+            if (reactionAim.Held) FaceAim(ref reactionAim); else FaceAim(ref castAim);
+        }
+
+        private void FaceAim(ref CastAim aim)
+        {
+            if (aim.At != null)
+            {
+                aim.Point = aim.At.transform.position;
+                if (Director != null && Clock >= aim.LocksAt) aim.At = null;
+            }
+            if (motionPath != null)
+            {
+                if (timedKind == TimedKind.Slam) return;
+                if (timedKind == TimedKind.Glide && !glideKeepsFacing && Clock < motionStart + motionSeconds) return;   // a dash of its own faces where it goes
+                glideKeepsFacing = true;   // over, it doesn't turn it back
+            }
+            if (FlatDistance(aim.Point, transform.position) > MinAimDistance) FaceToward(aim.Point);
+        }
+        private const float MinAimDistance = 0.2f;   // on the very spot it aimed at (a teleport there), it stays as it is
+
+        // ---- Presentation hooks: fill in with your animation controller / VFX ----
+        /// channel: the channel an ability lands at the end of, shown as its windup: its Channel clip, else its Windup again.
+        public void PlayWindup(string actionId, float windupSeconds, UnitView target, bool channel = false)
+        {
+            if (!channel && FromChannel(actionId)) { if (target != null) FaceToward(target.transform.position); return; }
+            chargeAction = null;
+            if (!channel) secondOfRun = Director != null && actionId == runAction && Clock >= runAt && Clock - runAt < RunSeconds && !secondOfRun;
+            string phase = channel && HasState(AbilityState(actionId, "Channel")) ? "Channel" : TurnOf(actionId, "Windup");
             if (target != null) FaceToward(target.transform.position);
             // Waits, holds and instant actions (Block) have no windup to show and no lunge to make.
             lungeOnResolve = windupSeconds > 0f;
             if (lungeOnResolve && Director != null) { windupStart = Clock; windupEnd = windupStart + windupSeconds; }
-            // A model's windup clip (the ability's own, else the shared one) is stretched to the windup's length; Block (no
-            // windup) raises its guard instead.
+            // A model's windup clip (the ability's own, else the shared one) is stretched to the windup's length. Block (no
+            // windup) moves nothing: its shield alone shows it.
             if (windupSeconds > 0f)
             {
-                string own = AbilityState(actionId, "Windup");
+                string own = AbilityState(actionId, phase);
                 bool hasOwn = HasState(own);
-                float clip = ClipSeconds(hasOwn ? actionId + ".Windup" : "Windup");
+                float clip = ClipSeconds(hasOwn ? actionId + "." + phase : "Windup");
                 if (HasParam("WindupSpeed")) Animator.SetFloat("WindupSpeed", clip > 0f ? clip / windupSeconds : 1f);
-                if (hasOwn) Play(own);
+                if (hasOwn && channel) PlayOwn(own, OwnClipSeconds);
+                else if (hasOwn) Play(own);
                 else Trigger("Windup");
             }
             else
             {
                 // An instant ability with a windup clip of its own (a Transcended Parry) plays it at its own speed.
-                string own = AbilityState(actionId, "Windup");
+                string own = AbilityState(actionId, phase);
                 if (HasState(own))
                 {
                     if (HasParam("WindupSpeed")) Animator.SetFloat("WindupSpeed", 1f);
                     Play(own);
                 }
-                else if (actionId == "block") Trigger("Block");
             }
         }
+
+        /// <summary>A charge begins, full in 'seconds': its ability's own windup clip over that time, then held. (Without one
+        /// it stands as it was.)</summary>
+        public void PlayCharge(string actionId, float seconds)
+        {
+            if (Director == null || seconds <= 0f || !HasState(AbilityState(actionId, "Windup"))) return;
+            PlayWindup(actionId, seconds, null);
+            chargeAction = actionId;
+            chargeStart = Clock;
+            chargeSeconds = seconds;
+            chargeWalking = false;
+        }
+
+        /// <summary>It channels 'actionId' from 'at' on (null: no longer).</summary>
+        public void SetChannel(string actionId, float at) { channelAction = actionId; channelHitAt = at; }
+
+        /// <summary>A channel that had already landed is over. Broken: the strike clip that shows it is dropped where it is.
+        /// Ended with more of the clip to go than its way back to rest (a Soulseeker stopped early, a shot from Take Aim at the
+        /// last moment): it goes on from there. A hit, stun or death that broke it plays its own clip, so only a strike still
+        /// playing gives way.</summary>
+        public void EndChannel(string actionId, bool broken)
+        {
+            if (Animator == null || Animator.IsInTransition(0) || !HasState("Idle")) return;
+            var state = Animator.GetCurrentAnimatorStateInfo(0);
+            if (!state.IsName(AbilityState(actionId, "Strike")) && !state.IsName(AbilityState(actionId, "Strike2"))) return;
+            if (broken) Play("Idle");
+            else if ((1f - state.normalizedTime) * state.length > ChannelTailSeconds)
+                Animator.CrossFadeInFixedTime(state.fullPathHash, 0.1f, 0, state.length - ChannelReturnSeconds);
+        }
+
+        /// <summary>Another ability used from inside a channel that has a second strike (a shot taken from Take Aim) shows as that
+        /// strike, which goes back to the channel's own pose.</summary>
+        private bool FromChannel(string actionId)
+        {
+            return channelAction != null && actionId != channelAction && HasState(AbilityState(channelAction, "Strike2"));
+        }
+
+        /// <summary>
+        /// One of its hits landed or missed at 'at' ('actionId' null: not said which ability's). One that its channel dealt
+        /// after the first plays the strike again, the two sets of clips turn about; only for an ability that has both.
+        /// </summary>
+        public void PlayChannelHit(string actionId, float at, UnitView target)
+        {
+            if (channelAction == null || (actionId != null && actionId != channelAction) || at - channelHitAt < ChannelHitGap) return;
+            if (!HasState(AbilityState(channelAction, "Strike2"))) return;
+            channelHitAt = at;
+            runAction = channelAction;
+            runAt = Clock;
+            secondOfRun = !secondOfRun;
+            // One aimed at a point holds that way; any other turns to each unit it hits.
+            if (target != null && target != this && !(castAim.Held && castAim.At == null))
+            {
+                if (castAim.Held) castAim.At = target;
+                FaceToward(target.transform.position);
+            }
+            PlayOwn(AbilityState(channelAction, TurnOf(channelAction, "Strike")), OwnClipSeconds);
+        }
+
         public void PlayResolve(string actionId)
         {
+            if (FromChannel(actionId)) { channelHitAt = Clock; PlayOwn(AbilityState(channelAction, "Strike2"), OwnClipSeconds); return; }
+            chargeAction = null;
             // The ability's own clips: its dash (Phantom Strike's, straight into its strike), else its strike. Without them
             // the shared Strike, for what wound up.
-            string dash = AbilityState(actionId, "Dash"), strike = AbilityState(actionId, "Strike");
+            string dash = AbilityState(actionId, "Dash"), strike = AbilityState(actionId, TurnOf(actionId, "Strike"));
+            if (Director != null) { runAction = actionId; runAt = Clock; }
             if (HasState(dash))
             {
-                Play(dash);
-                if (Director != null) abilityDashUntil = Clock + 0.25f;
+                PlayOwn(dash, OwnDashSeconds);
                 lungeOnResolve = false;
             }
             else if (HasState(strike))
             {
-                Play(strike);
+                PlayOwn(strike, OwnClipSeconds);
                 lungeOnResolve = false;
             }
             windupStart = -1f;
@@ -544,6 +724,7 @@ namespace TacticsGame.Presentation
         public void PlaySpeedChanged(float actionSpeed) { if (Animator != null) Animator.SetFloat("ActionSpeed", actionSpeed); }
         public void PlayInterrupted()
         {
+            chargeAction = null;
             windupStart = -1f;
             lungeOnResolve = false;
             if (Director != null) wobbleStart = Clock;
@@ -558,6 +739,7 @@ namespace TacticsGame.Presentation
         /// <summary>A dodge where it stands (a dash to somewhere comes as PlayDash): a quick sway to the side.</summary>
         public void PlayDodge()
         {
+            if (OwnClipBegun) return;
             if (HasParam("DashDir")) Animator.SetInteger("DashDir", 2);
             Trigger("Dodge");
         }
@@ -570,7 +752,7 @@ namespace TacticsGame.Presentation
         /// </summary>
         public bool PlayDash(Vector3 from, Vector3 to)
         {
-            if (Director != null && Clock < abilityDashUntil) return false;   // the ability's own dash is playing
+            if (OwnClipBegun) return false;   // the ability's own clip is playing
             Vector3 dir = to - from; dir.y = 0f;
             if (dir.sqrMagnitude < 1e-6f) { PlayDodge(); return true; }
             Vector3 fwd = transform.forward; fwd.y = 0f;

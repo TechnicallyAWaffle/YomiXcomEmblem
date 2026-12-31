@@ -33,7 +33,8 @@ namespace TacticsGame.Presentation
                         // A dash of its own picks its forward / back / side clip from where the unit faces; back and side
                         // ones keep it facing that way.
                         bool ownDash = !d.Forced && !d.Step && !d.Teleport && !d.Fall;
-                        bool keepFacing = ownDash && actor.PlayDash(d.From, d.To);
+                        // Shoved while it casts, it still faces its aim.
+                        bool keepFacing = ownDash ? actor.PlayDash(d.From, d.To) : d.Forced && actor.Aiming;
                         if (d.Teleport) actor.EndMotion(d.To);   // gone, and there
                         else if (d.Curve.Seconds > 0f) actor.BeginLeap(d.Curve, evt.SimTime, true);
                         else if (d.Fall) actor.BeginFall(d.From, d.To, d.Duration, evt.SimTime);
@@ -76,13 +77,13 @@ namespace TacticsGame.Presentation
                     }
                     break;
                 case TacticsGame.Core.EventType.ActionStarted:
-                    if (actor != null) { var a = (ActionStartedInfo)evt.Payload; actor.PlayWindup(a.ActionId, a.Windup, aim); }
+                    if (actor != null) { var a = (ActionStartedInfo)evt.Payload; actor.PlayWindup(a.ActionId, a.Windup, aim); actor.BeginAim(aim, a.TargetPos, evt.SimTime, a.Windup, a.Free); }
                     break;
                 case TacticsGame.Core.EventType.ActionResolved:
-                    if (actor != null) actor.PlayResolve(((ActionResolvedInfo)evt.Payload).ActionId);
+                    if (actor != null) { var r = (ActionResolvedInfo)evt.Payload; actor.PlayResolve(r.ActionId); actor.EndAim(r.Free); }
                     break;
                 case TacticsGame.Core.EventType.ActionInterrupted:
-                    if (actor != null) actor.PlayInterrupted();
+                    if (actor != null) { actor.PlayInterrupted(); actor.EndAim(false); }
                     break;
                 case TacticsGame.Core.EventType.ExecutionHold:
                     if (target != null) { if ((bool)evt.Payload) target.PlayStun(float.MaxValue); else target.EndStun(); }
@@ -91,7 +92,7 @@ namespace TacticsGame.Presentation
                     if (actor != null && target != null) actor.FaceToward(target.transform.position);
                     break;
                 case TacticsGame.Core.EventType.ExecutionPose:
-                    if (actor != null) { var p = (ExecutionPoseInfo)evt.Payload; actor.PlayWindup(p.PoseId, p.Seconds, target); }
+                    if (actor != null) { var p = (ExecutionPoseInfo)evt.Payload; actor.EndAim(false); actor.PlayWindup(p.PoseId, p.Seconds, target); }
                     break;
                 case TacticsGame.Core.EventType.ExecutionStrike:
                 {
@@ -103,19 +104,34 @@ namespace TacticsGame.Presentation
                 {
                     // It lands as the channel ends: the channel is its windup to look at.
                     var c = (ChannelInfo)evt.Payload;
-                    if (actor != null && c.LandsAfter) actor.PlayWindup(c.ActionId, c.Seconds, aim);
+                    if (actor != null && c.LandsAfter) actor.PlayWindup(c.ActionId, c.Seconds, aim, true);
+                    else if (actor != null) actor.SetChannel(c.ActionId, evt.SimTime);   // its first hit has just landed
+                    if (actor != null) actor.KeepAim(aim, evt.SimTime, c.Seconds);
                     break;
                 }
                 case TacticsGame.Core.EventType.ChannelEnded:
                 {
                     var c = (ChannelInfo)evt.Payload;
-                    if (actor != null && c.LandsAfter && c.Broken) actor.PlayInterrupted();
+                    if (actor != null) actor.SetChannel(null, evt.SimTime);
+                    if (actor == null) break;
+                    actor.EndAim(false);
+                    if (!c.LandsAfter) actor.EndChannel(c.ActionId, c.Broken);
+                    else if (c.Broken) actor.PlayInterrupted();
                     break;
                 }
+                case TacticsGame.Core.EventType.ChargeStarted:
+                    if (actor != null) { var c = (ChargeInfo)evt.Payload; actor.PlayCharge(c.ActionId, c.MaxSeconds); }
+                    break;
+                case TacticsGame.Core.EventType.Miss:
+                    if (actor != null) actor.PlayChannelHit(((MissInfo)evt.Payload).ActionId, evt.SimTime, target);
+                    break;
                 case TacticsGame.Core.EventType.Damage:
-                    if (target != null) target.PlayHit(((DamageInfo)evt.Payload).Impact);
+                    if (actor != null) actor.PlayChannelHit(((DamageInfo)evt.Payload).ActionId, evt.SimTime, target);
+                    // Health it pays for an ability of its own is no blow: no flinch over the clip that ability has just begun.
+                    if (target != null && !(actor == target && target.HasOwnWindup(((DamageInfo)evt.Payload).ActionId))) target.PlayHit(((DamageInfo)evt.Payload).Impact);
                     break;
                 case TacticsGame.Core.EventType.Dodge:
+                    if (actor != null) actor.PlayChannelHit(null, evt.SimTime, target);
                     if (target != null) target.PlayDodge();
                     break;
                 case TacticsGame.Core.EventType.Stun:

@@ -391,6 +391,7 @@ namespace TacticsGame.Presentation
         /// </summary>
         private void UpdateForecast(Unit unit)
         {
+            if (hud != null) hud.AimedExecute = unit != null && Active && S.Mode == Mode.PickTarget && S.Selected != null ? ActionBehaviors.Get(S.Selected.BehaviorId).ExecutesBelow(unit, S.Selected) : 0f;
             string key = null;
             var order = unit != null && Active && !Suspended && !Predicting && !UiDeclutter.On && aimHoldStart < 0f ? ForecastOrder(unit, out key) : null;
             if (order == null || key != forecastKey)
@@ -412,6 +413,21 @@ namespace TacticsGame.Presentation
         {
             if (hud != null) hud.ShowForecast(units);
             if (vfx != null) vfx.Forecast = units;
+        }
+
+        /// <summary>The reach of the ability being aimed, for its user as its plan leaves it and as it is aimed (Transcended, it has
+        /// every Schema: SchemaSystem).</summary>
+        private float AimReach(Unit unit)
+        {
+            var u = S.PlannedUnit(unit);
+            using (sim.Schemas.Judge(u, S.Selected, S.SelectedTranscend)) return sim.ReachNow(u, S.Selected);
+        }
+
+        /// <summary>Its AreaRadius, likewise.</summary>
+        private float AimRadius(Unit unit)
+        {
+            var u = S.PlannedUnit(unit);
+            using (sim.Schemas.Judge(u, S.Selected, S.SelectedTranscend)) return u.ActionStat(S.Selected, ActionStat.AreaRadius);
         }
 
         /// <summary>The order to forecast and what tells it from the next ('key'); null: nothing is aimed at anyone.</summary>
@@ -966,7 +982,7 @@ namespace TacticsGame.Presentation
             Vector3 from = S.PlannedPosition(unit);
             Vector3 d = hoverPoint - from; d.y = 0f;
             if (d.sqrMagnitude < 0.04f) { S.Message = GameText.Get("orders.notice.hold_away", "Hold toward a direction away from the unit."); return; }
-            Vector3 toward = from + d.normalized * Mathf.Max(1f, sim.ReachNow(unit, S.Selected));
+            Vector3 toward = from + d.normalized * Mathf.Max(1f, AimReach(unit));
             S.AddOrder(UnitCommand.UseActionToward(unit.Id, S.Selected, toward).Transcended(S.SelectedTranscend), GameText.Format("orders.plan.aimed", "{0} (aimed)", S.Selected.DisplayName), from);
         }
 
@@ -976,7 +992,7 @@ namespace TacticsGame.Presentation
             Vector3 d = hoverPoint - from; d.y = 0f;
             if (d.sqrMagnitude < 1e-4f) return;
             d.Normalize();
-            float range = sim.ReachNow(unit, S.Selected), k = Mathf.Clamp01((Time.unscaledTime - aimHoldStart) / Mathf.Max(0.05f, FreeAimSeconds));
+            float range = AimReach(unit), k = Mathf.Clamp01((Time.unscaledTime - aimHoldStart) / Mathf.Max(0.05f, FreeAimSeconds));
             float half = BattleSimulation.FreeAimCone * 0.5f;
             System.Func<float, float, Vector3> at = (deg, r) => from + Quaternion.Euler(0f, deg, 0f) * d * r;
             var edge = new List<Vector3> { from };
@@ -1108,7 +1124,7 @@ namespace TacticsGame.Presentation
                     if (S.Redirecting) { DrawRedirectMarkers(unit); break; }
                     // Reach is measured in 3D, so the ring follows the height of whatever is being aimed at (see RangeRing).
                     Vector3? aimedAt = S.Selected.Targeting == TargetType.Position ? (hoverOnGround ? hoverPoint : (Vector3?)null) : hovered != null ? hovered.Position : hoverOnGround ? hoverPoint : (Vector3?)null;
-                    if (S.Selected.Shape != AreaShape.Line) RangeRing(from, sim.ReachNow(unit, S.Selected), aimedAt, false, S.SelectedTranscend ? TranscendColor : RangeColor, 0.06f);
+                    if (S.Selected.Shape != AreaShape.Line) RangeRing(from, AimReach(unit), aimedAt, false, S.SelectedTranscend ? TranscendColor : RangeColor, 0.06f);
                     if (S.Selected.Targeting == TargetType.Position)
                     {
                         DrawGatherRing(unit, from);
@@ -1155,7 +1171,7 @@ namespace TacticsGame.Presentation
                     if (S.PickingSecond)
                     {
                         // The first unit is picked: the ability's reach again, and a line to whoever is under the cursor.
-                        RangeRing(from, sim.ReachNow(unit, S.Selected), hovered != null ? hovered.Position : (Vector3?)null, false, RangeColor, 0.06f);
+                        RangeRing(from, AimReach(unit), hovered != null ? hovered.Position : (Vector3?)null, false, RangeColor, 0.06f);
                         markers.Circle(who.Position, who.BodyRadius + 0.3f, ValidTargetColor, 0.1f);
                         Highlight(who, ValidTargetColor, true);
                         if (hovered != null && hovered.Id != who.Id)
@@ -1365,7 +1381,7 @@ namespace TacticsGame.Presentation
             if (S.Selected.Shape == AreaShape.Cone)
             {
                 // A cone from the unit toward the cursor (Repress): its reach is its radius, wherever the cursor is.
-                var edge = WorldMarkers.ConeOutline(from, hoverPoint - from, unit.ActionStat(S.Selected, ActionStat.AreaRadius), S.Selected.ConeAngle);
+                var edge = WorldMarkers.ConeOutline(from, hoverPoint - from, AimRadius(unit), S.Selected.ConeAngle);
                 var loop = new Vector3[edge.Length + 1]; System.Array.Copy(edge, loop, edge.Length); loop[edge.Length] = edge[0];
                 markers.Polyline(loop, SelectionColor, 0.06f);
             }
@@ -1376,14 +1392,14 @@ namespace TacticsGame.Presentation
                 dir.Normalize();
                 Vector3 side = Vector3.Cross(Vector3.up, dir) * (S.Selected.LineWidth / 2f);
                 // A straight line from the caster through the aimed point (see BattleSimulation.LineHeightAt).
-                float aimDist = Mathf.Min(Vector3.Distance(Flat(from), Flat(hoverPoint)), sim.ReachNow(unit, S.Selected));
-                Vector3 bend = LinePoint(from, dir, aimDist), end = LinePoint(from, dir, sim.ReachNow(unit, S.Selected));
+                float aimDist = Mathf.Min(Vector3.Distance(Flat(from), Flat(hoverPoint)), AimReach(unit));
+                Vector3 bend = LinePoint(from, dir, aimDist), end = LinePoint(from, dir, AimReach(unit));
                 markers.Polyline(new[] { from + side, bend + side, end + side, end - side, bend - side, from - side, from + side }, SelectionColor, 0.05f);
                 markers.Circle(hoverPoint, 0.3f, SelectionColor, 0.05f, 24);
             }
             else
             {
-                float radius = S.Selected.AreaRadius > 0f ? unit.ActionStat(S.Selected, ActionStat.AreaRadius) : 0.5f;
+                float radius = S.Selected.AreaRadius > 0f ? AimRadius(unit) : 0.5f;
                 markers.Circle(hoverPoint, radius, SelectionColor, 0.06f, 64);
                 if (S.Selected.Shape != AreaShape.Circle) return;
             }
@@ -1585,7 +1601,7 @@ namespace TacticsGame.Presentation
                             unit.ActiveAction != null ? sim.Now - unit.ActiveAction.StartedAt : 0f, sim.ChargeLevel(unit) * 100f);
                 {
                     string name = S.SelectedTranscend ? GameText.Format("orders.header.transcended", "TRANSCENDED {0}", S.Selected.DisplayName) : S.Selected.DisplayName;
-                    float range = S.Selected.BehaviorId == "dash" ? sim.DashReach(S.PlannedUnit(unit), S.SelectedTranscend) : sim.ReachNow(unit, S.Selected);
+                    float range = S.Selected.BehaviorId == "dash" ? sim.DashReach(S.PlannedUnit(unit), S.SelectedTranscend) : AimReach(unit);
                     return S.Selected.Targeting == TargetType.Position
                         ? ActionBehaviors.Get(S.Selected.BehaviorId).AimsDirection ? GameText.Format("orders.header.pick_direction", "{0}: click a direction for {1}", unit.DisplayName, name)
                         : GameText.Format("orders.header.pick_point", "{0}: click a point for {1} (range {2:0.#}m)", unit.DisplayName, name, range)

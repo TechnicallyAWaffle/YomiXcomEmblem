@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 700ac9991e85037da92937b26b3053e8, type: 3}
+  m_Name: Repetition
+  m_EditorClassIdentifier: Core::TacticsGame.Core.SchemaDefinition
+  Id: repetition
+  DisplayName: Repetition
+  Description: 'The next ability used converts its total damage to extra duration on all an enemy''s debuffs.'
+  Icon: {fileID: 2800000, guid: 7aadac07bca29cf1cfa97015bac0a377, type: 3}
+  Color: {r: 0.7, g: 0.45, b: 1, a: 1}
+  Force: 0
+  Range: 0
+  BlockPierce: 0
+  GuardBreakSeconds: 0
+  CritChance: 0
+  TargetStatusesOnHit: []
+  RicochetEffectiveness: 0
+  RicochetRange: 0
+  DebuffSecondsPerDamage: 0.02

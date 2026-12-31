@@ -258,6 +258,7 @@ namespace TacticsGame.Core
                 if (!behavior.CountsAsMove) BreakLinks(unit);   // after the costs (they read the run): any ability but a dash ends a linked run, and opens its own as it lands
                 if (!behavior.CountsAsMove) BreakFollowups(unit, def);   // and loses every follow-up but its own
                 if (unit.Hover != null && !unit.Hover.OutlastsActions) unit.Hover.EndsAfterAction = true;   // one ability from the air, then it comes down
+                if (unit.TemporaryFlight != null && !behavior.CountsAsMove) unit.TemporaryFlight.EndsAfterAction = true;
             }
             var mesmer = unit.Mesmer;
             if (mesmer != null && mesmer.Strike != null && def == mesmer.Strike && mesmer.StrikesLeft > 0) mesmer.StrikesLeft--;
