@@ -1,7 +1,8 @@
 # Builds a unit's model file from scratch, starting from the Fighter's rig. Run from the project folder:
 #   blender -b Art/Fighter/Fighter.blend --python Art/common/build_unit.py -- <Unit> [preview.png]
 # It runs Art/common/unit_tools.py and Art/<Unit>/<unit>.py (which defines build_mesh(), build_clips() and optionally
-# ETCHINGS and PREVIEW), then saves Art/<Unit>/<Unit>.blend and exports Assets/Models/<Unit>/<Unit>.fbx.
+# ETCHINGS and PREVIEW), plus Art/<Unit>/<unit>_abilities.py if there is one (its ABILITIES: a function for each ability's
+# clips), then saves Art/<Unit>/<Unit>.blend and exports Assets/Models/<Unit>/<Unit>.fbx.
 # This overwrites the unit's .blend: hand edits made there are lost. After hand edits, export from Blender instead
 # (Art/README.md has the settings).
 import bpy, os, sys
@@ -14,10 +15,13 @@ g = {'__name__': 'unit_build'}
 exec(compile(open(os.path.join(art, 'common', 'unit_tools.py')).read(), 'unit_tools.py', 'exec'), g)
 script = os.path.join(art, unit, unit.lower() + '.py')
 exec(compile(open(script).read(), script, 'exec'), g)
+abilities = os.path.join(art, unit, unit.lower() + '_abilities.py')
+if os.path.exists(abilities): exec(compile(open(abilities).read(), abilities, 'exec'), g)
 
 g['make_unit'](unit, g.get('SKELETON'), g.get('EXTRA_BONES'))
 verts, faces = g['build_mesh']()
 g['build_clips']()
+for make in g.get('ABILITIES', ()): make()
 rig = g['rig_obj']()
 rig.animation_data.action = bpy.data.actions['Idle']
 bpy.context.scene.frame_set(0)

@@ -11,21 +11,33 @@ GX, GZ = 0.27, 0.825      # left fist centre (Blender x, z) at rest; the right o
 def build_mesh():
     m = MeshBuilder()
     def side(s, k, X):
-        m.box(X(0.02, 0.19), (-0.1, 0.1), (0.48, 0.88), 'thigh.' + s)
-        m.box(X(0.03, 0.2), (-0.135, -0.1), (0.6, 0.86), 'thigh.' + s, 'Metal')     # tasset
-        m.box(X(0.03, 0.18), (-0.085, 0.085), (0.1, 0.48), 'shin.' + s)
-        m.box(X(0.025, 0.185), (-0.105, -0.08), (0.12, 0.46), 'shin.' + s, 'Metal')  # greave
-        m.box(X(0.02, 0.19), (-0.2, 0.09), (0.0, 0.11), 'foot.' + s, 'Metal')
-        m.box(X(0.19, 0.42), (-0.14, 0.14), (1.28, 1.5), 'upper_arm.' + s, 'Metal')  # pauldron
-        m.box(X(0.2, 0.34), (-0.07, 0.07), (1.14, 1.42), 'upper_arm.' + s)
-        m.box(X(0.2, 0.34), (-0.075, 0.075), (0.9, 1.14), 'forearm.' + s, 'Metal')   # vambrace
-        m.box(X(0.2, 0.34), (-0.075, 0.075), (0.76, 0.9), 'hand.' + s, 'Metal')      # gauntlet
+        ax, lx = 0.27 * k, 0.1 * k                                                          # the arm's and leg's lines
+        m.loft((lx + 0.005 * k, 0), [(0.48, 0.076, 0.085), (0.88, 0.094, 0.112)], 'thigh.' + s)
+        m.loft((lx + 0.02 * k, -0.118), [(0.6, 0.074, 0.016, -0.014), (0.88, 0.088, 0.02)], 'thigh.' + s, 'Metal')   # tasset, flaring out
+        m.joint((lx, 0, 0.48), 0.084, 'shin.' + s, width=0.074)                                    # knee
+        m.loft((lx, -0.082), [(0.42, 0.05, 0.02), (0.49, 0.066, 0.034, -0.008), (0.55, 0.046, 0.018)], 'shin.' + s, 'Metal')   # knee cop
+        m.loft((lx, 0), [(0.08, 0.066, 0.07), (0.34, 0.082, 0.09, 0.008), (0.48, 0.075, 0.084)], 'shin.' + s)
+        m.loft((lx, -0.084), [(0.12, 0.056, 0.014, 0.012), (0.42, 0.07, 0.018)], 'shin.' + s, 'Metal')      # greave
+        m.solid([Vector((lx + (0.088 if i & 1 else -0.088), 0.095 if i & 2 else -0.21,
+                         (0.13 if i & 2 else 0.065) if i & 4 else 0.0)) for i in range(8)], 'foot.' + s, 'Metal')   # sabaton, lower at the toe
+        m.loft((ax, 0), [(1.14, 0.066, 0.068), (1.42, 0.08, 0.084)], 'upper_arm.' + s)
+        m.solid([Vector((k * ((0.425 if z else 0.4) if out else 0.175), (0.125 if z else 0.11) * (1 if i & 2 else -1),
+                         (1.42 if out else 1.51) if z else 1.27))
+                 for i in range(8) for out, z in [((i & 1) == (k > 0), i & 4)]], 'upper_arm.' + s, 'Metal')          # pauldron, sloping off the shoulder
+        m.solid([Vector((k * ((0.395 if z else 0.37) if out else 0.2), (0.1 if z else 0.09) * (1 if i & 2 else -1),
+                         1.28 if z else 1.19)) for i in range(8) for out, z in [((i & 1) == (k > 0), i & 4)]], 'upper_arm.' + s, 'Metal')   # its lower plate
+        m.joint((ax, 0, 1.14), 0.07, 'forearm.' + s)                                        # elbow
+        m.loft((ax, 0), [(0.88, 0.064, 0.068), (1.0, 0.07, 0.074), (1.14, 0.064, 0.066)], 'forearm.' + s, 'Metal')   # vambrace
+        m.loft((ax, 0), [(0.76, 0.06, 0.066), (0.85, 0.066, 0.072), (0.92, 0.076, 0.08)], 'hand.' + s, 'Metal')      # gauntlet, cuffed
     sym(side)
-    m.box((-0.2, 0.2), (-0.12, 0.12), (0.84, 1.06), 'hips', 'Metal')
-    m.box((-0.25, 0.25), (-0.15, 0.15), (1.02, 1.46), 'spine')
-    m.box((-0.22, 0.22), (-0.175, -0.14), (1.1, 1.44), 'spine', 'Metal')               # breastplate
-    m.box((-0.13, 0.13), (-0.15, 0.12), (1.45, 1.75), 'head', 'Metal')                 # helm
-    m.box((-0.02, 0.02), (-0.12, 0.16), (1.75, 1.83), 'head')                           # crest
+    m.loft((0, 0), [(0.82, 0.205, 0.125), (0.94, 0.2, 0.128), (1.06, 0.19, 0.122)], 'hips', 'Metal')      # fauld
+    m.loft((0, 0), [(1.0, 0.18, 0.118), (1.1, 0.195, 0.13), (1.3, 0.255, 0.152), (1.42, 0.262, 0.145), (1.49, 0.16, 0.112)], 'spine')   # waist, chest, shoulders
+    m.loft((0, -0.13), [(1.08, 0.145, 0.026, 0.008), (1.26, 0.2, 0.04, -0.008), (1.42, 0.17, 0.026)], 'spine', 'Metal')   # breastplate, ridged at the chest
+    m.loft((0, 0), [(1.45, 0.148, 0.128), (1.555, 0.112, 0.112)], 'spine', 'Metal')           # gorget
+    m.loft((0, 0), [(1.44, 0.075, 0.075), (1.6, 0.075, 0.075)], 'head')                      # neck
+    m.loft((0, -0.01), [(1.545, 0.092, 0.108), (1.63, 0.116, 0.126), (1.72, 0.113, 0.122), (1.765, 0.078, 0.088)], 'head', 'Metal')   # helm
+    m.box((-0.082, 0.082), (-0.143, -0.12), (1.645, 1.672), 'head')                        # eye slit
+    m.loft((0, 0.02), [(1.72, 0.018, 0.125), (1.83, 0.014, 0.1, 0.02)], 'head')               # crest
     # Mace (right fist, forward): grip, collar, a heavy flanged head.
     mx = -GX
     m.taper(0.12, -0.5, (mx, GZ), 0.02, 0.02, 0.02, 0.02, 'hand.R', 'Metal')

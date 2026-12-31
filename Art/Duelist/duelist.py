@@ -9,24 +9,30 @@ GX, GZ = -0.27, 0.825      # right fist centre (Blender x, z) at rest
 def build_mesh():
     m = MeshBuilder()
     def side(s, k, X):
-        m.box(X(0.035, 0.165), (-0.07, 0.07), (0.48, 0.88), 'thigh.' + s)
-        m.box(X(0.045, 0.155), (-0.06, 0.06), (0.1, 0.48), 'shin.' + s)
-        m.box(X(0.04, 0.16), (-0.17, 0.07), (0.0, 0.1), 'foot.' + s, 'Metal')
-        m.box(X(0.035, 0.2), (0.07, 0.11), (0.4, 0.88), 'thigh.' + s)              # coat tail, back
-        m.box(X(0.05, 0.19), (-0.11, -0.07), (0.62, 0.88), 'thigh.' + s)           # coat front flap
-        m.box(X(0.215, 0.325), (-0.055, 0.055), (1.14, 1.42), 'upper_arm.' + s)
-        m.box(X(0.22, 0.32), (-0.05, 0.05), (0.9, 1.14), 'forearm.' + s)
-        m.box(X(0.212, 0.328), (-0.06, 0.06), (0.9, 1.0), 'forearm.' + s, 'Metal')   # bracer
-        m.box(X(0.225, 0.315), (-0.052, 0.052), (0.775, 0.89), 'hand.' + s)
+        ax, lx = 0.27 * k, 0.1 * k                                                          # the arm's and leg's lines
+        m.loft((lx, 0), [(0.48, 0.054, 0.06), (0.9, 0.074, 0.085)], 'thigh.' + s)
+        m.joint((lx, 0, 0.48), 0.059, 'shin.' + s, width=0.052)                                    # knee
+        m.loft((lx, 0), [(0.07, 0.045, 0.05), (0.34, 0.056, 0.065, 0.008), (0.48, 0.053, 0.059)], 'shin.' + s)
+        m.solid([Vector((lx + (0.055 if i & 1 else -0.055), 0.07 if i & 2 else -0.18,
+                         (0.11 if i & 2 else 0.05) if i & 4 else 0.0)) for i in range(8)], 'foot.' + s, 'Metal')   # boot, lower at the toe
+        m.loft((0.112 * k, 0.09), [(0.4, 0.098, 0.016, 0.035), (0.9, 0.076, 0.018)], 'thigh.' + s)     # coat tail, flaring back
+        m.loft((0.122 * k, -0.092), [(0.6, 0.068, 0.014, -0.018), (0.9, 0.056, 0.016)], 'thigh.' + s)  # coat front flap
+        m.loft((ax, 0), [(1.14, 0.047, 0.05), (1.43, 0.066, 0.069)], 'upper_arm.' + s)
+        m.joint((ax, 0, 1.14), 0.049, 'forearm.' + s)                                       # elbow
+        m.loft((ax, 0), [(0.96, 0.043, 0.046), (1.14, 0.047, 0.05)], 'forearm.' + s)
+        m.loft((ax, 0), [(0.875, 0.05, 0.053), (1.0, 0.06, 0.062)], 'forearm.' + s, 'Metal')   # bracer
+        m.loft((ax, 0), [(0.77, 0.045, 0.051), (0.89, 0.049, 0.054)], 'hand.' + s)
+        m.box(X(0.068, 0.086), (-0.035, 0.085), (1.43, 1.53), 'spine')                      # high collar, open at the throat
     sym(side)
-    m.box((0.19, 0.36), (-0.085, 0.085), (1.34, 1.47), 'upper_arm.L', 'Metal')        # one pauldron, the off side
-    m.box((-0.16, 0.16), (-0.095, 0.095), (0.86, 1.06), 'hips')
-    m.box((-0.17, 0.17), (-0.1, 0.1), (0.9, 0.96), 'hips', 'Metal')                     # belt
-    m.box((-0.19, 0.19), (-0.11, 0.11), (1.04, 1.44), 'spine')
-    m.box((-0.12, 0.12), (-0.02, 0.135), (1.4, 1.56), 'spine')                         # high collar
-    m.box((-0.07, 0.07), (-0.125, -0.11), (1.2, 1.36), 'spine', 'Metal')                # the sigil plate
-    m.box((-0.11, 0.11), (-0.12, 0.1), (1.46, 1.71), 'head')
-    m.box((-0.115, 0.115), (-0.06, 0.115), (1.6, 1.74), 'head')                         # swept-back hair
+    m.loft((0.278, 0), [(1.33, 0.078, 0.082), (1.42, 0.09, 0.092), (1.49, 0.055, 0.06)], 'upper_arm.L', 'Metal')   # one pauldron, the off side
+    m.loft((0, 0), [(0.84, 0.176, 0.112), (0.95, 0.152, 0.1), (1.06, 0.142, 0.094)], 'hips')   # the coat over the hips
+    m.loft((0, 0), [(0.915, 0.167, 0.112), (0.97, 0.156, 0.106)], 'hips', 'Metal')       # belt
+    m.loft((0, 0), [(1.03, 0.14, 0.093), (1.24, 0.178, 0.112), (1.42, 0.212, 0.118), (1.475, 0.1, 0.08)], 'spine')   # waist, chest, shoulders
+    m.box((-0.086, 0.086), (0.067, 0.085), (1.43, 1.55), 'spine')                      # the collar's back
+    m.box((-0.07, 0.07), (-0.127, -0.1), (1.2, 1.36), 'spine', 'Metal')                 # the sigil plate
+    m.loft((0, 0), [(1.41, 0.055, 0.057), (1.53, 0.052, 0.055)], 'head')                  # neck
+    m.loft((0, -0.01), [(1.505, 0.08, 0.095), (1.575, 0.101, 0.108), (1.71, 0.1, 0.106)], 'head')   # jaw, skull
+    m.loft((0, 0.028), [(1.6, 0.107, 0.088), (1.74, 0.096, 0.08, 0.014)], 'head')           # swept-back hair
     # The blade, along the right fist's front (-Y): pommel, grip, guard, a long straight blade to a point.
     m.cbox((GX, 0.085, GZ), (0.02, 0.02, 0.02), 'hand.R', 'Metal')
     m.taper(0.07, -0.09, (GX, GZ), 0.014, 0.016, 0.014, 0.016, 'hand.R', 'Metal')

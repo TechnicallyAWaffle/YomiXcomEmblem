@@ -12,23 +12,40 @@ FORE = 0.36                 # right grip -> left grip, along the rifle
 def build_mesh():
     m = MeshBuilder()
     def side(s, k, X):
-        m.box(X(0.035, 0.165), (-0.07, 0.07), (0.48, 0.88), 'thigh.' + s)
-        m.box(X(0.045, 0.155), (-0.06, 0.06), (0.1, 0.48), 'shin.' + s)
-        m.box(X(0.04, 0.16), (-0.17, 0.07), (0.0, 0.11), 'foot.' + s)
-        m.box(X(0.215, 0.325), (-0.055, 0.055), (1.14, 1.42), 'upper_arm.' + s)
-        m.box(X(0.22, 0.32), (-0.05, 0.05), (0.88, 1.14), 'forearm.' + s)
-        m.box(X(0.222, 0.318), (-0.052, 0.052), (0.775, 0.89), 'hand.' + s, 'Metal')   # gloves
+        ax, lx = 0.27 * k, 0.1 * k                                                          # the arm's and leg's lines
+        m.loft((lx, 0), [(0.48, 0.05, 0.056), (0.72, 0.066, 0.074), (0.9, 0.07, 0.078)], 'thigh.' + s)
+        m.joint((lx, 0, 0.48), 0.054, 'shin.' + s, width=0.049)
+        m.loft((lx, 0), [(0.07, 0.044, 0.05), (0.32, 0.055, 0.062, 0.008), (0.48, 0.049, 0.054)], 'shin.' + s)
+        m.loft((lx, 0), [(0.09, 0.055, 0.062), (0.24, 0.063, 0.07, 0.004)], 'shin.' + s, 'Metal')         # boot top
+        m.solid([Vector((lx + (0.055 if i & 1 else -0.055), 0.07 if i & 2 else -0.17,
+                         (0.12 if i & 2 else 0.055) if i & 4 else 0.0)) for i in range(8)], 'foot.' + s)   # lower at the toe
+        m.loft((ax, 0), [(1.14, 0.044, 0.047), (1.43, 0.06, 0.063)], 'upper_arm.' + s)
+        m.joint((ax, 0, 1.14), 0.046, 'forearm.' + s)                                       # elbow
+        m.loft((ax, 0), [(0.88, 0.037, 0.04), (1.06, 0.047, 0.05), (1.14, 0.044, 0.047)], 'forearm.' + s)
+        m.loft((ax, 0), [(0.775, 0.042, 0.047), (0.87, 0.043, 0.047), (0.94, 0.05, 0.054)], 'hand.' + s, 'Metal')   # cuffed gloves
+        m.box(X(0.045, 0.145), (-0.125, -0.08), (0.875, 0.96), 'hips', 'Metal')             # pouches
+        # The cape's shoulder, sloped down over the arm.
+        m.solid([Vector((k * ((0.225 if i & 4 else 0.29) if i & 1 else 0.06), (0.095 if i & 4 else 0.12) * (1 if i & 2 else -1) + 0.004,
+                         ((1.465 if i & 4 else 1.375) if i & 1 else (1.5 if i & 4 else 1.375)))) for i in range(8)], 'spine')
     sym(side)
-    m.box((-0.16, -0.04), (-0.085, -0.06), (0.42, 0.54), 'shin.R', 'Metal')              # knee pad (the kneeling knee)
-    m.box((-0.16, 0.16), (-0.095, 0.095), (0.86, 1.06), 'hips')
-    m.box((0.05, 0.17), (-0.13, -0.08), (0.86, 0.96), 'hips', 'Metal')                  # pouches
-    m.box((-0.17, -0.05), (-0.13, -0.08), (0.86, 0.96), 'hips', 'Metal')
-    m.box((-0.18, 0.18), (-0.1, 0.1), (1.04, 1.44), 'spine')
-    m.box((-0.22, 0.22), (-0.12, 0.13), (1.32, 1.46), 'spine')                          # cape's shoulders
-    m.box((-0.2, 0.2), (0.1, 0.135), (0.78, 1.44), 'spine')                             # cape
-    m.box((-0.1, 0.1), (-0.12, 0.1), (1.46, 1.7), 'head')
-    m.box((-0.135, 0.135), (-0.09, 0.15), (1.48, 1.79), 'head')                         # hood
-    m.box((-0.09, 0.09), (-0.135, -0.115), (1.59, 1.64), 'head', 'Metal')                # goggles
+    m.box((-0.148, -0.052), (-0.09, -0.05), (0.42, 0.54), 'shin.R', 'Metal')             # knee pad (the kneeling knee)
+    m.loft((0, 0), [(0.85, 0.155, 0.095), (0.95, 0.142, 0.09), (1.03, 0.122, 0.082)], 'hips')
+    m.loft((0, 0), [(0.945, 0.147, 0.097), (0.985, 0.14, 0.094)], 'hips', 'Metal')       # belt
+    m.loft((0, 0), [(1.0, 0.12, 0.08), (1.09, 0.124, 0.084), (1.3, 0.165, 0.1), (1.43, 0.18, 0.098)], 'spine')   # waist, chest
+    m.loft((0, 0.108), [(0.8, 0.185, 0.013, 0.05), (1.05, 0.165, 0.013, 0.014), (1.42, 0.195, 0.013)], 'spine')   # cape, hanging clear of the back
+    m.loft((0, 0.005), [(1.43, 0.12, 0.105), (1.52, 0.082, 0.088)], 'spine')                # its collar, round the neck
+    m.loft((0, 0), [(1.45, 0.048, 0.05), (1.55, 0.047, 0.05)], 'head')                       # neck
+    m.loft((0, -0.002), [(1.525, 0.064, 0.082), (1.585, 0.084, 0.092), (1.7, 0.082, 0.086)], 'head')   # jaw, skull
+    m.box((-0.08, 0.08), (-0.112, -0.09), (1.598, 1.646), 'head', 'Metal')                   # goggles
+    # The hood: a shell behind the head up to a ridge, and a rim round the face, just proud of it and out past the face.
+    m.loft((0, 0.035), [(1.455, 0.098, 0.08, 0.005), (1.57, 0.118, 0.095), (1.69, 0.108, 0.092), (1.785, 0.012, 0.06, 0.02)], 'head')
+    for k in (1, -1):
+        m.solid([Vector((k * ((0.123 if i & 4 else 0.105) if i & 1 else (0.09 if i & 4 else 0.07)), 0.0 if i & 2 else (-0.128 if i & 4 else -0.095),
+                         1.6 if i & 4 else 1.47)) for i in range(8)], 'head')                 # cheek, drawn back to the throat
+        m.solid([Vector((k * ((0.113 if i & 4 else 0.123) if i & 1 else (0.082 if i & 4 else 0.09)), 0.0 if i & 2 else (-0.142 if i & 4 else -0.128),
+                         1.69 if i & 4 else 1.6)) for i in range(8)], 'head')                 # temple
+        m.solid([Vector((k * (0.113 if i & 1 else 0.0), 0.045 if i & 2 else (-0.142 if i & 1 else -0.155),
+                         (1.692 if i & 1 else 1.795) - (0.0 if i & 4 else 0.034))) for i in range(8)], 'head')   # up to the ridge
     # Rifle along the right fist's front (-Y): stock behind the grip, receiver, long barrel, scope on top.
     m.box((GX - 0.025, GX + 0.025), (0.06, 0.3), (GZ - 0.06, GZ + 0.03), 'hand.R')           # stock
     m.box((GX - 0.03, GX + 0.03), (-0.32, 0.06), (GZ - 0.02, GZ + 0.06), 'hand.R', 'Metal')  # receiver

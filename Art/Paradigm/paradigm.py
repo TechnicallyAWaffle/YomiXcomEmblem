@@ -9,24 +9,30 @@ def build_mesh():
     m = MeshBuilder()
     def side(s, k, X):
         t = (0, 1, 2, 3) if s == 'L' else (4, 5, 6, 7)
-        m.box(X(0.04, 0.16), (-0.065, 0.065), (0.48, 0.88), 'thigh.' + s)
-        m.box(X(0.05, 0.15), (-0.055, 0.055), (0.1, 0.48), 'shin.' + s)
-        m.box(X(0.045, 0.155), (-0.15, 0.065), (0.0, 0.08), 'foot.' + s)
-        m.box(X(0.0, 0.21), (-0.125, 0.125), (0.14, 0.56), 'thigh.' + s)            # the robe's split lower half
-        m.box(X(0.215, 0.325), (-0.055, 0.055), (1.14, 1.42), 'upper_arm.' + s, 'Etched', [t[0], t[1], t[0], t[1]])
-        m.box(X(0.22, 0.32), (-0.05, 0.05), (0.88, 1.14), 'forearm.' + s, 'Etched', [t[2], t[3], t[2], t[3]])
-        m.box(X(0.214, 0.326), (-0.056, 0.056), (0.93, 0.97), 'forearm.' + s, 'Metal')   # bands
-        m.box(X(0.214, 0.326), (-0.056, 0.056), (1.0, 1.03), 'forearm.' + s, 'Metal')
-        m.box(X(0.228, 0.312), (-0.045, 0.045), (0.77, 0.885), 'hand.' + s, 'Etched', [t[3]])
+        ax, lx = 0.27 * k, 0.1 * k                                                          # the arm's and leg's lines
+        # The robe's split lower half: a wide leg of cloth that bends at the knee and flares to the hem.
+        m.loft((lx + 0.004 * k, 0), [(0.48, 0.098, 0.1), (0.9, 0.088, 0.1)], 'thigh.' + s)
+        m.joint((lx, 0, 0.48), 0.098, 'shin.' + s, width=0.094)
+        m.loft((lx + 0.004 * k, 0), [(0.075, 0.116, 0.118, 0.012), (0.3, 0.1, 0.104, 0.006), (0.48, 0.095, 0.098)], 'shin.' + s)
+        m.solid([Vector((lx + (0.055 if i & 1 else -0.055), 0.075 if i & 2 else -0.17,
+                         (0.12 if i & 2 else 0.045) if i & 4 else 0.0)) for i in range(8)], 'foot.' + s)   # lower at the toe
+        m.loft((ax, 0), [(1.14, 0.045, 0.048), (1.43, 0.064, 0.066)], 'upper_arm.' + s, 'Etched', [t[0], t[1], t[0], t[1]])
+        m.joint((ax, 0, 1.14), 0.047, 'forearm.' + s)                                       # elbow
+        m.loft((ax, 0), [(0.87, 0.038, 0.041), (1.06, 0.048, 0.05), (1.14, 0.045, 0.048)], 'forearm.' + s, 'Etched', [t[2], t[3], t[2], t[3]])
+        for z, w in ((0.925, 0.048), (0.99, 0.052)):                                         # bands
+            m.cbox((ax, 0, z), (w, w + 0.003, 0.016), 'forearm.' + s, 'Metal')
+        m.loft((ax, 0), [(0.77, 0.036, 0.044), (0.88, 0.041, 0.046)], 'hand.' + s, 'Etched', [t[3]])
+        # The stole: down the chest and the back, following both.
+        m.loft((0.088 * k, -0.112), [(1.0, 0.032, 0.012, 0.008), (1.28, 0.038, 0.012, -0.004), (1.43, 0.042, 0.012, 0.004)], 'spine')
+        m.loft((0.088 * k, 0.112), [(1.0, 0.032, 0.012, -0.008), (1.28, 0.038, 0.012, 0.004), (1.43, 0.042, 0.012, -0.004)], 'spine')
+        m.loft((0.088 * k, -0.128), [(0.68, 0.036, 0.012, -0.02), (0.98, 0.032, 0.012, 0.01)], 'hips')      # its ends, over the skirt
     sym(side)
-    m.box((-0.21, 0.21), (-0.13, 0.13), (0.52, 0.98), 'hips')                            # robe skirt
-    m.box((-0.17, 0.17), (-0.1, 0.1), (1.0, 1.44), 'spine', 'Etched', [0, 5, 2, 7])
-    m.box((-0.19, 0.19), (-0.115, 0.115), (0.94, 1.12), 'spine')                         # sash / robe top
-    for x in (-0.14, 0.06):                                                               # stole hanging over the chest
-        m.box((x, x + 0.08), (-0.125, -0.1), (0.7, 1.44), 'spine')
-        m.box((x, x + 0.08), (0.1, 0.125), (0.95, 1.44), 'spine')
-    m.box((-0.2, 0.2), (-0.12, 0.12), (1.4, 1.46), 'spine')                              # stole over the shoulders
-    m.box((-0.105, 0.105), (-0.115, 0.1), (1.46, 1.7), 'head', 'Etched', [6, 1, 4, 3])
+    m.loft((0, 0), [(0.64, 0.205, 0.136), (0.82, 0.19, 0.124), (0.98, 0.15, 0.104)], 'hips')        # robe skirt
+    m.loft((0, 0), [(1.0, 0.125, 0.088), (1.1, 0.132, 0.092), (1.3, 0.178, 0.108), (1.43, 0.208, 0.104)], 'spine', 'Etched', [0, 5, 2, 7])   # waist, chest
+    m.loft((0, 0), [(0.93, 0.16, 0.112), (1.0, 0.146, 0.103), (1.08, 0.14, 0.098)], 'spine')     # sash
+    m.loft((0, 0), [(1.4, 0.214, 0.118), (1.45, 0.2, 0.112), (1.505, 0.088, 0.082)], 'spine')     # stole over the shoulders
+    m.loft((0, 0), [(1.45, 0.05, 0.053), (1.55, 0.049, 0.052)], 'head', 'Etched', [6, 1, 4, 3])   # neck
+    m.loft((0, -0.008), [(1.525, 0.076, 0.09), (1.585, 0.098, 0.106), (1.7, 0.094, 0.1)], 'head', 'Etched', [6, 1, 4, 3])   # jaw, skull
     # Halo frame behind the head: four thin bars in a square, standing upright.
     cy, cz, r, w = 0.2, 1.64, 0.2, 0.018
     m.box((-r, r), (cy - w, cy + w), (cz + r - w, cz + r + w), 'head', 'Metal')

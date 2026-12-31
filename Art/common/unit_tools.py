@@ -8,7 +8,7 @@ import bpy, bmesh, math, os
 from mathutils import Vector, Matrix, Quaternion
 
 CFG = {'rig': 'FighterRig', 'body': 'FighterBody', 'weapons': (), 'ankles': None}
-TEMPLATE_WEAPONS = ('sword', 'dagger.L', 'dagger.R')   # the Fighter's summoned-weapon bones, removed from new units
+TEMPLATE_WEAPONS = ('sword', 'dagger.L', 'dagger.R', 'axe')   # the Fighter's summoned-weapon bones, removed from new units
 
 
 def V(f=0.0, r=0.0, u=0.0):
@@ -145,6 +145,29 @@ class MeshBuilder:
             w, h = (w1, h1) if far else (w0, h0)
             pts.append(Vector((cx + (w if i & 1 else -w), y1 if far else y0, cz + (up if far else 0.0) + (h if i & 4 else -h))))
         return self.solid(pts, group, mat)
+
+    def loft(self, c, sections, group, mat='Body', tiles=None):
+        """A tapered body part: stacked boxes sharing their edges, bottom to top. c: (x, y) centre; sections:
+        [(z, half width, half depth[, y shift]), ...]. Tapers a limb, or shapes a torso with a waist and shoulders."""
+        for lo, hi in zip(sections, sections[1:]):
+            pts = []
+            for i in range(8):
+                z, w, d, *shift = hi if i & 4 else lo
+                pts.append(Vector((c[0] + (w if i & 1 else -w), c[1] + (shift[0] if shift else 0.0) + (d if i & 2 else -d), z)))
+            self.solid(pts, group, mat, tiles)
+
+    def joint(self, c, r, group, mat='Body', width=None):
+        """Fills the wedge that opens between two boxes when a limb bends; hidden while it is straight. On the pivot c,
+        radius r: a faceted ball (an elbow, which bends any way), or with 'width' (half) a hinge across the limb (a knee)."""
+        if width is None:
+            made = bmesh.ops.create_uvsphere(self.bm, u_segments=8, v_segments=4, radius=r, matrix=Matrix.Translation(c))
+        else:
+            made = bmesh.ops.create_cone(self.bm, cap_ends=True, segments=8, radius1=r, radius2=r, depth=width * 2,
+                                         matrix=Matrix.Translation(c) @ Matrix.Rotation(math.pi / 2, 4, 'Y'))
+        for v in made['verts']: v[self.dl][self.groups[group]] = 1.0
+        for f in {f for v in made['verts'] for f in v.link_faces}:
+            f.material_index = self._mat(mat)
+            for l in f.loops: l[self.uvl].uv = (0.001, 0.001)
 
     def diamond(self, c, r, h, group, mat='Metal'):
         """An octahedron (a gem / shard): centre c, half-width r, half-height h, Blender coordinates."""
@@ -345,7 +368,7 @@ def key(action_name, frame, spec, weapons=None):
         if hasattr(rig.animation_data, 'action_suitable_slots') and rig.animation_data.action_slot is None:
             slots = rig.animation_data.action_suitable_slots
             if slots: rig.animation_data.action_slot = slots[0]
-    pose = solve(spec)
+    pose = solve(above_ground(spec) if CFG.get('held') else spec)      # a held weapon kept off the floor
     for name, (q, loc) in pose.items():
         pb = rig.pose.bones[name]
         prev = pb.rotation_euler.copy()
@@ -411,6 +434,115 @@ def upper(spec):
     return {k: v for k, v in spec.items() if k.split('.')[0] in ('arm', 'hand')}
 
 
+# ---------------------------------------------------------------- building poses and clips out of others
+
+def turned(spec, yaw):
+    """The whole pose turned about the spot it stands on (degrees, to the right): its feet and world aims go with it."""
+    rot = char_rot(yaw)
+    out = {}
+    for k, val in spec.items():
+        if k.startswith('leg.'): out[k] = (rot @ val[0], rot @ val[1])
+        elif isinstance(val, tuple): out[k] = val      # arms are in the chest's frame already
+        else:
+            d = dict(val)
+            for a in ('off', 'dir', 'fwd', 'blade'):
+                if a in d: d[a] = rot @ d[a]
+            if k == 'hips': d['yaw'] = d.get('yaw', 0) + yaw
+            out[k] = d
+    for f in ('foot.L', 'foot.R'):
+        if f not in out: out[f] = {'dir': rot @ V(0.95, 0, -0.32)}      # solve()'s flat foot, turned as well
+    return out
+
+
+def reaching(spec, side, to, pole):
+    """spec with that arm's wrist at 'to' from its own shoulder, in the world (V(0.55, 0, 0): straight out at the target),
+    however far the chest is turned. The elbow's pole stays in the chest's frame, as in any pose."""
+    turn = lambda b: char_rot(*(spec.get(b, {}).get(a, 0) for a in ('yaw', 'lean', 'tilt')))
+    bones = rig_obj().data.bones
+    shoulder = bones['upper_arm.' + side].head_local - bones['spine'].tail_local
+    return merge(spec, **{'arm_' + side: (shoulder + (turn('hips') @ turn('spine')).inverted() @ to, pole)})
+
+
+def tween(a, b, t):
+    """The pose t (0..1) of the way from a to b, limb targets and angles alike. A hand or foot aimed in only one of them
+    takes that aim from halfway."""
+    def mix(x, y): return x * (1 - t) + y * t
+    out = {}
+    for k in {**a, **b}:
+        if k not in a or k not in b:
+            if (k in b) == (t >= 0.5): out[k] = b[k] if k in b else a[k]
+        elif isinstance(a[k], tuple): out[k] = tuple(mix(x, y) for x, y in zip(a[k], b[k]))
+        else:
+            zero = lambda n: V() if n in ('off', 'dir', 'fwd', 'blade', 'cdir', 'cfwd', 'cblade') else 0
+            out[k] = {n: mix(a[k].get(n, zero(n)), b[k].get(n, zero(n))) for n in {**a[k], **b[k]}}
+    return out
+
+
+def ease(t): return t * t * (3 - 2 * t)
+
+
+def motion(n, start, end, pose, weapons=lambda f: None):
+    """Key every frame from pose(frame): for a turn too far for the bones to find their own way between keys."""
+    for f in range(start, end + 1): key(n, f, pose(f), weapons(f))
+
+
+def clip(n, end, frames):
+    """A clip from (frame, pose) or (frame, pose, weapons) keys."""
+    fresh(n, 0, end)
+    for fr, p, *w in frames: key(n, fr, p, w[0] if w else {})
+
+
+EASES = {'smooth': ease, 'in': lambda t: t * t, 'out': lambda t: 1 - (1 - t) * (1 - t), 'even': lambda t: t}
+
+
+def above_ground(spec):
+    """spec with a foot whose sole would sink into the floor (toes pointed down, a heel raised) lifted until it rests on it,
+    and a hand whose weapon would (CFG['held']: {'R': [its ends at rest, Blender coordinates]})."""
+    rig, body = rig_obj(), bpy.data.objects[CFG['body']]
+    soles = CFG.setdefault('soles', {})
+    if body.name not in soles:
+        group = {g.index: g.name for g in body.vertex_groups}
+        soles[body.name] = {f: [v.co.copy() for v in body.data.vertices if v.groups and group[v.groups[0].group] == f] for f in ('foot.L', 'foot.R')}
+    spec = dict(spec)
+    for _ in range(4):
+        solve(spec)
+        sunk = False
+        for f, corners in soles[body.name].items():
+            leg = 'leg.' + f[-1]
+            if leg not in spec: continue
+            m = CFG['world'][f] @ rig.data.bones[f].matrix_local.inverted()
+            low = min((m @ c).z for c in corners)
+            if low < -0.002: spec[leg] = (spec[leg][0] + V(0, 0, -low), spec[leg][1]); sunk = True
+        for side, ends in CFG.get('held', {}).items():
+            arm, w = 'arm.' + side, CFG['world']
+            if arm not in spec: continue
+            low = min((w['hand.' + side] @ rig.data.bones['hand.' + side].matrix_local.inverted() @ c).z for c in ends)
+            if low < -0.002:
+                into = (w['spine'].to_3x3() @ rig.data.bones['spine'].matrix_local.to_3x3().inverted()).inverted()
+                spec[arm] = (spec[arm][0] + into @ V(0, 0, -low), spec[arm][1]); sunk = True
+        if not sunk: break
+    return spec
+
+
+def flow(name, frames, turn=None, path=None):
+    """A clip from (frame, pose[, how]) keys, posed again on every frame between them, so planted feet stay put and a
+    blade takes the straight way from aim to aim. how: the way the pose is reached ('smooth', 'in': gathering speed,
+    'out': at once then settling, 'even': passed through). turn(frame) -> degrees the whole pose is turned by (a spin).
+    path(pose, from, to, t) -> the pose t of the way between two keys, put right (a hand led round the body)."""
+    flat = {'foot.L': {'dir': V(0.95, 0, -0.32)}, 'foot.R': {'dir': V(0.95, 0, -0.32)}}    # solve()'s own flat foot
+    frames = [(fr, {**flat, **p}, w[0] if w else 'smooth') for fr, p, *w in frames]
+    end = frames[-1][0]
+    fresh(name, 0, end)
+    for f in range(end + 1):
+        i = next(i for i, k in enumerate(frames) if k[0] >= f)
+        b, pb, how = frames[i]
+        a, pa = frames[i - 1][:2] if i else (b, pb)
+        t = EASES[how]((f - a) / (b - a)) if b > a else 1.0
+        p = tween(pa, pb, t)
+        if path: p = path(p, pa, pb, t)
+        key(name, f, above_ground(turned(p, turn(f)) if turn else p))
+
+
 # ---------------------------------------------------------------- shared clips built from a unit's stance
 # S(drop=0.0, lean=None, yaw=None, f=0.0) -> the unit's standing pose; 'hold' = upper(S()) unless given.
 
@@ -465,9 +597,9 @@ def dashes(S, hold=None, forward_arms=None):
     return fwd_pose
 
 
-def reactions(S, hold=None, limp=None):
+def reactions(S, hold=None, limp=None, fallen=None):
     """HitLight, HitHeavy, Interrupted, Stun, Death. 'hold': arms kept through the light reactions; 'limp': arms for the
-    stun (default: hanging in front)."""
+    stun (default: hanging in front); 'fallen': parts of the pose it dies in (how a held weapon comes to lie)."""
     hold = upper(S()) if hold is None else hold
     keys('HitLight', 0, 8, [(0, S()),
         (2, plus(merge(S(), hips={'off': V(-0.06, 0, -0.08), 'yaw': 30, 'lean': -6}, spine={'yaw': 0, 'lean': -6},
@@ -492,7 +624,7 @@ def reactions(S, hold=None, limp=None):
             'spine': {'lean': -4}, 'head': {'lean': -12, 'yaw': 25},
             'leg.L': (stance_foot('L', 0.18, -0.08, 0.0), V(0, 0, 1)), 'leg.R': (stance_foot('R', 0.12, 0.1, 0.06), V(0, 0, 1)),
             'arm.L': (V(0.02, -0.52, -0.06), V(-1, 0, -0.2)), 'arm.R': (V(-0.04, 0.5, -0.12), V(-1, 0, -0.2))}
-    keys('Death', 0, 24, [(0, S()), (8, stagger), (24, down)])
+    keys('Death', 0, 24, [(0, S()), (8, stagger), (24, plus(down, fallen or {}))])
 
 
 # ---------------------------------------------------------------- etching patterns, export, previews
