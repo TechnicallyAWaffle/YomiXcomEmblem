@@ -196,12 +196,7 @@ namespace TacticsGame.Core
 
         private void LeaveAura(Aura a, Unit u)
         {
-            foreach (var spec in a.Definition.AuraStatuses)
-            {
-                if (spec == null) continue;
-                var st = u.GetStatus(spec.Id, spec);
-                if (st != null && st.SourceId == a.Source.Id) RemoveStatus(u, st);   // not one another dome put there
-            }
+            RemoveStatusesFrom(u, a.Definition.AuraStatuses, a.Source.Id);   // not one another dome put there
         }
 
         private void EndAura(Aura a)

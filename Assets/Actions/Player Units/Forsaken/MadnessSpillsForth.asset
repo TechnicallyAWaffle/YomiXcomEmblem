@@ -81,7 +81,7 @@ MonoBehaviour:
   Displace: 0
   DisplaceDistance: 0
   SelfStatuses:
-  - Id: frenzied
+  - Id: haste
     Duration: 10
     Modifiers:
     - Stat: 6

@@ -37,10 +37,10 @@ static partial class Program
         {
             var u = U(squad.Melee, "f", Team.Player, 0, 0);
             float base_ = u.EffectiveMoveSpeed();
-            u.Statuses.Add(new StatusEffect { Id = StatusIds.Quickened, ExpiresAt = 99f , Modifiers = new List<Modifier> { Modifier.Mult(StatId.ActionSpeed, 1.5f) } });
+            u.Statuses.Add(new StatusEffect { Id = StatusIds.Haste, ExpiresAt = 99f , Modifiers = new List<Modifier> { Modifier.Mult(StatId.ActionSpeed, 1.5f) } });
             float quick = u.EffectiveMoveSpeed();
-            u.Statuses.Add(new StatusEffect { Id = StatusIds.MentalCurrents, ExpiresAt = 99f , Modifiers = new List<Modifier> { Modifier.Mult(StatId.MoveSpeed, 1.4f) } });
-            Check(Math.Abs(quick / base_ - 1.5f) < 1e-3f && Math.Abs(u.EffectiveMoveSpeed() / base_ - 2.1f) < 1e-3f, "Quickened (x1.5 action speed) moves x1.5 too, stacking with move speed (" + (quick / base_).ToString("0.00") + ")");
+            u.Statuses.Add(new StatusEffect { Id = StatusIds.Swiftness, ExpiresAt = 99f , Modifiers = new List<Modifier> { Modifier.Mult(StatId.MoveSpeed, 1.4f) } });
+            Check(Math.Abs(quick / base_ - 1.5f) < 1e-3f && Math.Abs(u.EffectiveMoveSpeed() / base_ - 2.1f) < 1e-3f, "HASTE (x1.5 action speed) moves x1.5 too, stacking with move speed (" + (quick / base_).ToString("0.00") + ")");
         }
 
         // --- Certainty (Final Cut) in Wrath: usable, and a kill extends Wrath by 3s.

@@ -35,7 +35,7 @@ MonoBehaviour:
     DodgeStrainRelief: 15
     TranscendDashDistanceMult: 1.8
     TranscendDashSeconds: 0.15
-    DashForgiveness: 0.75
+    DashForgiveness: 1
     SquadTargetPreference: 0.2
     LineReachDown: 0.5
     LineReachUp: 0.75
@@ -86,7 +86,7 @@ MonoBehaviour:
       TurnSeconds: 0.1
     TranscendedMoves:
       Strain: 20
-      WindupSeconds: 1
+      WindupSeconds: 0.75
       WindupPerMetre: 0.025
       SpeedMultiplier: 6
       JagStepMin: 2
@@ -97,11 +97,11 @@ MonoBehaviour:
       AirClearance: 0.15
       DetourRatio: 1.5
       DetourMin: 4
-      MaxDistance: 35
+      MaxDistance: 40
       AiPack: 2
       AiSecondsSaved: 0.25
       AiMinDistance: 5
-      AiMaxDistance: 20
+      AiMaxDistance: 30
       AiMaxStrain: 0.4
     Deliverance:
       FreedomsEmbraceSeconds: 20

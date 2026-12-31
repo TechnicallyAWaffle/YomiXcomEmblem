@@ -29,7 +29,7 @@ static partial class Program
                 {
                     hasted = true; hasteAt = sim.Now;
                     float before = sim.ChargeLevel(u);
-                    sim.ApplyStatus(u, new StatusEffect { Id = StatusIds.Hastened, SourceId = "f", ExpiresAt = 999f, Modifiers = new List<Modifier> { Modifier.Mult(StatId.ActionSpeed, 2f) } }, u);
+                    sim.ApplyStatus(u, new StatusEffect { Id = StatusIds.Haste, SourceId = "f", ExpiresAt = 999f, Modifiers = new List<Modifier> { Modifier.Mult(StatId.ActionSpeed, 2f) } }, u);
                     var spd = Ev(sim, EventType.SpeedChanged).LastOrDefault(x => x.ActorId == "f");
                     fullEvent = spd.Payload != null && Mathf.Abs(((SpeedInfo)spd.Payload).ChargeFullAt - (sim.Now + (howling.MaxChargeSeconds - before * howling.MaxChargeSeconds) / 2f)) < 0.02f;
                 }
@@ -102,7 +102,7 @@ static partial class Program
                 {
                     case 0: return UnitCommand.UseActionOn(u.Id, tyranny, "e", new Vector3(2f, 0f, 6f));
                     case 1: linkedAfter1 = sim.LinkedOpenFor(u, neglect); return UnitCommand.UseAction(u.Id, neglect, "p");   // another target
-                    case 2: linkedAfter2 = sim.LinkedOpenFor(u, insanity); hasted = sim.GetUnit("p").HasStatus(StatusIds.Hastened); return UnitCommand.UseAction(u.Id, insanity, "e");
+                    case 2: linkedAfter2 = sim.LinkedOpenFor(u, insanity); hasted = sim.GetUnit("p").HasStatus(StatusIds.Haste); return UnitCommand.UseAction(u.Id, insanity, "e");
                     case 3:
                         mad = sim.GetUnit("e").HasStatus(StatusIds.Madness);
                         float r; cdLeft = u.CooldownReadyAt.TryGetValue(tyranny.Id, out r) ? r - sim.Now : -1f;

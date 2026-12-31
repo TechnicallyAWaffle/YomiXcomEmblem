@@ -32,7 +32,7 @@ static partial class Program
                 "Scepter, first: the target is blinked to the picked point 3m off; Scepter of Neglect is open (no point to pick)");
 
             RunTo(sim, 1.4f, ThenIdle(UnitCommand.UseAction("s", neglect, "t")));
-            Check(t.HasStatus(StatusIds.Hastened) && Mathf.Abs(t.EffectiveActionSpeed() - 1.5f) < 0.01f && t.Weakpoints.Count == 2 && FlatD(t.Position, new Vector3(3f, 0, 6f)) < 0.05f && sim.LinkedOpenFor(s, insanity),
+            Check(t.HasStatus(StatusIds.Haste) && Mathf.Abs(t.EffectiveActionSpeed() - 1.5f) < 0.01f && t.Weakpoints.Count == 2 && FlatD(t.Position, new Vector3(3f, 0, 6f)) < 0.05f && sim.LinkedOpenFor(s, insanity),
                 "Scepter of Neglect: x" + t.EffectiveActionSpeed().ToString("0.0") + " action speed and " + t.Weakpoints.Count + " weakpoints, no blink; Insanity open");
 
             float fc = behavior.Param(insanity, "final_cooldown");
@@ -105,7 +105,7 @@ static partial class Program
             var s = sim.GetUnit("s");
             RunTo(sim, 0.5f, Script(UnitCommand.UseActionOnTwo("s", A(s, "supersede"), "f", "e")));
             var f = sim.GetUnit("f"); var e = sim.GetUnit("e");
-            Check(FlatD(f.Position, new Vector3(0, 0, 8)) < 0.05f && FlatD(e.Position, new Vector3(4, 0, 0)) < 0.05f && e.Weakpoints.Count == 1 && f.HasStatus(StatusIds.Hastened) && !e.HasStatus(StatusIds.Hastened) && f.Weakpoints.Count == 0,
+            Check(FlatD(f.Position, new Vector3(0, 0, 8)) < 0.05f && FlatD(e.Position, new Vector3(4, 0, 0)) < 0.05f && e.Weakpoints.Count == 1 && f.HasStatus(StatusIds.Haste) && !e.HasStatus(StatusIds.Haste) && f.Weakpoints.Count == 0,
                 "Supersede: the Fighter and the enemy trade places; the enemy has 1 weakpoint, the Fighter is HASTENED");
         }
 

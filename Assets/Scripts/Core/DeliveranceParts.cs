@@ -26,8 +26,6 @@ namespace TacticsGame.Core
         public const string LastAttachments = "last_attachments";
 
         public const string SeeBeforeItself = "see_before_itself";
-        public const string AttachmentsStatus = "last_attachments";
-        public const string EquiposeStatus = "equipose";
 
         /// <summary>Behaviors an Imprint never copies: the universal guard and dash, and the scripted moves.</summary>
         private static readonly HashSet<string> NotCopied = new HashSet<string> { "block", "dash", "imprint", "split_the_minds", "equipose" };
@@ -240,10 +238,10 @@ namespace TacticsGame.Core
             {
                 if (!o.IsAlive || o == wex || o.Team != wex.Team) continue;
                 Vector3 d = o.Position - wex.Position; d.y = 0f;
-                if (d.magnitude > sim.Rules.DeliveranceParts.WexAuraRadius || o.HasStatus(AttachmentsStatus)) continue;
+                if (d.magnitude > sim.Rules.DeliveranceParts.WexAuraRadius || o.GetStatus(StatusIds.Guarded, LastAttachments) != null) continue;
                 sim.ApplyStatus(o, new StatusEffect
                 {
-                    Id = AttachmentsStatus, SourceId = wex.Id, ExpiresAt = float.MaxValue, Flags = StatusFlags.KeepsBlock,
+                    Id = StatusIds.Guarded, SourceId = wex.Id, Origin = LastAttachments, ExpiresAt = float.MaxValue, Flags = StatusFlags.KeepsBlock,
                     Modifiers = new List<Modifier> { Modifier.Add(StatId.Block, sim.Rules.DeliveranceParts.WexAuraBlock) },
                 }, wex);
             }
@@ -254,10 +252,11 @@ namespace TacticsGame.Core
         {
             foreach (var o in sim.State.Units)
             {
-                if (!o.IsAlive || !o.HasStatus(AttachmentsStatus)) continue;
-                bool held = sim.State.Units.Any(w => w.IsAlive && w != o && w.Team == o.Team && w.Passives.Contains(LastAttachments) &&
+                var held = o.IsAlive ? o.GetStatus(StatusIds.Guarded, LastAttachments) : null;
+                if (held == null) continue;
+                bool near = sim.State.Units.Any(w => w.IsAlive && w != o && w.Team == o.Team && w.Passives.Contains(LastAttachments) &&
                                                  Vector3.Distance(new Vector3(w.Position.x, 0f, w.Position.z), new Vector3(o.Position.x, 0f, o.Position.z)) <= sim.Rules.DeliveranceParts.WexAuraRadius);
-                if (!held) sim.RemoveStatus(o, AttachmentsStatus);
+                if (!near) sim.RemoveStatus(o, held);
             }
         }
     }

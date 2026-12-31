@@ -80,7 +80,7 @@ MonoBehaviour:
   Displace: 0
   DisplaceDistance: 0
   SelfStatuses:
-  - Id: paranoia_relief
+  - Id: clarity
     Duration: 1.5
     Modifiers: []
     ActionModifiers: []
@@ -170,7 +170,7 @@ MonoBehaviour:
     KeepsBlock: 0
     Unstoppable: 0
     RedirectsHits: 0
-  - Id: paranoia
+  - Id: perplexion
     Duration: 1.5
     Modifiers: []
     ActionModifiers: []

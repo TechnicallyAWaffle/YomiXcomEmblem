@@ -79,7 +79,7 @@ MonoBehaviour:
   Displace: 0
   DisplaceDistance: 0
   SelfStatuses:
-  - Id: monostep
+  - Id: swiftness
     Duration: 1
     Modifiers:
     - Stat: 7

@@ -83,7 +83,7 @@ public static class TestKits
             a.Damage = 0f; a.StunDuration = 0f;
             a.TargetStatusesOnHit = new List<StatusSpec>
             {
-                new StatusSpec { Id = StatusIds.Rooted, Duration = 3f }.With(StatusFlags.Rooted),
+                new StatusSpec { Id = StatusIds.Immobilized, Duration = 3f }.With(StatusFlags.Rooted),
                 new StatusSpec { Id = StatusIds.Marked, Duration = 8f }.Add(StatId.IncomingAccuracy, 0.25f).Add(StatId.Dodge, -0.25f),
             };
         });
@@ -185,7 +185,7 @@ public static class TestKits
             a.Targeting = TargetType.Enemy; a.Range = 17f; a.IsRanged = true;
             a.Windup = 0.4f; a.Recovery = 1f; a.Cooldown = 10f;
             a.Damage = 0f; a.StunDuration = 0f; a.StrainOnSelf = 10f;
-            a.TargetStatusesOnHit = new List<StatusSpec> { new StatusSpec { Id = StatusIds.Rooted, Duration = 2f, AppliesTo = StatusTarget.Enemies }.With(StatusFlags.Rooted) };
+            a.TargetStatusesOnHit = new List<StatusSpec> { new StatusSpec { Id = StatusIds.Immobilized, Duration = 2f, AppliesTo = StatusTarget.Enemies }.With(StatusFlags.Rooted) };
         });
         var pursuit = Action(c, "CripplingPursuit", a =>
         {
@@ -389,8 +389,11 @@ public static class TestKits
             a.DisplaceDistance = 3f;   // the push; a wall that stops it short doubles damage and stun (BashBehavior)
         });
         var brace = Action(c, "Brace", a =>
+        {
             SelfBuff(a, "brace", "Brace", "self_buff", windup: 0.3f, recovery: 0.2f, cooldown: 10f,
-                new StatusSpec { Id = StatusIds.Braced, Duration = 5f }.Add(StatId.Block, 0.5f).With(StatusFlags.KeepsBlock | StatusFlags.StunImmune)));
+                new StatusSpec { Id = StatusIds.Unstoppable, Duration = 5f }.With(StatusFlags.Unstoppable));
+            a.SelfStatuses.Add(new StatusSpec { Id = StatusIds.Guarded, Duration = 5f }.Add(StatId.Block, 0.5f));
+        });
         var headbutt = Action(c, "SubjugateHeadbutt", a =>
             Attack(a, "subjugate_headbutt", "Headbutt", "basic_attack", range: 2.2f, windup: 0f, recovery: 0f, damage: 10f, accuracy: 1f, stun: 0f, strain: 5f, melee: true));
         var subjugate = Action(c, "Subjugate", a =>
@@ -472,7 +475,7 @@ public static class TestKits
             a.Shape = AreaShape.Circle; a.AreaRadius = 7f;
             a.Damage = 12f; a.BaseAccuracy = 1f; a.StunDuration = 0.5f; a.StrainOnTarget = 6f;
             a.Displace = DisplaceMode.AwayFromSource; a.DisplaceDistance = 5f;
-            a.TargetStatusesOnHit = new List<StatusSpec> { new StatusSpec { Id = StatusIds.SaviorsGuard, Duration = 2f }.Add(StatId.Block, 0.5f) };
+            a.TargetStatusesOnHit = new List<StatusSpec> { new StatusSpec { Id = StatusIds.Guarded, Duration = 2f }.Add(StatId.Block, 0.5f) };
         });
 
         var counterpoise = Action(c, "Counterpoise", a =>
@@ -483,7 +486,7 @@ public static class TestKits
             a.AuraAtTarget = true; a.AuraSeconds = 1.5f;
             a.Windup = 0.3f; a.Recovery = 0.5f; a.Cooldown = 11f; a.StrainOnSelf = 15f;
             a.Damage = 0f; a.StunDuration = 0f;
-            a.AuraStatuses = new List<StatusSpec> { new StatusSpec { Id = StatusIds.Counterpoise, Duration = 1.5f, AppliesTo = StatusTarget.Allies }.Add(StatId.Block, 1f) };
+            a.AuraStatuses = new List<StatusSpec> { new StatusSpec { Id = StatusIds.Guarded, Duration = 1.5f, AppliesTo = StatusTarget.Allies }.Add(StatId.Block, 1f) };
         });
         var impel = Action(c, "Impel", a =>
         {
@@ -592,7 +595,7 @@ public static class TestKits
             a.Damage = 0f; a.StunDuration = 0f; a.StrainOnSelf = 15f;
             a.TargetStatusesOnHit = new List<StatusSpec>
             {
-                new StatusSpec { Id = StatusIds.Quickened, Duration = 3f, AppliesTo = StatusTarget.Allies }.Mult(StatId.ActionSpeed, 1.5f),
+                new StatusSpec { Id = StatusIds.Haste, Duration = 3f, AppliesTo = StatusTarget.Allies }.Mult(StatId.ActionSpeed, 1.5f),
                 new StatusSpec { Id = StatusIds.Fated, Duration = 3f, AppliesTo = StatusTarget.Enemies }.Mult(StatId.ActionSpeed, 1f / 1.5f),
             };
         });
@@ -667,7 +670,7 @@ public static class TestKits
             a.Impact = ImpactType.Light; a.Damage = 14f; a.BaseAccuracy = 1f; a.StunDuration = 0f; a.StrainOnTarget = 7f;   // every attack builds strain: half its damage
             a.TargetStatusesOnHit = new List<StatusSpec>
             {
-                new StatusSpec { Id = StatusIds.Rooted, Duration = 2f, AppliesTo = StatusTarget.Enemies }.With(StatusFlags.Rooted),
+                new StatusSpec { Id = StatusIds.Immobilized, Duration = 2f, AppliesTo = StatusTarget.Enemies }.With(StatusFlags.Rooted),
             };
         });
         var centuries = Action(c, "MinutesTurnToCenturies", a =>
@@ -725,7 +728,7 @@ public static class TestKits
             Attack(a, "withering_end", "Withering End", "withering_end", range: 14f, windup: 0.2f, recovery: 0.7f, damage: 15f, accuracy: 1f, stun: 0.9f, strain: 8f, heavy: true);
             a.Cooldown = 10f; a.StrainOnSelf = 10f;
             a.ChannelSeconds = 2.5f; a.ChannelNeedsSight = true;
-            a.TargetStatusesOnHit = new List<StatusSpec> { new StatusSpec { Id = StatusIds.Withering, Duration = 2.5f, AppliesTo = StatusTarget.Enemies }.Mult(StatId.MoveSpeed, 0.6f) };
+            a.TargetStatusesOnHit = new List<StatusSpec> { new StatusSpec { Id = StatusIds.MovementSlowed, Duration = 2.5f, AppliesTo = StatusTarget.Enemies }.Mult(StatId.MoveSpeed, 0.6f) };
             a.Params = new List<BehaviorParam> { new BehaviorParam("tick_damage", 1f), new BehaviorParam("tick_seconds", 0.1f) };
         });
         var wildSwing = Action(c, "WildSwing", a =>
@@ -861,7 +864,7 @@ public static class TestKits
             a.Windup = 0.2f; a.Recovery = 0.2f; a.Cooldown = 5f;
             a.Damage = 0f; a.StunDuration = 0f;
             a.WeakpointsOnTarget = 1;
-            a.TargetStatusesOnHit = new List<StatusSpec> { new StatusSpec { Id = StatusIds.Hastened, Duration = 1.5f, AppliesTo = StatusTarget.Allies }.Mult(StatId.ActionSpeed, 1.5f) };
+            a.TargetStatusesOnHit = new List<StatusSpec> { new StatusSpec { Id = StatusIds.Haste, Duration = 1.5f, AppliesTo = StatusTarget.Allies }.Mult(StatId.ActionSpeed, 1.5f) };
         });
         var gift = Action(c, "GiftOfThought", a =>
         {
@@ -871,7 +874,7 @@ public static class TestKits
             a.Windup = 0.3f; a.Recovery = 0f; a.Cooldown = 10f;
             a.Damage = 0f; a.StunDuration = 0f; a.StrainOnSelf = 15f;
             a.ChannelSeconds = 2.5f;
-            a.TargetStatusesOnHit = new List<StatusSpec> { new StatusSpec { Id = StatusIds.Hastened, Duration = 2.5f, AppliesTo = StatusTarget.Allies }.Mult(StatId.ActionSpeed, 1.5f) };
+            a.TargetStatusesOnHit = new List<StatusSpec> { new StatusSpec { Id = StatusIds.Haste, Duration = 2.5f, AppliesTo = StatusTarget.Allies }.Mult(StatId.ActionSpeed, 1.5f) };
         });
         // Makina: constructs the Strategist brings in, which act at once (summon_makina: their LinkedAction, no windup).
         ActionDefinition crashDown, massacre;
@@ -1177,7 +1180,7 @@ public static class TestKits
             a.Targeting = TargetType.Position; a.Range = 4f; a.IsRanged = false;
             a.Windup = 0.1f; a.Recovery = 0.2f; a.Cooldown = 3f;
             a.Damage = 0f; a.StunDuration = 0f;
-            a.SelfStatuses = new List<StatusSpec> { new StatusSpec { Id = StatusIds.Monostep, Duration = 1f }.Mult(StatId.MoveSpeed, 1.75f) };
+            a.SelfStatuses = new List<StatusSpec> { new StatusSpec { Id = StatusIds.Swiftness, Duration = 1f }.Mult(StatId.MoveSpeed, 1.75f) };
         });
         var demise = Action(c, "ImpendingDemise", a =>
         {
@@ -1256,7 +1259,7 @@ public static class TestKits
             a.Targeting = TargetType.Self; a.Range = 11f; a.IsRanged = false;
             a.Windup = 0.1f; a.Recovery = 0f; a.Cooldown = 9f;
             a.Damage = 0f; a.StunDuration = 0f;
-            a.SelfStatuses = new List<StatusSpec> { new StatusSpec { Id = StatusIds.Hastened, Duration = 0.75f }.Mult(StatId.ActionSpeed, 2f) };
+            a.SelfStatuses = new List<StatusSpec> { new StatusSpec { Id = StatusIds.Haste, Duration = 0.75f }.Mult(StatId.ActionSpeed, 2f) };
         });
         var quell = Action(c, "QuellTheUproar", a =>
         {
@@ -1354,7 +1357,7 @@ public static class TestKits
             a.TargetStatusesOnHit = new List<StatusSpec>
             {
                 new StatusSpec { Id = StatusIds.Marked, Duration = 2f, AppliesTo = StatusTarget.Enemies }.Add(StatId.IncomingAccuracy, 0.25f).Add(StatId.Dodge, -0.25f),
-                new StatusSpec { Id = StatusIds.Measured, Duration = 2f, AppliesTo = StatusTarget.Enemies }.Mult(StatId.MoveSpeed, 0.25f),
+                new StatusSpec { Id = StatusIds.MovementSlowed, Duration = 2f, AppliesTo = StatusTarget.Enemies }.Mult(StatId.MoveSpeed, 0.25f),
             };
             a.DivergedVersion = unleash;
         });
@@ -1399,7 +1402,7 @@ public static class TestKits
             a.Targeting = TargetType.Self; a.IsRanged = false; a.Range = 0f;
             a.Windup = 0.5f; a.Recovery = 0.1f; a.Cooldown = 7f; a.Damage = 0f; a.StunDuration = 0f;
             a.Shape = AreaShape.Circle; a.AreaRadius = 5f; a.AuraSeconds = 3f; a.AuraStrainPerSecond = 10f;   // enemies inside gain strain
-            a.SelfStatuses = new List<StatusSpec> { new StatusSpec { Id = "exort", Duration = 3f, StrainPerSecond = -10f } };
+            a.SelfStatuses = new List<StatusSpec> { new StatusSpec { Id = StatusIds.Clarity, Duration = 3f, StrainPerSecond = -10f } };
             a.Form = FormLock.Diverged;
         });
         var paranoia = Action(c, "Paranoia", a =>
@@ -1411,9 +1414,9 @@ public static class TestKits
             a.TargetStatusesOnHit = new List<StatusSpec>
             {
                 new StatusSpec { Id = StatusIds.Crippled, Duration = 1.5f, AppliesTo = StatusTarget.Enemies }.Mult(StatId.MoveSpeed, 0.5f).Mult(StatId.DashDistance, 0.5f).With(StatusFlags.NoDash),
-                new StatusSpec { Id = "paranoia", Duration = 1.5f, AppliesTo = StatusTarget.Enemies, StrainPerSecond = 20f },
+                new StatusSpec { Id = StatusIds.Perplexion, Duration = 1.5f, AppliesTo = StatusTarget.Enemies, StrainPerSecond = 20f },
             };
-            a.SelfStatuses = new List<StatusSpec> { new StatusSpec { Id = "paranoia_relief", Duration = 1.5f, StrainPerSecond = -20f } };
+            a.SelfStatuses = new List<StatusSpec> { new StatusSpec { Id = StatusIds.Clarity, Duration = 1.5f, StrainPerSecond = -20f } };
             a.DivergedVersion = exort;
         });
         // Controlled Burst / Howling End.
@@ -1460,7 +1463,7 @@ public static class TestKits
             a.Windup = 0.4f; a.Recovery = 0f; a.Cooldown = 7f; a.Damage = 0f; a.StunDuration = 0f;
             a.ChannelSeconds = 3f;
             a.Params = new List<BehaviorParam> { new BehaviorParam("weakpoints", 4f) };
-            a.SelfStatuses = new List<StatusSpec> { new StatusSpec { Id = "withdrawal", Duration = 3f, StrainPerSecond = -50f } };   // -5 every 0.1s
+            a.SelfStatuses = new List<StatusSpec> { new StatusSpec { Id = StatusIds.Clarity, Duration = 3f, StrainPerSecond = -50f } };   // -5 every 0.1s
             a.Form = FormLock.Diverged;
         });
         var madnessSpills = Action(c, "MadnessSpillsForth", a =>
@@ -1469,7 +1472,7 @@ public static class TestKits
             a.Targeting = TargetType.Self; a.IsRanged = false; a.Range = 15f;
             a.Windup = 0.9f; a.Recovery = 0f; a.Cooldown = 8f; a.Damage = 0f; a.StunDuration = 0f;
             a.Params = new List<BehaviorParam> { new BehaviorParam("hysteria", 5f), new BehaviorParam("strikes", 3f) };
-            a.SelfStatuses = new List<StatusSpec> { new StatusSpec { Id = StatusIds.Frenzied, Duration = 10f }.Mult(StatId.ActionSpeed, 2f) };   // +100%, until the strikes are done
+            a.SelfStatuses = new List<StatusSpec> { new StatusSpec { Id = StatusIds.Haste, Duration = 10f }.Mult(StatId.ActionSpeed, 2f) };   // +100%, until the strikes are done
             a.Form = FormLock.Diverged;
         });
         var feast = Action(c, "Feast", a =>
@@ -1806,9 +1809,6 @@ public static class TestKits
 
     // ------------------------------------------------------------------ Howler, Matriarch
 
-    /// <summary>Howling Lament's slow on everyone it reaches.</summary>
-    public const string HowlSlowed = "howl_slowed";
-
     /// <summary>
     /// The Howler: a quadruped pack hunter (PackAI: packs with a leader, Prowl / Retaliate / Attack). It can't Block or
     /// Focus. Ravenous Jaws is its basic attack; Howling Lament its leader's call (only the leader uses it: the AI's rule).
@@ -1833,7 +1833,7 @@ public static class TestKits
             a.Impact = ImpactType.Light; a.Damage = 0f; a.StunDuration = 0f;
             a.AuraStatuses = new List<StatusSpec>
             {
-                new StatusSpec { Id = HowlSlowed, Duration = 2f, AppliesTo = StatusTarget.Enemies }.Mult(StatId.MoveSpeed, 0.5f),
+                new StatusSpec { Id = StatusIds.MovementSlowed, Duration = 2f, AppliesTo = StatusTarget.Enemies }.Mult(StatId.MoveSpeed, 0.5f),
             };
             a.TargetStatusesOnHit = new List<StatusSpec>
             {
@@ -1970,12 +1970,12 @@ public static class TestKits
         });
         var glitch = Action(c, "Reduction", a =>
         {
-            // A corrupted line: REDUCTION on everyone in it, half move speed and +1 strain every 0.1s for 6s.
+            // A corrupted line: SLOWED and PERPLEXION on everyone in it, half move speed and +1 strain every 0.1s for 6s.
             a.Id = "reduction_line"; a.DisplayName = "Q-<%~=}\\..?9RG*"; a.BehaviorId = "area_attack";
             a.Targeting = TargetType.Position; a.Shape = AreaShape.Line; a.Range = 11f; a.LineWidth = 5f; a.IsRanged = true;
             a.Windup = 0.4f; a.Recovery = 0.2f; a.Cooldown = 7f;
             a.Damage = 0f; a.BaseAccuracy = 1f; a.StunDuration = 0f;
-            a.TargetStatusesOnHit = new List<StatusSpec> { new StatusSpec { Id = StatusIds.Reduction, Duration = 6f, StrainPerSecond = 10f }.Mult(StatId.MoveSpeed, 0.5f) };
+            a.TargetStatusesOnHit = new List<StatusSpec> { new StatusSpec { Id = StatusIds.MovementSlowed, Duration = 6f }.Mult(StatId.MoveSpeed, 0.5f), new StatusSpec { Id = StatusIds.Perplexion, Duration = 6f, StrainPerSecond = 10f } };
         });
         var split = Action(c, "SplitTheMinds", a =>
         {
@@ -2230,7 +2230,7 @@ public static class TestKits
             a.Damage = 0f; a.StunDuration = 0f; a.StrainOnSelf = 8f;
             a.Shape = AreaShape.Circle; a.AreaRadius = 7f; a.AuraSeconds = 4f; a.AuraAtTarget = true;
             a.AuraDamagePerSecond = 9f;
-            a.AuraStatuses = new List<StatusSpec> { new StatusSpec { Id = StatusIds.Decayed, Duration = 4f, AppliesTo = StatusTarget.Enemies }.Mult(StatId.MoveSpeed, 0.5f) };
+            a.AuraStatuses = new List<StatusSpec> { new StatusSpec { Id = StatusIds.MovementSlowed, Duration = 4f, AppliesTo = StatusTarget.Enemies }.Mult(StatId.MoveSpeed, 0.5f) };
         });
         var repel = Action(c, "RecurrentRepel", a =>
         {
@@ -2338,7 +2338,8 @@ public static class TestKits
         var currents = Action(c, "MentalCurrents", a =>
         {
             SelfBuff(a, "mental_currents", "Mental Currents", "self_buff", windup: 0.1f, recovery: 0f, cooldown: 6f,
-                new StatusSpec { Id = StatusIds.MentalCurrents, Duration = 2f }.Add(StatId.Dodge, 0.5f).Mult(StatId.MoveSpeed, 1.4f));
+                new StatusSpec { Id = StatusIds.Evasive, Duration = 2f }.Add(StatId.Dodge, 0.5f));
+            a.SelfStatuses.Add(new StatusSpec { Id = StatusIds.Swiftness, Duration = 2f }.Mult(StatId.MoveSpeed, 1.4f));
             a.SelfStatusesOnWindup = true;
         });
         return Unit(c, u =>

@@ -174,15 +174,13 @@ namespace TacticsGame.Presentation
         private static readonly Dictionary<string, int> StatusGlyphs = new Dictionary<string, int>
         {
             // Faster: chevrons up.
-            { StatusIds.Hastened, 0 }, { StatusIds.Quickened, 0 }, { StatusIds.BeyondThresholds, 0 }, { StatusIds.Festival, 0 },
-            { StatusIds.Flurry, 0 }, { StatusIds.Monostep, 0 }, { StatusIds.MentalCurrents, 0 },
+            { StatusIds.Haste, 0 }, { StatusIds.Swiftness, 0 }, { StatusIds.BeyondThresholds, 0 }, { StatusIds.Festival, 0 }, { StatusIds.Flurry, 0 },
             // Slower: chevrons down.
-            { StatusIds.MovementSlowed, 1 }, { StatusIds.Fated, 1 }, { StatusIds.Decayed, 1 },
-            { StatusIds.Reduction, 1 }, { StatusIds.Crippled, 1 }, { StatusIds.Withering, 1 },
+            { StatusIds.MovementSlowed, 1 }, { StatusIds.Fated, 1 }, { StatusIds.Crippled, 1 },
             // Watching or unseen: an eye.
             { StatusIds.Hidden, 2 },
             // Held in place: a crossed diamond.
-            { StatusIds.Rooted, 3 }, { StatusIds.Immobilized, 3 }, { StatusIds.Chained, 3 }, { StatusIds.Grappled, 3 },
+            { StatusIds.Immobilized, 3 }, { StatusIds.Chained, 3 }, { StatusIds.Grappled, 3 },
         };
 
         /// <summary>

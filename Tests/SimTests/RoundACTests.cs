@@ -180,8 +180,9 @@ static partial class Program
             RunAll(sim, u => u.Id == "d" && n++ == 0 ? UnitCommand.UseActionAt(u.Id, A(u, "reduction_line"), new Vector3(0, 0, 6)) : UnitCommand.Wait(u.Id, 0.5f), 8);
             var t = sim.GetUnit("t");
             float gained = Ev(sim, EventType.StrainChanged).Where(x => x.ActorId == "t" && ((StrainInfo)x.Payload).Amount > 0f).Sum(x => ((StrainInfo)x.Payload).Amount);
-            bool slowed = Ev(sim, EventType.StatusApplied).Any(x => x.TargetId == "t" && (string)x.Payload == StatusIds.Reduction);
-            Check(slowed && gained > 20f, "REDUCTION: on the target in the line; it gained " + gained.ToString("0") + " strain in " + sim.Now.ToString("0.0") + "s");
+            bool slowed = Ev(sim, EventType.StatusApplied).Any(x => x.TargetId == "t" && (string)x.Payload == StatusIds.MovementSlowed)
+                       && Ev(sim, EventType.StatusApplied).Any(x => x.TargetId == "t" && (string)x.Payload == StatusIds.Perplexion);
+            Check(slowed && gained > 20f, "Reduction: SLOWED and PERPLEXION on the target in the line; it gained " + gained.ToString("0") + " strain in " + sim.Now.ToString("0.0") + "s");
         }
 
         // --- Unravel stuns it half as long.

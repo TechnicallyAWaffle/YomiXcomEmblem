@@ -86,7 +86,7 @@ static partial class Program
             Check(gap < 1.5f && hit > 0f && (!wave || splash > 0f), "Cover in between, " + s);
             if (!wave)
             {
-            s = DashOnce(def, 8f, null, null, sim => sim.ApplyStatus(sim.GetUnit("d"), new StatusSpec { Id = "rooted", Duration = 5f, Flags = StatusFlags.Rooted }.Create(sim.Now, "e", null), sim.GetUnit("e")), out gap, out hit, out splash);
+            s = DashOnce(def, 8f, null, null, sim => sim.ApplyStatus(sim.GetUnit("d"), new StatusSpec { Id = StatusIds.Immobilized, Duration = 5f, Flags = StatusFlags.Rooted }.Create(sim.Now, "e", null), sim.GetUnit("e")), out gap, out hit, out splash);
             Check(gap > 5f && hit == 0f && splash == 0f, "IMMOBILIZED in the windup: no dash and no hit from afar, " + s);
             }
         }
@@ -102,7 +102,7 @@ static partial class Program
             foreach (float metres in new[] { 8f, 1.2f })
             {
                 marked = false;
-                s = DashOnce(def, metres, null, null, sim => sim.ApplyStatus(sim.GetUnit("d"), new StatusSpec { Id = "rooted", Duration = 5f, Flags = StatusFlags.Rooted }.Create(sim.Now, "e", null), sim.GetUnit("e")), out gap, out hit, out splash,
+                s = DashOnce(def, metres, null, null, sim => sim.ApplyStatus(sim.GetUnit("d"), new StatusSpec { Id = StatusIds.Immobilized, Duration = 5f, Flags = StatusFlags.Rooted }.Create(sim.Now, "e", null), sim.GetUnit("e")), out gap, out hit, out splash,
                              sim => marked = Ev(sim, EventType.StatusApplied).Any(x => x.TargetId == "e" && (string)x.Payload == StatusIds.Crippled));
                 bool near = metres < 2f;
                 Check(marked == near && (near || hit == 0f) && Mathf.Abs(gap - metres) < 0.1f, "IMMOBILIZED in the windup " + metres + " m away: " + (near ? "lands" : "nothing") + ", " + s);

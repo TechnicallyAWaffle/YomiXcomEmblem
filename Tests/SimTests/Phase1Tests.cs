@@ -19,10 +19,10 @@ static partial class Program
         {
             var retaliate = squad.Sharpshooter.Actions.First(a => a.Id == "retaliate").SelfStatuses[0];
             var trance = squad.Melee.Actions.First(a => a.Id == "battle_trance").SelfStatuses[0];
-            var brace = squad.Tank.Actions.First(a => a.Id == "brace").SelfStatuses[0];
+            var brace = squad.Tank.Actions.First(a => a.Id == "brace").SelfStatuses;
             Check(Math.Abs(retaliate.Total(StatId.Dodge, false) - 0.3f) < 1e-5f && Math.Abs(retaliate.Total(StatId.DashDistance, false) - 2f) < 1e-5f
                   && Math.Abs(trance.Total(StatId.ActionSpeed, true) - 1.2f) < 1e-5f && trance.ForbidsActions.Contains("wrath")
-                  && Math.Abs(brace.Total(StatId.Block, false) - 0.5f) < 1e-5f && brace.Has(StatusFlags.KeepsBlock | StatusFlags.StunImmune),
+                  && Math.Abs(brace.Sum(b => b.Total(StatId.Block, false)) - 0.5f) < 1e-5f && brace.Any(b => b.Has(StatusFlags.Unstoppable)),
                 "Squad statuses: Retaliate, Battle Trance and Brace keep their numbers as modifiers");
         }
 

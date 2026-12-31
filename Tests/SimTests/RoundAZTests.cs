@@ -67,16 +67,16 @@ static partial class Program
             var d = sim.GetUnit("d"); var e = sim.GetUnit("e");
             sim.Weakpoints.Add(e, 1, e.Position - d.Position, 5f, d); sim.Weakpoints.Break(e, 1, d);
             RunTo(sim, 0.16f, Script(UnitCommand.UseAction("d", A(d, "vindication"), "d")));
-            var haste = d.GetStatus(StatusIds.Hastened);
+            var haste = d.GetStatus(StatusIds.Haste);
             Check(d.Position.z > 6.5f && Mathf.Abs(d.Position.x) < 0.3f, "Vindication: blinks to the far side of its NEMESIS (" + d.Position + ")");
             Check(haste != null && Mathf.Abs(d.EffectiveActionSpeed() - 2f) < 0.01f, "Vindication: HASTE, twice the action speed");
             RunTo(sim, 1.0f, u => UnitCommand.Wait(u.Id, 0.2f));
-            Check(!d.HasStatus(StatusIds.Hastened), "Vindication: the HASTE is over after 0.75s");
+            Check(!d.HasStatus(StatusIds.Haste), "Vindication: the HASTE is over after 0.75s");
 
             var sim2 = DSim(U(squad.Duelist, "d", Team.Player, 0, 0), Dummy("e", Team.Enemy, 0, 6f, 5000f));
             var d2 = sim2.GetUnit("d");
             RunTo(sim2, 0.16f, Script(UnitCommand.UseAction("d", A(d2, "vindication"), "d")));
-            Check(d2.Position.magnitude < 0.05f && d2.HasStatus(StatusIds.Hastened), "Vindication: no NEMESIS, no blink (HASTE all the same)");
+            Check(d2.Position.magnitude < 0.05f && d2.HasStatus(StatusIds.Haste), "Vindication: no NEMESIS, no blink (HASTE all the same)");
 
             var sim3 = DSim(U(squad.Duelist, "d", Team.Player, 0, 0), Dummy("e", Team.Enemy, 0, 14f, 5000f));
             var d3 = sim3.GetUnit("d"); var e3 = sim3.GetUnit("e");
@@ -102,11 +102,11 @@ static partial class Program
             var sim = DSim(U(squad.Strategist, "s", Team.Player, 0, 0), U(squad.Melee, "a", Team.Player, 3f, 0), Dummy("e", Team.Enemy, 0, 12f, 5000f));
             var s = sim.GetUnit("s"); var ally = sim.GetUnit("a"); var e = sim.GetUnit("e");
             sim.ApplyStatus(ally, new StatusEffect { Id = StatusIds.Marked, SourceId = "e", ExpiresAt = 50f }, e);
-            sim.ApplyStatus(ally, new StatusEffect { Id = StatusIds.Hastened, SourceId = "a", ExpiresAt = 50f }, ally);
+            sim.ApplyStatus(ally, new StatusEffect { Id = StatusIds.Haste, SourceId = "a", ExpiresAt = 50f }, ally);
             sim.StunUnit(ally, 0.4f, e);
             bool stunned = ally.Phase == UnitPhase.Stunned;
             RunTo(sim, 0.2f, Script(UnitCommand.UseAction("s", A(s, "mindmeld"), "a"), UnitCommand.Wait("a", 0.2f)));
-            Check(stunned && !ally.HasStatus(StatusIds.Marked) && ally.HasStatus(StatusIds.Hastened) && ally.Phase == UnitPhase.Stunned,
+            Check(stunned && !ally.HasStatus(StatusIds.Marked) && ally.HasStatus(StatusIds.Haste) && ally.Phase == UnitPhase.Stunned,
                 "Mindmeld: the enemy's debuff is gone; the ally's own status and the stun are not [marked=" + ally.HasStatus(StatusIds.Marked) + " phase=" + ally.Phase + "]");
 
             var sim2 = DSim(U(squad.Strategist, "s", Team.Player, 0, 0), U(squad.Melee, "a", Team.Player, 3f, 0), Dummy("e", Team.Enemy, 0, 12f, 5000f));

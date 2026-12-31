@@ -137,10 +137,11 @@ namespace TacticsGame.Core
         {
             if (u == null || !u.IsAlive) return;
             if (!u.HomeTeam.HasValue) { u.HomeTeam = u.Team; u.Team = Team.Rogue; }
+            var madness = sim.Rules.Madness;
             sim.ApplyStatus(u, new StatusEffect
             {
                 Id = StatusIds.Insanity, SourceId = u.Id, ExpiresAt = float.MaxValue, Flags = StatusFlags.Maddened,
-                Modifiers = new List<Modifier> { Modifier.Mult(StatId.ActionSpeed, 1.75f), Modifier.Mult(StatId.MoveSpeed, 1.5f), Modifier.Mult(StatId.Dodge, 0f) }, Force = 0.5f,   // MADNESS's FORCE
+                Modifiers = new List<Modifier> { Modifier.Mult(StatId.ActionSpeed, madness.ActionSpeed), Modifier.Mult(StatId.MoveSpeed, madness.MoveSpeed), Modifier.Mult(StatId.Dodge, madness.Dodge) }, Force = madness.Force,
             }, u);
             sim.Emit(EventType.TeamChanged, u.Id, null, u.Team);
         }
@@ -352,6 +353,7 @@ namespace TacticsGame.Core
         public string FrenzyTargetId;        // Madness Spills Forth: the unit it strikes (ally or enemy: BattleSimulation.CanUse lets it)
         public int FrenzyStrikes;            // ... basic attacks still to start
         public ActionInstance FrenzyCounted; // ... the last one counted
+        public ActionDefinition FrenzyAction;   // ... the ability itself, whose SelfStatuses end with it
         public bool CacophonyPending;        // Miserable Cacophony: it took damage, and casts it once free
         public float PsycheHysteria;         // Wretched Visions: HYSTERIA building toward its next stack
     }
@@ -605,12 +607,7 @@ namespace TacticsGame.Core
     {
         public static void EndSelfStatuses(BattleSimulation sim, ActionInstance a)
         {
-            foreach (var spec in a.Definition.SelfStatuses)
-            {
-                if (spec == null) continue;
-                var s = a.Actor.GetStatus(spec.Id, spec);
-                if (s != null && s.SourceId == a.Actor.Id) sim.RemoveStatus(a.Actor, s);
-            }
+            sim.RemoveStatusesFrom(a.Actor, a.Definition.SelfStatuses, a.Actor.Id);
         }
     }
 
@@ -680,6 +677,7 @@ namespace TacticsGame.Core
                 float d = Vector3.Distance(u.Position, t.Position);
                 if (d <= best) { best = d; nearest = t; }
             }
+            u.Psyche.FrenzyAction = a.Definition;
             if (nearest == null) return;
             if (!u.IsRooted) sim.PhaseDashBeside(u, nearest, BattleSimulation.DashDuration);
             u.Psyche.FrenzyTargetId = nearest.Id;
@@ -908,7 +906,8 @@ namespace TacticsGame.Core
         internal static void EndFrenzy(BattleSimulation sim, Unit u)
         {
             u.Psyche.FrenzyStrikes = 0; u.Psyche.FrenzyTargetId = null; u.Psyche.FrenzyCounted = null;
-            foreach (var s in u.Statuses.ToArray()) if (s.Id == StatusIds.Frenzied) sim.RemoveStatus(u, s.Id);
+            if (u.Psyche.FrenzyAction != null) sim.RemoveStatusesFrom(u, u.Psyche.FrenzyAction.SelfStatuses, u.Id);   // its HASTE, and no other's
+            u.Psyche.FrenzyAction = null;
         }
 
         /// <summary>Does 'u's form let it use 'def' (ActionDefinition.Form)?</summary>

@@ -173,12 +173,7 @@ namespace TacticsGame.Core
         {
             var target = sim.GetUnit(a.TargetUnitId);
             if (target == null) return;
-            foreach (var spec in a.Definition.TargetStatusesOnHit)
-            {
-                if (spec == null) continue;
-                var s = target.GetStatus(spec.Id, spec);
-                if (s != null && s.SourceId == a.Actor.Id) sim.RemoveStatus(target, s);
-            }
+            sim.RemoveStatusesFrom(target, a.Definition.TargetStatusesOnHit, a.Actor.Id);
         }
     }
 

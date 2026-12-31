@@ -253,7 +253,7 @@ static partial class Program
         // --- Seek: an area that follows its target at 7m/s and goes off as the channel ends; gone if the channel breaks.
         var seek = Ability("seek", "seek", TargetType.Enemy, 15f, 0f, 0.5f); seek.IsRanged = true; seek.ChannelSeconds = 1.5f; seek.AreaRadius = 5f; seek.Damage = 19f; seek.StunDuration = 0.8f; seek.Impact = ImpactType.Heavy; seek.Cooldown = 3f;
         var sap = Ability("discompose", "channeled_status", TargetType.Enemy, 15f, 0.5f); sap.IsRanged = true; sap.ChannelSeconds = 2f; sap.ChannelNeedsSight = true; sap.Cooldown = 5f;
-        sap.TargetStatusesOnHit.Add(new StatusSpec { Id = "discomposed", Duration = 2f, StrainPerSecond = 15f });
+        sap.TargetStatusesOnHit.Add(new StatusSpec { Id = StatusIds.Perplexion, Duration = 2f, StrainPerSecond = 15f });
         Func<Unit> sapentia = () => Made("s", Team.Enemy, 0f, 0f, 40f, d => { d.Flies = true; d.FlightHeight = 3f; d.AIProfile = SapentiaAI.Style; d.BasicAttack = seek; }, sap);
         foreach (bool broken in new[] { false, true })
         {

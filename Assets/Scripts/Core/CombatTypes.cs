@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace TacticsGame.Core
 {
     /// <summary>Sides. Every two sides are hostile (units fight anyone not on their own side): Rogue is a third side against
@@ -38,23 +40,21 @@ namespace TacticsGame.Core
     {
         public const string Marked = "marked";          // attacks against this unit hit more easily
         public const string Hidden = "hidden";          // untargetable by enemies; taking damage reveals
-        public const string Rooted = "rooted";          // cannot move or dash
         public const string Retaliate = "retaliate";    // free shot on every dodge
         public const string Trance = "trance";          // Melee: enables Final Cut
-        public const string Evasive = "evasive";
+        public const string Evasive = "evasive";        // EVASIVE: more dodge
         public const string RapidChain = "rapid_chain"; // Rapid Slices follow-up window
         public const string Focusing = "focusing";      // Focus under way, not yet in Clear Mind: runs out the moment Clear Mind starts
         public const string ClearMind = "clear_mind";   // Clear Mind: Focus (wait) held long enough, strain drains fast
-        public const string Braced = "braced";
         public const string Blocking = "blocking";      // universal Block: +block, stun immune, a hit hands the turn back
         public const string Mesmerized = "mesmerized";  // Mesmerize: big dodge bonus; the first attack on you is countered (before any dodge): a blink to the attacker for rapid strikes
         public const string Wrath = "wrath";            // Fighter: abilities cost no strain and hit harder, but no Block (and no Trance)
         public const string Fated = "fated";            // slower actions (Fatebreak, Second Mind, Chronosphere...)
-        public const string MovementSlowed = "movement_slowed";   // slower walking (Slash, Quell The Uproar, Dereliction...)
-        public const string Quickened = "quickened";    // Second Mind on an ally: faster actions
+        public const string MovementSlowed = "movement_slowed";   // SLOWED: slower walking
+        public const string Haste = "haste";            // HASTE: faster actions, and faster walking with them; sources multiply with diminishing returns (HasteFold)
         public const string Grappling = "grappling";    // Subjugate: holding someone (stun immune; only moving, headbutting or the throw)
         public const string Grappled = "grappled";      // held and carried: Subjugate's grab, or Grasp and Impel's grip (it can't act until thrown or let go)
-        public const string MentalCurrents = "mental_currents";   // Skirmisher: dodge and move speed
+        public const string Swiftness = "swiftness";    // SWIFTNESS: faster walking
         public const string Flow = "flow";              // Skirmisher: Flowing Death's chain (Stacks = uses in a row)
         public const string RavageReady = "ravage_ready";   // Brutebeast: Ravage landed, its follow-up strike is open
         public const string LastStand = "last_stand";   // AI: stood its ground instead of running, and fights to the death (never rests)
@@ -70,45 +70,37 @@ namespace TacticsGame.Core
         public const string RevengePrimed = "revenge_primed";   // bookkeeping: a Transcended Block under way; Revenge comes when it ends
         public const string Flurry = "flurry";          // Sharpshooter's Flurry: much faster actions and more dodge, basic attack only (BasicAttackOnly)
         public const string Ascended = "ascended";      // Monarch's Ascension happened (once a battle): its LowHealthAction landed
-        public const string Decayed = "decayed";        // inside an Abstract Decay zone: slowed
         public const string Unmake = "unmake";          // Mark of the Unmaker's marks (Stacks): each raises the health it Unravels under
-        public const string SaviorsGuard = "saviors_guard";   // Savior: a shield (GuardSystem) for the ally the Tank comes to
+        public const string Guarded = "guarded";        // GUARDED: more Block (Savior's is a shield toward one side: GuardSystem)
         public const string SoulLink = "soul_link";     // Deluge of Creation: heals over time while the Healers it is linked to live (Stacks: how many)
         public const string Ghost = "ghost";             // Alio's ghost: one cast, then gone
         public const string Perplexity = "perplexity";   // Deliverance's Disassociate: lets it step behind its holder at once (Slip)
-        public const string Immobilized = "immobilized"; // can't move or dash (Rooted), Joyous Dance's
+        public const string Immobilized = "immobilized"; // IMMOBILIZED: can't move or dash (StatusFlags.Rooted)
         public const string Festival = "festival_of_colors";   // Festival Of Colors: faster, and Joyous Dance open
-        public const string Reduction = "reduction";     // the corrupted line: slowed, strain building up (StrainPerSecond)
         public const string Melded = "melded";           // Stitch: inside its target, untargetable and taking no damage
         public const string Voided = "voided";           // folded out of the world (VoidState): nothing reaches it
-        public const string Monostep = "monostep";           // Monostep's burst of move speed
         public const string ClearAndSteady = "clear_and_steady";   // slower, but each weakpoint broken sheds strain
         public const string ConjectureReady = "conjecture_ready";  // Opening Theorem landed: Conjecture, its follow-up, is open
         public const string Beckoned = "beckoned";         // Beckon: made to walk toward The Infinite the next time it can act (BattleSimulation.Compel.cs)
         public const string Apotheosis = "apotheosis";     // caught by Imperfect Apotheosis: pulled in, VOIDED, tossed out (hidden)
-        public const string Counterpoise = "counterpoise"; // inside Counterpoise's zone: +100% Block
+        public const string Perplexion = "perplexion";  // PERPLEXION: strain building up (StrainPerSecond above 0)
         public const string Linked = "linked";             // a linked ability is open (Unit.LinkedOpen; BattleSimulation.Recasts.cs)
         public const string Shielded = "shielded";         // a shield soaking up damage (StatusEffect.Shield)
-        public const string FlowState = "flow_state";      // Flow State: dodge for a while from a granted Transcend (TranscendGrant.DodgeOnCast)
-        public const string Clarity = "clarity";           // Clarity From Aggravation: shedding strain after being hurt
+        public const string Clarity = "clarity";        // CLARITY: shedding strain (StrainPerSecond below 0)
         public const string Ruptured = "ruptured";         // Delayed Crush: a heavy blow lands when it runs out (StatusFlags.StrikesOnExpire)
         public const string Incessant = "incessant";       // Incessant's recast is open (BattleSimulation.Recasts.cs)
-        public const string Hastened = "hastened";       // a burst of action speed (Scepter Of Tyranny, Supersede)
         public const string BeyondThresholds = "beyond_thresholds";   // Cross Beyond Thresholds: faster, and damage or a dash sends it back
         public const string Parrying = "parrying";       // Unsigned Rebuttal's window: no damage, no stun
         public const string Rebuttal = "rebuttal";       // a parry landed: the next Unsigned Rebuttal has no windup
         public const string Nemesis = "nemesis";         // Karranos Sigil: the Duelist's NEMESIS (SourceId), one at a time
         public const string Unkillable = "unkillable";   // health can't go below 1 (Split The Minds)
         public const string Chained = "chained";        // You.: chained to its anchor (TetherState); shown while the chain lasts
-        public const string Withering = "withering";    // Withering End: slowed while the decay is channeled into it
         public const string Madness = "madness";        // Madness: faster and stronger, but it only basic-attacks the nearest enemy (Maddened)
         public const string Splinter = "splinter";      // Splinters (Stacks): each one hurts and stuns it more when it Unravels
         public const string Crippled = "crippled";      // slower walking and dodges, no dashes (NoDash)
         public const string Intention = "intention";       // Third Intention: the next two abilities have no recovery (SpentOnAbility)
         public const string Diverged = "diverged";         // the Forsaken's Diverged form (NEUROSIS's SelfStatuses): faster, more Block, no Dash or Block (Forsaken.cs)
-        public const string Frenzied = "frenzied";         // Madness Spills Forth: faster strikes while it goes after its target
         public const string Hysteria = "hysteria";         // the Forsaken in Diverged form: a stack a second (and per Rampage hit); at the limit, MADNESS
-        public const string Measured = "measured";         // Measurement's slow
         public const string Insanity = "insanity";         // the Forsaken at the HYSTERIA limit: MADNESS's rules, but on no side (Team.Rogue, Unit.HomeTeam), striking the nearest unit of any side
         public const string Countersign = "countersign";   // Countersign, on an enemy (SourceId: the Duelist): its next hit on the Duelist's ally goes to the Duelist
         public const string WrathfulReflection = "wrathful_reflection";   // a shield that sends half of what its holder takes back at the attacker
@@ -137,6 +129,12 @@ namespace TacticsGame.Core
         /// Does each ability that puts 'id' on a unit keep its own (its own timer, the effects multiplying)? The same ability
         /// again refreshes its own. Any other status is on a unit once: whichever ability applies it last replaces it.
         /// </summary>
-        public static bool StacksAcrossAbilities(string id) { return id == MovementSlowed || id == Fated || id == Unstoppable || id == Force || id == Empowered || id == Primed; }
+        public static bool StacksAcrossAbilities(string id) { return perAbility.Contains(id); }
+
+        private static readonly HashSet<string> perAbility = new HashSet<string>
+        {
+            MovementSlowed, Fated, Unstoppable, Unkillable, Force, Empowered, Primed,
+            Haste, Swiftness, Guarded, Evasive, Immobilized, Perplexion, Clarity,
+        };
     }
 }

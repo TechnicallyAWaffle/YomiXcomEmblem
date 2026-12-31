@@ -2079,7 +2079,7 @@ namespace TacticsGame.Presentation
                 {
                     StatusDisplay.Look look;
                     if (!StatusDisplay.TryGet(id, out look) || look.Word == null) continue;
-                    if (id == StatusIds.Blocking || id == StatusIds.SaviorsGuard) continue;   // its shield or prism shows it (DrawGuards)
+                    if (id == StatusIds.Blocking || (id == StatusIds.Guarded && HoldsShield(kv.Key))) continue;   // its shield or prism shows it (DrawGuards)
                     if (id == StatusIds.Perplexity) { DrawPerplexity(view, now); continue; }
                     if (id == StatusIds.Nemesis) { DrawNemesisSigil(view, look.Color, now); continue; }
                     if (id == StatusIds.Marked)
@@ -2097,7 +2097,7 @@ namespace TacticsGame.Presentation
                         continue;
                     }
                     float pulse = 0.75f + 0.25f * Mathf.Sin(now * 5f + r * 7f);
-                    int segments = id == StatusIds.Braced ? 6 : id == StatusIds.Rooted ? 8 : 36;   // shield hexagon, chain octagon
+                    int segments = id == StatusIds.Guarded ? 6 : id == StatusIds.Immobilized ? 8 : 36;   // shield hexagon, chain octagon
                     if (Inked && segments > 8) kit.Decal(VfxKit.Tex.Ring, VfxKit.Mode.Paint, feet, r * 2f / 0.86f, now * (r > 0.8f ? -25f : 25f) + r * 90f, WithAlpha(look.Color, 0.8f * pulse));
                     else markers.Circle(feet, r, WithAlpha(look.Color, 0.8f * pulse), 0.05f, segments);
                     r += 0.15f;

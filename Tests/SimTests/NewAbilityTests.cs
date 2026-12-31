@@ -191,12 +191,12 @@ static partial class Program
             int n = 0;
             Run(sim, u => u.Id == "p" && n++ == 0 ? UnitCommand.UseAction(u.Id, A(u, "second_mind"), "al") : UnitCommand.Wait(u.Id, 0.5f), 4);
             var al = sim.GetUnit("al");
-            Check(al.HasStatus(StatusIds.Quickened) && Math.Abs(al.EffectiveActionSpeed() - 1.5f) < 0.01f, "Second Mind on an ally: actions x1.5 (" + al.EffectiveActionSpeed() + ")");
+            Check(al.HasStatus(StatusIds.Haste) && Math.Abs(al.EffectiveActionSpeed() - 1.5f) < 0.01f, "Second Mind on an ally: actions x1.5 (" + al.EffectiveActionSpeed() + ")");
             var sim2 = new BattleSimulation(st, 45, enemyAI: new WaitAI());
             int m = 0;
             Run(sim2, u => u.Id == "p" && m++ == 0 ? UnitCommand.UseAction(u.Id, A(u, "second_mind"), "e") : UnitCommand.Wait(u.Id, 0.5f), 4);
             var en = sim2.GetUnit("e");
-            Check(en.HasStatus(StatusIds.Fated) && Math.Abs(en.EffectiveActionSpeed() - 1f / 1.5f) < 0.01f && !en.HasStatus(StatusIds.Quickened), "Second Mind on an enemy: actions / 1.5 (" + en.EffectiveActionSpeed().ToString("0.00") + ")");
+            Check(en.HasStatus(StatusIds.Fated) && Math.Abs(en.EffectiveActionSpeed() - 1f / 1.5f) < 0.01f && !en.HasStatus(StatusIds.Haste), "Second Mind on an enemy: actions / 1.5 (" + en.EffectiveActionSpeed().ToString("0.00") + ")");
         }
 
         // --- Wrinkles of Reality: teleport an enemy (through a wall), yourself; a point too far from the target is refused.

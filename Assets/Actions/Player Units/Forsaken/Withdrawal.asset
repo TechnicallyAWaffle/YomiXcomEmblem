@@ -80,7 +80,7 @@ MonoBehaviour:
   Displace: 0
   DisplaceDistance: 0
   SelfStatuses:
-  - Id: withdrawal
+  - Id: clarity
     Duration: 3
     Modifiers: []
     ActionModifiers: []

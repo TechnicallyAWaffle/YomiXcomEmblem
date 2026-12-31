@@ -46,8 +46,8 @@ static partial class Program
                 if (sim.Now > 2.6f && dodgeLater < 0f) dodgeLater = u.EffectiveDodge();
                 return n++ == 0 ? UnitCommand.UseAction(u.Id, A(u, "slash"), "e").Transcended(true) : UnitCommand.Wait(u.Id, 0.5f);
             }, 20);
-            var ap = Ev(sim, EventType.StatusApplied).Where(x => x.TargetId == "f" && (string)x.Payload == EtchingTraits.FlowStateStatus).Select(x => (float?)x.SimTime).FirstOrDefault();
-            var ex = Ev(sim, EventType.StatusExpired).Where(x => x.ActorId == "f" && (string)x.Payload == EtchingTraits.FlowStateStatus).Select(x => (float?)x.SimTime).FirstOrDefault();
+            var ap = Ev(sim, EventType.StatusApplied).Where(x => x.TargetId == "f" && (string)x.Payload == StatusIds.Evasive).Select(x => (float?)x.SimTime).FirstOrDefault();
+            var ex = Ev(sim, EventType.StatusExpired).Where(x => x.ActorId == "f" && (string)x.Payload == StatusIds.Evasive).Select(x => (float?)x.SimTime).FirstOrDefault();
             float paid = Ev(sim, EventType.StrainChanged).Where(x => x.ActorId == "f").Select(x => ((StrainInfo)x.Payload).Amount).FirstOrDefault(a => a > 0f);
             Check(etchable && f.CanTranscend(A(f, "slash")) && ap != null && ex != null && Math.Abs(ex.Value - ap.Value - 2f) < 0.05f && Math.Abs(paid - normal - 15f) < 0.01f,
                 "Flow State: slash Transcends for +" + (paid - normal).ToString("0") + " strain; Flow State lasts " + (ex != null && ap != null ? (ex.Value - ap.Value).ToString("0.00") : "-") + "s");

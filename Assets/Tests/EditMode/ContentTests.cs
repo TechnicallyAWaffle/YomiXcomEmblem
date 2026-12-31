@@ -36,6 +36,20 @@ namespace TacticsGame.ContentTests
             Assert.IsEmpty(missing, "ActionDefinition fields without a [Section(...)]: " + string.Join(", ", missing));
         }
 
+        /// <summary>INSANITY is MADNESS with no side: its numbers (BattleRules.Madness) are the ones the MADNESS abilities apply.</summary>
+        [Test]
+        public void InsanityHasMadnessNumbers()
+        {
+            var rules = BattleTuning.Shipped().Madness;
+            var off = new List<string>();
+            foreach (var a in All<ActionDefinition>())
+                foreach (var s in a.TargetStatusesOnHit)
+                    if (s != null && s.Id == StatusIds.Madness &&
+                        !(Mathf.Approximately(s.Total(StatId.ActionSpeed, true), rules.ActionSpeed) && Mathf.Approximately(s.Total(StatId.MoveSpeed, true), rules.MoveSpeed) &&
+                          Mathf.Approximately(s.Total(StatId.Dodge, true), rules.Dodge) && Mathf.Approximately(s.Force, rules.Force))) off.Add(a.name);
+            Assert.IsEmpty(off, "MADNESS that differs from BattleRules.Madness (INSANITY's numbers): " + string.Join(", ", off));
+        }
+
         /// <summary>Etchings whose wording gives a number on purpose.</summary>
         private static readonly string[] NumberInWords = { "void_move" };
 

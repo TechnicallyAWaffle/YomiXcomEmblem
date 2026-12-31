@@ -89,7 +89,7 @@ namespace TacticsGame.Core
                 case 1:
                     sim.ApplyStatus(target, new StatusEffect
                     {
-                        Id = StatusIds.Hastened, SourceId = actor.Id, ExpiresAt = sim.Now + Param(def, "haste_seconds") * actor.DurationScale(def),
+                        Id = StatusIds.Haste, SourceId = actor.Id, Origin = def, ExpiresAt = sim.Now + Param(def, "haste_seconds") * actor.DurationScale(def),
                         Modifiers = new List<Modifier> { Modifier.Mult(StatId.ActionSpeed, Param(def, "haste")) },
                     }, actor);
                     sim.Weakpoints.Add(target, Mathf.RoundToInt(Param(def, "haste_weakpoints")), target.Position - actor.Position, def.WeakpointSeconds, actor);

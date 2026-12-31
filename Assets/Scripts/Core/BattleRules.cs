@@ -18,6 +18,9 @@ namespace TacticsGame.Core
         /// out of the way: it doesn't stop the hit, so a dash that doesn't get out of reach in time is hit anyway).</summary>
         [Header("Core: dodges, focus, falls, guards, high ground, Transcend")]
         public float DodgeLead = 0.1f;
+        /// <summary>Several sources of HASTE: the strongest counts in full, and each weaker one's bonus is worth this share of
+        /// what the one before it was (0.5: half, a quarter...; 1: they multiply in full; 0: only the strongest). HasteFold.</summary>
+        [Range(0f, 1f)] public float HasteFalloff = 0.5f;
         /// <summary>Longest a unit chases a target that is out of its ability's range before giving up.</summary>
         public float MaxRangeWait = 10f;
         // Elevation (see TerrainMap). A fall: shoved off a ledge, or hit out of a jump. The unit is stunned until it lands
@@ -116,6 +119,7 @@ namespace TacticsGame.Core
         public DeliverancePartRules DeliveranceParts = new DeliverancePartRules();
         public PassiveRules Passives = new PassiveRules();
         public ExecutionRules Executions = new ExecutionRules();
+        public MadnessRules Madness = new MadnessRules();
 
         /// <summary>A copy (a fork, a record) that later edits to this one don't reach.</summary>
         public BattleRules Clone()
@@ -132,6 +136,7 @@ namespace TacticsGame.Core
             c.DeliveranceParts = Copy(DeliveranceParts);
             c.Passives = Copy(Passives);
             c.Executions = Copy(Executions);
+            c.Madness = Copy(Madness);
             return c;
         }
 
@@ -191,6 +196,17 @@ namespace TacticsGame.Core
     {
         /// <summary>Seconds a snapped chain takes to drag its unit back.</summary>
         public float YankSeconds = 0.15f;
+    }
+
+    /// <summary>What INSANITY (ForsakenRules.BecomeInsane) does to its holder: MADNESS's numbers. The MADNESS abilities apply the
+    /// same ones (their own statuses; a content test keeps the two alike).</summary>
+    [System.Serializable]
+    public class MadnessRules : RuleSettings
+    {
+        /// <summary>Times its action speed, its move speed and its dodge.</summary>
+        public float ActionSpeed = 1.75f, MoveSpeed = 1.5f, Dodge = 0f;
+        /// <summary>FORCE it gives (0.5: +50% damage dealt).</summary>
+        public float Force = 0.5f;
     }
 
     /// <summary>Shields held toward one side: Block's (BattleSimulation.Guards).</summary>

@@ -67,7 +67,7 @@ static partial class Program
             var p = Dummy("p", Team.Player, 0f, 0f, 5000f); p.Actions.Add(a);
             var e = U(squad.Melee, "e", Team.Enemy, 0f, 6f); e.BaseDodge = 0f; e.MaxHealth = e.Health = 60f; e.Strain = 0f;
             e.Actions.RemoveAll(x => x != null && x.Id != "block");
-            var sim = DSim(p, e); e = sim.GetUnit("e"); sim.ApplyStatus(e, new StatusEffect { Id = StatusIds.Rooted, SourceId = "p", ExpiresAt = 99f, Flags = StatusFlags.Rooted }, p);
+            var sim = DSim(p, e); e = sim.GetUnit("e"); sim.ApplyStatus(e, new StatusEffect { Id = StatusIds.Immobilized, SourceId = "p", ExpiresAt = 99f, Flags = StatusFlags.Rooted }, p);
             bool sent = false;
             RunWithAI(sim, 2.2f, new BasicEnemyAI(), u => { if (sent) return UnitCommand.Idle(u.Id, 0.1f); sent = true; return UnitCommand.UseActionAt("p", a, new Vector3(0f, 0f, 6f)); });
             var ups = Ev(sim, EventType.ActionStarted).Where(x => x.ActorId == "e" && ((ActionStartedInfo)x.Payload).ActionId == "block").Select(x => ((ActionStartedInfo)x.Payload).Transcended).ToList();
