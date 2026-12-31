@@ -59,6 +59,10 @@ $env:AI0 = "1"; $env:ONLY = "det"; dotnet bin/Release/net8.0/SimTests.dll
 
 `BattleRules.Clone()` copies every rule group (a change to the copy leaves the original), a group missing from older data comes back as its defaults, every owned subsystem (`sim.Temperance`, `sim.Reinforcements`, ...) exists, a `Fork()` gets its own with the same state (cancelling drops on the fork leaves the battle's), and the replay format is at least 2 (the grouped rules).
 
+### Dashes and forks round (`ONLY=cg`, `RoundCGTests.cs`)
+
+Lead and Overload reach their target when it walks off during the windup or stands behind cover, and the Duelist's other dashes up to an enemy follow one that walks off. A Duelist IMMOBILIZED during the windup does nothing from afar, but still lands on a target at arm's length. A `Fork()` (a copy of the running battle) is the same battle as `PlayAgain()` (its journal replayed), at the fork and 6 seconds on, leaves the original alone, and stays quick three minutes into a battle.
+
 ### Notes
 
 - These tests never load the shipped `.asset` files. Their content is their own:

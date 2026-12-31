@@ -39,7 +39,6 @@ namespace TacticsGame.Core
         public const string Marked = "marked";          // attacks against this unit hit more easily
         public const string Hidden = "hidden";          // untargetable by enemies; taking damage reveals
         public const string Rooted = "rooted";          // cannot move or dash
-        public const string TakeAim = "take_aim";       // Sharpshooter stance: snipes the next enemy that acts in sight
         public const string Retaliate = "retaliate";    // free shot on every dodge
         public const string Trance = "trance";          // Melee: enables Final Cut
         public const string Evasive = "evasive";
@@ -72,7 +71,7 @@ namespace TacticsGame.Core
         public const string Flurry = "flurry";          // Sharpshooter's Flurry: much faster actions and more dodge, basic attack only (BasicAttackOnly)
         public const string Ascended = "ascended";      // Monarch's Ascension happened (once a battle): its LowHealthAction landed
         public const string Decayed = "decayed";        // inside an Abstract Decay zone: slowed
-        public const string Unmake = "unmake";          // Mark of the Unmaker's marks (Stacks); at the limit the next one Fates and Unravels
+        public const string Unmake = "unmake";          // Mark of the Unmaker's marks (Stacks): each raises the health it Unravels under
         public const string SaviorsGuard = "saviors_guard";   // Savior: a shield (GuardSystem) for the ally the Tank comes to
         public const string SoulLink = "soul_link";     // Deluge of Creation: heals over time while the Healers it is linked to live (Stacks: how many)
         public const string Ghost = "ghost";             // Alio's ghost: one cast, then gone
@@ -104,9 +103,7 @@ namespace TacticsGame.Core
         public const string Withering = "withering";    // Withering End: slowed while the decay is channeled into it
         public const string Madness = "madness";        // Madness: faster and stronger, but it only basic-attacks the nearest enemy (Maddened)
         public const string Splinter = "splinter";      // Splinters (Stacks): each one hurts and stuns it more when it Unravels
-        public const string CripplingRounds = "crippling_rounds";   // Crippling Pursuit: less damage, but its hits CRIPPLE (ArmsHits)
         public const string Crippled = "crippled";      // slower walking and dodges, no dashes (NoDash)
-        public const string MentalWeapon = "mental_weapon";   // Mental Weapon: its next single-target damage fires the stored bullet at that target
         public const string Intention = "intention";       // Third Intention: the next two abilities have no recovery (SpentOnAbility)
         public const string Diverged = "diverged";         // the Forsaken's Diverged form (NEUROSIS's SelfStatuses): faster, more Block, no Dash or Block (Forsaken.cs)
         public const string Frenzied = "frenzied";         // Madness Spills Forth: faster strikes while it goes after its target

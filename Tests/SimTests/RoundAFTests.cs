@@ -220,7 +220,7 @@ static partial class Program
             var rifleShot = su.Actions.First(a => a.Id == su.BasicAttackId);
             RunTo(sim, 0.6f, Script(UnitCommand.UseActionAt("s", cp, new Vector3(0, 0, 6))));
             float moved = FlatD(sim.GetUnit("s").Position, Vector3.zero);
-            bool rounds = sim.GetUnit("s").HasStatus(StatusIds.CripplingRounds);
+            bool rounds = sim.GetUnit("s").HasStatus("crippling_rounds");
             RunTo(sim, 1.6f, Script(UnitCommand.UseAction("s", rifleShot, "e")));
             var ee = sim.GetUnit("e");
             float shot = DamageBy(sim, rifleShot.Id, "e");
@@ -244,23 +244,22 @@ static partial class Program
             Check(!ok && ((string)args[2] ?? "").StartsWith("crippled"), "CRIPPLED: a Dash is refused (" + args[2] + ")");
         }
 
-        // --- Mental Weapon: the ally's next single-target hit fires the bullet 0.5s later (13 heavy, stun); one bullet only.
+        // --- Mental Weapon: lends the ally Pull The Trigger, one use of it, their own shot.
         {
-            var s = U(sDef, "s", Team.Player, 0, -6); var f = U(squad.Melee, "f", Team.Player, 0, 0);
-            var e = Dummy("e", Team.Enemy, 0, 1.5f);
-            var sim = DSim(s, f, e);
+            var s = U(sDef, "s", Team.Player, 0, -6); var f = U(squad.Melee, "f", Team.Player, 0, 0); var t = U(squad.Tank, "t", Team.Player, 1, 0);
+            var sim = DSim(s, f, t, Dummy("e", Team.Enemy, 0, 6f));
             var mw = A(sim.GetUnit("s"), "mental_weapon");
-            var slash = A(sim.GetUnit("f"), "slash");
-            var decide = Script(UnitCommand.UseAction("s", mw, "f"), UnitCommand.Wait("f", 1.0f), UnitCommand.UseAction("f", slash, "e"), UnitCommand.UseAction("f", slash, "e"), UnitCommand.UseAction("f", slash, "e"));
-            RunTo(sim, 4f, decide);
-            var slashes = EvAF(sim, EventType.Damage).Where(x => x.ActorId == "f" && x.TargetId == "e" && ((DamageInfo)x.Payload).ActionId == "slash").Select(x => x.SimTime).ToList();
-            var bullets = EvAF(sim, EventType.Damage).Where(x => x.ActorId == "s" && x.TargetId == "e" && ((DamageInfo)x.Payload).ActionId == "mental_weapon").ToList();
-            var fx = EvAF(sim, EventType.AbilityFx).Where(x => ((FxInfo)x.Payload).Kind == MentalWeaponBehavior.FxKind).ToList();
-            float delay = bullets.Count > 0 && slashes.Count > 0 ? bullets[0].SimTime - slashes[0] : -1f;
-            var bi = bullets.Count > 0 ? (DamageInfo)bullets[0].Payload : default(DamageInfo);
-            Check(slashes.Count >= 2 && bullets.Count == 1 && Mathf.Abs(delay - 0.5f) < 0.06f && bi.Impact == ImpactType.Heavy && Mathf.Abs(bi.Amount - 13f) < 0.01f && fx.Count == 1 && fx[0].ActorId == "f"
-                  && EvAF(sim, EventType.Stun).Any(x => x.TargetId == "e" && x.SimTime >= bullets[0].SimTime - 1e-3f) && !sim.GetUnit("f").HasStatus(StatusIds.MentalWeapon),
-                "Mental Weapon: " + slashes.Count + " slashes, one bullet " + delay.ToString("0.00") + "s after the first (" + (bullets.Count > 0 ? bi.Amount.ToString("0") + " " + bi.Impact : "-") + "), out of the Fighter, and the status is spent");
+            Func<string, bool> has = id => sim.GetUnit(id).Actions.Any(a => a.Id == "pull_the_trigger");
+            RunTo(sim, 1.4f, Script(UnitCommand.UseAction("s", mw, "f")));
+            bool lent = has("f") && !has("t") && !has("s");
+            RunTo(sim, 2.5f, u => u.Id == "f" && has("f") ? UnitCommand.UseAction("f", mw.LinkedAction, "e") : UnitCommand.Wait(u.Id, 0.2f));   // for as long as it has it
+            var shots = EvAF(sim, EventType.Damage).Where(x => x.TargetId == "e" && ((DamageInfo)x.Payload).ActionId == "pull_the_trigger").ToList();
+            Check(lent && shots.Count == 1 && shots[0].ActorId == "f" && Mathf.Abs(((DamageInfo)shots[0].Payload).Amount - 18f) < 0.01f && !has("f"),
+                "Mental Weapon: Pull The Trigger is lent to that ally alone (" + lent + "), fired " + shots.Count + " time, then gone");
+            var sim2 = DSim(U(sDef, "s", Team.Player, 0, -6), U(squad.Melee, "f", Team.Player, 0, 0), Dummy("e", Team.Enemy, 0, 6f));
+            RunTo(sim2, 1.4f, Script(UnitCommand.UseAction("s", mw, "f")));
+            RunTo(sim2, 9.4f, Script());
+            Check(!sim2.GetUnit("f").Actions.Any(a => a.Id == "pull_the_trigger"), "Mental Weapon: unused, it is gone after 8s");
         }
 
         // --- Smoke: random battles where the squad uses everything (the new abilities included), no errors.

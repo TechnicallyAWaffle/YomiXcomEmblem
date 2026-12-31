@@ -157,6 +157,17 @@ namespace TacticsGame.Presentation
             return sections;
         }
 
+        /// <summary>What a Schema gives the ability that uses it up.</summary>
+        public static List<TipSection> Build(SchemaDefinition s)
+        {
+            var tip = new AbilityTip(null, null);
+            s.Describe(tip);
+            var stats = new TipSection { Title = GameText.Get("tip.section.stats", "STATS") };
+            foreach (var l in tip.Lines) stats.Add(l.Label, l.Value, l.Change, l.Headline, l.Kind);
+            foreach (var x in s.TargetStatusesOnHit) if (x != null) AddStatus(stats, x, false, null, 1f, 0);
+            return new List<TipSection> { stats };
+        }
+
         /// <summary>How hard 'def' hits (null: it hits nothing), for the look of its name and its tiles.</summary>
         public static ImpactType? ImpactOf(ActionDefinition def, Unit who = null, BattleSimulation sim = null)
         {
@@ -205,6 +216,7 @@ namespace TacticsGame.Presentation
             bool dodgeSaid = exposed > 0f && Mathf.Abs(exposed + s.Total(StatId.Dodge, false)) < 1e-4f;
             if (s.Modifiers != null) foreach (var m in s.Modifiers) if (!dodgeSaid || m.Stat != StatId.Dodge) change(StatText.Name(m.Stat), StatText.Change(m));
             if (s.ActionModifiers != null) foreach (var m in s.ActionModifiers) change(StatText.Label(m, id => id.Replace('_', ' ')), StatText.Change(m));
+            if (Mathf.Abs(s.Force) > 1e-4f) { var fk = StatKinds.Get("force"); change(StatKinds.Label(fk), StatKinds.Format(fk.Unit, s.Force)); }
             if (s.HealPerSecond > 0f) change(StatKinds.Label(StatKinds.Get("heal_per_second")), StatKinds.Format(StatUnit.Plain, s.HealPerSecond));
             if (Mathf.Abs(s.StrainPerSecond) > 1e-3f) change(StatKinds.Label(StatKinds.Get("strain_per_second")), StatKinds.Format(StatUnit.PerSecond, s.StrainPerSecond));
             string shield = StatKinds.Format(StatUnit.Plain, s.Shield);

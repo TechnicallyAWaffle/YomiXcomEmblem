@@ -85,6 +85,7 @@ namespace TacticsGame.Core
         HeavyAbilities = 1 << 22,     // its holder's abilities that deal damage are Heavy impacts while it lasts (BattleSimulation.ImpactOf: DENSITY)
         HoldsAtMaxStrain = 1 << 23,   // a Makina holder doesn't break (or change sides) at max strain while it lasts (BattleSimulation.TickMakina: Collapsing Boundary's channel)
         OwnAbilitiesOnly = 1 << 24,   // every ability but those that need this status (their RequiredStatus names it) is locked while it lasts (Peer Across The Cosmos)
+        DoublesSchemas = 1 << 25,     // each Schema its holder gains comes twice (Century Caliber; SchemaSystem.Gain)
     }
 
     /// <summary>A change to one unit stat: added to it, or multiplying it.</summary>
@@ -175,6 +176,8 @@ namespace TacticsGame.Core
                 case ActionStat.Duration: return LongestDuration(def);
                 case ActionStat.TranscendStrain: return def.CanTranscend ? def.TranscendStrain : 0f;
                 case ActionStat.Weakpoints: return def.WeakpointsOnTarget;
+                case ActionStat.CritChance: return def.CritChance;
+                case ActionStat.CritDamage: return def.CritDamage;
             }
             return 0f;
         }

@@ -137,9 +137,10 @@ namespace TacticsGame.Core
         private void ApplyAttack(AttackEffect atk, Dictionary<string, CombatSnapshot> snapshot)
         {
             ApplyGrantedTranscend(atk);
+            Schemas.Empower(atk);
             var hit = new HitContext { Source = atk.Source, Definition = atk.Definition, Effect = atk, Target = GetUnit(atk.TargetId) };
             if (hit.Target == null || hit.Target.Phase == UnitPhase.Dead) return;
-            if (!ReachTarget(hit)) return;
+            using (Schemas.Judge(atk)) if (!ReachTarget(hit)) return;
             try
             {
                 if (!RollToHit(hit)) return;
@@ -153,7 +154,11 @@ namespace TacticsGame.Core
                 StunFromHit(hit);
                 if (atk.OnLanded != null && hit.Target.IsAlive) atk.OnLanded(this, hit.Target);
             }
-            finally { RunHitRules(HitStage.Resolved, hit); }
+            finally
+            {
+                RunHitRules(HitStage.Resolved, hit);
+                Schemas.Finish(hit);   // last: it goes by all the hit did
+            }
         }
 
         /// <summary>The attacker's SelfStatusesOnHit, now that the hit has landed (a block doesn't stop them; a dodge would have).</summary>
@@ -201,13 +206,13 @@ namespace TacticsGame.Core
                 return false;
             }
             // Range: melee whiffs if the target moved away during the windup; area hits only need to be in the area.
-            if (!atk.IgnoreRange && ReachTo(src, target, atk.Swing != null && atk.Swing.Leaping) > src.ActionStat(def, ActionStat.Range) * RangeTolerance)
+            if (!atk.IgnoreRange && ReachTo(src, target, atk.Swing != null && atk.Swing.Leaping) > (atk.Reach > 0f ? atk.Reach : src.ActionStat(def, ActionStat.Range)) * RangeTolerance)
             {
                 Emit(EventType.Miss, src.Id, target.Id, new MissInfo { Reason = "out_of_range" });
                 return false;
             }
             // A hitscan shot fires along the line it locked onto: a target that has left it (a dodge, a blink) is missed.
-            if (atk.HasLineOfFire && !atk.Unerring && target.Id == atk.TargetId && !LineOfFireCatches(src, def, atk.LineOfFire, target))
+            if (atk.HasLineOfFire && !atk.Unerring && target.Id == atk.TargetId && !LineOfFireCatches(src, def, atk.LineOfFire, target, atk.Reach))
             {
                 Emit(EventType.Miss, src.Id, target.Id, new MissInfo { Reason = "off_line", ActionId = def.Id });
                 return false;
@@ -278,7 +283,7 @@ namespace TacticsGame.Core
             DropStalePreRolls();
             foreach (var u in State.Units)
                 if (u.IsAlive && u.LandingAction != null) RollDodgesFor(u.LandingAction);
-            foreach (var f in freeActions) RollDodgesFor(f);
+            foreach (var f in freeActions.ToArray()) RollDodgesFor(f);   // a dodge may answer with one more (Elusive Redress)
         }
 
         private void RollDodgesFor(ActionInstance a)
@@ -386,16 +391,16 @@ namespace TacticsGame.Core
         }
 
         /// <summary>
-        /// Is 'target' on the line 'src' fires along toward 'aim' (from its chest, out to the shot's range)? Within its body
+        /// Is 'target' on the line 'src' fires along toward 'aim' (from its chest, out to the shot's range, or 'range' if above 0)? Within its body
         /// radius (plus HitscanTolerance) of the line, at a height its body covers there.
         /// </summary>
-        public bool LineOfFireCatches(Unit src, ActionDefinition def, Vector3 aim, Unit target)
+        public bool LineOfFireCatches(Unit src, ActionDefinition def, Vector3 aim, Unit target, float range = 0f)
         {
             Vector3 from = src.Position + Vector3.up * (src.BodyHeight * 0.5f);
             Vector3 dir = aim - from;
             Vector3 flat = new Vector3(dir.x, 0f, dir.z);
             if (flat.sqrMagnitude < 1e-6f) return true;   // straight up or down: nothing to step off
-            float reach = src.ActionStat(def, ActionStat.Range) * RangeTolerance + target.BodyRadius;
+            float reach = (range > 0f ? range : src.ActionStat(def, ActionStat.Range)) * RangeTolerance + target.BodyRadius;
             Vector3 f = flat.normalized;
             Vector3 v = target.Position - from; v.y = 0f;
             float along = Vector3.Dot(v, f);
@@ -512,6 +517,7 @@ namespace TacticsGame.Core
             var src = hit.Source; var target = hit.Target; var def = hit.Definition; var atk = hit.Effect;
             // A Transcended Block (NegatesDamage) stops all of it, pierce or not: no damage, no strain, no wear on block.
             hit.Negated = target.HasFlag(StatusFlags.NegatesDamage);
+            hit.Connected = true;
             RunHitRules(HitStage.Damage, hit);
             Weakpoints.BreakOnHit(hit);
             Guards.Meet(hit);
@@ -520,11 +526,11 @@ namespace TacticsGame.Core
             if (crit > 0f && !hit.Negated && (HitsLand ? crit >= 1f : rng.NextDouble() < crit))
             {
                 hit.Critical = true;
-                hit.DamageMultiplier *= 1f + Mathf.Max(0f, src.ActionStat(def, ActionStat.CritDamage));
+                hit.DamageMultiplier *= 1f + Mathf.Max(atk.MinCritDamage, src.ActionStat(def, ActionStat.CritDamage));
             }
             float missing = def.MissingHealthDamage > 0f ? def.MissingHealthDamage * Mathf.Max(0f, target.MaxHealth - target.Health) : 0f;   // Witness To The End
             float baseDamage = atk.FlatDamage >= 0f ? atk.FlatDamage : src.ActionStat(def, ActionStat.Damage);   // a reflected share: its own number
-            hit.Raw = (baseDamage + missing) * atk.DamageMultiplier * hit.DamageMultiplier * target.DamageTakenMult();
+            hit.Raw = (baseDamage + missing) * atk.DamageMultiplier * atk.Effectiveness * hit.DamageMultiplier * target.DamageTakenMult();
             float effectiveBlock = hit.Negated ? 1f : Mathf.Clamp01(hit.Block * (1f - Mathf.Clamp01(src.ActionStat(def, ActionStat.BlockPierce) + atk.BlockPierceBonus)));
             hit.Dealt = hit.Raw * (1f - effectiveBlock);
             float dealt = hit.Dealt; DevAdjustDamage(src, target, ref dealt); hit.Dealt = dealt;
@@ -543,8 +549,9 @@ namespace TacticsGame.Core
             // Strain and Unravel (checked against strain BEFORE this hit adds to it). Nothing is immune to Unravel: not Block,
             // not a Transcended Block that stops the damage, not Unstoppable.
             bool atMaxStrain = target.Strain >= target.MaxStrain - 0.001f;
-            hit.Unravel = atMaxStrain && hit.Impact == ImpactType.Heavy && Hooks.CanUnravel.Run(this, new UnravelCheck { Target = target, Source = src }).Unravels;   // rules may say no (the Forsaken turns Diverged instead)
-            if (!hit.Negated) AddStrain(target, src.ActionStat(def, ActionStat.StrainOnTarget) * src.StrainDealtMult() * Weakpoints.BonusOf(hit));
+            hit.Unravel = atMaxStrain && !atk.CannotUnravel && hit.Impact == ImpactType.Heavy && Hooks.CanUnravel.Run(this, new UnravelCheck { Target = target, Source = src }).Unravels;   // rules may say no (the Forsaken turns Diverged instead)
+            float strain = src.ActionStat(def, ActionStat.StrainOnTarget) * atk.StrainMultiplier;
+            if (!hit.Negated) AddStrain(target, strain > 0f ? strain * src.StrainDealtMult() * Weakpoints.BonusOf(hit) : strain);   // relief isn't scaled
 
             Emit(EventType.Damage, src.Id, target.Id, new DamageInfo
             {
@@ -576,14 +583,14 @@ namespace TacticsGame.Core
             if (!steady) BreakJump(target, src);   // any other hit that lands knocks a jumping unit out of the air
             foreach (var s in target.States.ToArray()) s.OnStruck(this, hit);   // damage knocks a hovering unit down (ControlState.OnStruck)
             // A status that strikes when it runs out (RUPTURED) carries the ability's LinkedAction: the blow it lands then.
-            if (!atk.NoStatuses) foreach (var spec in def.TargetStatusesOnHit) if (spec.AppliesToUnit(src, target)) ApplyStatus(target, spec.Create(Now, src.Id, spec.Has(StatusFlags.StrikesOnExpire) ? def.LinkedAction : null, src.DurationScale(def)), src);
+            if (!atk.NoStatuses) foreach (var spec in def.TargetStatusesOnHit) if (spec.AppliesToUnit(src, target)) ApplyStatus(target, spec.Create(Now, src.Id, spec.Has(StatusFlags.StrikesOnExpire) ? def.LinkedAction : null, src.DurationScale(def) * atk.Effectiveness), src);
             if (def.RandomStatusesOnHit != null && def.RandomStatusesOnHit.Count > 0)   // one of these, at random (Joyous Dance)
             {
                 var pick = def.RandomStatusesOnHit[Mathf.Min(def.RandomStatusesOnHit.Count - 1, (int)(rng.NextDouble() * def.RandomStatusesOnHit.Count))];
-                if (pick != null && pick.AppliesToUnit(src, target)) ApplyStatus(target, pick.Create(Now, src.Id, null, src.DurationScale(def)), src);
+                if (pick != null && pick.AppliesToUnit(src, target)) ApplyStatus(target, pick.Create(Now, src.Id, null, src.DurationScale(def) * atk.Effectiveness), src);
             }
             if (!steady && (def.Displace == DisplaceMode.TowardSource || def.Displace == DisplaceMode.AwayFromSource)) DisplaceUnit(target, src, def);
-            hit.StunFor = (atk.FlatStun >= 0f ? atk.FlatStun : src.ActionStat(def, ActionStat.StunDuration)) * atk.StunMultiplier * Weakpoints.BonusOf(hit) * hit.StunScale;
+            hit.StunFor = (atk.FlatStun >= 0f ? atk.FlatStun : src.ActionStat(def, ActionStat.StunDuration)) * atk.StunMultiplier * atk.Effectiveness * Weakpoints.BonusOf(hit) * hit.StunScale;
             // A unit winding up, charging or channeling whose shields soaked the hit whole carries on: the shield takes its stun too.
             bool guarded = hit.Soaked && (target.Phase == UnitPhase.Windup || target.Phase == UnitPhase.Charging || target.Phase == UnitPhase.Channeling);
             if (steady || guarded) hit.StunFor = 0f;

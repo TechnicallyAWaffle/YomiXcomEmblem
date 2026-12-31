@@ -79,6 +79,18 @@ namespace TacticsGame.Core
             BlockDownFor(u, seconds);
         }
 
+        /// <summary>'u' dies of 'def' there and then, whatever health it has left (what keeps a unit from dying still does).</summary>
+        public void Kill(Unit u, Unit source, ActionDefinition def)
+        {
+            if (u == null || !u.IsAlive || u.Health <= 0f) return;
+            float lost = Executions.Struck(u, source, u.Health);
+            u.Health -= lost;
+            u.LastAttackerId = source.Id;
+            u.LastHitAction = def;
+            u.LastHitTag = null;
+            Emit(EventType.Damage, source.Id, u.Id, new DamageInfo { ActionId = def.Id, Amount = lost, Impact = ImpactType.Heavy, RemainingHealth = u.Health });
+        }
+
         /// <summary>Block on cooldown for 'seconds' (a longer cooldown it already has stays), shown as Guard Broken.</summary>
         public void BlockDownFor(Unit u, float seconds)
         {

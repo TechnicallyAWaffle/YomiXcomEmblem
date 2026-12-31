@@ -1,6 +1,7 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:tg="TacticsGame.Presentation">
     <ui:VisualElement name="nameplate" class="np__anchor">
         <ui:VisualElement name="above" class="np__above">
+            <ui:VisualElement name="schemas" class="np__schemas hidden" />
             <ui:Label name="rank" class="np__rank hidden" />
             <ui:Label name="name" class="np__name" />
             <ui:Label name="activity" class="np__activity" />

@@ -16,9 +16,8 @@ MonoBehaviour:
   DisplayName: Mental Weapon
   BehaviorId: mental_weapon
   Roles: 0
-  Description: 'Fire a shot at an ally, storing a bullet in their mind: MENTAL WEAPON.
-    If they deal single-target damage while it lasts, the bullet fires out a moment
-    later, dealing heavy damage to their target and stunning.'
+  Description: Fire a shot into an ally's mind, granting them the ability to redirect
+    the shot to an enemy near them.
   Details: 
   TipOverrides: []
   HeadlineStats: []
@@ -31,18 +30,16 @@ MonoBehaviour:
   Windup: 0.7
   Recovery: 0.5
   Cooldown: 9
-  EnergyCost: 0
-  EnergyGain: 0
   RequiredStatus: 
   ConsumesRequiredStatus: 0
   RequiredStatusOnTarget: 0
   ConsumeOnResolve: 0
-  Impact: 1
+  Impact: 0
   WindupDisplay: 0
-  Damage: 13
+  Damage: 0
   BaseAccuracy: 1
-  StunDuration: 0.9
-  StrainOnTarget: 7
+  StunDuration: 0
+  StrainOnTarget: 0
   StrainOnSelf: 15
   HealthCost: 0
   HysteriaOnUse: 0
@@ -50,6 +47,8 @@ MonoBehaviour:
   PiercesTerrain: 0
   BlockPierce: 0
   StunnedDamageMultiplier: 1
+  CritChance: 0
+  CritDamage: 0
   DivergedVersion: {fileID: 0}
   Form: 0
   Shape: 0
@@ -60,6 +59,7 @@ MonoBehaviour:
   AuraStatuses: []
   AuraSeconds: 0
   AuraAtTarget: 0
+  AuraOutlivesUser: 0
   AuraDamagePerSecond: 0
   AuraStrainPerSecond: 0
   AuraDamageGrowth: 0
@@ -71,7 +71,9 @@ MonoBehaviour:
   SummonAIStyle: 
   GuardBreakSeconds: 0
   StartsOnCooldown: 0
+  CooldownPerDamageTaken: 0
   ChannelSeconds: 0
+  LandsAfterChannel: 0
   MissingHealthDamage: 0
   ChannelNeedsSight: 0
   ChannelIgnoresDamage: 0
@@ -83,54 +85,14 @@ MonoBehaviour:
   DisplaceDistance: 0
   SelfStatuses: []
   SelfStatusesOnWindup: 0
-  TargetStatusesOnHit:
-  - Id: mental_weapon
-    Duration: 3
-    Modifiers: []
-    ActionModifiers: []
-    Flags: 0
-    ForbidsActions: []
-    AppliesTo: 1
-    Look:
-      Name: 
-      Word: 
-      Color: {r: 0, g: 0, b: 0, a: 0}
-      CountsUp: 0
-      Hidden: 0
-      Important: 0
-      Description: 
-    HealPerSecond: 0
-    StrainPerSecond: 0
-    StrainOnWeakpointBreak: 0
-    BreakStun: 0
-    HealOnExpire: 0
-    HealMissingOnExpire: 0
-    Shield: 0
-    Uses: 1
-    DamageAsStrain: 0
-    ReflectShare: 0
-    ReflectDelay: 0.25
-    DodgeBonus: 0
-    BlockBonus: 0
-    IncomingAccuracyBonus: 0
-    DodgeDistanceBonus: 0
-    ActionSpeedMult: 1
-    MoveSpeedMult: 1
-    DamageDealtMult: 1
-    StrainCostMult: 1
-    Rooted: 0
-    Untargetable: 0
-    BreaksOnDamage: 0
-    StunImmune: 0
-    KeepsBlock: 0
-    Unstoppable: 0
-    RedirectsHits: 0
+  TargetStatusesOnHit: []
   SelfStatusesOnHit: []
   TargetStatusesDuringWindup: []
   SelfStatusesDuringWindup: []
   TrapArmDelay: 1
   TrapLifetime: 30
-  LinkedAction: {fileID: 0}
+  LinkedAction: {fileID: 11400000, guid: 23264a7f99be3e4498f780ffc0298057, type: 2}
+  Schemas: []
   IsCharge: 0
   MaxChargeSeconds: 2
   ChargeStrainPerSecond: 0
@@ -164,6 +126,8 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  TranscendRecovery: -1
+  Icon: {fileID: 2800000, guid: d85363230293cf14991dfe0da910204e, type: 3}
   ExtraCinematic: 0
   Visuals:
     Kind: 1
@@ -174,6 +138,5 @@ MonoBehaviour:
   InterruptedByDamage: 0
   InterruptedByStun: 0
   Params:
-  - Key: fire_delay
-    Value: 0.5
-  DataVersion: 16
+  - Key: seconds
+    Value: 8

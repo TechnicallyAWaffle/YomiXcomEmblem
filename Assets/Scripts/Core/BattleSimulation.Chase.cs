@@ -36,6 +36,22 @@ namespace TacticsGame.Core
             ApplyStun(u, Mathf.Max(0f, u.PhaseEndsAt - Now) + seconds, source, true, true);
         }
 
+        /// <summary>Everything the other side has put on 'u' lasts 'seconds' longer: its timed statuses, a Guard Break, its stun.</summary>
+        public void ExtendDebuffs(Unit u, float seconds, Unit source)
+        {
+            if (u == null || !u.IsAlive || seconds <= 0f) return;
+            foreach (var s in u.Statuses.ToArray())
+            {
+                if (s.ExpiresAt >= UntimedStatus) continue;
+                if (s.Id == StatusIds.GuardBroken) { BlockDownFor(u, s.ExpiresAt - Now + seconds); continue; }   // its Block's cooldown shown: it is its own
+                var by = GetUnit(s.SourceId);
+                if (by == null || by.Team == u.Team) continue;
+                s.ExpiresAt += seconds;
+                RefreshStatusTimer(u, s, by);
+            }
+            ExtendStun(u, seconds, source);
+        }
+
         /// <summary>Does walking at the target put this right? What an order can't start for, and chases instead.</summary>
         public static bool ChaseMends(string reason) { return reason == "out of range" || reason == "no line of sight"; }
 

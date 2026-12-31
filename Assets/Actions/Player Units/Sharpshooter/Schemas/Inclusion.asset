@@ -1,0 +1,76 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 700ac9991e85037da92937b26b3053e8, type: 3}
+  m_Name: Inclusion
+  m_EditorClassIdentifier: Core::TacticsGame.Core.SchemaDefinition
+  Id: inclusion
+  DisplayName: Inclusion
+  Description: 'The next ability used MARKS enemies hit.'
+  Icon: {fileID: 2800000, guid: 0328d12bdcf669615a79056daede3aed, type: 3}
+  Color: {r: 1, g: 0.3, b: 0.85, a: 1}
+  Force: 0
+  Range: 0
+  BlockPierce: 0
+  GuardBreakSeconds: 0
+  CritChance: 0
+  TargetStatusesOnHit:
+  - Id: marked
+    Duration: 2
+    Modifiers:
+    - Stat: 9
+      Op: 0
+      Value: 0.5
+    - Stat: 4
+      Op: 0
+      Value: -0.5
+    ActionModifiers: []
+    Flags: 0
+    ForbidsActions: []
+    AppliesTo: 2
+    Look:
+      Name: 
+      Word: 
+      Color: {r: 0, g: 0, b: 0, a: 0}
+      CountsUp: 0
+      Hidden: 0
+      Important: 0
+      Description: 
+    HealPerSecond: 0
+    StrainPerSecond: 0
+    StrainOnWeakpointBreak: 0
+    BreakStun: 0
+    HealOnExpire: 0
+    HealMissingOnExpire: 0
+    Shield: 0
+    Uses: 1
+    DamageAsStrain: 0
+    ReflectShare: 0
+    ReflectDelay: 0.25
+    Force: 0
+    DodgeBonus: 0
+    BlockBonus: 0
+    IncomingAccuracyBonus: 0
+    DodgeDistanceBonus: 0
+    ActionSpeedMult: 1
+    MoveSpeedMult: 1
+    DamageDealtMult: 1
+    StrainCostMult: 1
+    Rooted: 0
+    Untargetable: 0
+    BreaksOnDamage: 0
+    StunImmune: 0
+    KeepsBlock: 0
+    Unstoppable: 0
+    RedirectsHits: 0
+  RicochetEffectiveness: 0
+  RicochetRange: 0
+  DebuffSecondsPerDamage: 0

@@ -121,7 +121,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
-  Icon: {fileID: 0}
+  Icon: {fileID: 2800000, guid: 67671a0f1466ac7458b85f3f0f1a707f, type: 3}
   ExtraCinematic: 0
   Visuals:
     Kind: 1

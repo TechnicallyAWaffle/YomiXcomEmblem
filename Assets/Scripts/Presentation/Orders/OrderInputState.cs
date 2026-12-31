@@ -669,6 +669,7 @@ namespace TacticsGame.Presentation
             u.Position = PlannedPosition(unit);
             u.Statuses = unit.Statuses;
             u.CooldownReadyAt = unit.CooldownReadyAt;
+            Sim.Schemas.CopyTo(u, Preview != null && Preview.Finished && Preview.Ghost != null ? Preview.Ghost : unit);   // those the plan gains and uses up
             return u;
         }
 

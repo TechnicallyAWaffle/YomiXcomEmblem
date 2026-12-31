@@ -35,6 +35,7 @@ public static class ActionSectionView
         new KeyValuePair<string, ActionSection>("Support", ActionSection.Support),
         new KeyValuePair<string, ActionSection>("Traps", ActionSection.Traps),
         new KeyValuePair<string, ActionSection>("Linked action", ActionSection.LinkedAction),
+        new KeyValuePair<string, ActionSection>("Schemas", ActionSection.Schemas),
         new KeyValuePair<string, ActionSection>("Charge", ActionSection.Charge),
         new KeyValuePair<string, ActionSection>("Projectiles", ActionSection.Projectiles),
     };

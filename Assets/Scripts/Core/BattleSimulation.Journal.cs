@@ -15,8 +15,9 @@ namespace TacticsGame.Core
     /// BattleSimulation: a journal of every call from outside that moved the battle on or changed it (orders, dodges, stops,
     /// time running, the encounter's setup: drops, waves, Temperance, mission rules, dev tools), in order. The battle is
     /// deterministic (one seeded random stream; AIs keep their state in the sim), so a fresh simulation from the timeline's
-    /// first state, with the same seed and settings, that makes the same calls is the same battle: Fork builds one, for a
-    /// prediction to run on without touching this one.
+    /// first state, with the same seed and settings, that makes the same calls is the same battle: a saved battle is played
+    /// again so (BattleRecord). Fork, for a prediction to run on, copies the battle as it stands instead: replaying it would
+    /// take longer the longer it has gone on.
     /// Only top-level calls are written down (Recording returns false inside another journaled call, RunUntilDecision
     /// included), so what the sim does by itself is never replayed twice.
     /// </summary>
@@ -47,11 +48,31 @@ namespace TacticsGame.Core
         internal void EndRecording() { journalDepth--; }
 
         /// <summary>
-        /// A separate simulation that is this battle as it stands now: built from the timeline's first state with the same seed,
-        /// paths and settings, with every journaled call made again in order. Its AIs are fresh ones of the same kinds (none of
-        /// this battle's are shared, so nothing it does reaches this one). Null if it couldn't be made.
+        /// A separate simulation that is this battle as it stands now, copied (BattleCopier): nothing it does reaches this one.
+        /// Its AIs are fresh ones of the same kinds, and nobody watching this battle hears of it. It shares what is over and
+        /// never changes: the timeline's first state and what its events so far say.
         /// </summary>
         public BattleSimulation Fork()
+        {
+            var copier = new BattleCopier();
+            copier.Replace(EnemyAI, FreshAI(EnemyAI));
+            copier.Replace(AllyAI, FreshAI(AllyAI));
+            copier.Replace(MaddenedAI, new MaddenedAI());
+            copier.Replace(CommandSubmitted, null);
+            copier.Replace(MoveCancelled, null);
+            copier.Replace(WaitStopped, null);
+            copier.Replace(Timeline, Timeline.Branch());
+            copier.Replace(State.ExtraActions, State.ExtraActions);   // shared with the timeline's first state (BattleState)
+            var fork = copier.Copy(this);
+            fork.Timeline.Follow(copier.CopyMade);
+            return fork;
+        }
+
+        /// <summary>
+        /// This battle played again from the timeline's first state with the same seed, paths and settings, every journaled call
+        /// made in order: the same battle, if the journal tells all of it (what saved battles rely on: tests compare it to Fork).
+        /// </summary>
+        public BattleSimulation PlayAgain()
         {
             var b = new BattleSimulation(Timeline.InitialState, seed, staticOcclusion, pathService, FreshAI(EnemyAI), Rules);
             b.AllyAI = FreshAI(AllyAI);

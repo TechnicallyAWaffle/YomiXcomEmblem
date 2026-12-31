@@ -477,7 +477,7 @@ namespace TacticsGame.Core
     }
 
     /// <summary>
-    /// Overload (overload): dash to the target enemy (Range is the dash's reach, like Phantom Strike) and strike it. If the
+    /// Overload (overload): dash to the target enemy (Range is the dash's reach), through walls and cover, and strike it. If the
     /// strike lands, a shockwave bursts from the target: every other enemy within AreaRadius of it is hit for 'aoe_share'
     /// (50%) of the damage and stun.
     /// </summary>
@@ -492,11 +492,7 @@ namespace TacticsGame.Core
 
         public override IEnumerable<BehaviorParam> Parameters
         {
-            get
-            {
-                yield return new BehaviorParam("strike_reach", 2f);   // the strike lands if the dash ends this close
-                yield return new BehaviorParam("aoe_share", 0.5f);
-            }
+            get { yield return new BehaviorParam("aoe_share", 0.5f); }
         }
 
         public override void Describe(AbilityTip tip)
@@ -509,16 +505,10 @@ namespace TacticsGame.Core
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
         {
-            var target = sim.GetUnit(a.TargetUnitId);
-            if (target == null || !target.IsAlive) return;
             var actor = a.Actor; var def = a.Definition;
-            Vector3 from = target.Position - actor.Position; from.y = 0f;
-            from = from.sqrMagnitude > 1e-6f ? from.normalized : Vector3.forward;
-            Vector3 beside = target.Position - from * (actor.BodyRadius + target.BodyRadius + 0.3f);
-            Vector3 landed = sim.Paths.ClampDash(actor.Position, beside);
-            sim.SlideUnitTo(actor, landed, BattleSimulation.DashDuration, target.Position);
-            sim.FollowDuringGlide(actor, target);
-            if (Vector3.Distance(landed, target.Position) > Param(def, "strike_reach")) return;
+            var target = sim.GetUnit(a.TargetUnitId);
+            if (!sim.DashStillGoes(actor, def, target)) return;
+            sim.PhaseDashBeside(actor, target, BattleSimulation.DashDuration);
             float mult = a.DamageMultiplier, share = Param(def, "aoe_share");
             string tag = a.Tag;
             effects.Add(new AttackEffect

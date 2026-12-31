@@ -43,6 +43,7 @@ namespace TacticsGame.Core
             TickWindups();
             RollIncomingDodges();   // DodgeLead before an attack lands, the units it would hit roll their dodge (a dash out of its way)
             ResolveDueActions();
+            Grants.TakeBackSpent();
             ProcessDeaths();
             ExpireTimers();
             Hooks.TimersExpired.Run(this, this);   // the Forsaken's form (NEUROSIS at max Entropy; Diverged: draining, HYSTERIA, REGRESSION at 0)
@@ -236,6 +237,7 @@ namespace TacticsGame.Core
                 {
                     var atk = effects[i] as AttackEffect;
                     if (atk != null && atk.Source == a.Actor) atk.DamageMultiplier *= dealt;
+                    if (atk != null && atk.Source == a.Actor && a.IsFree) { atk.Heavy |= a.MadeHeavy; atk.Schemas = atk.Schemas ?? a.Schemas; }
                     if (atk != null && a.AimLocked && atk.Source == a.Actor && atk.Definition == a.Definition && atk.TargetId == a.TargetUnitId)
                     { atk.HasLineOfFire = true; atk.LineOfFire = a.AimPoint; }   // a hitscan shot fires where it locked on
                     if (atk != null && a.Swing != null && atk.Source == a.Actor && atk.Definition == a.Definition && atk.TargetId == a.TargetUnitId)

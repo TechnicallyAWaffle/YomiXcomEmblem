@@ -314,6 +314,13 @@ namespace TacticsGame.Core
             foreach (var m in roster.Members) m.Experience += rewards.Experience;
             result.ExperienceEarned = rewards.Experience;
             result.GraspEarned = Progression.AwardGrasp(roster, rewards.Grasp);
+            foreach (var kv in unitOf)   // what a member's own kills gave it (Execution)
+            {
+                var m = roster.Find(kv.Key);
+                var u = sim.GetUnit(kv.Value);
+                var gain = u != null ? u.GetState<GraspGainState>() : null;
+                if (m != null && gain != null) m.GraspEarned += gain.Amount;
+            }
             if (!string.IsNullOrEmpty(encounterId) && !roster.CompletedEncounters.Contains(encounterId)) roster.CompletedEncounters.Add(encounterId);
             return result;
         }

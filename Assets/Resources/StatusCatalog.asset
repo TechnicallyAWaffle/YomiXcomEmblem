@@ -126,6 +126,17 @@ MonoBehaviour:
     Description: Gain a shield, bonus movement speed, and continually fire barbs
     NameInText: 0
     Keywords: []
+  - Id: century_caliber
+    Name: Century Caliber
+    Word: CENTURY CALIBER
+    Color: {r: 0.35, g: 0.6, b: 1, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Tether: 0
+    Description: Loses HASTE and gains FORCE. When this unit gains a Schema, it gains another copy of it.
+    NameInText: 0
+    Keywords: []
   - Id: chained
     Name: Chained
     Word: CHAINED
@@ -229,17 +240,6 @@ MonoBehaviour:
     - Cripple
     - Cripples
     - Crippling
-  - Id: crippling_rounds
-    Name: Crippling Rounds
-    Word: CRIPPLING ROUNDS
-    Color: {r: 1, g: 0.55, b: 0.2, a: 1}
-    CountsUp: 0
-    Hidden: 0
-    Important: 1
-    Tether: 0
-    Description: Deal reduced damage, damage applies CRIPPLE to enemies hit
-    NameInText: 0
-    Keywords: []
   - Id: decayed
     Name: 
     Word: 
@@ -450,7 +450,9 @@ MonoBehaviour:
     Tether: 0
     Description: Cannot Block
     NameInText: 0
-    Keywords: []
+    Keywords:
+    - Guard Break
+    - Guard Breaks
   - Id: hastened
     Name: Hastened
     Word: HASTENED
@@ -635,18 +637,6 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Gain Bonus Dodge Chance and Movement Speed
-    NameInText: 0
-    Keywords: []
-  - Id: mental_weapon
-    Name: Mental Weapon
-    Word: MENTAL WEAPON
-    Color: {r: 0.55, g: 0.95, b: 1, a: 1}
-    CountsUp: 0
-    Hidden: 0
-    Important: 1
-    Tether: 0
-    Description: The next single-target damage this unit inflicts fires the stored
-      bullet at the target
     NameInText: 0
     Keywords: []
   - Id: mesmerized
@@ -1013,17 +1003,6 @@ MonoBehaviour:
     Description: Damage taken is converted to Strain increases instead
     NameInText: 0
     Keywords: []
-  - Id: take_aim
-    Name: Taking Aim
-    Word: TAKING AIM
-    Color: {r: 1, g: 0.3, b: 0.25, a: 1}
-    CountsUp: 0
-    Hidden: 0
-    Important: 0
-    Tether: 0
-    Description: Snipes the next enemy that acts in sight.
-    NameInText: 0
-    Keywords: []
   - Id: trance
     Name: Trance
     Word: TRANCE
@@ -1066,7 +1045,7 @@ MonoBehaviour:
     Hidden: 0
     Important: 0
     Tether: 0
-    Description: 
+    Description: Taking damage under a certain health threshold UNRAVELS this unit. Each stack of UNMAKE raises the threshold.
     NameInText: 0
     Keywords: []
   - Id: unmaking_harm
@@ -1577,3 +1556,15 @@ MonoBehaviour:
     Description: Destructive constructs summoned by the Strategist that move and attack independently.
     NameInText: 0
     Keywords: []
+  - Id: term_schemas
+    Name: Schemas
+    Word: 
+    Color: {r: 0.3, g: 0.6, b: 1, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Tether: 0
+    Description: Special bullets that damaging abilities consume to apply a unique effect. Basic attacks apply Schemas but do not consume them. Transcended abilities consume and apply all your existing Schemas at once.
+    NameInText: 0
+    Keywords:
+    - Schema

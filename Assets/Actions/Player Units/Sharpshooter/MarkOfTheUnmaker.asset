@@ -16,9 +16,7 @@ MonoBehaviour:
   DisplayName: Mark of the Unmaker
   BehaviorId: unmaker
   Roles: 0
-  Description: Fire a shot that applies a stack of Unmake. If the target already
-    has enough stacks, they are instead Unraveled. Transcend to become HIDDEN during
-    windup.
+  Description: 'Fire a shot that applies a stack of UNMAKE, which causes victims to UNRAVEL when they fall below a health threshold.'
   Details: 
   TipOverrides: []
   HeadlineStats: []
@@ -28,7 +26,7 @@ MonoBehaviour:
   IsRanged: 1
   CannotTargetSelf: 0
   DestinationRange: 0
-  Windup: 0.7
+  Windup: 0.9
   Recovery: 0.7
   Cooldown: 0
   EnergyCost: 0
@@ -119,10 +117,11 @@ MonoBehaviour:
   ProjectileTurnGrowth: 500
   LinkedAbilities: []
   RequiresLink: 0
-  CanTranscend: 1
+  CanTranscend: 0
   TranscendStrain: 20
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  Icon: {fileID: 2800000, guid: 2952155903a94304b88df63a0a55fbbe, type: 3}
   ExtraCinematic: 0
   Visuals:
     Kind: 1
@@ -132,5 +131,9 @@ MonoBehaviour:
     Orb: 0
   InterruptedByDamage: 0
   InterruptedByStun: 0
-  Params: []
+  Params:
+  - Key: threshold
+    Value: 0.2
+  - Key: mark_seconds
+    Value: 30
   DataVersion: 16

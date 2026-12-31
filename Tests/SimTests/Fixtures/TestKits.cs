@@ -48,9 +48,10 @@ public static class TestKits
         });
         var takeAim = Action(c, "TakeAim", a =>
         {
-            SelfBuff(a, "take_aim", "Take Aim", "take_aim", windup: 0.4f, recovery: 0.2f, cooldown: 12f,
-                new StatusSpec { Id = StatusIds.TakeAim, Duration = 3f });
-            a.LinkedAction = snipe;
+            a.Id = "take_aim"; a.DisplayName = "Take Aim"; a.BehaviorId = "take_aim";
+            a.Targeting = TargetType.Position; a.Range = 25f; a.IsRanged = false;
+            a.Windup = 1f; a.Recovery = 0f; a.Cooldown = 12f; a.Damage = 0f; a.StunDuration = 0f;
+            a.Shape = AreaShape.Cone; a.ConeAngle = 60f; a.AreaRadius = 25f; a.ChannelSeconds = 2.5f;
         });
         var marking = Action(c, "MarkingShot", a =>
         {
@@ -127,7 +128,7 @@ public static class TestKits
         });
         var unmaker = Action(c, "MarkOfTheUnmaker", a =>
         {
-            // Stacks Unmake; a target already at 3 is Fated for 1s, then Unravels (UnmakerBehavior). Transcended: hidden while winding up.
+            // Stacks Unmake: at 20% of its max health a stack or less, the target Unravels (UnmakerBehavior).
             Attack(a, "mark_of_the_unmaker", "Mark of the Unmaker", "unmaker", range: 10f, windup: 1f, recovery: 1f, damage: 5f, accuracy: 1f, stun: 0f, strain: 3f);
             a.Cooldown = 0f;
             a.CanTranscend = true; a.TranscendStrain = 15f; a.TranscendWindupMultiplier = 1f;
@@ -189,26 +190,26 @@ public static class TestKits
         var pursuit = Action(c, "CripplingPursuit", a =>
         {
             // A dash (no range was given: 6m, twice the Sharpshooter's dash), then 2s of special rounds: 30% less damage, but
-            // every hit CRIPPLES for 1s (ArmsHits puts TargetStatusesOnHit on them: CripplingPursuitBehavior).
-            a.Id = "crippling_pursuit"; a.DisplayName = "Crippling Pursuit"; a.BehaviorId = "crippling_pursuit";
+            // every hit CRIPPLES for 1s (ArmsHits puts TargetStatusesOnHit on them).
+            a.Id = "crippling_pursuit"; a.DisplayName = "Crippling Pursuit"; a.BehaviorId = "quick_dash";
             a.Targeting = TargetType.Position; a.Range = 6f; a.IsRanged = false;
             a.Windup = 0.3f; a.Recovery = 0f; a.Cooldown = 7f;
             a.Damage = 0f; a.StunDuration = 0f; a.StrainOnSelf = 10f;
-            a.SelfStatuses = new List<StatusSpec> { new StatusSpec { Id = StatusIds.CripplingRounds, Duration = 2f }.Mult(StatId.DamageDealt, 0.7f).With(StatusFlags.ArmsHits) };
+            a.SelfStatuses = new List<StatusSpec> { new StatusSpec { Id = "crippling_rounds", Duration = 2f }.Mult(StatId.DamageDealt, 0.7f).With(StatusFlags.ArmsHits) };
             a.TargetStatusesOnHit = new List<StatusSpec>
             {
                 new StatusSpec { Id = StatusIds.Crippled, Duration = 1f, AppliesTo = StatusTarget.Enemies }.Mult(StatId.MoveSpeed, 0.5f).Mult(StatId.DashDistance, 0.5f).With(StatusFlags.NoDash),
             };
         });
+        var trigger = Action(c, "PullTheTrigger", a =>
+            Attack(a, "pull_the_trigger", "Pull The Trigger", "basic_attack", range: 10f, windup: 0f, recovery: 0f, damage: 18f, accuracy: 1f, stun: 0.7f, strain: 0f, heavy: true));
         var mentalWeapon = Action(c, "MentalWeapon", a =>
         {
-            // A shot into an ally (no hit roll): MENTAL WEAPON for 3s. Their next single-target damage fires the bullet 0.5s
-            // later at that target: this ability's heavy hit (13, 0.9s stun; MentalWeaponBehavior). No range was given: 15m.
-            Attack(a, "mental_weapon", "Mental Weapon", "mental_weapon", range: 15f, windup: 0.7f, recovery: 0.5f, damage: 13f, accuracy: 1f, stun: 0.9f, strain: 7f, heavy: true);
+            // A shot into an ally (no hit roll), lending them Pull The Trigger for 8s: one use (MentalWeaponBehavior).
+            Attack(a, "mental_weapon", "Mental Weapon", "mental_weapon", range: 15f, windup: 0.7f, recovery: 0.5f, damage: 0f, accuracy: 1f, stun: 0f, strain: 0f);
             a.Targeting = TargetType.Ally; a.CannotTargetSelf = true;
             a.Cooldown = 9f; a.StrainOnSelf = 15f;
-            a.TargetStatusesOnHit = new List<StatusSpec> { new StatusSpec { Id = StatusIds.MentalWeapon, Duration = 3f, AppliesTo = StatusTarget.Allies } };
-            a.Params = new List<BehaviorParam> { new BehaviorParam("fire_delay", 0.5f) };
+            a.LinkedAction = trigger;
         });
         Grant(sharpshooter, null, fixation, pursuit, mentalWeapon);
         return sharpshooter;
@@ -2895,6 +2896,7 @@ public static class TestKits
         // Sharpshooter, round AF
         { "dreadful_fixation", new ActionVisuals(VfxKind.Beam, new Color(0.45f, 0.1f, 0.2f), 0.05f) },
         { "crippling_pursuit", new ActionVisuals(VfxKind.Buff, new Color(1f, 0.55f, 0.2f)) },
+        { "pull_the_trigger", new ActionVisuals(VfxKind.Tracer, new Color(0.55f, 0.95f, 1f), 0.06f) },
         { "mental_weapon", new ActionVisuals(VfxKind.Tracer, new Color(0.55f, 0.95f, 1f), 0.06f) },
         // Enemy types
         { "sniper_snipe", new ActionVisuals(VfxKind.Tracer, new Color(1f, 0.25f, 0.2f), 0.1f) },

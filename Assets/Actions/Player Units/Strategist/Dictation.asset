@@ -46,6 +46,8 @@ MonoBehaviour:
   PiercesTerrain: 0
   BlockPierce: 0
   StunnedDamageMultiplier: 1
+  CritChance: 0
+  CritDamage: 0
   DivergedVersion: {fileID: 0}
   Form: 0
   Shape: 0
@@ -56,6 +58,7 @@ MonoBehaviour:
   AuraStatuses: []
   AuraSeconds: 0
   AuraAtTarget: 0
+  AuraOutlivesUser: 0
   AuraDamagePerSecond: 0
   AuraStrainPerSecond: 0
   AuraDamageGrowth: 0
@@ -87,7 +90,7 @@ MonoBehaviour:
     Modifiers:
     - Stat: 6
       Op: 1
-      Value: 3.5
+      Value: 2.5
     ActionModifiers: []
     Flags: 0
     ForbidsActions: []
@@ -103,12 +106,14 @@ MonoBehaviour:
     DamageAsStrain: 0
     ReflectShare: 0
     ReflectDelay: 0.25
+    Force: 0
   SelfStatusesOnHit: []
   TargetStatusesDuringWindup: []
   SelfStatusesDuringWindup: []
   TrapArmDelay: 1
   TrapLifetime: 30
   LinkedAction: {fileID: 0}
+  Schemas: []
   IsCharge: 0
   MaxChargeSeconds: 2
   ChargeStrainPerSecond: 0
@@ -142,6 +147,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  TranscendRecovery: -1
   Icon: {fileID: 2800000, guid: 4fcea72bbca8a51439429c54ef2ebb3c, type: 3}
   ExtraCinematic: 0
   Visuals:

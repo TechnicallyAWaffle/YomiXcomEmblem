@@ -196,6 +196,27 @@
     color: rgb(150, 205, 255);
 }
 
+/* The Schemas it holds (SchemaBanner), the next one used first. */
+.np__schemas {
+    flex-direction: row;
+    justify-content: center;
+    margin-bottom: 3px;
+}
+
+.np__schema {
+    width: 22px;
+    height: 30px;
+    margin-left: 1px;
+    margin-right: 1px;
+    align-items: center;
+}
+
+.np__schema-icon {
+    width: 16px;
+    height: 16px;
+    margin-top: 4px;
+}
+
 .np__important {
     align-items: center;
 }
@@ -212,6 +233,7 @@
 }
 
 /* Alt (UiDeclutter): only the windup, health, strain and important-status bars. */
+.np--declutter .np__schemas,
 .np--declutter .np__name,
 .np--declutter .np__activity,
 .np--declutter .np__statuses {

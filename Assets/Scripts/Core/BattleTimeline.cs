@@ -82,6 +82,7 @@ namespace TacticsGame.Core
         ExecutionReady,        // actor waits in position for its part, facing target
         ExecutionStrike,       // that blow lands on target (no damage of its own); payload ExecutionStrikeInfo
         ExecutionEnded,        // it is over, a moment after the kill
+        SchemasChanged,        // the Schemas actor holds, the next one used first; payload string[] (SchemaDefinition.Id)
     }
 
     /// <summary>
@@ -124,6 +125,27 @@ namespace TacticsGame.Core
         public void SortByTime()
         {
             Events = Events.OrderBy(e => e.SimTime).ThenBy(e => e.Sequence).ToList();
+        }
+
+        /// <summary>A timeline that has everything so far and goes its own way from here (BattleSimulation.Fork).</summary>
+        public BattleTimeline Branch()
+        {
+            return new BattleTimeline { InitialState = InitialState, Events = new List<TimelineEvent>(Events), nextSequence = nextSequence };
+        }
+
+        /// <summary>What an event tells of may still be going on (a projectile in flight: its path is written as it flies). In a
+        /// branch it is the branch's own: 'own' gives that, or what it was given if there is none.</summary>
+        internal void Follow(System.Func<object, object> own)
+        {
+            for (int i = 0; i < Events.Count; i++)
+            {
+                var e = Events[i];
+                if (e.Payload == null || e.Payload is System.ValueType || e.Payload is string) continue;
+                object mine = own(e.Payload);
+                if (ReferenceEquals(mine, e.Payload)) continue;
+                e.Payload = mine;
+                Events[i] = e;
+            }
         }
 
         public float Duration { get { return Events.Count == 0 ? 0f : Events[Events.Count - 1].SimTime; } }

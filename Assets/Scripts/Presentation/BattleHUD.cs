@@ -102,6 +102,7 @@ namespace TacticsGame.Presentation
             inspectName = hud.Q<Label>("inspectName");
             inspectList = hud.Q<ScrollView>("inspectList");
             inspectStatuses = hud.Q<StatusTipStack>("inspectStatuses");
+            schemaTip = hud.Q<AbilityTipGroup>("schemaTip");
             // Nothing in the HUD takes the pointer: the battle under it does (hover is read from the cursor).
             hud.Query<VisualElement>().ForEach(e => e.pickingMode = PickingMode.Ignore);
             nameplates.Clear();
@@ -121,6 +122,7 @@ namespace TacticsGame.Presentation
 
             bool declutter = UiDeclutter.On;
             ShowNameplates(declutter);
+            ShowSchemaTip();
             ShowTags(declutter);
             ShowAlert(declutter);
             hint.EnableInClassList("hidden", !declutter);
@@ -260,6 +262,32 @@ namespace TacticsGame.Presentation
 
         // ------------------------------------------------------------------ nameplates
 
+        /// <summary>The share of its health an enemy hit by the ability being aimed is killed under (Execution), marked on every
+        /// enemy's bar; 0: none.</summary>
+        public float AimedExecute;
+
+        private AbilityTipGroup schemaTip;
+
+        /// <summary>The popup of the Schema whose banner is under the pointer, over that banner.</summary>
+        private void ShowSchemaTip()
+        {
+            SchemaBanner over = null;
+            Vector2 at;
+            if (!(Inspector != null && Inspector.Open) && PointerInPanel(out at))
+                foreach (var pair in nameplates) if (over == null) over = pair.Value.BannerAt(at);
+            schemaTip.Show(over != null ? new List<TipContent> { TipContent.For(over.Schema, AbilityDetails.Held) } : null);
+            if (over == null) return;
+            var screen = UiSpace.Size(root);
+            if (!schemaTip.Fit(screen - Vector2.one * 8f)) return;   // laid out again next frame
+            var b = over.worldBound;
+            float x = schemaTip.KeepRoom(Mathf.Clamp(b.x, 4f, Mathf.Max(4f, screen.x - schemaTip.Size.x - 4f)), screen.x);
+            float y = b.yMin - 6f - schemaTip.Size.y;
+            if (y < 4f) y = Mathf.Min(b.yMax + 6f, screen.y - schemaTip.Size.y - 4f);
+            var place = UiSpace.Snap(schemaTip, new Vector2(x, y));
+            schemaTip.style.left = place.x;
+            schemaTip.style.top = place.y;
+        }
+
         /// <summary>The unit whose strain bar is outlined and pulsing (the tutorial pointing at it), or null.</summary>
         public string HighlightedStrain;
 
@@ -299,7 +327,7 @@ namespace TacticsGame.Presentation
                     int rank;
                     HitForecast coming = null;
                     if (forecast != null) forecast.TryGetValue(pair.Key, out coming);
-                    plate.Show(r, Director.PlaybackClock, actRank.TryGetValue(pair.Key, out rank) ? rank : 0, declutter, r.Team == Team.Player ? TemperanceDisplay.ExecuteThreshold : r.ExecuteAt,
+                    plate.Show(r, Director.PlaybackClock, actRank.TryGetValue(pair.Key, out rank) ? rank : 0, declutter, r.Team == Team.Player ? TemperanceDisplay.ExecuteThreshold : Mathf.Max(r.ExecuteAt, AimedExecute),
                                coming, Time.unscaledTime - forecastSince);
                     plate.HighlightStrain(pair.Key == HighlightedStrain);
                 }

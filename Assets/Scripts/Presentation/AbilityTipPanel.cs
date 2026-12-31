@@ -38,6 +38,16 @@ namespace TacticsGame.Presentation
             return c;
         }
 
+        /// <summary>A Schema's popup: its name and words, then, with 'details', what it gives an ability.</summary>
+        public static TipContent For(SchemaDefinition s, bool details)
+        {
+            var c = new TipContent { Title = s.DisplayName, Body = StatusRichText.Format(s.Description), More = !details };
+            if (!details) return c;
+            c.Sections = AbilityTipView.Build(s);
+            c.Statuses = StatusRichText.PopupIds(new[] { c.Body }, s.TargetStatusesOnHit.Select(x => x.Id));
+            return c;
+        }
+
         public static string PassiveTag { get { return GameText.Get("tip.passive", "Passive"); } }
 
         /// <summary>
@@ -57,7 +67,7 @@ namespace TacticsGame.Presentation
 
         /// <summary>
         /// Every popup that comes up for an ability (AbilityTipGroup): its own (with a Diverged form, both), then one for each
-        /// ability it casts or opens (RelatedAbilities). 'user': whose ability it is where there is no unit ('who') yet.
+        /// ability it casts or opens (RelatedAbilities) and each Schema it gives. 'user': whose ability it is where there is no unit ('who') yet.
         /// Not 'details': its own alone, without their numbers.
         /// </summary>
         public static List<TipContent> Group(ActionDefinition def, bool details, Unit who = null, BattleSimulation sim = null, UnitDefinition user = null)
@@ -73,6 +83,7 @@ namespace TacticsGame.Presentation
                 group.Add(For(def.DivergedVersion, who, null, GameText.Get("campaign.form.diverged", "Diverged"), details));
             }
             if (!details) return group;
+            foreach (var form in forms) if (form.Schemas != null) foreach (var s in form.Schemas) if (s != null) group.Add(For(s, true));
             var seen = new HashSet<ActionDefinition>(forms);
             foreach (var form in forms)
                 foreach (var r in RelatedAbilities.Of(form, user, who)) if (seen.Add(r.Def)) group.Add(For(r.Def, r.OfSummon ? null : who, sim, sim != null || r.OfSummon || r.Def.InnatePassive ? null : FormTag(r.Def, user)));

@@ -147,6 +147,8 @@ static partial class Program
         if (Environment.GetEnvironmentVariable("ONLY") == "ca") { RoundCATests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
         if (Environment.GetEnvironmentVariable("ONLY") == "cb") { RoundCBTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
         if (Environment.GetEnvironmentVariable("ONLY") == "cd") { RoundCDTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
+        if (Environment.GetEnvironmentVariable("ONLY") == "cf") { RoundCFTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
+        if (Environment.GetEnvironmentVariable("ONLY") == "cg") { RoundCGTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
         if (Environment.GetEnvironmentVariable("ONLY") == "ce") { RoundCETests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
         if (Environment.GetEnvironmentVariable("ONLY") == "cc") { RoundCCTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
         if (Environment.GetEnvironmentVariable("ONLY") == "mv") { MovementTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
@@ -319,6 +321,8 @@ static partial class Program
         RoundCCTests();
         RoundCDTests();
         RoundCETests();
+        RoundCFTests();
+        RoundCGTests();
         MovementTests();
         GuardTests();
         StatusKeywordTests();
@@ -720,19 +724,6 @@ static partial class Program
             Check(costs.Count >= 4 && costs.All(c => c == 12f), "alternating targets: every slice full price (" + string.Join(",", costs) + ")");
         }
 
-        // --- Take Aim: lasts 3s and isn't cancelled by the aimer's own actions.
-        {
-            var s = U(squad.Sharpshooter, "s", Team.Player, 0, 0);
-            var e = U(gunner, "e", Team.Enemy, 0, 60);   // out of snipe range: nothing triggers the stance
-            var st = new BattleState(); st.Units.AddRange(new[] { s, e });
-            var sim = new BattleSimulation(st, 63, enemyAI: new WaitAI());
-            int n = 0;
-            Run(sim, u => ++n == 1 ? UnitCommand.UseAction(u.Id, A(u, "take_aim"), u.Id) : n == 2 ? UnitCommand.UseActionAt(u.Id, A(u, "dash"), u.Position + new Vector3(2, 0, 0)) : UnitCommand.Wait(u.Id, 0.5f), 12);
-            var on = Ev(sim, EventType.StatusApplied).First(x => x.TargetId == "s" && (string)x.Payload == StatusIds.TakeAim);
-            var off = Ev(sim, EventType.StatusExpired).FirstOrDefault(x => x.ActorId == "s" && (string)x.Payload == StatusIds.TakeAim);
-            Check(off.ActorId == "s" && Math.Abs(off.SimTime - on.SimTime - 3f) < 0.05f, "the stance ran its full 3s despite a Dash in between (" + (off.SimTime - on.SimTime).ToString("0.00") + "s)");
-        }
-
         // --- Brace's block isn't worn down by hits; Block's guard lasts 1s.
         {
             var t = U(squad.Tank, "t", Team.Player, 0, 0); t.BaseDodge = 0f;
@@ -951,18 +942,6 @@ static partial class Program
             var tr = sim.GetUnit("f").GetStatus(StatusIds.Trance);
             Check(tr != null && tr.ExpiresAt > trances[0].SimTime + 6f + 2.9f, "trance now ends ~3s later than it would have (" + (tr != null ? tr.ExpiresAt.ToString("0.00") : "gone") + ")");
             Check(Ev(sim, EventType.StrainChanged).Any(e => e.ActorId == "f" && ((StrainInfo)e.Payload).Amount < -30f), "Battle Trance shed strain");
-        }
-
-        // --- Take Aim: stance snipes the first enemy that starts an action in sight.
-        {
-            var s = U(squad.Sharpshooter, "s", Team.Player, 0, 0);
-            var g = U(gunner, "g", Team.Enemy, 0, 12);
-            var st = new BattleState(); st.Units.AddRange(new[] { s, g });
-            var sim = new BattleSimulation(st, 2, enemyAI: new BasicEnemyAI());
-            int step = 0;
-            Run(sim, u => step++ == 0 ? UnitCommand.UseAction(u.Id, A(u, "take_aim"), u.Id) : UnitCommand.Wait(u.Id, 0.5f), 8);
-            Check(Ev(sim, EventType.StatusApplied).Any(e => (string)e.Payload == StatusIds.TakeAim), "Take Aim enters the stance");
-            Check(Ev(sim, EventType.ActionStarted).Any(e => e.ActorId == "s" && ((ActionStartedInfo)e.Payload).ActionId == "snipe"), "Take Aim fires a reaction Snipe");
         }
 
         // --- Trap: arms, roots and marks the enemy that walks in; rooted units can't move.

@@ -13,26 +13,23 @@ MonoBehaviour:
   m_Name: TakeAim
   m_EditorClassIdentifier: Core::TacticsGame.Core.ActionDefinition
   Id: take_aim
-  DisplayName: Take Aim
+  DisplayName: Sentry
   BehaviorId: take_aim
   Roles: 0
-  Description: Take aim for a while. The first enemy that starts an action within
-    Snipe's range and sight gets sniped as a reaction. You can keep acting while
-    aiming.
+  Description: Channel, creating a conal killzone. Enemies within that act are shot
+    with a heavy impact version of your basic attack.
   Details: 
   TipOverrides: []
   HeadlineStats: []
   WindupName: 
-  Targeting: 1
-  Range: 15
+  Targeting: 4
+  Range: 25
   IsRanged: 0
   CannotTargetSelf: 0
   DestinationRange: 0
-  Windup: 1.25
-  Recovery: 0.2
+  Windup: 1
+  Recovery: 0
   Cooldown: 12
-  EnergyCost: 0
-  EnergyGain: 0
   RequiredStatus: 
   ConsumesRequiredStatus: 0
   RequiredStatusOnTarget: 0
@@ -50,16 +47,19 @@ MonoBehaviour:
   PiercesTerrain: 0
   BlockPierce: 0
   StunnedDamageMultiplier: 1
+  CritChance: 0
+  CritDamage: 0
   DivergedVersion: {fileID: 0}
   Form: 0
-  Shape: 0
-  ConeAngle: 90
-  AreaRadius: 0
+  Shape: 3
+  ConeAngle: 60
+  AreaRadius: 25
   LineWidth: 1
   AreaHeight: 0
   AuraStatuses: []
   AuraSeconds: 0
   AuraAtTarget: 0
+  AuraOutlivesUser: 0
   AuraDamagePerSecond: 0
   AuraStrainPerSecond: 0
   AuraDamageGrowth: 0
@@ -71,7 +71,9 @@ MonoBehaviour:
   SummonAIStyle: 
   GuardBreakSeconds: 0
   StartsOnCooldown: 0
-  ChannelSeconds: 0
+  CooldownPerDamageTaken: 0
+  ChannelSeconds: 2.5
+  LandsAfterChannel: 0
   MissingHealthDamage: 0
   ChannelNeedsSight: 0
   ChannelIgnoresDamage: 0
@@ -81,48 +83,7 @@ MonoBehaviour:
   Heal: 0
   Displace: 0
   DisplaceDistance: 0
-  SelfStatuses:
-  - Id: take_aim
-    Duration: 3
-    Modifiers: []
-    ActionModifiers: []
-    Flags: 0
-    ForbidsActions: []
-    AppliesTo: 0
-    Look:
-      Name: 
-      Word: 
-      Color: {r: 0, g: 0, b: 0, a: 0}
-      CountsUp: 0
-      Hidden: 0
-      Important: 0
-      Description: 
-    HealPerSecond: 0
-    StrainPerSecond: 0
-    StrainOnWeakpointBreak: 0
-    BreakStun: 0
-    HealOnExpire: 0
-    HealMissingOnExpire: 0
-    Shield: 0
-    Uses: 1
-    DamageAsStrain: 0
-    ReflectShare: 0
-    ReflectDelay: 0.25
-    DodgeBonus: 0
-    BlockBonus: 0
-    IncomingAccuracyBonus: 0
-    DodgeDistanceBonus: 0
-    ActionSpeedMult: 1
-    MoveSpeedMult: 1
-    DamageDealtMult: 1
-    StrainCostMult: 1
-    Rooted: 0
-    Untargetable: 0
-    BreaksOnDamage: 0
-    StunImmune: 0
-    KeepsBlock: 0
-    Unstoppable: 0
-    RedirectsHits: 0
+  SelfStatuses: []
   SelfStatusesOnWindup: 0
   TargetStatusesOnHit: []
   SelfStatusesOnHit: []
@@ -130,7 +91,8 @@ MonoBehaviour:
   SelfStatusesDuringWindup: []
   TrapArmDelay: 1
   TrapLifetime: 30
-  LinkedAction: {fileID: 11400000, guid: ed447ec3502aa394ea725969066ad9ac, type: 2}
+  LinkedAction: {fileID: 0}
+  Schemas: []
   IsCharge: 0
   MaxChargeSeconds: 2
   ChargeStrainPerSecond: 0
@@ -164,6 +126,8 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  TranscendRecovery: -1
+  Icon: {fileID: 2800000, guid: bd3cbf97616d91e49aea69d712182cfb, type: 3}
   ExtraCinematic: 0
   Visuals:
     Kind: 8
@@ -174,4 +138,3 @@ MonoBehaviour:
   InterruptedByDamage: 0
   InterruptedByStun: 0
   Params: []
-  DataVersion: 16

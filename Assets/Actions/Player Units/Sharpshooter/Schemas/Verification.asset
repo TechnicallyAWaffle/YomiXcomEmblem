@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 700ac9991e85037da92937b26b3053e8, type: 3}
+  m_Name: Verification
+  m_EditorClassIdentifier: Core::TacticsGame.Core.SchemaDefinition
+  Id: verification
+  DisplayName: Verification
+  Description: 'The next ability used gains PIERCE and Guard Breaks enemies.'
+  Icon: {fileID: 2800000, guid: 636bef9f65fefa3da4ddafb4af8e9239, type: 3}
+  Color: {r: 0.95, g: 0.85, b: 0.4, a: 1}
+  Force: 0
+  Range: 0
+  BlockPierce: 1
+  GuardBreakSeconds: 2
+  CritChance: 0
+  TargetStatusesOnHit: []
+  RicochetEffectiveness: 0
+  RicochetRange: 0
+  DebuffSecondsPerDamage: 0
