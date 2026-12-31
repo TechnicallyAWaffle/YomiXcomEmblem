@@ -28,7 +28,7 @@ MonoBehaviour:
   DestinationRange: 0
   Windup: 0
   Recovery: 0
-  Cooldown: 0
+  Cooldown: 2
   RequiredStatus: 
   ConsumesRequiredStatus: 0
   RequiredStatusOnTarget: 0
@@ -46,6 +46,8 @@ MonoBehaviour:
   PiercesTerrain: 0
   BlockPierce: 0
   StunnedDamageMultiplier: 1
+  CritChance: 0
+  CritDamage: 0
   DivergedVersion: {fileID: 0}
   Form: 0
   Shape: 0
@@ -56,6 +58,7 @@ MonoBehaviour:
   AuraStatuses: []
   AuraSeconds: 0
   AuraAtTarget: 0
+  AuraOutlivesUser: 0
   AuraDamagePerSecond: 0
   AuraStrainPerSecond: 0
   AuraDamageGrowth: 0
@@ -110,6 +113,7 @@ MonoBehaviour:
   TrapArmDelay: 1
   TrapLifetime: 30
   LinkedAction: {fileID: 0}
+  Schemas: []
   IsCharge: 0
   MaxChargeSeconds: 2
   ChargeStrainPerSecond: 0

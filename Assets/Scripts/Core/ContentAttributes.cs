@@ -3,14 +3,16 @@ using UnityEngine;
 namespace TacticsGame.Core
 {
     /// <summary>
-    /// The specialist sections of an ActionDefinition (each one of its [Header] groups that only some behaviors read). The
-    /// ability Inspector and the Tuning window show the common sections always, a behavior's own sections
-    /// (ActionBehavior.Sections), and any section the asset already has something set in; the rest are folded away.
+    /// The sections of an ActionDefinition's fields (each field names its own: SectionAttribute). The ability Inspector and the
+    /// Tuning window show the common sections always, a behavior's own specialist sections (ActionBehavior.Sections), and any
+    /// section the asset already has something set in; the rest are left out. Titles, order and grouping are the editor's
+    /// (ActionSectionView).
     /// </summary>
     [System.Flags]
     public enum ActionSection
     {
         None = 0,
+        // Specialist: only some behaviors read them.
         Forms = 1 << 0,
         Area = 1 << 1,
         Aura = 1 << 2,
@@ -24,6 +26,28 @@ namespace TacticsGame.Core
         Charge = 1 << 10,
         Projectiles = 1 << 11,
         Schemas = 1 << 12,
+        // Common: always shown.
+        Identity = 1 << 13,
+        BehaviorNumbers = 1 << 14,
+        Targeting = 1 << 15,
+        Timing = 1 << 16,
+        Cost = 1 << 17,
+        Requirements = 1 << 18,
+        Hit = 1 << 19,
+        Weakpoints = 1 << 20,
+        Statuses = 1 << 21,
+        Links = 1 << 22,
+        Transcend = 1 << 23,
+        Presentation = 1 << 24,
+        Text = 1 << 25,
+    }
+
+    /// <summary>The section of the editor an ActionDefinition field is shown in. Every field has one (a content test checks).</summary>
+    [System.AttributeUsage(System.AttributeTargets.Field)]
+    public sealed class SectionAttribute : System.Attribute
+    {
+        public readonly ActionSection Section;
+        public SectionAttribute(ActionSection section) { Section = section; }
     }
 
     // ---- Id fields the editor offers as a list (Editor/IdDrawers.cs). Validate Content checks the same ids.

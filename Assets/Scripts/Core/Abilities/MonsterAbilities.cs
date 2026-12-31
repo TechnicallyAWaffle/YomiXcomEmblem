@@ -21,7 +21,7 @@ namespace TacticsGame.Core
             float windup = Mathf.Max(BattleSimulation.TickLength, a.ResolveAt - sim.Now);
             if (a.Actor.IsFlyer) { sim.SlideUnitTo(a.Actor, TerrainMap.Level(to, a.Actor.Position.y), windup); return; }
             float recovery = Mathf.Max(BattleSimulation.TickLength, a.Stat(ActionStat.Recovery) / a.Actor.EffectiveActionSpeed());
-            a.OwnsHover = sim.HoverUnit(a.Actor, to, float.MaxValue, null, windup, recovery, curved: curved);
+            a.OwnsHover = sim.HoverUnit(a.Actor, to, float.MaxValue, windup, recovery, curved: curved);
         }
 
         /// <summary>Come back down, if this ability took the user up.</summary>

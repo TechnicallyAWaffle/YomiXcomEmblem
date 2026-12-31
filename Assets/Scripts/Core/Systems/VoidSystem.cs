@@ -77,7 +77,7 @@ namespace TacticsGame.Core
             if (u.HeldById != null) sim.Grapples.ReleaseHeld(u);
             sim.ClearHover(u);
             var terrain = sim.Terrain;
-            if (u.IsLifted) { u.RemoveState<LiftState>(); u.Position = terrain.OnGround(u.Position); }
+            if (u.IsHeldAloft) { u.RemoveState<LiftState>(); u.Position = terrain.OnGround(u.Position); }
             if (u.IsJumping) { u.Position = u.JumpTo; u.JumpEnd = -1f; }
             if (u.FallLandAt >= 0f || u.GlideEnd >= 0f) { u.Position = terrain.OnGround(u.GlideEnd >= 0f ? u.GlideTo : u.Position); u.FallLandAt = -1f; u.GlideEnd = -1f; }
             sim.DropDodgeDecision(u);

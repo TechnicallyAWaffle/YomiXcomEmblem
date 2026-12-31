@@ -236,7 +236,7 @@ namespace TacticsGame.Core
                 RecoveryScale = (grant == TranscendGrant.QuickWindup ? Mathf.Max(0f, unit.GrantParam(def, "recovery_mult", 1.25f)) : 1f) * link,
             };
             if (carried != null) inst.Carried = carried;
-            inst.FromFlight = unit.Flight != null;
+            inst.FromFlight = unit.TranscendedFlight != null;
             inst.Facing = cmd.Facing;
             inst.LinkedUse = linkedUse;
             inst.LinkDepth = linkedUse ? unit.LinkDepth + 1 : 0;

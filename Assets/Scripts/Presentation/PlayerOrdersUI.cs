@@ -1147,7 +1147,7 @@ namespace TacticsGame.Presentation
                         {
                             // Out of reach: it walks in, or (melee, on a ledge or in the air) goes at it on a Transcended Move.
                             TranscendedRoute way; string no;
-                            if (!S.Selected.IsRanged && S.Plan.Count == 0 && other.Flight == null && !sim.WalksInReach(unit, other, S.Selected, pathScratch) && sim.TranscendedMoves.CanReach(unit, other, out way, out no))
+                            if (!S.Selected.IsRanged && S.Plan.Count == 0 && other.TranscendedFlight == null && !sim.WalksInReach(unit, other, S.Selected, pathScratch) && sim.TranscendedMoves.CanReach(unit, other, out way, out no))
                                 DrawTranscendedMove(unit, way, HoldColor);
                             else markers.Segment(from, other.Position, HoldColor, 0.03f);
                         }

@@ -458,7 +458,7 @@ namespace TacticsGame.Core
             a.TargetPos = below;   // where it comes down
             sim.TeleportUnit(actor, below, actor);   // beside the target, as near the spot as there is room
             float hang = Mathf.Max(BattleSimulation.TickLength, a.Definition.ChannelSeconds);
-            a.OwnsHover = sim.HoverUnit(actor, actor.Position + Vector3.up * Param(a.Definition, "height"), float.MaxValue, null, BattleSimulation.TickLength, hang);
+            a.OwnsHover = sim.HoverUnit(actor, actor.Position + Vector3.up * Param(a.Definition, "height"), float.MaxValue, BattleSimulation.TickLength, hang);
             return a.OwnsHover;
         }
     }

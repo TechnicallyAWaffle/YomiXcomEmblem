@@ -24,7 +24,7 @@ static partial class Program
                 {
                     if (u.Id == "p") return !lifted ? UnitCommand.UseAction(u.Id, A(u, "amblivate"), "e") : UnitCommand.Wait(u.Id, 5f);
                     var e = s.GetUnit("e");
-                    if (!lifted && e.IsLifted) lifted = true;
+                    if (!lifted && e.IsHeldAloft) lifted = true;
                     if (lifted && !ordered) { ordered = true; orderedAt = s.Now; return UnitCommand.UseActionWhenInRange(u.Id, A(u, "slash"), "e"); }
                     return UnitCommand.Wait(u.Id, 0.1f);
                 }, 300);

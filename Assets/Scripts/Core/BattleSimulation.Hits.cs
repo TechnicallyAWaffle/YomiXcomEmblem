@@ -579,7 +579,7 @@ namespace TacticsGame.Core
         {
             var src = hit.Source; var target = hit.Target; var def = hit.Definition; var atk = hit.Effect;
             // A hit its shields soaked whole leaves an airborne unit up there: no knocking it down, no stun, no shove.
-            bool steady = hit.Soaked && Airborne(target);
+            bool steady = hit.Soaked && target.WillComeDown;
             if (!steady) BreakJump(target, src);   // any other hit that lands knocks a jumping unit out of the air
             foreach (var s in target.States.ToArray()) s.OnStruck(this, hit);   // damage knocks a hovering unit down (ControlState.OnStruck)
             // A status that strikes when it runs out (RUPTURED) carries the ability's LinkedAction: the blow it lands then.

@@ -237,7 +237,7 @@ namespace TacticsGame.Core
             if (t == null || !t.IsAlive || t.Team == unit.Team || t.Weakpoints.Count == 0) return null;
             if (Facing(t, unit.Position) != null) return null;   // already on one's side
             var dash = unit.DashAction();
-            if (dash == null || unit.IsRooted || unit.IsLifted || unit.HasFlag(StatusFlags.NoDash) || unit.Phase != UnitPhase.Ready) return null;
+            if (dash == null || unit.IsRooted || unit.IsHeldAloft || unit.HasFlag(StatusFlags.NoDash) || unit.Phase != UnitPhase.Ready) return null;
             string why;
             if (!sim.CanUse(unit, dash, null, out why)) return null;
             float reach = sim.DashReach(unit), range = unit.ActionStat(def, ActionStat.Range);

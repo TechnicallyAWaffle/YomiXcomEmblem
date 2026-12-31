@@ -64,7 +64,7 @@ namespace TacticsGame.Core
             reason = null;
             if (unit.IsRooted) { reason = "immobilized"; return false; }
             if (unit.CannotMove) { reason = "out of range"; return false; }   // it can't walk in: the target must be in reach
-            if (unit.IsLifted) { reason = "in the air"; return false; }
+            if (unit.IsHeldAloft) { reason = "in the air"; return false; }
             Hooks.WalkStarting.Run(this, unit);   // a chase is a new walk too (its re-paths aren't)
             if (!RepathChase(unit, target, cmd)) { reason = "no path"; return false; }
             if (unit.GetState<TranscendedMoveState>() != null) return true;   // on a Transcended Move at it
@@ -74,18 +74,15 @@ namespace TacticsGame.Core
             return true;
         }
 
-        /// <summary>Up in the air or on the way down: lifted, hovering, in an aerial slam, falling or jumping.</summary>
-        public bool Airborne(Unit t) { return t.IsLifted || t.FallLandAt >= 0f || t.IsJumping; }
-
-        /// <summary>Flying (UnitDefinition.Flies) and up there now: it isn't about to come down.</summary>
-        public bool HangsInAir(Unit t) { return t.IsFlyer && t.Position.y - Terrain.HeightAt(t.Position) > TerrainMap.LowLedge; }
+        /// <summary>It flies (Unit.IsFlyer) and is up there now, not lying stunned on the ground.</summary>
+        public bool IsFlyingAboveGround(Unit t) { return t.IsFlyer && t.Position.y - Terrain.HeightAt(t.Position) > TerrainMap.LowLedge; }
 
         /// <summary>Where an airborne unit will come down (its fall's or jump's end, a slam's landing, else the ground under it).</summary>
         public Vector3 LandingPoint(Unit t)
         {
             if (t.FallLandAt >= 0f) return t.GlideTo;
             if (t.IsJumping) return t.JumpTo;
-            if (t.Flight != null) return t.Flight.To;
+            if (t.TranscendedFlight != null) return t.TranscendedFlight.To;
             var carrier = GetUnit(t.SlammedById);
             if (carrier != null && carrier.Slam != null) return carrier.Slam.Path.Landing;
             if (t.Slam != null) return t.Slam.Path.CarrierStart;
@@ -115,7 +112,7 @@ namespace TacticsGame.Core
             var def = cmd.Action;
             var path = new List<Vector3> { unit.Position, unit.Position };
             if (!unit.PlayerOrdered && unit.Phase == UnitPhase.Moving && TranscendedMoves.Takes(unit, cmd)) return true;   // an AI's, in range to get there sooner that way
-            if (target.Flight == null && !WalksInReach(unit, target, def, path))
+            if (target.TranscendedFlight == null && !WalksInReach(unit, target, def, path))
             {
                 string why;
                 if (!def.IsRanged && TranscendedMoves.At(unit, target, cmd, out why)) return true;
@@ -129,8 +126,8 @@ namespace TacticsGame.Core
         /// <summary>Can 'unit' get 'target' in reach of 'def' on foot? 'path': its way there (empty: there is none).</summary>
         public bool WalksInReach(Unit unit, Unit target, ActionDefinition def, List<Vector3> path)
         {
-            bool flying = HangsInAir(target);
-            Vector3 to = flying || Airborne(target) ? LandingWaitSpot(unit, def, target) : target.Position;
+            bool flying = IsFlyingAboveGround(target);
+            Vector3 to = flying || target.WillComeDown ? LandingWaitSpot(unit, def, target) : target.Position;
             if (!PlanPath(unit, unit.Position, to, path)) { path.Clear(); return false; }
             return !flying || Vector3.Distance(to, target.Position) <= unit.ActionStat(def, ActionStat.Range);
         }
@@ -172,7 +169,7 @@ namespace TacticsGame.Core
                 var target = GetUnit(cmd.TargetUnitId);
                 if (u.Phase != UnitPhase.Moving) { ClearChase(u); continue; }   // something else stopped the walk
                 if (target == null || !target.IsAlive || !IsTargetableBy(target, u)) { StopChase(u, "target lost"); continue; }
-                if (Airborne(target)) u.ChaseUntil = Mathf.Max(u.ChaseUntil, Now + 1f);   // waiting for it to come down isn't giving up
+                if (target.WillComeDown) u.ChaseUntil = Mathf.Max(u.ChaseUntil, Now + 1f);   // waiting for it to come down isn't giving up
                 if (Now >= u.ChaseUntil) { StopChase(u, "never came in range"); continue; }
                 if (CanUse(u, cmd.Action, target, out reason))
                 {

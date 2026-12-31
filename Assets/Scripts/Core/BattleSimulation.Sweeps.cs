@@ -66,7 +66,7 @@ namespace TacticsGame.Core
                 Unit first = null; float firstAlong = float.MaxValue;
                 foreach (var e in new List<Unit>(EnemiesOf(s.Source)))
                 {
-                    if (!e.IsAlive || s.Hit.Contains(e.Id) || e == s.Rider || IsVoided(e) || !IsTargetableBy(e, s.Source) || e.IsLifted) continue;
+                    if (!e.IsAlive || s.Hit.Contains(e.Id) || e == s.Rider || IsVoided(e) || !IsTargetableBy(e, s.Source) || e.IsHeldAloft) continue;
                     Vector3 v = e.Position - s.Origin; v.y = 0f;
                     float along = Vector3.Dot(v, s.Dir);
                     if ((v - s.Dir * along).magnitude > s.HalfWidth + e.BodyRadius) continue;

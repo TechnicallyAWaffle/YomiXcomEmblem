@@ -20,17 +20,16 @@ MonoBehaviour:
     ground.
   Details: 
   TipOverrides: []
+  HeadlineStats: []
   WindupName: 
   Targeting: 2
-  Range: 5
+  Range: 4
   IsRanged: 0
   CannotTargetSelf: 0
   DestinationRange: 0
-  Windup: 0.9
+  Windup: 0.7
   Recovery: 0.4
   Cooldown: 14
-  EnergyCost: 0
-  EnergyGain: 0
   RequiredStatus: 
   ConsumesRequiredStatus: 0
   RequiredStatusOnTarget: 0
@@ -48,6 +47,8 @@ MonoBehaviour:
   PiercesTerrain: 0
   BlockPierce: 0
   StunnedDamageMultiplier: 1
+  CritChance: 0
+  CritDamage: 0
   DivergedVersion: {fileID: 0}
   Form: 0
   Shape: 0
@@ -58,6 +59,7 @@ MonoBehaviour:
   AuraStatuses: []
   AuraSeconds: 0
   AuraAtTarget: 0
+  AuraOutlivesUser: 0
   AuraDamagePerSecond: 0
   AuraStrainPerSecond: 0
   AuraDamageGrowth: 0
@@ -69,7 +71,9 @@ MonoBehaviour:
   SummonAIStyle: 
   GuardBreakSeconds: 0
   StartsOnCooldown: 0
+  CooldownPerDamageTaken: 0
   ChannelSeconds: 0
+  LandsAfterChannel: 0
   MissingHealthDamage: 0
   ChannelNeedsSight: 0
   ChannelIgnoresDamage: 0
@@ -88,6 +92,7 @@ MonoBehaviour:
   TrapArmDelay: 1
   TrapLifetime: 30
   LinkedAction: {fileID: 0}
+  Schemas: []
   IsCharge: 0
   MaxChargeSeconds: 2
   ChargeStrainPerSecond: 0
@@ -121,6 +126,8 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  TranscendRecovery: -1
+  Icon: {fileID: 0}
   ExtraCinematic: 0
   Visuals:
     Kind: 3
@@ -131,4 +138,3 @@ MonoBehaviour:
   InterruptedByDamage: 0
   InterruptedByStun: 0
   Params: []
-  DataVersion: 16

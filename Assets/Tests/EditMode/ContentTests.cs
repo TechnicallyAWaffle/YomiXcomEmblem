@@ -27,6 +27,15 @@ namespace TacticsGame.ContentTests
             Assert.IsEmpty(errors, "Validate Content errors:\n" + string.Join("\n", errors));
         }
 
+        /// <summary>Every ability field says which section of the Inspector it belongs in.</summary>
+        [Test]
+        public void EveryAbilityFieldHasASection()
+        {
+            var missing = typeof(ActionDefinition).GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.DeclaredOnly)
+                                                  .Where(f => !f.IsDefined(typeof(SectionAttribute), false)).Select(f => f.Name).ToList();
+            Assert.IsEmpty(missing, "ActionDefinition fields without a [Section(...)]: " + string.Join(", ", missing));
+        }
+
         /// <summary>Etchings whose wording gives a number on purpose.</summary>
         private static readonly string[] NumberInWords = { "void_move" };
 

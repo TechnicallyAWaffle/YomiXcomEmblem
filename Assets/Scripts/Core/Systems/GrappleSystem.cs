@@ -27,7 +27,7 @@ namespace TacticsGame.Core
         /// </summary>
         public void Start(Unit unit, Unit target, ActionDefinition def)
         {
-            if (!unit.IsAlive || !target.IsAlive || unit.Grapple != null || target.Phase != UnitPhase.Stunned || target.IsLifted || target.FallLandAt >= 0f || !sim.CanDisplace(target, unit)) return;
+            if (!unit.IsAlive || !target.IsAlive || unit.Grapple != null || target.Phase != UnitPhase.Stunned || target.IsHeldAloft || target.FallLandAt >= 0f || !sim.CanDisplace(target, unit)) return;
             if (target.HeldById != null) ReleaseHeld(target);   // taken out of someone else's grip
             if (target.Grapple != null) End(target);            // and it lets go of whoever it was holding
             target.GlideEnd = -1f;                              // a shove in progress stops here
@@ -53,7 +53,7 @@ namespace TacticsGame.Core
         /// </summary>
         public void StartHold(Unit unit, Unit ally, ActionDefinition def, float seconds)
         {
-            if (!unit.IsAlive || !ally.IsAlive || unit.Grapple != null || ally == unit || ally.IsLifted || ally.FallLandAt >= 0f) return;
+            if (!unit.IsAlive || !ally.IsAlive || unit.Grapple != null || ally == unit || ally.IsHeldAloft || ally.FallLandAt >= 0f) return;
             if (ally.HeldById != null) ReleaseHeld(ally);
             if (ally.Grapple != null) End(ally);
             if (ally.Phase == UnitPhase.Windup || ally.Phase == UnitPhase.Charging) sim.Interrupt(ally, "grasped", false);
@@ -212,7 +212,7 @@ namespace TacticsGame.Core
                 var g = u.Grapple;
                 var held = sim.GetUnit(g.TargetId);
                 // The hold breaks if either goes down, the holder is knocked out of it (Unravel, a fall), or the held unit is lifted away.
-                if (!u.IsAlive || held == null || !held.IsAlive || u.Phase == UnitPhase.Stunned || held.IsLifted || held.FallLandAt >= 0f) { PutDown(u); continue; }
+                if (!u.IsAlive || held == null || !held.IsAlive || u.Phase == UnitPhase.Stunned || held.IsHeldAloft || held.FallLandAt >= 0f) { PutDown(u); continue; }
                 if (!g.Throwing && u.Phase == UnitPhase.Moving && u.Move != null && u.Move.NextIndex < u.Move.Path.Count)
                 {
                     Vector3 d = u.Move.Path[u.Move.NextIndex] - u.Position; d.y = 0f;

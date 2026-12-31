@@ -16,9 +16,8 @@ MonoBehaviour:
   DisplayName: Worldpiercer
   BehaviorId: basic_attack
   Roles: 0
-  Description: Enter intense focus, tracking your target. If you aren't interrupted
-    by damage or crowd control, fire a shot that pierces terrain and most of the
-    target's block.
+  Description: Channel a powerful shot that pierces terrain and most of the target's
+    Block.
   Details: 
   TipOverrides: []
   HeadlineStats: []
@@ -31,8 +30,6 @@ MonoBehaviour:
   Windup: 0
   Recovery: 0.6
   Cooldown: 8
-  EnergyCost: 0
-  EnergyGain: 0
   RequiredStatus: 
   ConsumesRequiredStatus: 0
   RequiredStatusOnTarget: 0
@@ -50,6 +47,8 @@ MonoBehaviour:
   PiercesTerrain: 0
   BlockPierce: 0.75
   StunnedDamageMultiplier: 1
+  CritChance: 0
+  CritDamage: 0
   DivergedVersion: {fileID: 0}
   Form: 0
   Shape: 0
@@ -60,6 +59,7 @@ MonoBehaviour:
   AuraStatuses: []
   AuraSeconds: 0
   AuraAtTarget: 0
+  AuraOutlivesUser: 0
   AuraDamagePerSecond: 0
   AuraStrainPerSecond: 0
   AuraDamageGrowth: 0
@@ -71,6 +71,7 @@ MonoBehaviour:
   SummonAIStyle: 
   GuardBreakSeconds: 0
   StartsOnCooldown: 0
+  CooldownPerDamageTaken: 0
   ChannelSeconds: 2.1
   LandsAfterChannel: 1
   MissingHealthDamage: 0
@@ -91,6 +92,7 @@ MonoBehaviour:
   TrapArmDelay: 1
   TrapLifetime: 30
   LinkedAction: {fileID: 0}
+  Schemas: []
   IsCharge: 0
   MaxChargeSeconds: 2
   ChargeStrainPerSecond: 0
@@ -124,6 +126,7 @@ MonoBehaviour:
   TranscendStrain: 15
   TranscendWindupMultiplier: 1
   TranscendCooldown: -1
+  TranscendRecovery: -1
   Icon: {fileID: 2800000, guid: 55fab5a2ed6fd534c8a641bf2a90cebb, type: 3}
   ExtraCinematic: 1
   Visuals:
@@ -135,4 +138,3 @@ MonoBehaviour:
   InterruptedByDamage: 1
   InterruptedByStun: 1
   Params: []
-  DataVersion: 16

@@ -223,9 +223,9 @@ static partial class Program
             {
                 if (u.Id != "p") return null;
                 if (!given) { given = true; return Transcend("p", new Vector3(0, 2, 8)); }
-                if (asked < 0f) { asked = sim.Now; air = u.Flight != null ? 1f : 0f; }
+                if (asked < 0f) { asked = sim.Now; air = u.TranscendedFlight != null ? 1f : 0f; }
                 return UnitCommand.Idle("p", 0.1f);
-            }, () => { if (p.Flight != null) bend = Mathf.Max(bend, Mathf.Abs(p.Position.y - 2f * p.Position.z / 8f)); });
+            }, () => { if (p.TranscendedFlight != null) bend = Mathf.Max(bend, Mathf.Abs(p.Position.y - 2f * p.Position.z / 8f)); });
             var up = Ev(sim, EventType.TranscendedFlight).Single(); var land = Ev(sim, EventType.Landed).Single();
             Check(Mathf.Abs(StrainOf(sim, "p") - 20f) < 0.01f && (p.Position - to).magnitude < 0.02f && air == 0f && Mathf.Abs(asked - land.SimTime) < 0.03f
                 && Mathf.Abs(land.SimTime - up.SimTime - ((MoveInfo)up.Payload).SecondsFor(FlightSystem.Length(((MoveInfo)up.Payload).Path))) < 0.03f,
@@ -288,7 +288,7 @@ static partial class Program
             RunTo(sim, 4f, ThenIdle(Transcend("p", new Vector3(0, 2, 8))), () =>
             {
                 var u = sim.GetUnit("p");
-                if (struck || u.Flight == null || u.Position.z < 1.5f) return;
+                if (struck || u.TranscendedFlight == null || u.Position.z < 1.5f) return;
                 struck = true; at = u.Position; dodge = u.EffectiveDodge();
                 sim.ScheduleStrike(new AttackEffect { Source = sim.GetUnit("e"), Definition = TestStrike(), TargetId = "p", IgnoreRange = true, IgnoreCover = true, Unerring = true }, 0f);
             });
@@ -339,8 +339,8 @@ static partial class Program
                 return UnitCommand.Idle(u.Id, 0.1f);
             }, () =>
             {
-                if (p.Flight == null && !lifted) drift = Mathf.Max(drift, p.Position.magnitude);
-                lifted |= p.Flight != null;
+                if (p.TranscendedFlight == null && !lifted) drift = Mathf.Max(drift, p.Position.magnitude);
+                lifted |= p.TranscendedFlight != null;
                 if (struck || hit == "none" || sim.Now < 0.6f) return;
                 struck = true;
                 sim.ScheduleStrike(new AttackEffect { Source = e, Definition = tap, TargetId = "p", IgnoreRange = true, Unerring = true, IgnoreCover = true, Heavy = hit == "heavy" }, 0f);
@@ -372,7 +372,7 @@ static partial class Program
             RunTo(sim, 7f, u =>
             {
                 if (u.Id == "e") { if (up) return null; up = true; return Transcend("e", new Vector3(3, 2, 8)); }
-                if (!ordered && sim.GetUnit("e").Flight != null) { ordered = true; return UnitCommand.UseActionWhenInRange("p", u.Actions[0], "e"); }
+                if (!ordered && sim.GetUnit("e").TranscendedFlight != null) { ordered = true; return UnitCommand.UseActionWhenInRange("p", u.Actions[0], "e"); }
                 return UnitCommand.Idle(u.Id, 0.05f);
             });
             float land = Ev(sim, EventType.Landed).First(x => x.ActorId == "e").SimTime;

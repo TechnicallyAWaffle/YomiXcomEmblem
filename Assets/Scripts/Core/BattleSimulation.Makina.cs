@@ -47,7 +47,7 @@ namespace TacticsGame.Core
         /// </summary>
         public Vector3 CrashTo(Unit u, Vector3 landing, float seconds, float fromHeight)
         {
-            bool airborne = u.IsLifted || u.Hovering;
+            bool airborne = u.IsHeldAloft;
             ClearHover(u);
             u.RemoveState<LiftState>();
             if (u.Phase == UnitPhase.Moving) EndMove(u, false);

@@ -11,7 +11,7 @@ static partial class Program
     class FloatingState : ControlState
     {
         public bool Died;
-        public override bool Airborne { get { return true; } }
+        public override AirState Air { get { return AirState.Suspended; } }
         public override bool BlocksTeleport { get { return true; } }
         public override void OnDeath(BattleSimulation sim) { Died = true; Unit.RemoveState(this); }
     }
@@ -63,12 +63,32 @@ static partial class Program
             sim.SubmitCommand(UnitCommand.MoveTo("p", new Vector3(0f, 0f, 5f)));
             sim.RunUntilDecision(1f);
             bool refused = !Ev(sim, EventType.MoveStarted).Any(x => x.ActorId == "p");
-            bool lifted = p.IsLifted, stayed = (p.Position - before).sqrMagnitude < 1e-4f;
+            bool lifted = p.IsHeldAloft, stayed = (p.Position - before).sqrMagnitude < 1e-4f;
             sim.SubmitCommand(UnitCommand.Wait("p", 1f));   // the sim asks ready units first: give it an order so a tick runs
             p.Health = 0f;
             sim.RunUntilDecision(0.1f);
             Check(lifted && stayed && refused && floating.Died && !p.States.Contains(floating),
                 "States: a made-up airborne state blocks teleport and walking, and is told of the death" + " (lifted " + lifted + ", stayed " + stayed + ", refused " + refused + ", died " + floating.Died + ")");
+        }
+
+        // --- Unit.Air: one kind at a time, what holds the unit up first; who comes down by itself.
+        {
+            var u = U(gunner, "a", Team.Player, 0, 0);
+            var seen = new List<string>();
+            Action<string> note = what => seen.Add(what + ":" + u.Air + (u.IsHeldAloft ? "+held" : "") + (u.WillComeDown ? "+down" : ""));
+            note("stands");
+            u.JumpEnd = 1f; note("jumps");
+            u.FallLandAt = 1f; note("falls");
+            u.AddState(new HoverState()); note("hovers");
+            u.RemoveState<LiftState>(); u.AddState(new LiftState()); note("lifted");
+            u.RemoveState<LiftState>(); u.AddState(new DropState()); note("drops");
+            u.RemoveState<LiftState>(); u.AddState(new TranscendedFlightState()); note("leaps");
+            u.RemoveState<LiftState>(); u.AddState(new SlamCarriedState()); note("slammed");
+            u.RemoveState<SlamCarriedState>(); u.JumpEnd = u.FallLandAt = -1f; u.AddState(new FlightOverrideState { Flies = true }); note("flies");
+            u.AddState(new LiftState()); note("flyer lifted");
+            string got = string.Join(" ", seen);
+            Check(got == "stands:Grounded jumps:Jumping+down falls:Falling+down hovers:Hovering+held+down lifted:Suspended+held+down drops:Dropping+held+down "
+                       + "leaps:Leaping+held+down slammed:Slammed+held+down flies:Flying flyer lifted:Suspended+held+down", "Air: each way of being off the ground is told apart (" + got + ")");
         }
 
         // --- Paired states stay consistent through real battles (grabs, lifts, hovers, slams, channels, deaths).

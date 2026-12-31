@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace TacticsGame.Core
 {
-    /// <summary>BattleSimulation: Lifts (Amblivate), hovers (Skyward Demise) and teleports.</summary>
+    /// <summary>BattleSimulation: Lifts (Amblivate), hovers (Incineration) and teleports.</summary>
     public partial class BattleSimulation
     {
         // ------------------------------------------------------------------ lifts (Amblivate) and teleports (Wrinkles of Reality)
@@ -25,7 +25,7 @@ namespace TacticsGame.Core
         /// False: it couldn't be lifted.</summary>
         public bool LiftUnitTo(Unit target, Vector3 to, Unit source, float rise, float fallDamage = 1f)
         {
-            if (!target.IsAlive || target.Phase != UnitPhase.Stunned || target.IsLifted || target.FallLandAt >= 0f || !CanDisplace(target, source)) return false;
+            if (!target.IsAlive || target.Phase != UnitPhase.Stunned || target.IsHeldAloft || target.FallLandAt >= 0f || !CanDisplace(target, source)) return false;
             if (target.HeldById != null) Grapples.ReleaseHeld(target);
             if (target.Grapple != null) Grapples.End(target);
             target.GlideEnd = -1f;
@@ -61,24 +61,25 @@ namespace TacticsGame.Core
 
 
         /// <summary>
-        /// Leap 'unit' up to 'to' (in the air) and hover there until 'until' (Skyward Demise). Unlike a lift it is free to act
-        /// up there, but not to move: walking, dashing and other moves are refused (see TryStartCommand). It glides back down
-        /// when the time is up, or once an ability it starts in the air has landed or been interrupted, and 'statuses' come off
-        /// it then. Damage knocks it down instead: a fall (StartFall) with its stun and fall damage (HoverState.OnStruck).
+        /// Leap 'unit' up to 'to' (in the air) and hover there until 'until' (Incineration). Unlike a lift it is free to act
+        /// up there, but not to move: walking, dashing and other moves are refused (see TryStartCommand); one that moves about
+        /// up there flies instead (FlightSystem.TakeOff, TakeOffFor). It glides back down when the time is up, or once an ability
+        /// it starts in the air has landed or been interrupted. Damage knocks it down instead: a fall (StartFall) with its stun
+        /// and fall damage (HoverState.OnStruck).
         /// </summary>
         /// riseSeconds / descendSeconds (0 = HoverRiseSeconds / HoverDescendSeconds): how long it takes up and back down (a
         /// flight timed to an ability's windup and recovery). outlastsActions: an ability started up there doesn't bring it
-        /// down, only 'until' does; flies: it can move about up there (StartFlight). Both: the Monarch's Ascension.
+        /// down, only 'until' does (Split The Minds).
         /// curved: up in an arc that levels out at 'to', instead of straight.
         /// False if the unit couldn't take off (already in the air, falling, dead).
-        public bool HoverUnit(Unit unit, Vector3 to, float until, List<string> statuses, float riseSeconds = 0f, float descendSeconds = 0f, bool outlastsActions = false, bool flies = false, bool curved = false)
+        public bool HoverUnit(Unit unit, Vector3 to, float until, float riseSeconds = 0f, float descendSeconds = 0f, bool outlastsActions = false, bool curved = false)
         {
-            if (!unit.IsAlive || unit.IsLifted || unit.FallLandAt >= 0f) return false;
+            if (!unit.IsAlive || unit.IsHeldAloft || unit.FallLandAt >= 0f) return false;
             if (unit.HeldById != null) Grapples.ReleaseHeld(unit);
             if (unit.Phase == UnitPhase.Moving) EndMove(unit, false);
             unit.GlideEnd = -1f;
             float rise = riseSeconds > 0f ? riseSeconds : Rules.HoverRiseSeconds;
-            var hover = unit.AddState(new HoverState { From = unit.Position, To = to, Start = Now, RiseEnd = Now + rise, SourceId = unit.Id, Statuses = statuses, DescendSeconds = descendSeconds, OutlastsActions = outlastsActions, Flies = flies });
+            var hover = unit.AddState(new HoverState { From = unit.Position, To = to, Start = Now, RiseEnd = Now + rise, SourceId = unit.Id, DescendSeconds = descendSeconds, OutlastsActions = outlastsActions });
             if (curved) hover.Curve = LeapArc.Rise(unit.Position, to, rise);
             hover.DropAt = Mathf.Max(hover.RiseEnd, until);
             Emit(EventType.Lift, unit.Id, unit.Id,
@@ -86,7 +87,7 @@ namespace TacticsGame.Core
             return true;
         }
 
-        /// <summary>A hover ends: its statuses come off, and the unit glides down (or, knocked down by damage, falls).</summary>
+        /// <summary>A hover (or a flight for a while) ends: the unit glides down (or, knocked down by damage, falls).</summary>
         internal void EndHover(Unit u, bool knockedDown, Unit source)
         {
             if (u.TemporaryFlight != null) { Flights.EndTemporary(u); return; }
@@ -113,45 +114,10 @@ namespace TacticsGame.Core
             Emit(EventType.Dash, u.Id, null, new DashInfo { From = u.Position, To = landing, Duration = descend, Fall = true });
         }
 
-        /// <summary>The hover's statuses come off and its lift ends (no landing: callers move the unit themselves). A flight
-        /// under way stops where it is.</summary>
+        /// <summary>The hover ends where it is (no landing: callers move the unit themselves).</summary>
         internal void ClearHover(Unit u)
         {
-            var hover = u.Hover;
-            if (hover == null) return;
-            if (u.Move != null && u.Move.Flying) EndMove(u, false);
-            u.RemoveState(hover);
-            if (hover.Statuses != null) foreach (var id in hover.Statuses) RemoveStatus(u, id);
-        }
-
-        /// <summary>
-        /// A hovering unit that Flies sets off for 'to': straight there through the air at its height (no path, no walls: it
-        /// is above them), at its walking speed. It is Moving meanwhile, like a walk (FlyStep moves it).
-        /// </summary>
-        private void StartFlight(Unit unit, Vector3 to, float rampFrom = -1f)
-        {
-            var hover = unit.Hover;
-            Vector3 end = new Vector3(to.x, hover.To.y, to.z);
-            unit.Phase = UnitPhase.Moving;
-            float speed = WalkSpeedOf(unit);
-            unit.Move = new ActiveMove { Path = new List<Vector3> { unit.Position, end }, NextIndex = 1, Speed = speed, Flying = true, Ramp = MoveRamp, RampFrom = rampFrom >= 0f ? rampFrom : Now };
-            Emit(EventType.MoveStarted, unit.Id, null, WalkInfo(unit, new List<Vector3>(unit.Move.Path)));
-        }
-
-        /// <summary>One tick of a flight: the hover itself is carried across (its rise, if still going, goes on as it moves).</summary>
-        private void FlyStep(Unit u)
-        {
-            if (u.IsFlyer) { Flights.Step(u); return; }
-            var hover = u.Hover;
-            if (hover == null) { EndMove(u, false); return; }
-            Vector3 next = u.Move.Path[u.Move.Path.Count - 1];
-            Vector3 d = next - hover.To; d.y = 0f;
-            float step = WalkStepLength(u);
-            if (d.magnitude <= step) { u.Move.NextIndex = u.Move.Path.Count; }
-            else d = d.normalized * step;
-            hover.From += d;
-            hover.To += d;
-            u.Position += d;
+            u.RemoveState<HoverState>();
         }
 
         /// <summary>

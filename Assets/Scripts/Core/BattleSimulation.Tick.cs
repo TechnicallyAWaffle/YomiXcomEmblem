@@ -78,7 +78,7 @@ namespace TacticsGame.Core
                 if (!IsWalking(u)) continue;
                 if (u.Move.Flying)
                 {
-                    FlyStep(u);
+                    Flights.Step(u);
                     if (u.Move != null && u.Move.NextIndex >= u.Move.Path.Count && u.Chase == null) EndMove(u, false);   // up there: no bodies to settle out of
                     continue;
                 }
@@ -357,11 +357,11 @@ namespace TacticsGame.Core
                 if (u.Health > 0f || u.Phase == UnitPhase.Dead) continue;
                 if (HoldsOn(u)) continue;   // Unkillable, or a boss whose last blow starts its next phase (Split The Minds)
                 // Killed in mid-air (jumping, shoved, falling, lifted): drop the body where it was headed.
-                bool airborne = u.IsJumping || u.GlideEnd >= 0f || u.IsLifted || u.IsFlyer;
+                bool airborne = u.IsJumping || u.GlideEnd >= 0f || u.IsHeldAloft || u.IsFlyer;
                 if (u.IsJumping) u.Position = u.JumpFrom.y <= u.JumpTo.y ? u.JumpFrom : u.JumpTo;
                 else if (u.GlideEnd >= 0f) u.Position = u.GlideTo;
                 else if (u.IsFlyer) u.Position = TerrainMap.Level(u.Position, Terrain.SolidAt(u.Position.x, u.Position.z));   // onto the cover under it, not into it
-                else if (u.IsLifted) u.Position = Terrain.OnGround(u.Position);
+                else if (u.IsHeldAloft) u.Position = Terrain.OnGround(u.Position);
                 if (airborne) Emit(EventType.MoveEnded, u.Id, null, new MoveEndedInfo { Position = u.Position });
                 if (u.Phase == UnitPhase.Windup) ClearWindupStatuses(u.ActiveAction);
                 foreach (var s in u.States.ToArray()) s.OnDeath(this);   // lets go of a channel, a grip, a lift (ControlState.OnDeath)

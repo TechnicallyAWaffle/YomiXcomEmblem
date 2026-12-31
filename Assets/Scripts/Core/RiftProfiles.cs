@@ -90,7 +90,7 @@ namespace TacticsGame.Core
         {
             var home = TerritoryRules.Guarded(sim, unit);
             if (home == null && Basic(sim, unit)) return base.Decide(sim, unit);
-            if (unit.Phase == UnitPhase.Charging || unit.Grapple != null || unit.IsLifted) return base.Decide(sim, unit);
+            if (unit.Phase == UnitPhase.Charging || unit.Grapple != null || unit.IsHeldAloft) return base.Decide(sim, unit);
 
             var hide = ByBehavior(unit, "stratum");
             bool gone = sim.IsVoided(unit);
@@ -119,7 +119,7 @@ namespace TacticsGame.Core
         public void Watch(BattleSimulation sim, Unit unit)
         {
             var home = TerritoryRules.Guarded(sim, unit);
-            if (home == null || unit.IsLifted) return;
+            if (home == null || unit.IsHeldAloft) return;
             var hunting = sim.Memory<GuardianNotes>().Hunting;
             bool intruded = Intruder(sim, unit, home) != null;
             if (intruded == hunting.Contains(unit.Id)) return;
