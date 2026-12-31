@@ -146,7 +146,7 @@ static partial class Program
             bool unstoppable = false; float strainMid = -1f;
             Run(sim, u =>
             {
-                if (revl.HasStatus(DeliveranceParts.EquiposeStatus)) { unstoppable |= revl.IsUnstoppable; if (strainMid < 0f && sim.Now > 1f) strainMid = revl.Strain; }
+                if (revl.HasStatus(StatusIds.Clarity)) { unstoppable |= revl.IsUnstoppable; if (strainMid < 0f && sim.Now > 1f) strainMid = revl.Strain; }
                 return UnitCommand.Wait(u.Id, 0.25f);
             }, 30);
             bool cast = Ev(sim, EventType.ActionStarted).Any(x => x.ActorId == "revl" && ((ActionStartedInfo)x.Payload).ActionId == "equipose");
@@ -167,12 +167,12 @@ static partial class Program
             var close = U(enemies.Syne, "close", Team.Rogue, 6, 0); var away = U(enemies.Alio, "away", Team.Rogue, 30, 0);
             var sim = DScript(null, wex, close, away, Dummy("pp", Team.Player, 0, -25, 3000f));
             Run(sim, u => UnitCommand.Wait(u.Id, 0.5f), 4);
-            bool closeHas = sim.GetUnit("close").HasStatus(DeliveranceParts.AttachmentsStatus) && Math.Abs(sim.GetUnit("close").EffectiveBlock() - 0.5f) < 1e-3f;
-            bool awayHas = sim.GetUnit("away").HasStatus(DeliveranceParts.AttachmentsStatus);
-            bool selfHas = sim.GetUnit("wex").HasStatus(DeliveranceParts.AttachmentsStatus);
+            bool closeHas = sim.GetUnit("close").HasStatus(StatusIds.Guarded) && Math.Abs(sim.GetUnit("close").EffectiveBlock() - 0.5f) < 1e-3f;
+            bool awayHas = sim.GetUnit("away").HasStatus(StatusIds.Guarded);
+            bool selfHas = sim.GetUnit("wex").HasStatus(StatusIds.Guarded);
             sim.TeleportUnit(sim.GetUnit("close"), new Vector3(-25, 0, 0), sim.GetUnit("close"));
             Run(sim, u => UnitCommand.Wait(u.Id, 0.5f), 4);
-            bool dropped = !sim.GetUnit("close").HasStatus(DeliveranceParts.AttachmentsStatus);
+            bool dropped = !sim.GetUnit("close").HasStatus(StatusIds.Guarded);
             Check(closeHas && !awayHas && !selfHas && dropped, "Last Attachments: the ally 6m off has 50% Block, the one 30m off and Wex itself don't; moved away, it comes off");
         }
 

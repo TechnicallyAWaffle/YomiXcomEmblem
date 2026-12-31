@@ -24,7 +24,7 @@ namespace TacticsGame.Core
         public ActionDefinition LinkedAction; // the action a stance/reaction fires (Take Aim's Snipe, Retaliate's shot)
         public ActionDefinition FromAction;   // the ability whose SelfStatuses it is (ArmsHits reads its TargetStatusesOnHit); null for others
         public float HealPerSecond;         // heals its holder while it lasts (Regeneration Seal; BattleSimulation.TickHealOverTime)
-        public float StrainPerSecond;       // strain its holder gains while it lasts (REDUCTION; BattleSimulation.TickHealOverTime)
+        public float StrainPerSecond;       // strain its holder gains while it lasts (PERPLEXION; below 0, CLARITY; BattleSimulation.TickHealOverTime)
         public float StrainOnWeakpointBreak;   // strain its holder gains for each weakpoint it breaks (negative: sheds it; Clear and Steady)
         public float BreakStun;             // BreaksOnDamage: the enemy whose hit breaks it is stunned this long (Regeneration Seal)
         public float HealOnExpire, HealMissingOnExpire;   // heals its holder when it runs out: a flat amount plus a share of missing health (Unmake The Harm)
@@ -67,7 +67,7 @@ namespace TacticsGame.Core
         public StatusTarget AppliesTo = StatusTarget.Any;
         [Tooltip("Health its holder regains per second while it lasts (Regeneration Seal).")]
         public float HealPerSecond;
-        [Tooltip("Strain its holder gains per second while it lasts (REDUCTION).")]
+        [Tooltip("Strain its holder gains per second while it lasts (PERPLEXION; below 0, CLARITY).")]
         public float StrainPerSecond;
         [Tooltip("Strain its holder gains for each enemy weakpoint it breaks while it lasts: negative sheds strain (Clear and Steady).")]
         public float StrainOnWeakpointBreak;
@@ -333,6 +333,8 @@ namespace TacticsGame.Core
         public bool HasStatus(string id) { return GetStatus(id) != null; }
         /// <summary>The status 'id' as 'origin' (a StatusSpec, an ability, an Etching) put it here: other abilities may hold their own beside it (StatusIds.StacksAcrossAbilities).</summary>
         public StatusEffect GetStatus(string id, object origin) { return Statuses.Find(s => s.Id == id && (!StatusIds.StacksAcrossAbilities(id) || Equals(s.Origin, origin))); }
+        /// <summary>Does it hold any of these statuses, from these specs (an ability's: another ability's of the same id doesn't count)?</summary>
+        public bool HasAnyOf(List<StatusSpec> specs) { return specs != null && specs.Exists(spec => spec != null && Statuses.Exists(s => s.Id == spec.Id && s.Origin == spec)); }
         /// <summary>Does any status give this rule?</summary>
         public bool HasFlag(StatusFlags flag) { return Statuses.Exists(s => s.Has(flag)); }
         public bool IsRooted { get { return HasFlag(StatusFlags.Rooted); } }
@@ -377,7 +379,7 @@ namespace TacticsGame.Core
         {
             var f = StatFold.Start;
             f.Take(GrowthModifiers, stat);
-            foreach (var s in Statuses) f.Take(s.Modifiers, stat);
+            TakeStatuses(ref f, stat);
             return f.Of(baseValue);
         }
 
@@ -385,8 +387,49 @@ namespace TacticsGame.Core
         public float StatusMultiplier(StatId stat)
         {
             var f = StatFold.Start;
-            foreach (var s in Statuses) f.Take(s.Modifiers, stat);
+            TakeStatuses(ref f, stat);
             return f.MultProduct;
+        }
+
+        /// <summary>What a second source of HASTE is worth beside the strongest (BattleRules.HasteFalloff, set as the unit joins a battle).</summary>
+        public float HasteFalloff = 0.5f;
+
+        /// <summary>The statuses' modifiers on 'stat', folded into 'f'. Action speed is the exception: its multipliers are sources of HASTE (HasteFold).</summary>
+        private void TakeStatuses(ref StatFold f, StatId stat)
+        {
+            if (stat != StatId.ActionSpeed) { foreach (var s in Statuses) f.Take(s.Modifiers, stat); return; }
+            foreach (var s in Statuses)
+                if (s.Modifiers != null) foreach (var m in s.Modifiers) if (m.Stat == stat && m.Op == ModOp.Add) f.Take(m.Op, m.Value);
+            f.Take(ModOp.Multiply, StatusHaste().Of(HasteFalloff));
+        }
+
+        private HasteFold StatusHaste()
+        {
+            var h = HasteFold.Start;
+            foreach (var s in Statuses)
+                if (s.Modifiers != null) foreach (var m in s.Modifiers) if (m.Stat == StatId.ActionSpeed && m.Op == ModOp.Multiply) h.Take(m.Value);
+            return h;
+        }
+
+        /// <summary>
+        /// How many times as fast HASTE on 'def' alone (ActionStat.Haste) makes it, on top of the unit's own action speed: all its
+        /// sources and the unit's folded together, over the unit's by themselves (which EffectiveActionSpeed counts).
+        /// </summary>
+        private float AbilityHaste(ActionDefinition def, List<ActionModifier> carried)
+        {
+            var all = StatusHaste();
+            bool any = TakeHaste(ref all, GrowthActionModifiers, def);
+            foreach (var s in Statuses) if (carried == null || !s.Has(StatusFlags.SpentOnAbility)) any |= TakeHaste(ref all, s.ActionModifiers, def);
+            any |= TakeHaste(ref all, carried, def);
+            return any ? all.Of(HasteFalloff) / StatusHaste().Of(HasteFalloff) : 1f;
+        }
+
+        private static bool TakeHaste(ref HasteFold h, List<ActionModifier> mods, ActionDefinition def)
+        {
+            bool any = false;
+            if (mods != null)
+                foreach (var m in mods) if (m.Stat == Core.ActionStat.Haste && m.Op == ModOp.Add && m.AppliesTo(def)) { h.Take(Mathf.Max(0.1f, 1f + m.Value)); any = true; }
+            return any;
         }
 
         /// <summary>
@@ -413,12 +456,7 @@ namespace TacticsGame.Core
                 if (carried != null) f.TakeMultiplies(carried, def, Core.ActionStat.Range);
             }
             float v = f.Of(baseValue);
-            // HASTE on the ability (ActionStat.Haste): its windup and recovery go (1 + Haste) times as fast.
-            if (stat == Core.ActionStat.Windup || stat == Core.ActionStat.Recovery)
-            {
-                float haste = ActionStat(def, Core.ActionStat.Haste, 0f, carried);
-                if (haste > 0f) v /= 1f + haste;
-            }
+            if (stat == Core.ActionStat.Windup || stat == Core.ActionStat.Recovery) v /= AbilityHaste(def, carried);
             if (stat == Core.ActionStat.Cooldown) v *= CooldownMult();
             for (int i = 0; i < States.Count; i++) v = States[i].AdjustActionStat(def, stat, v);
             return Stats.AllowsNegative(stat) ? v : Mathf.Max(0f, v);
@@ -680,6 +718,7 @@ namespace TacticsGame.Core
             return new Unit
             {
                 Id = Id, DisplayName = DisplayName, Team = Team, BasicAttackId = BasicAttackId,
+                HasteFalloff = HasteFalloff,
                 MaxHealth = MaxHealth, Health = Health, Block = Block, BaseDodge = BaseDodge, ReactionSpeed = ReactionSpeed,
                 Strain = Strain, MaxStrain = MaxStrain, StrainRecoveryPerSecond = StrainRecoveryPerSecond, StrainRecoveryDelay = StrainRecoveryDelay, LastStrainGainAt = LastStrainGainAt,
                 ActionSpeed = ActionSpeed, MoveSpeed = MoveSpeed, DashDistance = DashDistance,

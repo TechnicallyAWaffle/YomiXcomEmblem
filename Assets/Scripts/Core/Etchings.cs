@@ -346,7 +346,7 @@ namespace TacticsGame.Core
         public const string SteadyCenter = "steady_center";
         public const string ClarityFromAggravation = "clarity_from_aggravation";
         public const string SightBeyondSight = "sight_beyond_sight";
-        public const string FlowStateStatus = StatusIds.FlowState;
+        public const string FlowState = "flow_state";   // the Origin of the EVASIVE it gives
         public const string DesecratedStatus = "desecrated";
         public const string ClosingWindup = "closing_windup";
         public const string Compiled = "compiled";
@@ -449,7 +449,7 @@ namespace TacticsGame.Core
             float every = Mathf.Max(BattleSimulation.TickLength, first.Param("every", 0.1f)), seconds = Mathf.Max(every, first.Param("seconds", 1f));
             u.Timers[ClarityNext] = sim.Now + every;
             u.Timers[ClarityLeft] = Mathf.Round(seconds / every);
-            sim.ApplyStatus(u, new StatusEffect { Id = StatusIds.Clarity, SourceId = u.Id, ExpiresAt = sim.Now + seconds + BattleSimulation.TickLength }, u);
+            sim.ApplyStatus(u, new StatusEffect { Id = StatusIds.Clarity, SourceId = u.Id, Origin = ClarityFromAggravation, ExpiresAt = sim.Now + seconds + BattleSimulation.TickLength }, u);
         }
 
         /// <summary>Dissipation: 'blocked' damage its Block stopped sheds that much strain.</summary>

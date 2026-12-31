@@ -65,14 +65,14 @@ static partial class Program
                 var l = sim.GetUnit(leader0);
                 if (book.Packs[0].Mood == PackMood.Prowl) minLeader = Mathf.Min(minLeader, Flat2(l.Position, p.Position));
                 fatedSeen |= p.HasStatus(StatusIds.Fated);
-                slowSeen |= p.HasStatus(TestKits.HowlSlowed);
-                frenzy |= sim.State.Units.Any(u => u.HasStatus(PackAI.FrenzyStatus));
+                slowSeen |= p.HasStatus(StatusIds.MovementSlowed);
+                frenzy |= sim.State.Units.Any(u => u.HasStatus(StatusIds.Swiftness));
             });
             int howls = Ev(sim, EventType.ActionStarted).Count(e => ((ActionStartedInfo)e.Payload).ActionId == "howling_lament");
             int howlsByOthers = Ev(sim, EventType.ActionStarted).Count(e => ((ActionStartedInfo)e.Payload).ActionId == "howling_lament" && e.ActorId != leader0);
             Check(howls >= 1 && howlsByOthers == 0, "Pack: only the leader howls (" + howls + " howl(s), " + howlsByOthers + " by others, first at " + Ev(sim, EventType.ActionStarted).Where(e => ((ActionStartedInfo)e.Payload).ActionId == "howling_lament").Select(e => e.SimTime.ToString("0.00")).FirstOrDefault() + "s)");
             Check(fatedSeen && slowSeen, "Howling Lament: the target is FATED and slowed");
-            Check(frenzy, "Pack: the howl sets the pack on its target (frenzy: +4 move speed)");
+            Check(frenzy, "Pack: the howl sets the pack on its target (SWIFTNESS: +4 move speed)");
             float bites = DamageBy(sim, "ravenous_jaws", "p");
             Check(bites > 0f, "Attack: the pack bites its prey (" + bites.ToString("0") + " damage)");
             Check(minLeader >= 8f, "Prowl: the leader keeps its distance while prowling (closest " + minLeader.ToString("0.0") + "m)");

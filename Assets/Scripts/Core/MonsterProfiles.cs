@@ -248,7 +248,7 @@ namespace TacticsGame.Core
                 if (Flat(unit.Position, c) > range) continue;
                 int count = 0;
                 foreach (var e in sim.EnemiesOf(unit))
-                    if (Flat(e.Position, c) - e.BodyRadius <= radius && (!freshOnly || !e.HasStatus(StatusIds.Decayed))) count++;
+                    if (Flat(e.Position, c) - e.BodyRadius <= radius && (!freshOnly || !e.HasAnyOf(def.AuraStatuses))) count++;
                 if (count > best) { best = count; center = c; }
             }
             return best > 0;

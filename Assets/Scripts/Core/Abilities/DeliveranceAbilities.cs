@@ -7,7 +7,7 @@ namespace TacticsGame.Core
     // Deliverance (the final boss) and its parts. Plain data where it can be:
     //   Disassociate      - basic_attack putting PERPLEXITY on its target (TargetStatusesOnHit).
     //   Festival Of Colors - self_buff: faster actions and walking, and the status Joyous Dance needs.
-    //   Q-<%~=}\..?9RG*   - area_attack line putting REDUCTION (slowed, StrainPerSecond) on everyone it catches.
+    //   Q-<%~=}\..?9RG*   - area_attack line putting SLOWED and PERPLEXION on everyone it catches.
     //   Widen The Scope   - area_attack line through walls, knocking back (Displace AwayFromSource).
 
     /// <summary>
@@ -343,18 +343,17 @@ namespace TacticsGame.Core
         {
             var u = a.Actor;
             float seconds = Mathf.Max(BattleSimulation.TickLength, a.ResolveAt - sim.Now);
-            sim.ApplyStatus(u, new StatusEffect
-            {
-                Id = DeliveranceParts.EquiposeStatus, SourceId = u.Id, ExpiresAt = a.ResolveAt + BattleSimulation.TickLength,
-                Flags = StatusFlags.Unstoppable | StatusFlags.StunImmune, StrainPerSecond = -u.Strain / seconds,
-            }, u);
+            float until = a.ResolveAt + BattleSimulation.TickLength, drain = -u.Strain / seconds;
+            sim.ApplyStatus(u, new StatusEffect { Id = StatusIds.Unstoppable, SourceId = u.Id, Origin = a.Definition, ExpiresAt = until, Flags = StatusFlags.Unstoppable }, u);
+            sim.ApplyStatus(u, new StatusEffect { Id = StatusIds.Clarity, SourceId = u.Id, Origin = a.Definition, ExpiresAt = until, StrainPerSecond = drain }, u);
         }
 
         public override void OnResolve(BattleSimulation sim, ActionInstance a, List<SimEffect> effects)
         {
             var u = a.Actor;
             sim.AddStrain(u, -u.Strain);   // whatever the drain's steps left
-            if (u.HasStatus(DeliveranceParts.EquiposeStatus)) sim.RemoveStatus(u, DeliveranceParts.EquiposeStatus);
+            sim.RemoveStatus(u, u.GetStatus(StatusIds.Unstoppable, a.Definition));
+            sim.RemoveStatus(u, u.GetStatus(StatusIds.Clarity, a.Definition));
             sim.EmitFx(u, null, "equipose", a.Definition, u.Position, a.Stat(ActionStat.AreaRadius));
             foreach (var t in sim.UnitsInArea(u, a.Definition, u.Position))
                 effects.Add(new AttackEffect { Source = u, TargetId = t.Id, Definition = a.Definition, DamageMultiplier = a.DamageMultiplier, Tag = a.Tag, IgnoreRange = true, IgnoreCover = true });

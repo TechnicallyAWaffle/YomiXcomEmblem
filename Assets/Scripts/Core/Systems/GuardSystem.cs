@@ -10,6 +10,9 @@ namespace TacticsGame.Core
     public class GuardState : ControlState
     {
         public string StatusId;          // the status that times and shows it; it is over with that
+        public object Origin;            // ...and which ability's: another's status of the same id is no part of it
+        /// <summary>That status, while the unit still has it.</summary>
+        public StatusEffect Status { get { return Unit.GetStatus(StatusId, Origin); } }
         public float FromYaw, Yaw;       // the side it was held toward and the one it has been moved to, in degrees...
         public float TurnedAt;           // ...since when (GuardRules.TurnSeconds)
         public float Block, StunTaken = 1f;
@@ -55,9 +58,9 @@ namespace TacticsGame.Core
             else
             {
                 g.FromYaw = YawNow(g);
-                if (g.StatusId != status.Id) sim.RemoveStatus(u, g.StatusId);   // one shield at a time
+                if (g.Status != status) sim.RemoveStatus(u, g.Status);   // one shield at a time
             }
-            g.StatusId = status.Id; g.Yaw = yaw; g.TurnedAt = sim.Now;
+            g.StatusId = status.Id; g.Origin = status.Origin; g.Yaw = yaw; g.TurnedAt = sim.Now;
             g.Block = Mathf.Clamp01(block * u.Stat(StatId.GuardBlock, 1f)); g.StunTaken = stun;
             sim.Emit(EventType.GuardRaised, u.Id, null, new GuardInfo { StatusId = status.Id, FromYaw = g.FromYaw, Yaw = yaw, TurnSeconds = Rules.TurnSeconds, Arc = Rules.Arc, EndsAt = status.ExpiresAt });
         }
@@ -66,7 +69,7 @@ namespace TacticsGame.Core
         public GuardState Of(Unit u)
         {
             var g = u != null ? u.GetState<GuardState>() : null;
-            return g != null && g.BrokenAt < 0f && u.HasStatus(g.StatusId) ? g : null;
+            return g != null && g.BrokenAt < 0f && g.Status != null ? g : null;
         }
 
         /// <summary>The side it faces now, in degrees (moving over to its new one: GuardRules.TurnSeconds).</summary>
@@ -98,7 +101,7 @@ namespace TacticsGame.Core
             var g = u.GetState<GuardState>();
             if (g == null || hit.Source == null || hit.Source == u || BlockBehavior.FullGuard(u) != null) return;
             if (GoesRound(hit.Definition) || (hit.Effect != null && hit.Effect.PastShields)) return;
-            bool up = g.BrokenAt < 0f ? u.HasStatus(g.StatusId) : g.BrokenAt >= sim.Now - 1e-4f;   // hits landing together all meet it
+            bool up = g.BrokenAt < 0f ? g.Status != null : g.BrokenAt >= sim.Now - 1e-4f;   // hits landing together all meet it
             if (!up || !Covers(u, g, hit.Origin)) return;
             hit.Guarded = true;
             hit.Block = Mathf.Clamp01(hit.Block + g.Block);
@@ -112,7 +115,7 @@ namespace TacticsGame.Core
             var g = Of(hit.Target);
             if (g == null) return;
             g.BrokenAt = sim.Now;
-            sim.RemoveStatus(hit.Target, g.StatusId);
+            sim.RemoveStatus(hit.Target, g.Status);
             sim.Emit(EventType.GuardBroke, hit.Target.Id, hit.Source.Id);
             sim.BlockDownFor(hit.Target, sim.Rules.HeavyBlockCooldown);
         }

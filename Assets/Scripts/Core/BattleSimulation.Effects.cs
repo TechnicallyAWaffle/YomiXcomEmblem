@@ -25,7 +25,7 @@ namespace TacticsGame.Core
                 float heal = 0f, strain = 0f;
                 foreach (var s in u.Statuses) { if (s.HealPerSecond > 0f) heal += s.HealPerSecond * step; strain += s.StrainPerSecond * step; }
                 strain += u.StrainDrift * step;   // a Makina's decay
-                if (strain != 0f) AddStrain(u, strain);   // REDUCTION builds it; EQUIPOSE sheds it
+                if (strain != 0f) AddStrain(u, strain);   // PERPLEXION builds it; CLARITY sheds it
                 heal = Mathf.Min(heal, u.MaxHealth - u.Health);
                 if (heal <= 1e-4f) continue;
                 u.Health += heal;

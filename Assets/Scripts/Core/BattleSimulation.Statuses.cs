@@ -151,6 +151,16 @@ namespace TacticsGame.Core
             return any;
         }
 
+        /// <summary>Take off 'u' the statuses 'specs' (an ability's) gave it, if 'sourceId' put them there. Others' of the same ids stay.</summary>
+        public void RemoveStatusesFrom(Unit u, List<StatusSpec> specs, string sourceId)
+        {
+            foreach (var spec in specs)
+            {
+                var s = spec != null ? u.GetStatus(spec.Id, spec) : null;
+                if (s != null && s.SourceId == sourceId) RemoveStatus(u, s);
+            }
+        }
+
         /// <summary>Take this one status off 'u' (another ability's of the same id stays).</summary>
         public bool RemoveStatus(Unit u, StatusEffect status)
         {

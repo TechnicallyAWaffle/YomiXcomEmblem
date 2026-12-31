@@ -84,7 +84,7 @@ MonoBehaviour:
   SelfStatuses: []
   SelfStatusesOnWindup: 0
   TargetStatusesOnHit:
-  - Id: withering
+  - Id: movement_slowed
     Duration: 2.5
     Modifiers:
     - Stat: 7

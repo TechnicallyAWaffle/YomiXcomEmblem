@@ -81,17 +81,6 @@ MonoBehaviour:
       Heavy Impacts break the shield
     NameInText: 0
     Keywords: []
-  - Id: braced
-    Name: 
-    Word: BRACED
-    Color: {r: 0.4, g: 0.65, b: 1, a: 1}
-    CountsUp: 0
-    Hidden: 0
-    Important: 0
-    Tether: 0
-    Description: Gains bonus Block and immunity to stun
-    NameInText: 0
-    Keywords: []
   - Id: broken_ascension
     Name: Broken Ascension
     Word: ASCENDED
@@ -156,7 +145,7 @@ MonoBehaviour:
     Hidden: 0
     Important: 0
     Tether: 0
-    Description: 
+    Description: Shedding Strain over time
     NameInText: 0
     Keywords: []
   - Id: clear_and_steady
@@ -203,17 +192,6 @@ MonoBehaviour:
     Description: Conjecture is ready
     NameInText: 0
     Keywords: []
-  - Id: counterpoise
-    Name: Full Block
-    Word: COUNTERPOISE
-    Color: {r: 0.55, g: 0.85, b: 1, a: 1}
-    CountsUp: 0
-    Hidden: 0
-    Important: 0
-    Tether: 0
-    Description: Gain 100% Block
-    NameInText: 0
-    Keywords: []
   - Id: countersign
     Name: Countersign
     Word: COUNTERSIGN
@@ -240,17 +218,6 @@ MonoBehaviour:
     - Cripple
     - Cripples
     - Crippling
-  - Id: decayed
-    Name: 
-    Word: 
-    Color: {r: 0, g: 0, b: 0, a: 0}
-    CountsUp: 0
-    Hidden: 0
-    Important: 0
-    Tether: 0
-    Description: Slowed while it stays inside the decay.
-    NameInText: 0
-    Keywords: []
   - Id: desecrated
     Name: Desecrated
     Word: DESECRATED
@@ -260,17 +227,6 @@ MonoBehaviour:
     Important: 1
     Tether: 0
     Description: 
-    NameInText: 0
-    Keywords: []
-  - Id: discomposed
-    Name: Discomposed
-    Word: DISCOMPOSED
-    Color: {r: 0.95, g: 0.5, b: 0.75, a: 1}
-    CountsUp: 0
-    Hidden: 0
-    Important: 1
-    Tether: 0
-    Description: Gaining Strain over time
     NameInText: 0
     Keywords: []
   - Id: diverged
@@ -285,17 +241,6 @@ MonoBehaviour:
       second, returning to Composed form upon reaching 0. '
     NameInText: 0
     Keywords: []
-  - Id: equipose
-    Name: Equipose
-    Word: EQUIPOSE
-    Color: {r: 0.55, g: 1, b: 0.45, a: 1}
-    CountsUp: 0
-    Hidden: 0
-    Important: 1
-    Tether: 0
-    Description: 
-    NameInText: 0
-    Keywords: []
   - Id: evasive
     Name: 
     Word: EVASIVE
@@ -305,17 +250,6 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Gain bonus Dodge chance
-    NameInText: 0
-    Keywords: []
-  - Id: exort
-    Name: Exort
-    Word: EXORT
-    Color: {r: 0.55, g: 0.3, b: 0.7, a: 1}
-    CountsUp: 0
-    Hidden: 0
-    Important: 0
-    Tether: 0
-    Description: Sheds Strain per second. Nearby enemies gain Strain per second
     NameInText: 0
     Keywords: []
   - Id: fated
@@ -352,17 +286,6 @@ MonoBehaviour:
     Description: 
     NameInText: 0
     Keywords: []
-  - Id: flow_state
-    Name: Flow state
-    Word: FLOW STATE
-    Color: {r: 0.5, g: 0.9, b: 1, a: 1}
-    CountsUp: 0
-    Hidden: 0
-    Important: 1
-    Tether: 0
-    Description: 
-    NameInText: 0
-    Keywords: []
   - Id: flurry
     Name: Flurry
     Word: FLURRY
@@ -379,28 +302,6 @@ MonoBehaviour:
     Word: 
     Color: {r: 0.6, g: 1, b: 0.7, a: 1}
     CountsUp: 1
-    Hidden: 0
-    Important: 0
-    Tether: 0
-    Description: 
-    NameInText: 0
-    Keywords: []
-  - Id: frenzied
-    Name: Frenzied
-    Word: FRENZIED
-    Color: {r: 0.8, g: 0.25, b: 0.3, a: 1}
-    CountsUp: 0
-    Hidden: 0
-    Important: 0
-    Tether: 0
-    Description: Gain HASTE while attacking your target
-    NameInText: 0
-    Keywords: []
-  - Id: frenzy
-    Name: 
-    Word: 
-    Color: {r: 0, g: 0, b: 0, a: 0}
-    CountsUp: 0
     Hidden: 0
     Important: 0
     Tether: 0
@@ -453,15 +354,26 @@ MonoBehaviour:
     Keywords:
     - Guard Break
     - Guard Breaks
-  - Id: hastened
-    Name: Hastened
-    Word: HASTENED
-    Color: {r: 1, g: 0.85, b: 0.4, a: 1}
+  - Id: guarded
+    Name: Guarded
+    Word: GUARDED
+    Color: {r: 0.95, g: 0.85, b: 0.55, a: 1}
     CountsUp: 0
     Hidden: 0
     Important: 0
     Tether: 0
-    Description: A burst of Action Speed
+    Description: Gain Bonus Block
+    NameInText: 0
+    Keywords: []
+  - Id: haste
+    Name: Haste
+    Word: HASTE
+    Color: {r: 0.45, g: 1, b: 1, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Tether: 0
+    Description: Gain Bonus Action Speed
     NameInText: 0
     Keywords: []
   - Id: hidden
@@ -473,17 +385,6 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Cannot be targeted by abilities. Removed upon taking damage or being stunned
-    NameInText: 0
-    Keywords: []
-  - Id: howl_slowed
-    Name: Hunted
-    Word: SLOWED
-    Color: {r: 0.55, g: 0.6, b: 0.85, a: 1}
-    CountsUp: 0
-    Hidden: 0
-    Important: 0
-    Tether: 0
-    Description: The pack has chosen its target
     NameInText: 0
     Keywords: []
   - Id: hysteria
@@ -513,6 +414,10 @@ MonoBehaviour:
     - Immobilize
     - Immobilizes
     - Immobilizing
+    - Root
+    - Rooted
+    - Roots
+    - Rooting
   - Id: incessant
     Name: Re-cast
     Word: INCESSANT
@@ -546,17 +451,6 @@ MonoBehaviour:
     Important: 1
     Tether: 0
     Description: The next two abilities used have no recovery.
-    NameInText: 0
-    Keywords: []
-  - Id: last_attachments
-    Name: attached
-    Word: LAST ATTACHMENTS
-    Color: {r: 0.9, g: 0.8, b: 1, a: 1}
-    CountsUp: 0
-    Hidden: 0
-    Important: 0
-    Tether: 0
-    Description: 
     NameInText: 0
     Keywords: []
   - Id: last_stand
@@ -605,18 +499,6 @@ MonoBehaviour:
     NameInText: 0
     Keywords:
     - Marks
-  - Id: measured
-    Name: Measured
-    Word: SLOWED
-    Color: {r: 0.55, g: 0.6, b: 0.9, a: 1}
-    CountsUp: 0
-    Hidden: 0
-    Important: 0
-    Tether: 0
-    Description: Slowed and MARKED, reducing Dodge Chance and causing incoming abilities
-      to gain accuracy
-    NameInText: 0
-    Keywords: []
   - Id: melded
     Name: Melded
     Word: MELDED
@@ -626,17 +508,6 @@ MonoBehaviour:
     Important: 1
     Tether: 0
     Description: 
-    NameInText: 0
-    Keywords: []
-  - Id: mental_currents
-    Name: Mental CurrentsMental Weapon
-    Word: CURRENTS
-    Color: {r: 0.45, g: 0.95, b: 0.85, a: 1}
-    CountsUp: 0
-    Hidden: 0
-    Important: 0
-    Tether: 0
-    Description: Gain Bonus Dodge Chance and Movement Speed
     NameInText: 0
     Keywords: []
   - Id: mesmerized
@@ -662,17 +533,6 @@ MonoBehaviour:
     Description: 
     NameInText: 0
     Keywords: []
-  - Id: monostep
-    Name: Monostep
-    Word: MONOSTEP
-    Color: {r: 0.9, g: 0.95, b: 1, a: 1}
-    CountsUp: 0
-    Hidden: 0
-    Important: 0
-    Tether: 0
-    Description: Gain a burst of decaying Movement Speed
-    NameInText: 0
-    Keywords: []
   - Id: movement_slowed
     Name: Slowed
     Word: SLOWED
@@ -696,28 +556,6 @@ MonoBehaviour:
       next attack you land on them, consuming this effect.
     NameInText: 0
     Keywords: []
-  - Id: paranoia
-    Name: Paranoia
-    Word: PARANOIA
-    Color: {r: 0.6, g: 0.35, b: 0.75, a: 1}
-    CountsUp: 0
-    Hidden: 0
-    Important: 0
-    Tether: 0
-    Description: Gaining Strain over time
-    NameInText: 0
-    Keywords: []
-  - Id: paranoia_relief
-    Name: Paranoia
-    Word: 
-    Color: {r: 0, g: 0, b: 0, a: 0}
-    CountsUp: 0
-    Hidden: 0
-    Important: 0
-    Tether: 0
-    Description: Shedding Strain over time
-    NameInText: 2
-    Keywords: []
   - Id: parrying
     Name: Parrying
     Word: PARRY
@@ -727,6 +565,17 @@ MonoBehaviour:
     Important: 1
     Tether: 0
     Description: Nullify the damage and stun from the next attack that hits you
+    NameInText: 0
+    Keywords: []
+  - Id: perplexion
+    Name: Perplexion
+    Word: PERPLEXION
+    Color: {r: 0.95, g: 0.5, b: 0.75, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 1
+    Tether: 0
+    Description: Gaining Strain over time
     NameInText: 0
     Keywords: []
   - Id: perplexity
@@ -750,17 +599,6 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Preparing a powerful blow
-    NameInText: 0
-    Keywords: []
-  - Id: quickened
-    Name: Haste
-    Word: HASTE
-    Color: {r: 0.45, g: 1, b: 1, a: 1}
-    CountsUp: 0
-    Hidden: 0
-    Important: 0
-    Tether: 0
-    Description: Gain Bonus Action Speed
     NameInText: 0
     Keywords: []
   - Id: rapid_chain
@@ -795,17 +633,6 @@ MonoBehaviour:
     Tether: 0
     Description: The next Parry has no windup or cooldown
     NameInText: 0
-    Keywords: []
-  - Id: reduction
-    Name: Reduction
-    Word: REDUCTION
-    Color: {r: 0.55, g: 0.75, b: 0.3, a: 1}
-    CountsUp: 0
-    Hidden: 0
-    Important: 1
-    Tether: 0
-    Description: Reduced Movement Speed and gain Strain over time
-    NameInText: 1
     Keywords: []
   - Id: regeneration_seal
     Name: Regeneration Seal
@@ -853,20 +680,6 @@ MonoBehaviour:
     Description: 
     NameInText: 0
     Keywords: []
-  - Id: rooted
-    Name: Rooted
-    Word: ROOTED
-    Color: {r: 0.65, g: 0.45, b: 0.25, a: 1}
-    CountsUp: 0
-    Hidden: 0
-    Important: 0
-    Tether: 0
-    Description: Can't move or dash.
-    NameInText: 0
-    Keywords:
-    - Root
-    - Roots
-    - Rooting
   - Id: ruptured
     Name: Ruptured
     Word: RUPTURED
@@ -888,18 +701,7 @@ MonoBehaviour:
     Hidden: 0
     Important: 0
     Tether: 0
-    Description: Attacks are redirected to Sanctity's caster
-    NameInText: 0
-    Keywords: []
-  - Id: saviors_guard
-    Name: Guarded
-    Word: GUARDED
-    Color: {r: 0.95, g: 0.85, b: 0.55, a: 1}
-    CountsUp: 0
-    Hidden: 0
-    Important: 0
-    Tether: 0
-    Description: Gain Bonus Block
+    Description: Attacks on allies within Sanctity are redirected to this unit
     NameInText: 0
     Keywords: []
   - Id: see_before_itself
@@ -981,17 +783,6 @@ MonoBehaviour:
     Description: 
     NameInText: 0
     Keywords: []
-  - Id: splitting
-    Name: 
-    Word: 
-    Color: {r: 0, g: 0, b: 0, a: 0}
-    CountsUp: 0
-    Hidden: 1
-    Important: 0
-    Tether: 0
-    Description: 
-    NameInText: 0
-    Keywords: []
   - Id: strange_axis
     Name: Strange Axis
     Word: AXIS
@@ -1001,6 +792,17 @@ MonoBehaviour:
     Important: 0
     Tether: 0
     Description: Damage taken is converted to Strain increases instead
+    NameInText: 0
+    Keywords: []
+  - Id: swiftness
+    Name: Swiftness
+    Word: SWIFTNESS
+    Color: {r: 0.9, g: 0.95, b: 1, a: 1}
+    CountsUp: 0
+    Hidden: 0
+    Important: 0
+    Tether: 0
+    Description: Gain Bonus Movement Speed
     NameInText: 0
     Keywords: []
   - Id: trance
@@ -1084,29 +886,6 @@ MonoBehaviour:
     Keywords:
     - Voiding
     - Voided
-  - Id: withdrawal
-    Name: Withdrawal
-    Word: WITHDRAWN
-    Color: {r: 0.45, g: 0.45, b: 0.6, a: 1}
-    CountsUp: 0
-    Hidden: 0
-    Important: 0
-    Tether: 0
-    Description: Reducing Strain over time
-    NameInText: 0
-    Keywords:
-    - Withdrawn
-  - Id: withering
-    Name: Withering
-    Word: WITHERING
-    Color: {r: 0.55, g: 0.75, b: 0.3, a: 1}
-    CountsUp: 0
-    Hidden: 0
-    Important: 0
-    Tether: 0
-    Description: Slowed while the decay is channeled into it.
-    NameInText: 0
-    Keywords: []
   - Id: wrath
     Name: Wrath
     Word: WRATH

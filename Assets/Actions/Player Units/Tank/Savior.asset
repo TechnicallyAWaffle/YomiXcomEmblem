@@ -83,7 +83,7 @@ MonoBehaviour:
   SelfStatuses: []
   SelfStatusesOnWindup: 0
   TargetStatusesOnHit:
-  - Id: saviors_guard
+  - Id: guarded
     Duration: 2
     Modifiers:
     - Stat: 5

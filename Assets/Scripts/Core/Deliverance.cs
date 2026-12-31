@@ -24,9 +24,6 @@ namespace TacticsGame.Core
         public const string UnboundTime = "unbound_time";
         public const string HuntsTheSquad = "hunts_the_squad";
 
-        /// <summary>The status a splitting unit holds through its windup: Unkillable, Unstoppable, no dodging, no stun lands.</summary>
-        public const string SplittingStatus = "splitting";
-
         /// <summary>
         /// The HoldingOn hook (BattleSimulation.HoldsOn): a unit with Split The Minds still to come holds on at 1 health, and
         /// the split starts (once).
@@ -47,13 +44,12 @@ namespace TacticsGame.Core
         /// the air over it.</summary>
         private static void BeginSplit(BattleSimulation sim, Unit u, ActionDefinition split)
         {
+            sim.ApplyStatus(u, new StatusEffect { Id = StatusIds.Unstoppable, SourceId = u.Id, Origin = SplitTheMinds, ExpiresAt = float.MaxValue, Flags = StatusFlags.Unstoppable }, u);
             sim.ApplyStatus(u, new StatusEffect
             {
-                Id = SplittingStatus, SourceId = u.Id, ExpiresAt = float.MaxValue,
-                Flags = StatusFlags.Unkillable | StatusFlags.Unstoppable | StatusFlags.StunImmune,
-                Modifiers = new List<Modifier> { Modifier.Mult(StatId.Dodge, 0f) },
+                Id = StatusIds.Unkillable, SourceId = u.Id, Origin = SplitTheMinds, ExpiresAt = float.MaxValue, Flags = StatusFlags.Unkillable,
+                Modifiers = new List<Modifier> { Modifier.Mult(StatId.Dodge, 0f) },   // and it can't dodge
             }, u);
-            sim.ApplyStatus(u, new StatusEffect { Id = StatusIds.Unkillable, SourceId = u.Id, ExpiresAt = float.MaxValue }, u);   // shown as UNKILLABLE
             sim.ForceAction(u, split, u.Id);
             float windup = u.ActiveAction != null ? Mathf.Max(BattleSimulation.TickLength, u.ActiveAction.ResolveAt - sim.Now) : BattleSimulation.TickLength;
             sim.StunAllBut(u, windup);
@@ -61,7 +57,7 @@ namespace TacticsGame.Core
         }
 
         /// <summary>Is 'u' winding up its split (no stun, not even Unravel, stops it)?</summary>
-        public static bool IsSplitting(Unit u) { return u != null && u.HasStatus(SplittingStatus); }
+        public static bool IsSplitting(Unit u) { return u != null && u.GetStatus(StatusIds.Unkillable, SplitTheMinds) != null; }
 
         /// <summary>The side Deliverance's parts fight on in phase two: the enemies' (phase one, Deliverance itself is on a side
         /// of its own, Team.Rogue, against everyone).</summary>
@@ -100,8 +96,8 @@ namespace TacticsGame.Core
                 sim.PushUnit(o, o.Position + (away.sqrMagnitude > 1e-6f ? away.normalized : Vector3.forward) * shove, sim.Rules.Deliverance.PartScatterSeconds, u);
             }
             // It is gone into its parts: not a kill anyone made.
-            sim.RemoveStatus(u, SplittingStatus);
-            sim.RemoveStatus(u, StatusIds.Unkillable);
+            sim.RemoveStatus(u, u.GetStatus(StatusIds.Unstoppable, SplitTheMinds));
+            sim.RemoveStatus(u, u.GetStatus(StatusIds.Unkillable, SplitTheMinds));
             u.Health = 0f;
             u.LastAttackerId = u.Id; u.LastHitAction = def; u.LastHitTag = "split";
         }

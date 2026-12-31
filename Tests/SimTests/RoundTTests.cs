@@ -27,8 +27,8 @@ static partial class Program
             var sim = new BattleSimulation(st, 3, enemyAI: new WaitAI());
             int n = 0;
             Run(sim, u => n++ == 0 ? UnitCommand.UseActionAt(u.Id, A(u, "trammels"), new Vector3(0, 0, 10)) : UnitCommand.Wait(u.Id, 0.5f), 12);
-            var roots = Ev(sim, EventType.StatusApplied).Where(x => (string)x.Payload == StatusIds.Rooted).ToList();
-            var gone = Ev(sim, EventType.StatusExpired).Where(x => (string)x.Payload == StatusIds.Rooted && (x.TargetId ?? x.ActorId) == "e1").Select(x => x.SimTime).FirstOrDefault();
+            var roots = Ev(sim, EventType.StatusApplied).Where(x => (string)x.Payload == StatusIds.Immobilized).ToList();
+            var gone = Ev(sim, EventType.StatusExpired).Where(x => (string)x.Payload == StatusIds.Immobilized && (x.TargetId ?? x.ActorId) == "e1").Select(x => x.SimTime).FirstOrDefault();
             float lasted = gone - roots.Where(x => x.TargetId == "e1").Select(x => x.SimTime).FirstOrDefault();
             Check(DamageTo(sim, "e1", "trammels") == 14f && DamageTo(sim, "e2", "trammels") == 14f && DamageTo(sim, "far", "trammels") == 0f
                   && roots.Select(x => x.TargetId).OrderBy(x => x).SequenceEqual(new[] { "e1", "e2" }) && Math.Abs(lasted - 2f) < 0.05f,

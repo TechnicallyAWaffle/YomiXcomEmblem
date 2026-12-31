@@ -128,7 +128,7 @@ MonoBehaviour:
     KeepsBlock: 0
     Unstoppable: 0
     RedirectsHits: 0
-  - Id: measured
+  - Id: movement_slowed
     Duration: 2
     Modifiers:
     - Stat: 7

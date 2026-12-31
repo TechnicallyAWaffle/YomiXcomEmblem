@@ -57,7 +57,7 @@ MonoBehaviour:
   LineWidth: 1
   AreaHeight: 0
   AuraStatuses:
-  - Id: howl_slowed
+  - Id: movement_slowed
     Duration: 2
     Modifiers:
     - Stat: 7

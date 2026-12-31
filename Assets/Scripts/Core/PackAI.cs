@@ -67,8 +67,8 @@ namespace TacticsGame.Core
         public float AttackSeconds = 3f;
         public float AttackSpeedBonus = 4f;
 
-        /// <summary>The status a pack on the attack has (AttackSpeedBonus move speed).</summary>
-        public const string FrenzyStatus = "frenzy";
+        /// <summary>The Origin of the SWIFTNESS a pack on the attack has (AttackSpeedBonus move speed).</summary>
+        public const string PackAttack = "pack_attack";
 
         /// <summary>Which pack kind a unit is: its class, by name (packs are one kind each).</summary>
         protected virtual string KindOf(Unit u) { return u.DisplayName; }
@@ -239,7 +239,7 @@ namespace TacticsGame.Core
                 if (m == null || !m.IsAlive) continue;
                 sim.ApplyStatus(m, new StatusEffect
                 {
-                    Id = FrenzyStatus, SourceId = pack.LeaderId, ExpiresAt = pack.MoodUntil,
+                    Id = StatusIds.Swiftness, SourceId = pack.LeaderId, Origin = PackAttack, ExpiresAt = pack.MoodUntil,
                     Modifiers = new List<Modifier> { Modifier.Add(StatId.MoveSpeed, AttackSpeedBonus) },
                 }, sim.GetUnit(pack.LeaderId));
                 if (m.Phase == UnitPhase.Ready || m.Phase == UnitPhase.Moving || m.Waiting) sim.Wake(m);   // set off at once

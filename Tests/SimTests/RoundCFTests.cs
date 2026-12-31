@@ -118,13 +118,13 @@ static partial class Program
             var broken = sim.GetUnit("e").GetStatus(StatusIds.GuardBroken);
             Check(blocked < 9f && Near(HitsOn(sim, "e").Last(), 10f) && broken != null && broken.ExpiresAt > sim.Now + 0.5f, "Verification: " + blocked + " through its Block, then " + HitsOn(sim, "e").Last() + " and Guard Broken");
 
-            var stunner = Shot("stunner", 20f, a => { a.StunDuration = 1f; a.TargetStatusesOnHit.Add(new StatusSpec { Id = StatusIds.Rooted, Duration = 2f }.With(StatusFlags.Rooted)); });
+            var stunner = Shot("stunner", 20f, a => { a.StunDuration = 1f; a.TargetStatusesOnHit.Add(new StatusSpec { Id = StatusIds.Immobilized, Duration = 2f }.With(StatusFlags.Rooted)); });
             sim = Range(new[] { stunner }, Dummy("e", Team.Enemy, 0, 8, 5000f), Dummy("n", Team.Enemy, 6, 8, 5000f), Dummy("x", Team.Enemy, 0, 28, 5000f));
             give(sim, new[] { bounce });
             RunTo(sim, 1f, Script(UnitCommand.UseAction("s", stunner, "e")));
             float full = HitsOn(sim, "e").FirstOrDefault(), half = HitsOn(sim, "n").FirstOrDefault();
             Func<string, float> stunOf = id => Ev(sim, EventType.Stun).Where(x => x.TargetId == id).Select(x => ((StunInfo)x.Payload).Duration).DefaultIfEmpty(0f).First();
-            var rootE = sim.GetUnit("e").GetStatus(StatusIds.Rooted); var rootN = sim.GetUnit("n").GetStatus(StatusIds.Rooted);
+            var rootE = sim.GetUnit("e").GetStatus(StatusIds.Immobilized); var rootN = sim.GetUnit("n").GetStatus(StatusIds.Immobilized);
             Check(Near(full, 20f) && Near(half, 10f) && HitsOn(sim, "e").Count == 1 && HitsOn(sim, "n").Count == 1 && HitsOn(sim, "x").Count == 0, "Accrual: " + full + " to the target, " + half + " to the enemy beside it, none past 15m");
             Check(Near(stunOf("e"), 1f) && Near(stunOf("n"), 0.5f) && rootE != null && rootN != null && Near(rootE.ExpiresAt - rootN.ExpiresAt, 0.9f, 0.08f), "Accrual: half the stun (" + stunOf("n") + ") and half the status time");
 
@@ -133,7 +133,7 @@ static partial class Program
             float at = 0f;
             RunTo(sim, 0.6f, Script(UnitCommand.UseAction("s", stunner, "e")));
             at = Ev(sim, EventType.Damage).First().SimTime;
-            var root = sim.GetUnit("e").GetStatus(StatusIds.Rooted);
+            var root = sim.GetUnit("e").GetStatus(StatusIds.Immobilized);
             RunTo(sim, at + 1.3f, Script());
             bool longer = sim.GetUnit("e").Phase == UnitPhase.Stunned;
             RunTo(sim, at + 1.5f, Script());

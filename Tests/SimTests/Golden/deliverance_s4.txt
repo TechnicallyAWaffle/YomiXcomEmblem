@@ -219,8 +219,8 @@
 3 MoveStarted P_du - MoveInfo{Path=[(-2.5486,0,7.6992);(-7.0111,0,13.3814)] Speed=4 Fly=0 Ramp=WalkRamp{StartShare=0.25 Seconds=0.25 Boost=0 Stands=0} RampElapsed=3}
 3 Weakpoints R_d - WeakpointsInfo{Directions=[(-0.1989,0,0.98)] ExpiresAt=[4.5] Broken=0}
 3 ActionResolved P_ss R_d ActionResolvedInfo{ActionId="dreadful_fixation" Recovery=1 Free=0}
-3 StatusApplied P_ss R_d "rooted"
-3 StatusTimer P_ss R_d StatusTimerInfo{Id="rooted" ExpiresAt=5 Duration=2}
+3 StatusApplied P_ss R_d "immobilized"
+3 StatusTimer P_ss R_d StatusTimerInfo{Id="immobilized" ExpiresAt=5 Duration=2}
 3 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=17}
 3.2 Weakpoints E_b - WeakpointsInfo{Directions=[(-0.7178,0,0.6963)] ExpiresAt=[3.275] Broken=0}
 3.25 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=15.5}
@@ -325,9 +325,11 @@
 4.75 Damage R_d P_du DamageInfo{ActionId="reduction_line" Amount=0 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=35 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
 4.75 StatusApplied P_du P_du "focusing"
 4.75 StatusTimer P_du P_du StatusTimerInfo{Id="focusing" ExpiresAt=6.25 Duration=1.5}
-4.75 StatusApplied R_d P_du "reduction"
-4.75 StatusTimer R_d P_du StatusTimerInfo{Id="reduction" ExpiresAt=10.75 Duration=6}
+4.75 StatusApplied R_d P_du "movement_slowed"
+4.75 StatusTimer R_d P_du StatusTimerInfo{Id="movement_slowed" ExpiresAt=10.75 Duration=6}
 4.75 SpeedChanged P_du - SpeedInfo{ActionSpeed=1 MoveSpeed=4 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
+4.75 StatusApplied R_d P_du "perplexion"
+4.75 StatusTimer R_d P_du StatusTimerInfo{Id="perplexion" ExpiresAt=10.75 Duration=6}
 4.75 UnitReady P_ss - null
 4.75 StrainChanged P_ss - StrainInfo{Amount=-1.5 Total=5.5}
 4.75 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=6.5}
@@ -341,7 +343,7 @@
 4.95 Damage P_pu R_d DamageInfo{ActionId="amblivate" Amount=0 BlockedAmount=0 ShieldedAmount=0 Impact=Heavy RemainingHealth=210 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
 4.95 UnitReady R_d - null
 4.95 ActionStarted R_d - ActionStartedInfo{ActionId="idle" Windup=0 Recovery=0.3 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0 Heavy=0}
-5 StatusExpired R_d - "rooted"
+5 StatusExpired R_d - "immobilized"
 5 StrainChanged P_ss - StrainInfo{Amount=-1.5 Total=4}
 5 StrainChanged P_tk - StrainInfo{Amount=-1.5 Total=5}
 5 StrainChanged E_b - StrainInfo{Amount=-1.5 Total=60.5}
@@ -715,8 +717,8 @@
 10.875 ActionStarted R_d P_tk ActionStartedInfo{ActionId="joyous_dance" Windup=0.1333 Recovery=0.0667 TargetPos=(0,0,0) Free=0 Transcended=0 Range=11 Radius=0 Heavy=0}
 10.875 ActionStarted P_tk - ActionStartedInfo{ActionId="wait" Windup=0 Recovery=0.4 TargetPos=(0,0,0) Free=0 Transcended=0 Range=0 Radius=0 Heavy=0}
 10.925 AimLocked R_d P_tk (-2.4793,0.9,4.2399)
-10.925 StatusApplied P_pu R_d "withering"
-10.925 StatusTimer P_pu R_d StatusTimerInfo{Id="withering" ExpiresAt=13.45 Duration=2.525}
+10.925 StatusApplied P_pu R_d "movement_slowed"
+10.925 StatusTimer P_pu R_d StatusTimerInfo{Id="movement_slowed" ExpiresAt=13.45 Duration=2.525}
 10.925 SpeedChanged R_d - SpeedInfo{ActionSpeed=1.5 MoveSpeed=4.95 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
 10.925 ActionResolved P_pu R_d ActionResolvedInfo{ActionId="withering_end" Recovery=0.7 Free=0}
 10.925 ChannelStarted P_pu R_d ChannelInfo{ActionId="withering_end" Seconds=2.5 Recovery=0 Broken=0 Reason=null LandsAfter=0 Heavy=0}
@@ -916,7 +918,7 @@
 13.375 Dash R_d - DashInfo{From=(0.3496,0,16.0703) To=(-1.9369,0,17.5981) Duration=0.1333 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0 Curve=LeapArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady}}
 13.375 ActionStarted R_d P_tk ActionStartedInfo{ActionId="joyous_dance" Windup=0.1333 Recovery=0.0667 TargetPos=(0,0,0) Free=0 Transcended=0 Range=11 Radius=0 Heavy=0}
 13.4 MoveStarted P_tk - MoveInfo{Path=[(-3.9043,0,7.4391);(-0.0791,0,16.3568)] Speed=2.75 Fly=0 Ramp=WalkRamp{StartShare=0.25 Seconds=0.25 Boost=0 Stands=0} RampElapsed=0.925}
-13.425 StatusExpired R_d - "withering"
+13.425 StatusExpired R_d - "movement_slowed"
 13.425 SpeedChanged R_d - SpeedInfo{ActionSpeed=1.5 MoveSpeed=8.25 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
 13.425 ChannelEnded P_pu - ChannelInfo{ActionId="withering_end" Seconds=0 Recovery=0 Broken=1 Reason="out of range" LandsAfter=0 Heavy=0}
 13.425 UnitReady P_pu - null
@@ -1108,9 +1110,11 @@
 18.55 Miss P_pu R_d MissInfo{Reason="off_line" ActionId="spark" HitCover=0 CoverPoint=(0,0,0)}
 18.65 ActionResolved R_d - ActionResolvedInfo{ActionId="reduction_line" Recovery=0.2 Free=0}
 18.65 Damage R_d P_pu DamageInfo{ActionId="reduction_line" Amount=0 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=47 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
-18.65 StatusApplied R_d P_pu "reduction"
-18.65 StatusTimer R_d P_pu StatusTimerInfo{Id="reduction" ExpiresAt=24.65 Duration=6}
+18.65 StatusApplied R_d P_pu "movement_slowed"
+18.65 StatusTimer R_d P_pu StatusTimerInfo{Id="movement_slowed" ExpiresAt=24.65 Duration=6}
 18.65 SpeedChanged P_pu - SpeedInfo{ActionSpeed=1 MoveSpeed=3 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
+18.65 StatusApplied R_d P_pu "perplexion"
+18.65 StatusTimer R_d P_pu StatusTimerInfo{Id="perplexion" ExpiresAt=24.65 Duration=6}
 18.725 AimLocked P_ss R_d (-6.7787,0.9,18.696)
 18.75 StrainChanged P_ss - StrainInfo{Amount=-1.5 Total=32}
 18.75 StrainChanged P_pu - StrainInfo{Amount=-1.5 Total=80.5}

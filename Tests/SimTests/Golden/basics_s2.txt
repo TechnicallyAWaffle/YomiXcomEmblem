@@ -53,12 +53,12 @@
 1.4 StatusTimer P_f E_k StatusTimerInfo{Id="crippled" ExpiresAt=2.925 Duration=1.525}
 1.4 MoveStarted E_k - MoveInfo{Path=[(-0.3028,0,1.5288);(2.3769,0,-1.0905)] Speed=3.75 Fly=0 Ramp=WalkRamp{StartShare=0.25 Seconds=0.25 Boost=0 Stands=0} RampElapsed=1.4}
 1.4 SpeedChanged E_k - SpeedInfo{ActionSpeed=1 MoveSpeed=3.75 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
-1.4 StatusApplied P_f E_k "paranoia"
-1.4 StatusTimer P_f E_k StatusTimerInfo{Id="paranoia" ExpiresAt=2.925 Duration=1.525}
+1.4 StatusApplied P_f E_k "perplexion"
+1.4 StatusTimer P_f E_k StatusTimerInfo{Id="perplexion" ExpiresAt=2.925 Duration=1.525}
 1.4 ActionResolved P_f E_k ActionResolvedInfo{ActionId="paranoia" Recovery=0 Free=0}
 1.4 ChannelStarted P_f E_k ChannelInfo{ActionId="paranoia" Seconds=1.5 Recovery=0 Broken=0 Reason=null LandsAfter=0 Heavy=0}
-1.4 StatusApplied P_f P_f "paranoia_relief"
-1.4 StatusTimer P_f P_f StatusTimerInfo{Id="paranoia_relief" ExpiresAt=2.9 Duration=1.5}
+1.4 StatusApplied P_f P_f "clarity"
+1.4 StatusTimer P_f P_f StatusTimerInfo{Id="clarity" ExpiresAt=2.9 Duration=1.5}
 1.5 StatusExpired P_st - "focusing"
 1.5 StatusApplied P_st P_st "clear_mind"
 1.5 MoveStarted P_mf - MoveInfo{Path=[(-1.965,0,-1.5382);(2,0,13)] Speed=5.5 Fly=0 Ramp=WalkRamp{StartShare=0.25 Seconds=0.25 Boost=0 Stands=0} RampElapsed=1.5}
@@ -147,8 +147,8 @@
 2.9 StatusExpired E_k - "crippled"
 2.9 MoveStarted E_k - MoveInfo{Path=[(-0.0984,0,0.9134);(-2.5269,0,-3.8239)] Speed=7.5 Fly=0 Ramp=WalkRamp{StartShare=0.25 Seconds=0.25 Boost=0 Stands=0} RampElapsed=0.625}
 2.9 SpeedChanged E_k - SpeedInfo{ActionSpeed=1 MoveSpeed=7.5 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
-2.9 StatusExpired E_k - "paranoia"
-2.9 StatusExpired P_f - "paranoia_relief"
+2.9 StatusExpired E_k - "perplexion"
+2.9 StatusExpired P_f - "clarity"
 2.9 ChannelEnded P_f - ChannelInfo{ActionId="paranoia" Seconds=0 Recovery=0 Broken=0 Reason=null LandsAfter=0 Heavy=0}
 2.9 UnitReady P_f - null
 2.9 MoveStarted P_f - MoveInfo{Path=[(2.2371,0,-5.3748);(3.6737,0,12.4724)] Speed=5 Fly=0 Ramp=WalkRamp{StartShare=0.25 Seconds=0.25 Boost=0 Stands=0} RampElapsed=0}
@@ -631,12 +631,12 @@
 10.075 StatusApplied P_f E_w2 "crippled"
 10.075 StatusTimer P_f E_w2 StatusTimerInfo{Id="crippled" ExpiresAt=11.6 Duration=1.525}
 10.075 SpeedChanged E_w2 - SpeedInfo{ActionSpeed=1 MoveSpeed=2.5 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
-10.075 StatusApplied P_f E_w2 "paranoia"
-10.075 StatusTimer P_f E_w2 StatusTimerInfo{Id="paranoia" ExpiresAt=11.6 Duration=1.525}
+10.075 StatusApplied P_f E_w2 "perplexion"
+10.075 StatusTimer P_f E_w2 StatusTimerInfo{Id="perplexion" ExpiresAt=11.6 Duration=1.525}
 10.075 ActionResolved P_f E_w2 ActionResolvedInfo{ActionId="paranoia" Recovery=0 Free=0}
 10.075 ChannelStarted P_f E_w2 ChannelInfo{ActionId="paranoia" Seconds=1.5 Recovery=0 Broken=0 Reason=null LandsAfter=0 Heavy=0}
-10.075 StatusApplied P_f P_f "paranoia_relief"
-10.075 StatusTimer P_f P_f StatusTimerInfo{Id="paranoia_relief" ExpiresAt=11.575 Duration=1.5}
+10.075 StatusApplied P_f P_f "clarity"
+10.075 StatusTimer P_f P_f StatusTimerInfo{Id="clarity" ExpiresAt=11.575 Duration=1.5}
 10.15 MoveStarted P_tk - MoveInfo{Path=[(-4.4974,0,1.294);(3.6759,0,22.913)] Speed=5.5 Fly=0 Ramp=WalkRamp{StartShare=0.25 Seconds=0.25 Boost=0 Stands=0} RampElapsed=0.9}
 10.25 StrainChanged E_w2 - StrainInfo{Amount=5 Total=5}
 10.3 StatusApplied P_mf P_mf "rapid_chain"
@@ -646,28 +646,28 @@
 10.3 Damage P_mf E_w1 DamageInfo{ActionId="rapid_slices" Amount=7 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=33 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
 10.325 AbilityFx E_w2 P_mf FxInfo{Kind="howl" ActionId="howling_lament" Center=(-17.2951,0,0.732) From=(-17.2951,0,0.732) Radius=30}
 10.325 ActionResolved E_w2 P_mf ActionResolvedInfo{ActionId="howling_lament" Recovery=0 Free=0}
-10.325 StatusApplied E_w2 P_mf "howl_slowed"
-10.325 StatusTimer E_w2 P_mf StatusTimerInfo{Id="howl_slowed" ExpiresAt=12.325 Duration=2}
+10.325 StatusApplied E_w2 P_mf "movement_slowed"
+10.325 StatusTimer E_w2 P_mf StatusTimerInfo{Id="movement_slowed" ExpiresAt=12.325 Duration=2}
 10.325 SpeedChanged P_mf - SpeedInfo{ActionSpeed=1 MoveSpeed=2.75 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
-10.325 StatusApplied E_w2 P_st "howl_slowed"
-10.325 StatusTimer E_w2 P_st StatusTimerInfo{Id="howl_slowed" ExpiresAt=12.325 Duration=2}
+10.325 StatusApplied E_w2 P_st "movement_slowed"
+10.325 StatusTimer E_w2 P_st StatusTimerInfo{Id="movement_slowed" ExpiresAt=12.325 Duration=2}
 10.325 SpeedChanged P_st - SpeedInfo{ActionSpeed=1 MoveSpeed=2 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
-10.325 StatusApplied E_w2 P_f "howl_slowed"
-10.325 StatusTimer E_w2 P_f StatusTimerInfo{Id="howl_slowed" ExpiresAt=12.325 Duration=2}
+10.325 StatusApplied E_w2 P_f "movement_slowed"
+10.325 StatusTimer E_w2 P_f StatusTimerInfo{Id="movement_slowed" ExpiresAt=12.325 Duration=2}
 10.325 SpeedChanged P_f - SpeedInfo{ActionSpeed=1 MoveSpeed=2.5 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
-10.325 StatusApplied E_w2 P_tk "howl_slowed"
-10.325 StatusTimer E_w2 P_tk StatusTimerInfo{Id="howl_slowed" ExpiresAt=12.325 Duration=2}
+10.325 StatusApplied E_w2 P_tk "movement_slowed"
+10.325 StatusTimer E_w2 P_tk StatusTimerInfo{Id="movement_slowed" ExpiresAt=12.325 Duration=2}
 10.325 MoveStarted P_tk - MoveInfo{Path=[(-4.1571,0,2.1943);(3.6759,0,22.913)] Speed=2.75 Fly=0 Ramp=WalkRamp{StartShare=0.25 Seconds=0.25 Boost=0 Stands=0} RampElapsed=1.075}
 10.325 SpeedChanged P_tk - SpeedInfo{ActionSpeed=1 MoveSpeed=2.75 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
 10.325 StatusApplied E_w2 P_mf "fated"
 10.325 StatusTimer E_w2 P_mf StatusTimerInfo{Id="fated" ExpiresAt=12.325 Duration=2}
 10.325 SpeedChanged P_mf - SpeedInfo{ActionSpeed=0.5 MoveSpeed=1.375 WindupEndsAt=-1 ReadyAt=10.675 ChargeFullAt=-1}
 10.325 UnitReady E_w2 - null
-10.325 StatusApplied E_w2 E_w1 "frenzy"
-10.325 StatusTimer E_w2 E_w1 StatusTimerInfo{Id="frenzy" ExpiresAt=13.325 Duration=3}
+10.325 StatusApplied E_w2 E_w1 "swiftness"
+10.325 StatusTimer E_w2 E_w1 StatusTimerInfo{Id="swiftness" ExpiresAt=13.325 Duration=3}
 10.325 SpeedChanged E_w1 - SpeedInfo{ActionSpeed=1 MoveSpeed=9 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
-10.325 StatusApplied E_w2 E_w2 "frenzy"
-10.325 StatusTimer E_w2 E_w2 StatusTimerInfo{Id="frenzy" ExpiresAt=13.325 Duration=3}
+10.325 StatusApplied E_w2 E_w2 "swiftness"
+10.325 StatusTimer E_w2 E_w2 StatusTimerInfo{Id="swiftness" ExpiresAt=13.325 Duration=3}
 10.325 SpeedChanged E_w2 - SpeedInfo{ActionSpeed=1 MoveSpeed=4.5 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
 10.325 MoveStarted E_w2 - MoveInfo{Path=[(-17.2951,0,0.732);(-11.8715,0,5.3129);(-10.5855,0,6.4626);(-10.917,0,6.4345)] Speed=4.5 Fly=0 Ramp=WalkRamp{StartShare=0.25 Seconds=0.25 Boost=0 Stands=0} RampElapsed=0}
 10.325 QueuedActionChanged E_w2 P_mf QueuedActionInfo{ActionId="ravenous_jaws"}
@@ -742,8 +742,8 @@
 11.575 StatusExpired E_w2 - "crippled"
 11.575 MoveStarted E_w2 - MoveInfo{Path=[(-14.9104,0,5.2636);(-14.0264,0,7.4737);(-13.2147,0,8.9958);(-13.0268,0,8.7437)] Speed=9 Fly=0 Ramp=WalkRamp{StartShare=0.25 Seconds=0.25 Boost=0 Stands=0} RampElapsed=1.25}
 11.575 SpeedChanged E_w2 - SpeedInfo{ActionSpeed=1 MoveSpeed=9 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
-11.575 StatusExpired E_w2 - "paranoia"
-11.575 StatusExpired P_f - "paranoia_relief"
+11.575 StatusExpired E_w2 - "perplexion"
+11.575 StatusExpired P_f - "clarity"
 11.575 ChannelEnded P_f - ChannelInfo{ActionId="paranoia" Seconds=0 Recovery=0 Broken=0 Reason=null LandsAfter=0 Heavy=0}
 11.575 UnitReady P_f - null
 11.575 StatusApplied P_f P_f "focusing"
@@ -789,14 +789,14 @@
 12.25 StrainChanged E_w1 - StrainInfo{Amount=-1.5 Total=1}
 12.325 StatusExpired P_mf - "fated"
 12.325 SpeedChanged P_mf - SpeedInfo{ActionSpeed=1 MoveSpeed=2.75 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
-12.325 StatusExpired P_mf - "howl_slowed"
+12.325 StatusExpired P_mf - "movement_slowed"
 12.325 SpeedChanged P_mf - SpeedInfo{ActionSpeed=1 MoveSpeed=5.5 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
 12.325 UnitReady P_mf - null
-12.325 StatusExpired P_st - "howl_slowed"
+12.325 StatusExpired P_st - "movement_slowed"
 12.325 SpeedChanged P_st - SpeedInfo{ActionSpeed=1 MoveSpeed=4 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
-12.325 StatusExpired P_f - "howl_slowed"
+12.325 StatusExpired P_f - "movement_slowed"
 12.325 SpeedChanged P_f - SpeedInfo{ActionSpeed=1 MoveSpeed=5 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
-12.325 StatusExpired P_tk - "howl_slowed"
+12.325 StatusExpired P_tk - "movement_slowed"
 12.325 MoveStarted P_tk - MoveInfo{Path=[(-2.2121,0,7.339);(3.6759,0,22.913)] Speed=5.5 Fly=0 Ramp=WalkRamp{StartShare=0.25 Seconds=0.25 Boost=0 Stands=0} RampElapsed=3.075}
 12.325 SpeedChanged P_tk - SpeedInfo{ActionSpeed=1 MoveSpeed=5.5 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
 12.325 MoveStarted P_mf - MoveInfo{Path=[(-11.6957,0,8.7853);(-0.4385,0,-13.9618)] Speed=5.5 Fly=0 Ramp=WalkRamp{StartShare=0.25 Seconds=0.25 Boost=0 Stands=0} RampElapsed=0}
@@ -866,9 +866,9 @@
 13.3 Dodge E_w2 P_mf MissInfo{Reason="dodge" ActionId=null HitCover=0 CoverPoint=(0,0,0)}
 13.3 StrainChanged P_mf - StrainInfo{Amount=-15 Total=3}
 13.3 Dash P_mf - DashInfo{From=(-11.8854,0,8.6434) To=(-15.3854,0,8.6434) Duration=0.1 Forced=0 Settle=0 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0 Curve=LeapArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady}}
-13.325 StatusExpired E_w1 - "frenzy"
+13.325 StatusExpired E_w1 - "swiftness"
 13.325 SpeedChanged E_w1 - SpeedInfo{ActionSpeed=1 MoveSpeed=5 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
-13.325 StatusExpired E_w2 - "frenzy"
+13.325 StatusExpired E_w2 - "swiftness"
 13.325 SpeedChanged E_w2 - SpeedInfo{ActionSpeed=1 MoveSpeed=5 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
 13.375 ActionResolved P_mf E_w2 ActionResolvedInfo{ActionId="evasive_strike" Recovery=0.45 Free=0}
 13.375 Miss P_mf E_w2 MissInfo{Reason="off_line" ActionId="evasive_strike" HitCover=0 CoverPoint=(0,0,0)}
@@ -975,11 +975,11 @@
 14.75 StrainChanged E_h - StrainInfo{Amount=-1.5 Total=95.5}
 14.75 StrainChanged E_w2 - StrainInfo{Amount=-1.5 Total=18}
 14.775 StatusExpired P_st - "focusing"
-14.8 StatusApplied E_w2 E_w1 "frenzy"
-14.8 StatusTimer E_w2 E_w1 StatusTimerInfo{Id="frenzy" ExpiresAt=17.8 Duration=3}
+14.8 StatusApplied E_w2 E_w1 "swiftness"
+14.8 StatusTimer E_w2 E_w1 StatusTimerInfo{Id="swiftness" ExpiresAt=17.8 Duration=3}
 14.8 SpeedChanged E_w1 - SpeedInfo{ActionSpeed=1 MoveSpeed=9 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
-14.8 StatusApplied E_w2 E_w2 "frenzy"
-14.8 StatusTimer E_w2 E_w2 StatusTimerInfo{Id="frenzy" ExpiresAt=17.8 Duration=3}
+14.8 StatusApplied E_w2 E_w2 "swiftness"
+14.8 StatusTimer E_w2 E_w2 StatusTimerInfo{Id="swiftness" ExpiresAt=17.8 Duration=3}
 14.8 MoveStarted E_w2 - MoveInfo{Path=[(-9.7922,0,8.7369);(-2.3879,0,8.392)] Speed=9 Fly=0 Ramp=WalkRamp{StartShare=0.25 Seconds=0.25 Boost=0 Stands=0} RampElapsed=0.8}
 14.8 SpeedChanged E_w2 - SpeedInfo{ActionSpeed=1 MoveSpeed=9 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
 14.8 MoveEnded E_w2 - MoveEndedInfo{Position=(-9.7922,0,8.7369)}
@@ -1213,10 +1213,10 @@
 17.775 UnitReady P_mf - null
 17.775 MoveStarted P_mf - MoveInfo{Path=[(-8.0528,0,3.5114);(2.0754,0,0.807)] Speed=5.5 Fly=0 Ramp=WalkRamp{StartShare=0.25 Seconds=0.25 Boost=0 Stands=0} RampElapsed=0}
 17.775 QueuedActionChanged P_mf E_w2 QueuedActionInfo{ActionId="steady_strikes"}
-17.8 StatusExpired E_w1 - "frenzy"
+17.8 StatusExpired E_w1 - "swiftness"
 17.8 SpeedChanged E_w1 - SpeedInfo{ActionSpeed=1 MoveSpeed=5 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
 17.8 UnitReady E_w1 - null
-17.8 StatusExpired E_w2 - "frenzy"
+17.8 StatusExpired E_w2 - "swiftness"
 17.8 MoveStarted E_w2 - MoveInfo{Path=[(2.2944,0,0.755);(3.8821,0,0.3783)] Speed=5 Fly=0 Ramp=WalkRamp{StartShare=0.25 Seconds=0.25 Boost=0 Stands=0} RampElapsed=0.425}
 17.8 SpeedChanged E_w2 - SpeedInfo{ActionSpeed=1 MoveSpeed=5 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
 17.8 MoveStarted E_w1 - MoveInfo{Path=[(-10.9672,0,3.9765);(-8.0146,0,3.5012)] Speed=5 Fly=0 Ramp=WalkRamp{StartShare=0.25 Seconds=0.25 Boost=0 Stands=0} RampElapsed=0}
@@ -1332,27 +1332,27 @@
 20.25 StrainChanged E_k - StrainInfo{Amount=-1.5 Total=75.5}
 20.275 AbilityFx E_w2 P_mf FxInfo{Kind="howl" ActionId="howling_lament" Center=(6.5606,0,6.3428) From=(6.5606,0,6.3428) Radius=30}
 20.275 ActionResolved E_w2 P_mf ActionResolvedInfo{ActionId="howling_lament" Recovery=0 Free=0}
-20.275 StatusApplied E_w2 P_mf "howl_slowed"
-20.275 StatusTimer E_w2 P_mf StatusTimerInfo{Id="howl_slowed" ExpiresAt=22.275 Duration=2}
+20.275 StatusApplied E_w2 P_mf "movement_slowed"
+20.275 StatusTimer E_w2 P_mf StatusTimerInfo{Id="movement_slowed" ExpiresAt=22.275 Duration=2}
 20.275 MoveStarted P_mf - MoveInfo{Path=[(4.4383,0,5.2519);(6.5606,0,6.3428)] Speed=2.75 Fly=0 Ramp=WalkRamp{StartShare=0.25 Seconds=0.25 Boost=0 Stands=0} RampElapsed=2.5}
 20.275 SpeedChanged P_mf - SpeedInfo{ActionSpeed=1 MoveSpeed=2.75 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
-20.275 StatusApplied E_w2 P_f "howl_slowed"
-20.275 StatusTimer E_w2 P_f StatusTimerInfo{Id="howl_slowed" ExpiresAt=22.275 Duration=2}
+20.275 StatusApplied E_w2 P_f "movement_slowed"
+20.275 StatusTimer E_w2 P_f StatusTimerInfo{Id="movement_slowed" ExpiresAt=22.275 Duration=2}
 20.275 SpeedChanged P_f - SpeedInfo{ActionSpeed=1 MoveSpeed=2.5 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
-20.275 StatusApplied E_w2 P_tk "howl_slowed"
-20.275 StatusTimer E_w2 P_tk StatusTimerInfo{Id="howl_slowed" ExpiresAt=22.275 Duration=2}
+20.275 StatusApplied E_w2 P_tk "movement_slowed"
+20.275 StatusTimer E_w2 P_tk StatusTimerInfo{Id="movement_slowed" ExpiresAt=22.275 Duration=2}
 20.275 SpeedChanged P_tk - SpeedInfo{ActionSpeed=1 MoveSpeed=2.75 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
 20.275 StatusApplied E_w2 P_mf "fated"
 20.275 StatusTimer E_w2 P_mf StatusTimerInfo{Id="fated" ExpiresAt=22.275 Duration=2}
 20.275 MoveStarted P_mf - MoveInfo{Path=[(4.4383,0,5.2519);(6.5606,0,6.3428)] Speed=1.375 Fly=0 Ramp=WalkRamp{StartShare=0.25 Seconds=0.25 Boost=0 Stands=0} RampElapsed=2.5}
 20.275 SpeedChanged P_mf - SpeedInfo{ActionSpeed=0.5 MoveSpeed=1.375 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
 20.275 UnitReady E_w2 - null
-20.275 StatusApplied E_w2 E_w1 "frenzy"
-20.275 StatusTimer E_w2 E_w1 StatusTimerInfo{Id="frenzy" ExpiresAt=23.275 Duration=3}
+20.275 StatusApplied E_w2 E_w1 "swiftness"
+20.275 StatusTimer E_w2 E_w1 StatusTimerInfo{Id="swiftness" ExpiresAt=23.275 Duration=3}
 20.275 MoveStarted E_w1 - MoveInfo{Path=[(0.0735,0,4.1488);(4.0715,0,5.0633)] Speed=9 Fly=0 Ramp=WalkRamp{StartShare=0.25 Seconds=0.25 Boost=0 Stands=0} RampElapsed=2.475}
 20.275 SpeedChanged E_w1 - SpeedInfo{ActionSpeed=1 MoveSpeed=9 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
-20.275 StatusApplied E_w2 E_w2 "frenzy"
-20.275 StatusTimer E_w2 E_w2 StatusTimerInfo{Id="frenzy" ExpiresAt=23.275 Duration=3}
+20.275 StatusApplied E_w2 E_w2 "swiftness"
+20.275 StatusTimer E_w2 E_w2 StatusTimerInfo{Id="swiftness" ExpiresAt=23.275 Duration=3}
 20.275 SpeedChanged E_w2 - SpeedInfo{ActionSpeed=1 MoveSpeed=9 WindupEndsAt=-1 ReadyAt=-1 ChargeFullAt=-1}
 20.275 MoveStarted E_w2 - MoveInfo{Path=[(6.5606,0,6.3428);(4.4383,0,5.2519)] Speed=9 Fly=0 Ramp=WalkRamp{StartShare=0.25 Seconds=0.25 Boost=0 Stands=0} RampElapsed=0}
 20.275 QueuedActionChanged E_w2 P_mf QueuedActionInfo{ActionId="ravenous_jaws"}

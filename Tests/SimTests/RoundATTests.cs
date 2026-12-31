@@ -40,14 +40,14 @@ static partial class Program
             Check(s.Actions.Contains(gift) && !sim.CanUse(s, gift, s, out why), "Gift of Thought: on the Strategist, and not on yourself (" + why + ")");
             float baseSpeed = f.EffectiveActionSpeed();
             RunTo(sim, 0.5f, ThenIdle(UnitCommand.UseAction("s", gift, "f")));
-            Check(f.HasStatus(StatusIds.Hastened) && Mathf.Abs(f.EffectiveActionSpeed() / baseSpeed - 1.5f) < 0.01f && sim.IsChanneling(s),
+            Check(f.HasStatus(StatusIds.Haste) && Mathf.Abs(f.EffectiveActionSpeed() / baseSpeed - 1.5f) < 0.01f && sim.IsChanneling(s),
                 "Gift of Thought: the ally is HASTENED (x" + (f.EffectiveActionSpeed() / baseSpeed).ToString("0.00") + " action speed) while you channel");
             float readyAt; s.CooldownReadyAt.TryGetValue("gift_of_thought", out readyAt);
             Check(readyAt > sim.Now + 9f && Mathf.Abs(s.Strain - 15f) < 1.5f, "Gift of Thought: 10s cooldown, +15 strain");
             RunTo(sim, 2.6f, u => UnitCommand.Idle(u.Id, 0.2f));
-            Check(f.HasStatus(StatusIds.Hastened) && sim.IsChanneling(s), "Gift of Thought: still on 2.3s in");
+            Check(f.HasStatus(StatusIds.Haste) && sim.IsChanneling(s), "Gift of Thought: still on 2.3s in");
             RunTo(sim, 3.0f, u => UnitCommand.Idle(u.Id, 0.2f));
-            Check(!f.HasStatus(StatusIds.Hastened) && !sim.IsChanneling(s), "Gift of Thought: over after 2.5s of channel");
+            Check(!f.HasStatus(StatusIds.Haste) && !sim.IsChanneling(s), "Gift of Thought: over after 2.5s of channel");
         }
         {
             var sim = DSim(U(squad.Strategist, "s", Team.Player, 0, 0), U(squad.Melee, "f", Team.Player, 0, 5f), Dummy("e", Team.Enemy, 20f, 20f, 5000f));
@@ -55,7 +55,7 @@ static partial class Program
             RunTo(sim, 0.6f, ThenIdle(UnitCommand.UseAction("s", A(s, "gift_of_thought"), "f")));
             sim.StunUnit(s, 0.1f, sim.GetUnit("e"));
             RunTo(sim, 0.7f, u => UnitCommand.Idle(u.Id, 0.2f));
-            Check(!sim.IsChanneling(s) && !f.HasStatus(StatusIds.Hastened), "Gift of Thought: a stun breaks it, and the haste ends with it");
+            Check(!sim.IsChanneling(s) && !f.HasStatus(StatusIds.Haste), "Gift of Thought: a stun breaks it, and the haste ends with it");
         }
 
         // --- Incessant: for 1.5s after the etched ability ends, it can be cast again on the same target for +25 strain,

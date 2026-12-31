@@ -81,7 +81,7 @@ MonoBehaviour:
   SelfStatuses: []
   SelfStatusesOnWindup: 0
   TargetStatusesOnHit:
-  - Id: discomposed
+  - Id: perplexion
     Duration: 2
     Modifiers: []
     ActionModifiers: []

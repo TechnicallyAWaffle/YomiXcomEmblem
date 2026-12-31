@@ -55,7 +55,7 @@ MonoBehaviour:
   LineWidth: 1
   AreaHeight: 0
   AuraStatuses:
-  - Id: counterpoise
+  - Id: guarded
     Duration: 1.5
     Modifiers:
     - Stat: 5

@@ -198,7 +198,7 @@ static partial class Program
             RunTo(sim, 0.4f, ThenIdle(UnitCommand.UseActionAt("t", A(t, "counterpoise"), new Vector3(1f, 0, 1f))));
             Check(f.EffectiveBlock() > 0.999f && t.EffectiveBlock() > 0.999f && sim.GetUnit("far").EffectiveBlock() < 0.5f, "Counterpoise: the ally and the Tank inside it have 100% Block; the one outside doesn't");
             RunTo(sim, 2.1f, u => UnitCommand.Idle(u.Id, 0.2f));
-            Check(!f.HasStatus(StatusIds.Counterpoise), "Counterpoise: over after 1.5s");
+            Check(!f.HasStatus(StatusIds.Guarded), "Counterpoise: over after 1.5s");
         }
 
         // --- Delayed Crush: knocked 6m away and RUPTURED; when it runs out, a heavy 25 damage blow and a 1.5s stun.

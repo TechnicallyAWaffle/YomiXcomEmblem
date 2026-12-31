@@ -116,8 +116,8 @@ static partial class Program
             var sim = Versus(U(enemies.Primavaeran, "v", Team.Enemy, 0, 0), Dummy("p", Team.Player, 0, 10));
             Once(sim, "v", u => UnitCommand.UseActionAt(u.Id, A(u, "abstract_decay"), new Vector3(0, 0, 10)), 16);
             float decay = DamageTo(sim, "p", "abstract_decay");
-            bool slowed = Ev(sim, EventType.StatusApplied).Any(x => x.TargetId == "p" && (string)x.Payload == StatusIds.Decayed);
-            Check(Math.Abs(decay - 36f) < 2.5f && slowed && !sim.GetUnit("p").HasStatus(StatusIds.Decayed), "Abstract Decay: " + decay.ToString("0") + " damage over 4s (9/s), slowed while inside, the slow gone with the zone");
+            bool slowed = Ev(sim, EventType.StatusApplied).Any(x => x.TargetId == "p" && (string)x.Payload == StatusIds.MovementSlowed);
+            Check(Math.Abs(decay - 36f) < 2.5f && slowed && !sim.GetUnit("p").HasStatus(StatusIds.MovementSlowed), "Abstract Decay: " + decay.ToString("0") + " damage over 4s (9/s), slowed while inside, the slow gone with the zone");
 
             var sim2 = FirstSeed(seed =>
             {

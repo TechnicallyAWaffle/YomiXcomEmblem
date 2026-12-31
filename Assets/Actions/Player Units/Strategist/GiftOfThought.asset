@@ -82,7 +82,7 @@ MonoBehaviour:
   SelfStatuses: []
   SelfStatusesOnWindup: 0
   TargetStatusesOnHit:
-  - Id: hastened
+  - Id: haste
     Duration: 2.5
     Modifiers:
     - Stat: 6

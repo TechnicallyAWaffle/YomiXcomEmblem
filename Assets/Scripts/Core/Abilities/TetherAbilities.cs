@@ -95,7 +95,7 @@ namespace TacticsGame.Core
                 sim.SlideUnitTo(actor, sim.Paths.ClampDash(ally.Position, spot), seconds, ally.Position);   // from the ally out: walls between don't matter
                 sim.FollowDuringGlide(actor, ally);   // to the ally where it is, as it moves
             }
-            // The ally's guard (TargetStatusesOnHit: Savior's Guard, +50% Block toward its nearest enemy), as the Tank sets off.
+            // The ally's guard (TargetStatusesOnHit: GUARDED, +50% Block toward its nearest enemy), as the Tank sets off.
             var def = a.Definition;
             if (def.TargetStatusesOnHit != null)
                 foreach (var spec in def.TargetStatusesOnHit)
@@ -103,7 +103,7 @@ namespace TacticsGame.Core
                     if (spec == null || !spec.AppliesToUnit(actor, ally)) continue;
                     var guard = spec.Create(sim.Now, actor.Id, def.LinkedAction, actor.DurationScale(def));
                     sim.ApplyStatus(ally, guard, actor);
-                    if (guard.Id == StatusIds.SaviorsGuard) sim.Guards.Raise(ally, guard, Vector3.zero);
+                    if (guard.Id == StatusIds.Guarded) sim.Guards.Raise(ally, guard, Vector3.zero);
                 }
         }
 

@@ -214,7 +214,7 @@ namespace TacticsGame.Core
             State = start.Clone();
             if (State.Terrain == null) State.Terrain = Timeline.InitialState.Terrain = new TerrainMap();
             foreach (var u in State.Units) u.Position = Flights.Place(u, u.Position);   // everyone starts standing on the ground (or flying over it)
-            foreach (var u in Timeline.InitialState.Units) u.Position = Flights.Place(u, u.Position);
+            foreach (var u in Timeline.InitialState.Units) { u.Position = Flights.Place(u, u.Position); u.HasteFalloff = Rules.HasteFalloff; }
             rng = new System.Random(seed);
             this.seed = seed;
             pathService = paths;   // kept for Fork
@@ -239,6 +239,7 @@ namespace TacticsGame.Core
         /// and it takes the statuses it comes onto the field with (UnitDefinition.StartingStatuses).</summary>
         internal void AttachBehaviors(Unit u)
         {
+            u.HasteFalloff = Rules.HasteFalloff;
             if (u.Definition != null && u.Definition.StartingStatuses != null)
                 foreach (var spec in u.Definition.StartingStatuses) if (spec != null) ApplyStatus(u, spec.Create(Now, u.Id, null), u);
             Hooks.UnitArriving.Run(this, u);   // rules that change a unit as it takes the field (Wex's guard)

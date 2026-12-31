@@ -148,6 +148,7 @@ static partial class Program
         if (Environment.GetEnvironmentVariable("ONLY") == "cb") { RoundCBTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
         if (Environment.GetEnvironmentVariable("ONLY") == "cd") { RoundCDTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
         if (Environment.GetEnvironmentVariable("ONLY") == "cf") { RoundCFTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
+        if (Environment.GetEnvironmentVariable("ONLY") == "ch") { RoundCHTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
         if (Environment.GetEnvironmentVariable("ONLY") == "cg") { RoundCGTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
         if (Environment.GetEnvironmentVariable("ONLY") == "ce") { RoundCETests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
         if (Environment.GetEnvironmentVariable("ONLY") == "cc") { RoundCCTests(); Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"); Environment.Exit(failures == 0 ? 0 : 1); }
@@ -323,6 +324,7 @@ static partial class Program
         RoundCETests();
         RoundCFTests();
         RoundCGTests();
+        RoundCHTests();
         MovementTests();
         GuardTests();
         StatusKeywordTests();
@@ -733,7 +735,7 @@ static partial class Program
             int n = 0;
             Run(sim, u => n++ == 0 ? UnitCommand.UseAction(u.Id, A(u, "brace"), u.Id) : UnitCommand.Wait(u.Id, 0.5f), 6);
             var tu = sim.GetUnit("t");
-            var braced = tu.GetStatus(StatusIds.Braced);
+            var braced = tu.GetStatus(StatusIds.Guarded);
             bool hit = Ev(sim, EventType.Damage).Any(x => x.TargetId == "t");
             Check(hit && braced != null && Math.Abs(braced.Modifiers.Where(m => m.Stat == StatId.Block).Sum(m => m.Value) - 0.5f) < 1e-4f, "Brace still gives +50% block after being hit");
             var blockDef = A(tu, "block");
@@ -955,7 +957,7 @@ static partial class Program
             Check(Ev(sim, EventType.TrapPlaced).Any(), "Trap placed");
             var sprung = Ev(sim, EventType.TrapTriggered).FirstOrDefault();
             Check(sprung.TargetId == "b", "Trap sprung by the advancing enemy");
-            Check(Ev(sim, EventType.StatusApplied).Any(e => e.TargetId == "b" && (string)e.Payload == StatusIds.Rooted), "Trap roots");
+            Check(Ev(sim, EventType.StatusApplied).Any(e => e.TargetId == "b" && (string)e.Payload == StatusIds.Immobilized), "Trap roots");
             Check(Ev(sim, EventType.StatusApplied).Any(e => e.TargetId == "b" && (string)e.Payload == StatusIds.Marked), "Trap marks");
         }
 

@@ -7,7 +7,7 @@ namespace TacticsGame.Presentation
 {
     /// <summary>
     /// Guards, as barriers of see-through facets (Resources/VFX/Barrier). A shield held toward one side (GuardRaised: Block,
-    /// Savior's Guard): a small faceted panel hovering in front of the unit on that side, going with the unit but not turning
+    /// Savior's): a small faceted panel hovering in front of the unit on that side, going with the unit but not turning
     /// with it; raised again it swings over, and a Heavy impact shatters it. A Transcended Block: an irregular, jagged prism
     /// closed around the unit. Both are up as long as their status.
     /// </summary>
@@ -101,6 +101,13 @@ namespace TacticsGame.Presentation
         {
             Vector3 at = ShieldAt(view, feet, yaw) + Vector3.up * (0.03f * Mathf.Sin(Clock * 4f));
             return Matrix4x4.TRS(at, Quaternion.Euler(0f, yaw, 0f), Vector3.one * (HeightOf(view) / 1.8f * Mathf.Lerp(0.5f, 1f, grown)));
+        }
+
+        /// <summary>Is a shield drawn in front of it now (Block's, or Savior's GUARDED)?</summary>
+        private bool HoldsShield(string unitId)
+        {
+            ShieldFx s;
+            return shields.TryGetValue(unitId, out s) && s.BrokenAt < 0f && Clock < s.Info.EndsAt;
         }
 
         private bool Holds(string unitId, string statusId)

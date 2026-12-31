@@ -80,12 +80,12 @@ static partial class Program
         {
             var dov = Ability("delusion_of_victory", "delusion_of_victory", TargetType.Enemy, 2.5f, 0f, 0.5f);
             dov.Displace = DisplaceMode.AwayFromSource; dov.DisplaceDistance = 5f;
-            dov.TargetStatusesOnHit.Add(new StatusSpec { Id = StatusIds.Hastened, Duration = 2.5f }.Mult(StatId.ActionSpeed, 1.5f));
+            dov.TargetStatusesOnHit.Add(new StatusSpec { Id = StatusIds.Haste, Duration = 2.5f }.Mult(StatId.ActionSpeed, 1.5f));
             var sim = DSim(DuelistWith("d", 0, 0, dov), Dummy("e", Team.Enemy, 0, 2));
             var d = sim.GetUnit("d"); var e = sim.GetUnit("e");
             if (nemesis) Passives.MarkNemesis(sim, d, e);
             RunTo(sim, 0.4f, ThenIdle(UnitCommand.UseAction("d", dov, "e")));
-            bool duel = d.HasStatus(StatusIds.FatalDuel) && e.HasStatus(StatusIds.FatalDuel) && e.HasStatus(StatusIds.Hastened) && e.Position.z > 5f;
+            bool duel = d.HasStatus(StatusIds.FatalDuel) && e.HasStatus(StatusIds.FatalDuel) && e.HasStatus(StatusIds.Haste) && e.Position.z > 5f;
             var tap = TestStrike(); tap.Id = "tap";
             sim.ScheduleStrike(new AttackEffect { Source = d, Definition = tap, TargetId = "e", IgnoreRange = true, Unerring = true }, 0f);
             RunTo(sim, 0.5f, u => UnitCommand.Idle(u.Id, 0.1f));
@@ -240,12 +240,12 @@ static partial class Program
         {
             var dict = Ability("dictation", "dictation", TargetType.Ally, 16f, 0f, 0f);
             dict.IsRanged = true; dict.ChannelSeconds = 2.5f;
-            dict.TargetStatusesOnHit.Add(new StatusSpec { Id = StatusIds.Hastened, Duration = 2.5f }.Mult(StatId.ActionSpeed, 3.5f));
+            dict.TargetStatusesOnHit.Add(new StatusSpec { Id = StatusIds.Haste, Duration = 2.5f }.Mult(StatId.ActionSpeed, 3.5f));
             var sim = DSim(Made("s", Team.Player, 0, 0, 100f, null, dict), Made("m", Team.Player, 3, 0, 50f, d => d.Makina = true), Dummy("a", Team.Player, -3, 0), Dummy("e", Team.Enemy, 30, 30));
             string whyAlly, whyMakina;
             bool ally = sim.CanUse(sim.GetUnit("s"), dict, sim.GetUnit("a"), out whyAlly), makina = sim.CanUse(sim.GetUnit("s"), dict, sim.GetUnit("m"), out whyMakina);
             RunTo(sim, 1f, ThenIdle(UnitCommand.UseAction("s", dict, "m")));
-            Check(!ally && makina && sim.GetUnit("m").HasStatus(StatusIds.Hastened) && sim.GetUnit("s").Phase == UnitPhase.Channeling, "Dictation: refused on a plain ally (" + whyAlly + "), hastes the Makina while channeling");
+            Check(!ally && makina && sim.GetUnit("m").HasStatus(StatusIds.Haste) && sim.GetUnit("s").Phase == UnitPhase.Channeling, "Dictation: refused on a plain ally (" + whyAlly + "), hastes the Makina while channeling");
         }
 
         // --- Two-Fitted Warp: the ally is sent and takes strain.

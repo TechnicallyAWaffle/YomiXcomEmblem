@@ -81,7 +81,7 @@ MonoBehaviour:
   Displace: 0
   DisplaceDistance: 0
   SelfStatuses:
-  - Id: hastened
+  - Id: haste
     Duration: 0.75
     Modifiers:
     - Stat: 6

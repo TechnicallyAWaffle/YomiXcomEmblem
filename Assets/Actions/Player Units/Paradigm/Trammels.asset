@@ -83,7 +83,7 @@ MonoBehaviour:
   SelfStatuses: []
   SelfStatusesOnWindup: 0
   TargetStatusesOnHit:
-  - Id: rooted
+  - Id: immobilized
     Duration: 2
     Modifiers: []
     ActionModifiers: []

@@ -55,12 +55,12 @@ static partial class Program
             {
                 RunTo(sim, sim.Now + 0.05f, decide);
                 var ee = sim.GetUnit("e");
-                if (ee.HasStatus(StatusIds.Withering) && ee.EffectiveMoveSpeed() < ee.MoveSpeed * 0.65f) slowed = true;
+                if (ee.HasStatus(StatusIds.MovementSlowed) && ee.EffectiveMoveSpeed() < ee.MoveSpeed * 0.65f) slowed = true;
             }
             float ticks = EvAF(sim, EventType.Damage).Count(x => x.TargetId == "e" && ((DamageInfo)x.Payload).ActionId == "withering_end" && ((DamageInfo)x.Payload).Impact == ImpactType.Light);
             var burst = EvAF(sim, EventType.Damage).Where(x => x.TargetId == "e" && ((DamageInfo)x.Payload).ActionId == "withering_end" && ((DamageInfo)x.Payload).Impact == ImpactType.Heavy).ToList();
             bool stunned = EvAF(sim, EventType.Stun).Any(x => x.TargetId == "e");
-            Check(ticks >= 24 && ticks <= 26 && burst.Count == 1 && Mathf.Abs(((DamageInfo)burst[0].Payload).Amount - 15f) < 0.01f && stunned && slowed && !sim.GetUnit("e").HasStatus(StatusIds.Withering),
+            Check(ticks >= 24 && ticks <= 26 && burst.Count == 1 && Mathf.Abs(((DamageInfo)burst[0].Payload).Amount - 15f) < 0.01f && stunned && slowed && !sim.GetUnit("e").HasStatus(StatusIds.MovementSlowed),
                 "Withering End: " + ticks + " ticks of 1, slowed " + slowed + ", stunned " + stunned + ", bursts " + burst.Count + ", then a heavy " + (burst.Count > 0 ? ((DamageInfo)burst[0].Payload).Amount.ToString("0") : "-") + " and a stun; the slow is gone after");
 
             var p2 = U(pDef, "p", Team.Player, 0, 0); var e2 = Dummy("e", Team.Enemy, 0, 8);
@@ -207,7 +207,7 @@ static partial class Program
             var sim = DSim(s, e);
             RunTo(sim, 0.6f, Script(UnitCommand.UseAction("s", A(sim.GetUnit("s"), "dreadful_fixation"), "e")));
             var ee = sim.GetUnit("e");
-            var root = ee.GetStatus(StatusIds.Rooted);
+            var root = ee.GetStatus(StatusIds.Immobilized);
             Check(root != null && ee.IsRooted && Mathf.Abs(root.ExpiresAt - sim.Now - 2f) < 0.25f, "Dreadful Fixation: the target is ROOTED for " + (root != null ? (root.ExpiresAt - sim.Now).ToString("0.0") : "-") + "s more");
         }
 

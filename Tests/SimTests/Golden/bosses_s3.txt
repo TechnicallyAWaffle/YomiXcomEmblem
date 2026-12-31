@@ -810,8 +810,8 @@
 7.775 ActionResolved P_f E_ob ActionResolvedInfo{ActionId="measurement" Recovery=0.2 Free=0}
 7.775 StatusApplied P_f E_ob "marked"
 7.775 StatusTimer P_f E_ob StatusTimerInfo{Id="marked" ExpiresAt=9.775 Duration=2}
-7.775 StatusApplied P_f E_ob "measured"
-7.775 StatusTimer P_f E_ob StatusTimerInfo{Id="measured" ExpiresAt=9.775 Duration=2}
+7.775 StatusApplied P_f E_ob "movement_slowed"
+7.775 StatusTimer P_f E_ob StatusTimerInfo{Id="movement_slowed" ExpiresAt=9.775 Duration=2}
 7.9 QueuedActionChanged Wraith_summon_2 - QueuedActionInfo{ActionId=null}
 7.9 MoveEnded Wraith_summon_2 - MoveEndedInfo{Position=(2.7014,0,-0.6585)}
 7.9 Dash Wraith_summon_2 - DashInfo{From=(2.7014,0,-0.6585) To=(3.3014,0,-0.6585) Duration=0.2 Forced=1 Settle=1 Fall=0 Teleport=0 Blink=0 Step=0 Arc=0 Curve=LeapArc{From=(0,0,0) Control=(0,0,0) To=(0,0,0) Seconds=0 Ease=Steady}}
@@ -948,7 +948,7 @@
 9.725 Damage Wraith_summon_3 P_f DamageInfo{ActionId="rend" Amount=6 BlockedAmount=0 ShieldedAmount=0 Impact=Light RemainingHealth=60 CausedUnravel=0 Critical=0 WeakpointsBroken=0 AsStrain=0}
 9.725 Stun Wraith_summon_3 P_f StunInfo{Duration=1.375}
 9.75 ProjectileLaunched E_ma - ProjectilePath{Id=49 OwnerId="E_ma" ActionId="needlestorm" HitId="P_f" Times=[9.75;9.75;9.8;9.85;9.9;9.95;10;10.05;10.1;10.15;10.2;10.25;10.3;10.35;10.4;10.45;10.5;10.55;10.6;10.65;10.7;10.75;10.8] Points=[(-6.1894,1.96,4.2529);(-6.1708,2.136,4.3069);(-6.1306,2.5164,4.4237);(-6.0864,2.9349,4.5522);(-6.0382,3.3914,4.6924);(-5.9859,3.886,4.8442);(-5.9091,4.4196,4.9938);(-5.7369,4.9856,5.0892);(-5.4537,5.5581,5.1096);(-5.0511,6.0995,5.035);(-4.5328,6.5611,4.8493);(-3.9192,6.886,4.545);(-3.2513,7.0156,4.1285);(-2.5925,6.8998,3.625);(-2.0254,6.5108,3.0814);(-1.5447,5.9502,2.5327);(-1.0431,5.3652,1.9602);(-0.5207,4.7558,1.3638);(0.0227,4.122,0.7435);(0.587,3.4639,0.0994);(1.1721,2.7814,-0.5685);(1.7782,2.0745,-1.2603);(2.2998,1.4661,-1.8557)] EndsAt=10.8 Accel=16 MaxSpeed=26 Radius=0.3 Lifetime=4 Homing=ClosestEnemy HomingDelay=0.25 TurnRate=200 TurnGrowth=500 TargetId=null}
-9.775 StatusExpired E_ob - "measured"
+9.775 StatusExpired E_ob - "movement_slowed"
 9.775 StatusExpired E_ob - "marked"
 9.775 UnitReady Wraith_summon_4 - null
 9.775 ActionStarted Wraith_summon_4 P_f ActionStartedInfo{ActionId="rend" Windup=0.4 Recovery=0.2 TargetPos=(0,0,0) Free=0 Transcended=0 Range=1.8 Radius=0 Heavy=0}

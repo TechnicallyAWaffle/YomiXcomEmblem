@@ -55,7 +55,7 @@ MonoBehaviour:
   LineWidth: 1
   AreaHeight: 0
   AuraStatuses:
-  - Id: decayed
+  - Id: movement_slowed
     Duration: 4
     Modifiers:
     - Stat: 7

@@ -273,7 +273,7 @@ namespace TacticsGame.Core
             if (!resuming && grant == TranscendGrant.DodgeOnCast)
                 ApplyStatus(unit, new StatusEffect
                 {
-                    Id = StatusIds.FlowState, SourceId = unit.Id, ExpiresAt = Now + Mathf.Max(TickLength, unit.GrantParam(def, "seconds", 2f)),
+                    Id = StatusIds.Evasive, SourceId = unit.Id, Origin = EtchingTraits.FlowState, ExpiresAt = Now + Mathf.Max(TickLength, unit.GrantParam(def, "seconds", 2f)),
                     Modifiers = new List<Modifier> { Modifier.Add(StatId.Dodge, unit.GrantParam(def, "dodge", 0.75f)) },
                 }, unit);
             inst.MadeHeavy = !behavior.CountsAsMove && unit.HasFlag(StatusFlags.HeavyAbilities) && ImpactOf(unit, def) == ImpactType.Heavy;   // before the status is spent (AbilityStarted)

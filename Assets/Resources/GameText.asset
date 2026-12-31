@@ -93,7 +93,7 @@ MonoBehaviour:
       speed after an initial charging period. While Transcended, this ability can
       reach higher elevations.
   - Key: orders.button.rooted
-    Text: Rooted
+    Text: Immobilized
   - Key: orders.button.stop_other
     Text: Stop {0}
   - Key: orders.button.wait_tip
@@ -259,7 +259,7 @@ MonoBehaviour:
   - Key: upgrades.ritual_tip_to
     Text: ' to '
   - Key: status.rooted
-    Text: Rooted
+    Text: Immobilized
   - Key: status.stun_immune
     Text: Immune
   - Key: results.victory

@@ -48,7 +48,7 @@ namespace TacticsGame.Core
         CritChance,        // its chance (0..1) to strike critically; 0 on every ability until something adds to it (Eye For Weakness)
         CritDamage,        // how much more a critical strike deals (0.75: +75%)
         Weakpoints,        // weakpoints its hits open on enemies (the ability's WeakpointsOnTarget, plus what Etchings add: Gaps In Their Mind)
-        Haste,             // HASTE on this ability: its windup and recovery are divided by (1 + Haste); base 0, give it Add modifiers (0.5: +50%)
+        Haste,             // HASTE on this ability: its windup and recovery are that much faster; base 0, give it Add modifiers (0.5: +50%), each a source of HASTE (HasteFold)
         Lifesteal,         // the share of this ability's damage (after block and shields) that heals its user, on top of the unit's LIFESTEAL; base 0
         StrainHeal,        // the share of this ability's damage (after block and shields) its user sheds as strain (Strain Heal); base 0
     }
@@ -147,6 +147,37 @@ namespace TacticsGame.Core
         }
 
         public float Of(float baseValue) { return (baseValue + AddSum) * MultProduct; }
+    }
+
+    /// <summary>
+    /// How several sources of HASTE add up: they multiply with diminishing returns. The strongest counts in full, and each
+    /// weaker one's bonus is worth 'falloff' (BattleRules.HasteFalloff) times what the one before it was (at 0.5: half, a
+    /// quarter...). x2.5 and x1.5 make 2.5 x 1.25. Whichever came first makes no difference. Slows (below 1) multiply in full.
+    /// </summary>
+    public struct HasteFold
+    {
+        private float slows, strongest;   // 0 in both: nothing taken yet (HasteFold.Start)
+        private List<float> weaker;
+        public static HasteFold Start { get { return new HasteFold { slows = 1f, strongest = 1f }; } }
+
+        /// <summary>One source: how many times as fast it makes things (1.5: +50%).</summary>
+        public void Take(float speed)
+        {
+            if (speed <= 1f) { slows *= speed; return; }
+            if (strongest <= 1f) { strongest = speed; return; }
+            if (weaker == null) weaker = new List<float>();   // a second source: rare enough to be worth a list only then
+            weaker.Add(Mathf.Min(speed, strongest));
+            strongest = Mathf.Max(speed, strongest);
+        }
+
+        public float Of(float falloff)
+        {
+            float speed = slows * strongest, worth = 1f;
+            if (weaker == null) return speed;
+            weaker.Sort((a, b) => b.CompareTo(a));
+            foreach (var w in weaker) { worth *= falloff; speed *= 1f + (w - 1f) * worth; }
+            return speed;
+        }
     }
 
     public static class Stats
