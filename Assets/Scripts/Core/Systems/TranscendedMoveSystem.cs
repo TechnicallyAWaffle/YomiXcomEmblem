@@ -9,22 +9,21 @@ namespace TacticsGame.Core
         public readonly List<Vector3> Path = new List<Vector3>();
         /// <summary>The way without its deviations, from corner to corner: what previews draw.</summary>
         public readonly List<Vector3> Plain = new List<Vector3>();
+        /// <summary>It goes through the air: it winds up standing on the ground, and only then takes off.</summary>
         public bool Air;
-        /// <summary>It goes at a unit that hangs in the air: it winds up standing, and only then takes off, by the way there is by then.</summary>
-        public bool Stands;
         public Vector3 End { get { return Path[Path.Count - 1]; } }
     }
 
     /// <summary>
     /// On a Transcended Move (TranscendedMoveSystem), from the order until it arrives or is stopped. Until ReadyAt it is winding
-    /// up: it moves already, gathering speed (or Stands: it goes at a flying unit), and a Heavy impact breaks it off. Next: the
+    /// up: it moves already, gathering speed (or Stands: it is going to fly), and a Heavy impact breaks it off. Next: the
     /// attack it goes for, started as soon as its target is in reach, else once it is there.
     /// </summary>
     public class TranscendedMoveState : ControlState
     {
         public float ReadyAt;
         public bool Ready;        // wound up (BattleHooks.TranscendedMoveReady has run)
-        public bool Stands;       // on the ground, winding up to take off at a flying unit (TranscendedMoveSystem.TakeOff)
+        public bool Stands;       // on the ground, winding up to take off (TranscendedMoveSystem.TakeOff)
         public ActiveMove Walk;   // the walk it is, on the ground; null: a flight (TranscendedFlightState)
         public UnitCommand Next;
     }
@@ -47,7 +46,7 @@ namespace TacticsGame.Core
     /// <summary>
     /// Transcended Moves, owned by the battle (BattleSimulation.TranscendedMoves): what every unit that walks can turn a Move into for
     /// strain (a Move order with UnitCommand.Transcend). It gathers speed over a windup, then goes several times as fast, in a
-    /// jagged line; to raised ground it can't walk to, or only the long way round, it flies there straight. It is also what
+    /// jagged line; to raised ground it can't walk to, or only the long way round, it flies there straight, standing until it has wound up. It is also what
     /// gets a melee attack to a target that can't be reached on foot.
     /// </summary>
     public sealed class TranscendedMoveSystem
@@ -118,10 +117,11 @@ namespace TacticsGame.Core
         /// <summary>Is 'route' longer than one can be (TranscendedMoveRules.MaxDistance)? Its deviations don't count.</summary>
         private bool TooLong(TranscendedRoute route) { return Rules.MaxDistance > 0f && LengthOf(route.Plain, route.Air) > Rules.MaxDistance + 0.01f; }
 
-        /// <summary>How its speed goes along 'route': up to the unit's move speed over the windup, then SpeedMultiplier times that.</summary>
+        /// <summary>How its speed goes along 'route': up to WindupSpeedShare of the unit's move speed over the windup, then
+        /// SpeedMultiplier times its move speed. One that flies stands until then.</summary>
         private WalkRamp RampFor(TranscendedRoute route)
         {
-            return new WalkRamp { StartShare = sim.Rules.MoveRampStartShare, Seconds = WindupFor(route), Boost = Rules.SpeedMultiplier, Stands = route.Stands };
+            return new WalkRamp { StartShare = sim.Rules.MoveRampStartShare, PeakShare = Rules.WindupSpeedShare, Seconds = WindupFor(route), Boost = Rules.SpeedMultiplier, Stands = route.Air };
         }
 
         /// <summary>Seconds 'u' takes from the order until it is there.</summary>
@@ -208,9 +208,7 @@ namespace TacticsGame.Core
             var up = Flown(u, u.Position, target.Position);
             if (up == null || !OpenAir(u, target.Position, to)) return null;
             up.Path.Add(to);
-            var route = Finish(u, up.Path, true, jagged);
-            route.Stands = true;
-            return route;
+            return Finish(u, up.Path, true, jagged);
         }
 
         private TranscendedRoute Finish(Unit u, List<Vector3> way, bool air, bool jagged)
@@ -367,11 +365,10 @@ namespace TacticsGame.Core
                 sim.Triggers.Fire(new TriggerContext { Type = TriggerType.StrainSpent, Sim = sim, Subject = u, Amount = cost });
             }
             var ramp = RampFor(route);
-            var move = u.AddState(new TranscendedMoveState { ReadyAt = sim.Now + ramp.Seconds, Next = next, Stands = route.Stands });
+            var move = u.AddState(new TranscendedMoveState { ReadyAt = sim.Now + ramp.Seconds, Next = next, Stands = route.Air });
             sim.ApplyStatus(u, new StatusEffect { Id = Status, SourceId = u.Id, ExpiresAt = float.MaxValue }, u);
             sim.Hooks.WalkStarting.Run(sim, u);   // a new walk (before it starts, so a burst of speed from it counts: Avidous March)
-            if (route.Air && !route.Stands) Launch(u, move, route, ramp, 0f);
-            else move.Walk = sim.StartMove(u, new List<Vector3>(route.Path), ramp);   // standing: a walk that covers no ground, so on the ground in every way
+            move.Walk = sim.StartMove(u, new List<Vector3>(route.Path), ramp);   // one that is to fly stands: a walk that covers no ground, so on the ground in every way
         }
 
         /// <summary>
@@ -397,25 +394,23 @@ namespace TacticsGame.Core
             return move;
         }
 
-        /// <summary>Into the air along 'route', 'elapsed' seconds into 'ramp'.</summary>
-        private void Launch(Unit u, TranscendedMoveState move, TranscendedRoute route, WalkRamp ramp, float elapsed)
+        /// <summary>Into the air along 'path', wound up ('ramp' is over).</summary>
+        private void Launch(Unit u, TranscendedMoveState move, List<Vector3> path, WalkRamp ramp)
         {
             u.GlideEnd = -1f;
-            var info = new MoveInfo { Path = new List<Vector3>(route.Path), Speed = u.EffectiveMoveSpeed(), Fly = true, Ramp = ramp, RampElapsed = elapsed };
-            float lands = sim.Now + info.SecondsFor(FlightSystem.Length(route.Path));
-            u.AddState(new TranscendedFlightState { From = u.Position, To = route.End, Start = sim.Now, RiseEnd = lands, DropAt = lands, SourceId = u.Id, Way = info });
+            var info = new MoveInfo { Path = new List<Vector3>(path), Speed = u.EffectiveMoveSpeed(), Fly = true, Ramp = ramp, RampElapsed = ramp.Seconds };
+            float lands = sim.Now + info.SecondsFor(FlightSystem.Length(path));
+            u.AddState(new TranscendedFlightState { From = u.Position, To = path[path.Count - 1], Start = sim.Now, RiseEnd = lands, DropAt = lands, SourceId = u.Id, Way = info });
             sim.Emit(EventType.TranscendedFlight, u.Id, move.Next != null ? move.Next.TargetUnitId : null, info);
         }
 
         /// <summary>
-        /// 'u' has wound up standing: off at its target, wherever that is by now (along the ground, if it has come down). False: it
-        /// can't get there any more, and stops.
+        /// 'u' has wound up standing: off to where it was going, or at its target, wherever that is by now (along the ground, if it
+        /// can be walked to). False: it can't get there any more, and stops.
         /// </summary>
         private bool TakeOff(Unit u, TranscendedMoveState m)
         {
-            var target = m.Next != null ? sim.GetUnit(m.Next.TargetUnitId) : null;
-            string why;
-            var route = target != null && target.IsAlive && !u.IsRooted ? PlanAt(u, target, out why) : null;
+            var route = u.IsRooted ? null : WayOff(u, m);
             if (route == null)
             {
                 End(u);
@@ -428,8 +423,23 @@ namespace TacticsGame.Core
             m.Walk = null;
             u.Move = null;
             u.Phase = UnitPhase.Ready;   // as in any flight
-            Launch(u, m, route, ramp, ramp.Seconds);
+            Launch(u, m, route.Path, ramp);
             return true;
+        }
+
+        /// <summary>The way 'u' takes off by: at the target of the attack it goes for, if any, or else the way it was given (planned
+        /// again from where it stands, if it was moved meanwhile). Null: there is none any more.</summary>
+        private TranscendedRoute WayOff(Unit u, TranscendedMoveState m)
+        {
+            string why;
+            if (m.Next != null)
+            {
+                var target = sim.GetUnit(m.Next.TargetUnitId);
+                return target != null && target.IsAlive ? PlanAt(u, target, out why) : null;
+            }
+            var given = new TranscendedRoute { Air = true };
+            given.Path.AddRange(m.Walk.Path);
+            return (given.Path[0] - u.Position).sqrMagnitude < 1e-4f ? given : Plan(u, u.Position, given.End, out why);
         }
 
         /// <summary>One tick of a flight (BattleSimulation.TickLifts).</summary>
@@ -441,6 +451,7 @@ namespace TacticsGame.Core
             if (sim.Now + 1e-4f < f.DropAt) return;
             u.RemoveState(f);
             u.Position = f.To;
+            sim.KeepMomentum(u, sim.MoveRamp.Seconds);   // it lands at speed: a walk from here goes on at it
             sim.Emit(EventType.Landed, u.Id, null, new MoveEndedInfo { Position = f.To });
             sim.SettleOutOfBodies(u);
             Arrive(u);

@@ -1751,7 +1751,7 @@ namespace TacticsGame.Presentation
                 t.Passive = true;
                 t.Rect = new Rect(i / PassivesPerColumn * (PassiveSize + PassiveGap), frame.PassivesAt.y + PassiveTitle + i % PassivesPerColumn * (PassiveSize + PassiveGap), PassiveSize, PassiveSize);
                 t.Icon = a != null ? a.Icon : PassiveCatalog.IconOf(id);
-                t.Name = UnitPanel.Initials(name);
+                t.Name = UnitIcon.Initials(name);
                 t.TipDef = a;
                 t.TipPassive = id;
                 Filtered(t, unit, a != null ? a.Id : id);

@@ -178,7 +178,7 @@ namespace TacticsGame.Presentation
     public enum TutorialEnemies { Hold, Fight }
 
     /// <summary>Where a step's popup sits on screen.</summary>
-    /// Side (the default): the left edge, under the battle log, out of the way of the field. New values go at the end:
+    /// Side (the default): the left, beside the unit list, out of the way of the field. New values go at the end:
     /// assets store the number.
     public enum TutorialPlace { Side, Center, Left, Right, Top }
 
@@ -213,7 +213,7 @@ namespace TacticsGame.Presentation
         public bool NoDodges;
         [Tooltip("A goal step shows a Skip button, for when the goal won't come up.")]
         public bool Skippable = true;
-        [Tooltip("Where its popup sits. Side: the left edge, under the battle log. \"Got it\" shrinks a goal step's popup to one line there.")]
+        [Tooltip("Where its popup sits. Side: the left, beside the unit list. \"Got it\" shrinks a goal step's popup to one line there.")]
         public TutorialPlace Place = TutorialPlace.Side;
         [Tooltip("The squad orders freely while the step is up. Otherwise the step is guided: members other than UnitClass wait their turns out, and once " +
                  "the step's order is given (AbilityId; for AvoidAttack/BlockAttack, any order) the squad waits until the step is judged.")]

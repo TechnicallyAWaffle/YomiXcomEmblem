@@ -36,7 +36,7 @@ namespace TacticsGame.Presentation
         public static Label IconOf(Texture2D picture, string name)
         {
             bool art = picture != null;
-            var icon = new Label(art ? "" : UnitPanel.Initials(name)) { pickingMode = PickingMode.Ignore };
+            var icon = new Label(art ? "" : UnitIcon.Initials(name)) { pickingMode = PickingMode.Ignore };
             icon.AddToClassList("etching-icon");
             if (art) icon.style.backgroundImage = Background.FromTexture2D(picture);
             return icon;

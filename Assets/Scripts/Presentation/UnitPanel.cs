@@ -7,55 +7,114 @@ using TacticsGame.Core;
 namespace TacticsGame.Presentation
 {
     /// <summary>
-    /// In the bottom left corner, beside the order panel, while a unit is up for orders: its icon (UnitDefinition.Icon, or its initials
-    /// on a team-coloured tile until there is art) with its health, strain and important statuses (the status catalog's
-    /// Important) above. Hovering the icon opens the unit's Etchings beside it, a tile each (EtchingTile); they stay open
-    /// while the cursor is on them, and hovering one shows its stats beside it (EtchingTipView). UI Toolkit
-    /// (Assets/UI/Orders/UnitPanel.uxml, instanced in the orders document under the ability popup).
+    /// The player's units down the left side for the whole battle (BattleHUD.Model's Squad: the squad, then its Makina), a
+    /// section each: its icon, health, strain and statuses, and over the section what it is winding up. The one giving orders
+    /// is framed. Hovering an icon opens that unit's Etchings beside it, a tile each (EtchingTile); they stay open while the
+    /// cursor is on them, and hovering one shows its stats beside it (EtchingTipView). It shows the HUD's readouts, so it
+    /// follows playback as the nameplates do. UI Toolkit (Assets/UI/Orders/UnitPanel.uxml, instanced in the orders document
+    /// under the ability popup; a section is built here).
     /// </summary>
-    [DefaultExecutionOrder(50)]   // after the orders (PlayerOrdersUI.BottomReserved), before the HUD's log (ScreenRect)
+    [DefaultExecutionOrder(50)]   // after the orders (the order panel's size), before the tutorial reads where this is (ScreenRect)
     public class UnitPanel : MonoBehaviour, IBattleBound
     {
         /// <summary>Wired by the composition root (BattleScene).</summary>
         public void Bind(BattleServices s)
         {
             Orders = s.Orders;
-            Context = s.Context;
+            hud = s.Hud;
+            director = s.Director;
         }
 
         public PlayerOrdersUI Orders;
-        public BattleContext Context;
+        private BattleHUD hud;
+        private PlaybackDirector director;
         [Tooltip("The orders UI document (Assets/UI/Orders/Orders.uxml), which holds this panel.")]
         public UIDocument Document;
-
-        // The longest each important status has had left, per unit, so its bar can drain from full.
-        private readonly Dictionary<string, float> longest = new Dictionary<string, float>();
 
         /// <summary>The width it takes at the side of the screen, gaps included (UnitPanel.uss): the order panel stays clear of it.</summary>
         public const float Room = 220f;
 
-        /// <summary>Where the panel is on screen (GUI space; empty when hidden): the battle log and the tutorial keep clear of it.</summary>
+        /// <summary>Where the list is on screen (GUI space; empty when hidden): the tutorial keeps clear of it.</summary>
         public static Rect ScreenRect { get; private set; }
+
+        // ------------------------------------------------------------------ a unit's section
+
+        private class Section
+        {
+            public readonly VisualElement Root = Part(null, "unit-section");
+            public readonly UnitIcon Icon = new UnitIcon();
+            public UnitHudModel.UnitReadout Unit;
+            private readonly WindupBar windup = new WindupBar();
+            private readonly Label name, healthLabel, strainLabel;
+            private readonly HudBar health = new HudBar(), strain = new HudBar();
+            private readonly StatusList statuses = new StatusList();
+
+            public Section()
+            {
+                Root.pickingMode = PickingMode.Position;   // a click on it is not a click in the battle (UiPointer)
+                Root.Add(windup);
+                var who = Part(Root, "unit-section__who");
+                Icon.AddToClassList("unit-section__icon");
+                who.Add(Icon);
+                var stats = Part(who, "unit-section__stats");
+                name = Text(stats, "unit-section__name");
+                healthLabel = Text(stats, "unit-section__label");
+                health.AddToClassList("unit-section__health");
+                stats.Add(health);
+                strainLabel = Text(stats, "unit-section__label");
+                strain.AddToClassList("unit-section__strain");
+                stats.Add(strain);
+                Root.Add(statuses);
+            }
+
+            public void Show(UnitHudModel m, UnitHudModel.UnitReadout r, float clock, bool ordering)
+            {
+                Unit = r;
+                Root.EnableInClassList("unit-section--ordering", ordering);
+                Root.EnableInClassList("unit-section--down", r.Dead);
+                windup.Show(r, clock);
+                Icon.Show(r.Source.Definition != null ? r.Source.Definition.Icon : null, r.Name, r.Source.Team);
+                name.text = r.Dead ? GameText.Format("hud.unit.down", "{0} (down)", r.Name) : r.Name;
+                float shield = r.Dead ? 0f : r.Shield;
+                healthLabel.text = GameText.Format("unit_panel.health", "Health  {0:0} / {1:0}", StatText.ShownHealth(r.Health), r.MaxHealth) + (shield > 0f ? GameText.Format("unit_panel.shield", "  <color=#5AA6FF>+{0:0} shield</color>", shield) : "");
+                health.Health(r.Health, shield, r.MaxHealth, r.Dead ? 0f : TemperanceDisplay.ExecuteThreshold, m.UnravelsAt(r));
+                strainLabel.text = GameText.Format("unit_panel.strain", "{2}  {0:0} / {1:0}", r.Strain, r.MaxStrain, string.IsNullOrEmpty(r.StrainName) ? GameText.Get("unit_panel.strain_name", "Strain") : r.StrainName);
+                strain.Strain(r.Strain, r.MaxStrain, !r.Dead);
+                statuses.Show(r, clock);
+            }
+        }
+
+        private static VisualElement Part(VisualElement into, string cls)
+        {
+            var e = new VisualElement { pickingMode = PickingMode.Ignore };
+            e.AddToClassList(cls);
+            if (into != null) into.Add(e);
+            return e;
+        }
+
+        private static Label Text(VisualElement into, string cls)
+        {
+            var l = new Label { pickingMode = PickingMode.Ignore, enableRichText = true };
+            l.AddToClassList(cls);
+            into.Add(l);
+            return l;
+        }
 
         // ------------------------------------------------------------------ the document
 
-        private VisualElement root, layer, panel, statuses, icon, etchings, etchingTiles;
+        private VisualElement root, layer, list, etchings, etchingTiles;
+        private readonly List<Section> sections = new List<Section>();
         private EtchingFxLayer etchingFx;
         private StatusTipStack etchingSide;
         private Held sideOf;   // the tile it is up for
         private UiSpace.SteadySize etchingsSize;
-        private Label healthLabel, strainLabel, initials, nameLabel, etchingsTitle;
-        private HudBar health, strain;
-        private readonly List<Label> statusLabels = new List<Label>();
-        private readonly List<HudBar> statusBars = new List<HudBar>();
-        private readonly List<StatusEffect> important = new List<StatusEffect>();
-        private UnitDefinition shownDef;
+        private Label etchingsTitle;
         private string shownEtchings;
 
         /// <summary>One tile of the Etchings: what it is, and the abilities it is on.</summary>
         private class Held { public EtchingNote Note; public int Count; public readonly List<ActionDefinition> On = new List<ActionDefinition>(); public VisualElement Tile; }
         private readonly List<Held> held = new List<Held>();
-        private bool etchingsOpen;
+        private Section open;            // whose Etchings are up
         private float etchingsLeftAt;   // when the cursor was last on the icon or the tiles
         private const float LeaveGrace = 0.2f, EtchingsGap = 6f;   // the time to cross the gap between them; the gap
         private const int ManyEtchings = 12;
@@ -65,35 +124,26 @@ namespace TacticsGame.Presentation
             if (Document == null) return false;
             var r = Document.rootVisualElement;
             if (r == null) return false;
-            if (r == root && panel != null) return true;
+            if (r == root && list != null) return true;
             root = r;
             layer = r.Q("unitPanelLayer");
             if (layer == null) return false;
-            panel = layer.Q("unitPanel");
-            statuses = layer.Q("statuses");
-            healthLabel = layer.Q<Label>("healthLabel");
-            strainLabel = layer.Q<Label>("strainLabel");
-            health = layer.Q<HudBar>("health");
-            strain = layer.Q<HudBar>("strain");
-            icon = layer.Q("icon");
-            initials = layer.Q<Label>("initials");
-            nameLabel = layer.Q<Label>("name");
+            list = layer.Q("unitList");
             etchings = layer.Q("etchings");
             etchingsTitle = layer.Q<Label>("etchingsTitle");
             etchingTiles = layer.Q("etchingTiles");
             etchingFx = layer.Q<EtchingFxLayer>("etchingFx");
             etchingSide = layer.Q<StatusTipStack>("etchingSide");
+            list.Clear();
+            sections.Clear();
             etchingTiles.Clear();
             held.Clear();
             sideOf = null;
-            etchingsOpen = false;
-            // The panel and the Etchings take the pointer (a click on them is not a click in the battle: UiPointer); nothing else does.
+            open = null;
+            // The sections and the Etchings take the pointer (a click on them is not a click in the battle: UiPointer); nothing else does.
             layer.Query<VisualElement>().ForEach(e => e.pickingMode = PickingMode.Ignore);
-            panel.pickingMode = etchings.pickingMode = PickingMode.Position;
-            healthLabel.enableRichText = true;
-            nameLabel.enableRichText = true;
-            statusLabels.Clear(); statusBars.Clear();
-            shownDef = null; shownEtchings = null;
+            etchings.pickingMode = PickingMode.Position;
+            shownEtchings = null;
             UiPointer.Register(r.panel);
             return true;
         }
@@ -101,109 +151,36 @@ namespace TacticsGame.Presentation
         private void LateUpdate()
         {
             if (!Ready()) { ScreenRect = new Rect(); return; }
-            var unit = Orders != null && !UiModal.Open && !UiDeclutter.On ? Orders.OrderingUnit : null;
-            var sim = Orders != null ? Orders.Sim : null;
-            UiSpace.Show(panel, unit != null && sim != null);
-            if (unit == null || sim == null) { CloseEtchings(); ScreenRect = new Rect(); return; }
+            bool up = hud != null && director != null && director.Timeline != null && !UiModal.Open && !UiDeclutter.On;
+            UiSpace.Show(list, up);
+            if (!up) { CloseEtchings(); ScreenRect = new Rect(); return; }
 
-            ShowStatuses(unit, sim);
-            float shield = unit.ShieldTotal();
-            healthLabel.text = GameText.Format("unit_panel.health", "Health  {0:0} / {1:0}", StatText.ShownHealth(unit.Health), unit.MaxHealth) + (shield > 0f ? GameText.Format("unit_panel.shield", "  <color=#5AA6FF>+{0:0} shield</color>", shield) : "");
-            health.Health(unit.Health, shield, unit.MaxHealth, unit.Team == Team.Player ? TemperanceDisplay.ExecuteThreshold : 0f);   // the shield as the bar's blue stretch
-            strainLabel.text = GameText.Format("unit_panel.strain", "{2}  {0:0} / {1:0}", unit.Strain, unit.MaxStrain, string.IsNullOrEmpty(unit.StrainName) ? GameText.Get("unit_panel.strain_name", "Strain") : unit.StrainName);
-            strain.Strain(unit.Strain, unit.MaxStrain);
-            ShowIcon(unit);
-            nameLabel.text = unit.DisplayName + "\n<size=11>" + EtchingCount(unit) + "</size>";
+            var ordering = Orders != null ? Orders.OrderingUnit : null;
+            int n = 0;
+            foreach (var r in hud.Model.Squad)
+            {
+                if (r.Dead && r.Makina) continue;   // a broken Makina goes, as its nameplate does
+                if (n == sections.Count) { var s = new Section(); list.Add(s.Root); sections.Add(s); }
+                sections[n++].Show(hud.Model, r, director.PlaybackClock, ordering != null && ordering.Id == r.Id);
+            }
+            for (int i = 0; i < sections.Count; i++) UiSpace.Show(sections[i].Root, i < n);
+            ScreenRect = n > 0 ? UiSpace.ToGui(root, list.worldBound) : new Rect();
 
-            ScreenRect = UiSpace.ToGui(root, panel.worldBound);
             Vector2 at;
             bool pointer = UiSpace.Pointer(root, out at, true);
-            if (pointer && (icon.worldBound.Contains(at) || (etchingsOpen && etchings.worldBound.Contains(at))))
-            {
-                etchingsOpen = true;
-                etchingsLeftAt = Time.realtimeSinceStartup;
-            }
-            if (!etchingsOpen || Time.realtimeSinceStartup - etchingsLeftAt > LeaveGrace) { CloseEtchings(); return; }
+            var over = pointer ? sections.Find(s => !s.Root.ClassListContains("hidden") && s.Icon.worldBound.Contains(at)) : null;
+            if (over != null) open = over;
+            if (over != null || (open != null && pointer && etchings.worldBound.Contains(at))) etchingsLeftAt = Time.realtimeSinceStartup;
+            if (open == null || open.Root.ClassListContains("hidden") || Time.realtimeSinceStartup - etchingsLeftAt > LeaveGrace) { CloseEtchings(); return; }
             UiSpace.Show(etchings, true);
-            ShowEtchings(unit);
-            ShowEtchingStats(unit, pointer ? held.Find(h => h.Tile.worldBound.Contains(at)) : null);
-        }
-
-        /// <summary>The important statuses, a labelled bar each (draining while timed).</summary>
-        private void ShowStatuses(Unit unit, BattleSimulation sim)
-        {
-            important.Clear();
-            foreach (var s in unit.Statuses) if (!StatusDisplay.IsHidden(s.Id) && StatusDisplay.Get(s.Id).Important) important.Add(s);
-            while (statusLabels.Count < important.Count)
-            {
-                var l = new Label { pickingMode = PickingMode.Ignore };
-                l.AddToClassList("unit-panel__label");
-                var b = new HudBar();
-                b.AddToClassList("unit-panel__bar");
-                statuses.Add(l);
-                statuses.Add(b);
-                statusLabels.Add(l);
-                statusBars.Add(b);
-            }
-            for (int i = 0; i < statusLabels.Count; i++)
-            {
-                bool on = i < important.Count;
-                UiSpace.Show(statusLabels[i], on);
-                UiSpace.Show(statusBars[i], on);
-                if (!on) continue;
-                var s = important[i];
-                bool timed = s.ExpiresAt < BattleSimulation.UntimedStatus;
-                float left = timed ? Mathf.Max(0f, s.ExpiresAt - sim.Now) : 0f;
-                statusLabels[i].text = StatusDisplay.NameOf(s.Id) + (timed ? string.Format("  {0:0.00}s", left) : "");
-                statusBars[i].Fill(timed ? Fill(unit.Id + "/" + s.Id, left) : 1f);
-                statusBars[i].FillColor(StatusDisplay.Get(s.Id).Color);   // the status's own colour
-            }
-        }
-
-        private float Fill(string key, float left)
-        {
-            float most;
-            if (!longest.TryGetValue(key, out most) || left > most + 1e-3f) longest[key] = most = left;   // refreshed or new: full again
-            return most > 0f ? left / most : 0f;
-        }
-
-        private void ShowIcon(Unit unit)
-        {
-            var def = DefinitionOf(unit);
-            initials.text = Initials(unit.DisplayName);
-            if (def == shownDef && shownDef != null) return;
-            shownDef = def;
-            bool art = def != null && def.Icon != null;
-            icon.EnableInClassList("unit-panel__icon--art", art);
-            icon.style.backgroundImage = art ? Background.FromTexture2D(def.Icon) : new StyleBackground(StyleKeyword.Null);
-        }
-
-        /// <summary>What stands in for a picture there is none of: "Phantom Strike" is PS, "Tank" TA.</summary>
-        public static string Initials(string name)
-        {
-            if (string.IsNullOrEmpty(name)) return "?";
-            var words = name.Split(new[] { ' ', '-' }, System.StringSplitOptions.RemoveEmptyEntries);
-            return words.Length >= 2 ? (words[0].Substring(0, 1) + words[1].Substring(0, 1)).ToUpper() : name.Substring(0, Mathf.Min(2, name.Length)).ToUpper();
-        }
-
-        private static string EtchingCount(Unit unit)
-        {
-            int n = unit.Etchings != null ? unit.Etchings.Count : 0;
-            return n == 0 ? GameText.Get("unit_panel.no_etchings", "no Etchings") : n == 1 ? GameText.Get("unit_panel.one_etching", "1 Etching (hover the icon)")
-                 : GameText.Format("unit_panel.etchings", "{0} Etchings (hover the icon)", n);
-        }
-
-        private UnitDefinition DefinitionOf(Unit unit)
-        {
-            if (Context == null || Context.Placements == null) return null;
-            foreach (var p in Context.Placements) if (p.View != null && p.View.UnitId == unit.Id) return p.Definition;
-            return null;
+            ShowEtchings(open.Unit.Source);
+            ShowEtchingStats(open.Unit.Source, pointer ? held.Find(h => h.Tile.worldBound.Contains(at)) : null);
         }
 
         private void CloseEtchings()
         {
-            if (!etchingsOpen && etchings.ClassListContains("hidden")) return;
-            etchingsOpen = false;
+            open = null;
+            if (etchings.ClassListContains("hidden")) return;
             UiSpace.Show(etchings, false);
             ShowEtchingStats(null, null);
             etchingFx.Stop();
@@ -236,13 +213,13 @@ namespace TacticsGame.Presentation
                 if (held.Count == 0) etchingTiles.Add(new Label(GameText.Get("unit_panel.etchings_none", "None yet.")) { pickingMode = PickingMode.Ignore });
                 etchings.EnableInClassList("unit-panel__etchings--many", held.Count > ManyEtchings);
             }
-            // Beside the panel and above the order panel (which is drawn over it), kept on screen.
-            var pb = panel.worldBound;
-            float w = etchings.resolvedStyle.width, h = etchings.resolvedStyle.height, screenH = UiSpace.Size(root).y;
+            // Beside the icon, kept on screen above the order panel (which is drawn over it).
+            var at = open.Root.worldBound;
+            float w = etchings.resolvedStyle.width, h = etchings.resolvedStyle.height;
             if (float.IsNaN(w) || float.IsNaN(h)) return;   // not laid out yet
             h = etchingsSize.Of(etchings, w, h).y;
-            float bottom = Mathf.Min(pb.yMax, screenH - (PlayerOrdersUI.BottomReserved + 6f) * UiSpace.GuiToPanel(root));
-            Place(etchings, pb.xMax + EtchingsGap, Mathf.Clamp(bottom - h, 4f, Mathf.Max(4f, screenH - h - 4f)));
+            float lowest = UiSpace.Size(root).y - (PlayerOrdersUI.BottomReserved + 6f) * UiSpace.GuiToPanel(root) - h;
+            Place(etchings, at.xMax + EtchingsGap, Mathf.Clamp(at.yMin, 4f, Mathf.Max(4f, lowest)));
         }
 
         /// <summary>The stats of the Etching under the cursor (null: none), beside its tile.</summary>

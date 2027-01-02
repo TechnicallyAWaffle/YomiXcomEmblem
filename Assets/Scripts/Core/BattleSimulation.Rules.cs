@@ -68,6 +68,7 @@ namespace TacticsGame.Core
             if (!locked && (target.Phase == UnitPhase.Stunned || target.Phase == UnitPhase.Recovery)) end = Mathf.Max(end, target.PhaseEndsAt);
             target.Phase = UnitPhase.Stunned;
             target.PhaseEndsAt = end;
+            LoseMomentum(target);
             Emit(EventType.Stun, source != null ? source.Id : null, target.Id, new StunInfo { Duration = end - Now });
             Triggers.Fire(new TriggerContext { Type = TriggerType.Stunned, Sim = this, Subject = target, Other = source, Amount = duration });
         }

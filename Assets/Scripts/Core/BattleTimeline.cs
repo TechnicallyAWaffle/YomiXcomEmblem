@@ -176,29 +176,35 @@ namespace TacticsGame.Core
 
     /// <summary>
     /// A walk's speed builds up: it starts at StartShare of the unit's move speed and rises in a straight line to all of it
-    /// over Seconds (BattleRules.MoveRampStartShare, MoveRampSeconds). Each new walk ordered starts it again. The sim walks
-    /// by it tick by tick and the views play walks back by it, so both agree.
+    /// over Seconds (BattleRules.MoveRampStartShare, MoveRampSeconds). Walks ordered one after another go on with it. The sim
+    /// walks by it tick by tick and the views play walks back by it, so both agree.
     /// </summary>
     public struct WalkRamp
     {
         public float StartShare, Seconds;
+        /// <summary>The share of the unit's move speed it builds up to over Seconds (a Transcended Move's windup stays under full
+        /// speed). 0: all of it.</summary>
+        public float PeakShare;
         /// <summary>How many times that fast it goes once built up (a Transcended Move). 0 or 1: no faster.</summary>
         public float Boost;
-        /// <summary>It stands where it is until then, rather than setting off slowly (a Transcended Move at a flying unit).</summary>
+        /// <summary>It stands where it is until then, rather than setting off slowly (a Transcended Move that flies).</summary>
         public bool Stands;
 
         /// <summary>Its speed once built up, for a unit whose move speed is 'speed'.</summary>
         public float Top(float speed) { return Boost > 0f ? speed * Boost : speed; }
 
+        private float Peak { get { return PeakShare > 0f ? Mathf.Clamp01(PeakShare) : 1f; } }
+        private float Start { get { return Mathf.Clamp(StartShare, 0f, Peak); } }
+
         /// <summary>Metres walked at 'speed' from the walk's start to 't' seconds into it.</summary>
         public float Distance(float speed, float t)
         {
             if (t <= 0f) return 0f;
-            float share = Mathf.Clamp01(StartShare);
+            float share = Start, peak = Peak;
             if (Seconds <= 0f) return Top(speed) * t;
             if (Stands) return Top(speed) * Mathf.Max(0f, t - Seconds);
-            if (t >= Seconds) return speed * Seconds * (1f + share) * 0.5f + Top(speed) * (t - Seconds);
-            return speed * (share * t + (1f - share) * t * t / (2f * Seconds));
+            if (t >= Seconds) return speed * Seconds * (peak + share) * 0.5f + Top(speed) * (t - Seconds);
+            return speed * (share * t + (peak - share) * t * t / (2f * Seconds));
         }
 
         /// <summary>Metres walked between 'from' and 'to' seconds into the walk.</summary>
@@ -209,16 +215,16 @@ namespace TacticsGame.Core
         {
             speed = Mathf.Max(0.01f, speed);
             if (length <= 0f) return 0f;
-            float share = Mathf.Clamp01(StartShare);
+            float share = Start, peak = Peak;
             elapsed = Mathf.Max(0f, elapsed);
             if (Seconds <= 0f || elapsed >= Seconds) return length / Top(speed);   // at full speed throughout
             if (Stands) return Seconds - elapsed + length / Top(speed);
             float target = Distance(speed, elapsed) + length;
             float rampEnd = Distance(speed, Seconds);
             if (target >= rampEnd) return Seconds - elapsed + (target - rampEnd) / Top(speed);
-            if (share >= 1f) return length / speed;   // steady until then
-            // Still ramping when it gets there: solve speed * (share t + (1 - share) t^2 / 2T) = target for t.
-            float a = speed * (1f - share) / (2f * Seconds), b = speed * share;
+            if (share >= peak) return length / (speed * peak);   // steady until then
+            // Still ramping when it gets there: solve speed * (share t + (peak - share) t^2 / 2T) = target for t.
+            float a = speed * (peak - share) / (2f * Seconds), b = speed * share;
             float t = (-b + Mathf.Sqrt(b * b + 4f * a * target)) / (2f * a);
             return Mathf.Max(0f, t - elapsed);
         }

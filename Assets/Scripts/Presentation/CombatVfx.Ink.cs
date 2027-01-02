@@ -72,9 +72,9 @@ namespace TacticsGame.Presentation
             // In front of the body as the camera sees it, so the body doesn't hide it.
             var cam = Cam;
             Vector3 front = cam != null ? (cam.transform.position - at).normalized * 0.55f : Vector3.zero;
-            VfxKit.Spray(shards, at + front * 0.5f, dir, heavy ? 55f : 40f, heavy ? 10 : 6, edge, heavy ? 10f : 7f, heavy ? 0.42f : 0.3f, heavy ? 0.45f : 0.32f);
-            VfxKit.Burst(splats, at + front, 1, edge, 0f, heavy ? 2.1f : 1.25f, heavy ? 0.4f : 0.28f);
-            if (heavy || critical) Rays(at + front, critical ? Gold : Color.Lerp(edge, Color.white, 0.35f), critical ? 3.4f : 2.4f, 0.3f);
+            VfxKit.Spray(shards, at + front * 0.5f, dir, heavy ? 55f : 40f, heavy ? 10 : 6, edge, (heavy ? 10f : 7f) * HitScale, (heavy ? 0.42f : 0.3f) * HitScale, heavy ? 0.45f : 0.32f);
+            VfxKit.Burst(splats, at + front, 1, edge, 0f, (heavy ? 2.1f : 1.25f) * HitScale, heavy ? 0.4f : 0.28f);
+            if (heavy || critical) Rays(at + front, critical ? Gold : Color.Lerp(edge, Color.white, 0.35f), (critical ? 3.4f : 2.4f) * HitScale, 0.3f);
         }
 
         /// <summary>A burst of thin radiant lines at 'at', 'size' across.</summary>
@@ -167,56 +167,19 @@ namespace TacticsGame.Presentation
             }
         }
 
-        // ------------------------------------------------------------------ status icons
+        // ------------------------------------------------------------------ status halos
 
-        /// <summary>Which glyph a status shows over the head (VfxKit.Tex.Glyphs: 0 chevrons up, 1 chevrons down, 2 an eye,
-        /// 3 a crossed diamond), or -1 for none.</summary>
-        private static readonly Dictionary<string, int> StatusGlyphs = new Dictionary<string, int>
+        /// <summary>For an Important status (Trance, Wrath, FATED...), a halo of its colour floating over the unit's head
+        /// (NEMESIS has its own sigil instead). Every status's icon is the HUD's (StatusIcons).</summary>
+        private void DrawStatusHalo(UnitView view, HashSet<string> ids, float now)
         {
-            // Faster: chevrons up.
-            { StatusIds.Haste, 0 }, { StatusIds.Swiftness, 0 }, { StatusIds.BeyondThresholds, 0 }, { StatusIds.Festival, 0 }, { StatusIds.Flurry, 0 },
-            // Slower: chevrons down.
-            { StatusIds.MovementSlowed, 1 }, { StatusIds.Fated, 1 }, { StatusIds.Crippled, 1 },
-            // Watching or unseen: an eye.
-            { StatusIds.Hidden, 2 },
-            // Held in place: a crossed diamond.
-            { StatusIds.Immobilized, 3 }, { StatusIds.Chained, 3 }, { StatusIds.Grappled, 3 },
-        };
-
-        /// <summary>
-        /// A unit's statuses over its head: a glyph for each kind it has (faster, slower, watching, held; one each, side by
-        /// side, bobbing gently), and for an Important status (Trance, Wrath, FATED...) a halo of its colour floating over
-        /// the head (NEMESIS has its own sigil instead).
-        /// </summary>
-        private void DrawStatusIcons(UnitView view, HashSet<string> ids, float now)
-        {
-            var cam = Cam;
-            Vector3 head = Head(view);
-            var shown = new Color[4]; var has = new bool[4];
-            Color haloColor = Color.clear;
             foreach (var id in ids)
             {
                 StatusDisplay.Look look;
-                if (!StatusDisplay.TryGet(id, out look)) continue;
-                int g;
-                if (StatusGlyphs.TryGetValue(id, out g) && !has[g]) { has[g] = true; shown[g] = look.Color; }
-                if (look.Important && id != StatusIds.Nemesis && haloColor.a <= 0f) haloColor = look.Color;
+                if (id == StatusIds.Nemesis || !StatusDisplay.TryGet(id, out look) || !look.Important || look.Color.a <= 0f) continue;
+                kit.Decal(VfxKit.Tex.Halo, VfxKit.Mode.Glow, Head(view) + Vector3.up * 0.2f, 1.05f, now * 30f, WithAlpha(Color.Lerp(look.Color, Color.white, 0.25f), 0.95f));
+                return;   // one is enough
             }
-            int count = 0;
-            for (int g = 0; g < 4; g++) if (has[g]) count++;
-            if (count > 0)
-            {
-                Vector3 right = cam != null ? cam.transform.right : Vector3.right;
-                float x = -(count - 1) * 0.22f;
-                for (int g = 0; g < 4; g++)
-                {
-                    if (!has[g]) continue;
-                    float bob = 0.05f * Mathf.Sin(now * 3f + g);
-                    kit.Glyph(g, head + Vector3.up * (0.95f + bob) + right * x, 0.4f, WithAlpha(shown[g], 0.95f), cam);
-                    x += 0.44f;
-                }
-            }
-            if (haloColor.a > 0f) kit.Decal(VfxKit.Tex.Halo, VfxKit.Mode.Glow, head + Vector3.up * 0.2f, 1.05f, now * 30f, WithAlpha(Color.Lerp(haloColor, Color.white, 0.25f), 0.95f));
         }
 
         // ------------------------------------------------------------------ preview (for tuning: Tools, the CLI)

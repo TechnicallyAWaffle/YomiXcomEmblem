@@ -1,5 +1,5 @@
-/* The unit giving orders (UnitPanel), in the bottom left corner, beside the order panel (UnitPanel.Room: its width and gaps): its statuses, health and strain, its icon;
-   hovering the icon opens its Etchings. Sizes are in GUI units. */
+/* The player's units down the left side (UnitPanel; UnitPanel.Room: its width and gaps), a section each: icon, health, strain
+   and statuses, with its windup in the gap over it; hovering an icon opens that unit's Etchings. Sizes are in GUI units. */
 
 .unit-panel-layer {
     position: absolute;
@@ -9,79 +9,88 @@
     bottom: 0;
 }
 
-.unit-panel {
+/* Under Temperance's approach bar. */
+.unit-list {
     position: absolute;
     left: 4px;
-    bottom: 4px;
+    top: 44px;
     width: 210px;
-    padding: 8px;
-    background-color: rgba(22, 23, 28, 0.9);
+}
+
+/* The gap over a section is always there, so a windup coming up in it moves nothing. */
+.unit-section {
+    flex-shrink: 0;
+    margin-top: 25px;
+    padding: 5px 6px;
+    background-color: rgba(22, 23, 28, 0.82);
     border-width: 1px;
     border-color: rgb(70, 74, 86);
     border-radius: 4px;
 }
 
-.unit-panel > * {
-    flex-shrink: 0;
+.unit-section--ordering {
+    border-color: rgb(255, 217, 77);
 }
 
-.unit-panel .unity-label {
+.unit-section--down {
+    opacity: 0.5;
+}
+
+.unit-section .unity-label {
     padding: 0;
     margin: 0;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.unit-section .windup {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    margin-bottom: 1px;
+}
+
+.unit-section .windup .windup__label {
     font-size: 12px;
-    white-space: normal;
+    text-shadow: 1px 1px 2px rgb(0, 0, 0);
 }
 
-.unit-panel .unit-panel__label {
-    height: 15px;
+.unit-section .windup__frame {
+    margin-top: 1px;
 }
 
-.unit-panel__bar {
-    height: 5px;
-    margin-bottom: 7px;
-}
-
-.unit-panel__health .hud-bar__fill {
-    background-color: rgb(77, 230, 77);
-}
-
-.unit-panel__strain .hud-bar__fill {
-    background-color: rgb(255, 179, 51);
-}
-
-.unit-panel__who {
-    flex-direction: row;
-    align-items: center;
-}
-
-.unit-panel__icon {
-    width: 64px;
-    height: 64px;
-    flex-shrink: 0;
-    justify-content: center;
-    background-color: rgb(56, 92, 153);
-    -unity-background-scale-mode: scale-to-fit;
-}
-
-.unit-panel__icon--art {
-    background-color: rgba(0, 0, 0, 0);
-}
-
-.unit-panel .unit-panel__initials {
-    font-size: 26px;
-    -unity-font-style: bold;
-    -unity-text-align: middle-center;
-    color: rgb(255, 255, 255);
-}
-
-.unit-panel__icon--art .unit-panel__initials {
+.unit-section .windup__icon {
     display: none;
 }
 
-.unit-panel .unit-panel__name {
+.unit-section__who {
+    flex-direction: row;
+}
+
+.unit-section__icon {
+    width: 48px;
+    height: 48px;
+    margin-right: 6px;
+}
+
+.unit-section__stats {
     flex-grow: 1;
     flex-shrink: 1;
-    margin-left: 8px;
+}
+
+.unit-section .unit-section__name {
+    overflow: hidden;
+    font-size: 12px;
+    -unity-font-style: bold;
+}
+
+.unit-section__health .hud-bar__fill {
+    background-color: rgb(77, 230, 77);
+}
+
+.unit-section__strain .hud-bar__fill {
+    background-color: rgb(255, 179, 51);
 }
 
 /* The Etchings, beside the icon: a grid of tiles (EtchingTile), each with its popup. */

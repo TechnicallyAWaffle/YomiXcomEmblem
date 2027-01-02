@@ -18,7 +18,7 @@ namespace TacticsGame.Presentation
             public string Word;      // pops over the unit when applied, and gives it a ring at the feet; null = neither
             public string Name;      // HUD label; null = made from the id ("battle_trance" -> "battle trance")
             public bool CountsUp;    // the duration bar fills toward the end instead of draining (a countdown to something)
-            public bool Important;   // a duration bar under the unit's health and strain while it lasts (BattleHUD)
+            public bool Important;   // a halo over the unit while it lasts (CombatVfx)
         }
 
         private static readonly Color Neutral = new Color(0.85f, 0.85f, 0.85f);
@@ -52,6 +52,13 @@ namespace TacticsGame.Presentation
         {
             var look = Get(id);
             return look.Name ?? (id ?? "").Replace('_', ' ');
+        }
+
+        /// <summary>Its own picture, or null: it shows the placeholder.</summary>
+        public static Texture2D IconOf(string id)
+        {
+            var e = StatusCatalog.Of(id);
+            return e != null ? e.Icon : null;
         }
 
         private static string Empty(string s) { return string.IsNullOrEmpty(s) ? null : s; }

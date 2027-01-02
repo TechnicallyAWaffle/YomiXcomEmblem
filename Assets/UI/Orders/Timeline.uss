@@ -1,4 +1,4 @@
-/* The battle timeline (TimelineBar) across the top: a chip per unit at the time it is free again, the aimed ability's
+/* The battle timeline (TimelineBar) across the top: every unit's icon at the time it is free again, the aimed ability's
    or move's span, and the slim strip it shrinks to while the mouse is away. TimelineBar places every part (inline
    geometry); the looks are here. Sizes are in GUI units. */
 
@@ -16,18 +16,16 @@
 }
 
 .timeline__strip,
+.timeline__strip > *,
 .timeline__strip-label,
 .timeline__bar,
-.timeline__bar > * {
+.timeline__bar > *,
+.timeline__drop {
     position: absolute;
 }
 
 .timeline__strip {
     background-color: rgba(0, 0, 0, 0.45);
-}
-
-.timeline__strip > * {
-    position: absolute;
 }
 
 .timeline__tick {
@@ -56,7 +54,7 @@
 }
 
 .timeline__bar {
-    background-color: rgba(0, 0, 0, 0.55);
+    background-color: rgba(0, 0, 0, 0.8);
 }
 
 .timeline__axis {
@@ -96,39 +94,34 @@
     color: var(--timeline-move);
 }
 
-.timeline__chip {
-    border-width: 2px;
+.timeline__icon {
+    border-width: 1px;
     border-color: rgba(0, 0, 0, 0.8);
-    background-color: var(--timeline-player);
+    border-radius: 2px;
 }
 
-.timeline__chip--enemy {
-    background-color: var(--timeline-enemy);
+.timeline__icon--hover {
+    border-width: 2px;
+    border-color: rgb(255, 255, 255);
 }
 
-.timeline__chip--hover {
-    background-color: rgb(139, 180, 255);
-}
-
-.timeline__chip--enemy.timeline__chip--hover {
-    background-color: rgb(246, 147, 139);
-}
-
-.timeline__chip--react {
+.timeline__icon--react {
     border-width: 3px;
     border-color: var(--timeline-react);
 }
 
-.timeline__chip--ordering {
+.timeline__icon--ordering {
     border-width: 3px;
     border-color: var(--timeline-preview);
 }
 
-.timeline .timeline__chip-label {
-    flex-grow: 1;
-    font-size: 12px;
+/* The hovered icon's unit, beside it. */
+.timeline .timeline__name {
+    position: absolute;
+    translate: 0 -50%;
+    padding: 2px 7px;
+    font-size: 14px;
     -unity-font-style: bold;
-    -unity-text-align: middle-center;
-    color: rgb(255, 255, 255);
-    overflow: hidden;
+    background-color: rgba(20, 20, 24, 0.85);
+    border-radius: 3px;
 }

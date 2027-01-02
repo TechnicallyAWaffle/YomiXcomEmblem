@@ -159,8 +159,8 @@ namespace TacticsGame.Presentation
             var failed = Pending[0].Failed;
             Message = null;
             string failure = Pending[0].Reason == null || Pending[0] == toldOf ? null
-                    : failed != null ? GameText.Format("orders.notice.queued_failed", "Queued {0} couldn't go ahead ({1}): the rest of the plan was dropped.", OrderName(failed), ReasonText.Of(Pending[0].Reason))
-                    : GameText.Format("orders.notice.order_failed", "Last order failed: {0}", ReasonText.Of(Pending[0].Reason));
+                    : failed != null ? GameText.Format("orders.notice.queued_failed", "Queued {0} couldn't go ahead ({1}): the rest of the plan was dropped.", OrderName(failed), ReasonText.Titled(Pending[0].Reason))
+                    : GameText.Format("orders.notice.order_failed", "Last order failed: {0}", ReasonText.Titled(Pending[0].Reason));
             toldOf = Pending[0];
             if (failure != null && OrderFailed != null) OrderFailed(failure);
             if (Began != null) Began();
@@ -511,14 +511,14 @@ namespace TacticsGame.Presentation
             return Plan.Count == 0 && unit.IsRooted ? GameText.Get("orders.notice.immobilized", "Can't move: immobilized") : null;
         }
 
-        /// <summary>Start picking where to walk to or, 'transcend', where a Transcended Move goes (not if it can't be used: the notice says why).</summary>
+        /// <summary>Start picking where to walk to or, 'transcend', where a Transcended Move goes (not if it can't be used: OrderFailed says why).</summary>
         public void ChooseMove(Unit unit, bool transcend = false)
         {
             Message = null;
             string why;
             if (transcend && Plan.Count == 0 && !Sim.TranscendedMoves.CanUse(unit, out why))
             {
-                Message = GameText.Format("orders.notice.cant_transcend", "Can't Transcend {0}: {1}", GameText.Get("orders.plan.move", "Move"), ReasonText.Of(why));
+                TranscendFailed(GameText.Get("orders.plan.move", "Move"), why);
                 return;
             }
             if (transcend && Transcended != null) Transcended();
@@ -539,10 +539,15 @@ namespace TacticsGame.Presentation
         public bool CanTranscendNow(ActionDefinition def) { var u = Current; return u != null ? u.CanTranscend(def) : def.CanTranscend; }
         public float TranscendStrainNow(ActionDefinition def) { var u = Current; return u != null ? u.TranscendStrainOf(def) : def.TranscendStrain; }
 
+        private void TranscendFailed(string what, string why)
+        {
+            if (OrderFailed != null) OrderFailed(GameText.Format("orders.notice.cant_transcend", "Can't Transcend {0}: {1}", what, ReasonText.Titled(why)));
+        }
+
         public void Transcend(Unit unit, ActionDefinition def)
         {
             string why;
-            if (Plan.Count == 0 && !Sim.CanAfford(unit, def, out why, null, true)) { Message = GameText.Format("orders.notice.cant_transcend", "Can't Transcend {0}: {1}", def.DisplayName, ReasonText.Of(why)); return; }
+            if (Plan.Count == 0 && !Sim.CanAfford(unit, def, out why, null, true)) { TranscendFailed(def.DisplayName, why); return; }
             if (Transcended != null) Transcended();
             Mode = OrderMode.ChooseAction;
             ChooseAction(unit, def, true);

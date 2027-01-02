@@ -8,10 +8,6 @@
     --hud-health-enemy: rgb(242, 64, 56);
     --hud-health-rogue: rgb(242, 204, 77);
     --hud-strain: rgb(255, 179, 51);
-    --hud-windup-light: rgb(115, 217, 255);
-    --hud-windup-heavy: rgb(255, 82, 26);
-    --hud-windup-charge: rgb(204, 115, 255);
-    --hud-windup-channel: rgb(102, 255, 191);
     --hud-passive: rgb(217, 191, 255);
     --hud-outline: rgb(0, 0, 0);
     position: absolute;
@@ -217,142 +213,66 @@
     margin-top: 4px;
 }
 
-.np__important {
-    align-items: center;
+/* Its statuses (StatusIcons), a row over its head. */
+.np .status-icons {
+    margin-bottom: 2px;
 }
 
-.np__important-bar {
-    width: 90px;
-    margin-top: 2px;
+/* Its name and what it is doing: only while it is hovered. Its health and strain: always for the player's units, an
+   enemy's once it has been damaged, while it is hovered or while the ability being aimed would change them. */
+.np__name,
+.np__activity,
+.np__health,
+.np__strain {
+    display: none;
 }
 
-.np .np__statuses {
-    font-size: 13px;
-    color: rgb(230, 230, 230);
-    margin-top: 1px;
+.np--hovered .np__name,
+.np--hovered .np__activity,
+.np--bars .np__health,
+.np--bars .np__strain {
+    display: flex;
 }
 
-/* Alt (UiDeclutter): only the windup, health, strain and important-status bars. */
+.np--hovered .np__activity.hidden {
+    display: none;
+}
+
+/* Alt (UiDeclutter): only the bars. */
 .np--declutter .np__schemas,
 .np--declutter .np__name,
 .np--declutter .np__activity,
-.np--declutter .np__statuses {
+.np--declutter .status-icons {
     display: none;
 }
 
 /* ------------------------------------------------------------------ windups */
 
-.np__windup {
+/* The windup over a unit (WindupBar): bigger than in the unit list, a Heavy one bigger still. */
+.np .windup {
     align-items: center;
     margin-bottom: 7px;
 }
 
-.np .np__windup-label {
+.np .windup .windup__label {
     font-size: 14px;
-    -unity-font-style: bold;
-    margin-bottom: 2px;
 }
 
-.np__windup-frame {
+.np .windup__frame {
     width: 110px;
-    padding: 1px;
-    background-color: rgb(0, 0, 0);
-    border-width: 1px;
-    border-color: rgba(0, 0, 0, 0.9);
-    transition-duration: 0.2s;
 }
 
-.np__windup-bar {
-    height: 5px;
-    background-color: rgba(0, 0, 0, 0);
-}
-
-.np__windup-icon {
-    position: absolute;
-    left: -22px;
-    top: 50%;
-    width: 16px;
-    height: 16px;
-    translate: 0 -50%;
-    background-color: rgba(0, 0, 0, 0.8);
-    border-width: 1px;
-    border-color: rgba(0, 0, 0, 0.8);
-}
-
-.windup--light .np__windup-label {
-    color: var(--hud-windup-light);
-}
-
-.windup--light .hud-bar__fill {
-    background-color: var(--hud-windup-light);
-}
-
-.windup--light .np__windup-icon {
-    -unity-background-image-tint-color: var(--hud-windup-light);
-}
-
-.windup--charge .np__windup-label {
-    color: var(--hud-windup-charge);
-}
-
-.windup--charge .hud-bar__fill {
-    background-color: var(--hud-windup-charge);
-}
-
-.windup--charge .np__windup-icon {
-    -unity-background-image-tint-color: var(--hud-windup-charge);
-}
-
-.windup--channel .np__windup-label {
-    color: var(--hud-windup-channel);
-}
-
-.windup--channel .hud-bar__fill {
-    background-color: var(--hud-windup-channel);
-}
-
-.windup--channel .np__windup-icon {
-    -unity-background-image-tint-color: var(--hud-windup-channel);
-}
-
-/* A Heavy windup (it will break windups) is unmistakable: bigger bold text, a thick bar in a pulsing frame. */
-.np .windup--heavy .np__windup-label {
-    color: var(--hud-windup-heavy);
+.np .windup--heavy .windup__label {
     font-size: 17px;
-    -unity-font-style: bold;
     -unity-text-outline-width: 2px;
 }
 
-.windup--heavy .hud-bar__fill {
-    background-color: var(--hud-windup-heavy);
-}
-
-.windup--heavy .np__windup-icon {
-    -unity-background-image-tint-color: var(--hud-windup-heavy);
-}
-
-.windup--heavy .np__windup-frame {
+.np .windup--heavy .windup__frame {
     border-width: 3px;
-    border-color: var(--hud-windup-heavy);
-    padding: 0;
 }
 
-.windup--heavy .np__windup-bar {
+.np .windup--heavy .windup__bar {
     height: 10px;
-    background-color: rgba(0, 0, 0, 0.8);
-}
-
-.windup--heavy.windup--pulse .np__windup-frame {
-    border-color: rgb(255, 255, 255);
-}
-
-/* The last 20%: it blinks. */
-.np .windup--flash .np__windup-label {
-    color: rgb(240, 240, 240);
-}
-
-.windup--flash .hud-bar__fill {
-    background-color: rgb(240, 240, 240);
 }
 
 .hud__details {
@@ -558,10 +478,12 @@
 
 /* ------------------------------------------------------------------ the battle log */
 
+/* The bottom left corner, beside the order panel and under the unit list, as wide as it (BattleHUD.ShowLog: how many lines fit). */
 .hud__log {
     position: absolute;
-    left: 10px;
-    width: 460px;
+    left: 4px;
+    bottom: 4px;
+    width: 210px;
     padding: 4px 6px;
     background-color: rgba(20, 20, 24, 0.55);
     border-radius: 3px;
@@ -571,28 +493,19 @@
     background-color: rgba(20, 20, 24, 0.85);
 }
 
-.hud__log .unity-label {
-    padding: 0;
-    margin: 0;
-    white-space: nowrap;
-    overflow: hidden;
-    font-size: 13px;
-    flex-shrink: 0;
-}
-
-.hud__log .hud__log-header {
-    height: 22px;
-}
-
 .hud__log .hud__log-line {
-    height: 20px;
+    flex-shrink: 0;
+    padding: 0 0 2px 0;
+    margin: 0;
+    white-space: normal;
+    font-size: 11px;
 }
 
 /* ------------------------------------------------------------------ banner and hint */
 
 .hud__banner {
     position: absolute;
-    top: 30px;
+    top: 76px;
     left: 50%;
     width: 440px;
     height: 42px;
@@ -603,7 +516,7 @@
     border-radius: 3px;
 }
 
-/* An order that failed (BattleHUD.Alert): large and red across the top, as Temperance's warning. */
+/* An order or a Transcend that failed (BattleHUD.Alert): large, red and flashing across the top, as Temperance's warning. */
 .hud .hud__alert {
     position: absolute;
     top: 17%;

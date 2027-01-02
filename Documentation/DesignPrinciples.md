@@ -69,7 +69,7 @@ Passives, Etching traits, boss parts and class-wide rules are **`RuleModule`s** 
   - A screen over the battle pushes `UiModal` while open. IMGUI views check `UiModal.Open` first, because IMGUI draws on top of UI Toolkit.
   - A click in the world first checks `UiPointer.OverUi`. A UI Toolkit document registers its panel (`UiPointer.Register`) and makes only what should take the pointer pickable; an IMGUI panel calls `UiPointer.Block(rect)` each frame it draws.
   - Positions in panel units go through `UiSpace` (the cursor, world points, sizes, and rects other code still reads in IMGUI units).
-  - Shared elements live in the theme: `HudBar` (`Theme/HudBar.uss`) and the ability popup `AbilityTipElement` (`Theme/AbilityTip.uss`). Use them rather than drawing a bar or popup again.
+  - Shared elements live in the theme: `HudBar` (`Theme/HudBar.uss`), a unit's statuses `StatusList` (`StatusIcons` over its head), its windup `WindupBar`, its icon `UnitIcon`, and the ability popup `AbilityTipElement` (`Theme/AbilityTip.uss`). Use them rather than drawing one again: a status effect looks the same everywhere.
 
 ## 6. Tests
 

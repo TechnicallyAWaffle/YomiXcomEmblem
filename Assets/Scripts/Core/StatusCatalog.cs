@@ -27,11 +27,13 @@ namespace TacticsGame.Core
             public string Word = "";
             [Tooltip("Ring and bar colour. Transparent: a neutral grey.")]
             public Color Color = new Color(0f, 0f, 0f, 0f);
+            [Tooltip("Its picture over a unit's head (white on transparent, square). Empty: the placeholder (Assets/UI/StatusIcons), in Color.")]
+            public Texture2D Icon;
             [Tooltip("Its duration bar fills toward the end instead of draining (a countdown to something).")]
             public bool CountsUp;
             [Tooltip("Never shown (bookkeeping).")]
             public bool Hidden;
-            [Tooltip("While it lasts, a duration bar under the unit's health and strain bars (Trance, Wrath).")]
+            [Tooltip("While it lasts, a halo in its colour over the unit's head (Trance, Wrath).")]
             public bool Important;
             [Tooltip("While it lasts, a tether in its colour runs to the unit from whoever put it there (Beckon).")]
             public bool Tether;

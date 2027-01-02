@@ -1,0 +1,17 @@
+/* A unit's status effects as icons in a row (StatusIcons). The placeholder shows until a status has its own picture. */
+
+.status-icons {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.status-icon {
+    width: 16px;
+    height: 16px;
+    margin: 1px;
+    background-color: rgba(12, 12, 16, 0.7);
+    background-image: url("project://database/Assets/UI/StatusIcons/placeholder.png");
+    -unity-background-scale-mode: scale-to-fit;
+    border-radius: 3px;
+}

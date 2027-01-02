@@ -823,7 +823,7 @@ namespace TacticsGame.Presentation
         private static VisualElement Tile(VisualElement into, Texture2D picture, string name, string note, string initials = null)
         {
             var tile = Box(into, "campaign-ability");
-            var icon = Text(tile, picture == null ? UnitPanel.Initials(initials ?? name) : "", "campaign-ability__icon");
+            var icon = Text(tile, picture == null ? UnitIcon.Initials(initials ?? name) : "", "campaign-ability__icon");
             if (picture != null) icon.style.backgroundImage = Background.FromTexture2D(picture);
             Text(tile, name, "campaign-ability__name");
             if (note != null) Text(tile, note, "campaign-ability__note");

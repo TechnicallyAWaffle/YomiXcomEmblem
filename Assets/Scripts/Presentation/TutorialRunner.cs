@@ -883,7 +883,7 @@ namespace TacticsGame.Presentation
             return rect;
         }
 
-        /// <summary>The checklist down the left edge, under the popup when that is on the left too, stopping above the battle log.</summary>
+        /// <summary>The checklist down the left, beside the unit list, under the popup when that is on the left too.</summary>
         private void ShowChecklist(Rect popupRect)
         {
             bool on = checklistShown && tutorial.Checklist.Count > 0;
@@ -893,7 +893,7 @@ namespace TacticsGame.Presentation
             if (toPanel <= 0f) toPanel = 1f;
             float y = popupRect.x < UiScale.Width / 3f ? popupRect.yMax + 10f : 160f;
             float bottom = UiScale.Height - PlayerOrdersUI.BottomReserved - 8f;
-            if (BattleHUD.LogRect.height > 0f) bottom = Mathf.Min(bottom, BattleHUD.LogRect.y - 8f);
+            checklist.style.left = LeftEdge * toPanel;
             checklist.style.top = y * toPanel;
             checklist.style.width = Mathf.Min(ChecklistWidth, UiScale.Width - 20f) * toPanel;
             checklist.style.maxHeight = Mathf.Max(0f, bottom - y) * toPanel;
@@ -929,23 +929,24 @@ namespace TacticsGame.Presentation
             }
         }
 
+        /// <summary>Where the left of the screen starts (GUI units): past the unit list, while it is up.</summary>
+        private static float LeftEdge { get { return UnitPanel.ScreenRect.width > 0f ? UnitPanel.ScreenRect.xMax + 10f : 10f; } }
+
         /// <summary>
-        /// Where the popup goes (GUI units): Side and Left sit top left, above the battle log and the unit panel, Right under the
+        /// Where the popup goes (GUI units): Side and Left sit top left, beside the unit list, Right under the
         /// controls list's corner, Top below the timeline, Center in the middle. Always on screen.
         /// </summary>
         private Rect Place(TutorialPlace place, float w, float h)
         {
             float W = UiScale.Width, H = UiScale.Height;
             float bottom = H - PlayerOrdersUI.BottomReserved - 8f;
-            if (UnitPanel.ScreenRect.height > 0f && (place == TutorialPlace.Left || place == TutorialPlace.Side)) bottom = Mathf.Min(bottom, UnitPanel.ScreenRect.y - 8f);
-            if (BattleHUD.LogRect.height > 0f && (place == TutorialPlace.Left || place == TutorialPlace.Side)) bottom = Mathf.Min(bottom, BattleHUD.LogRect.y - 8f);
             float x, y;
             switch (place)
             {
                 case TutorialPlace.Center: x = (W - w) / 2f; y = (H - h) / 2f; break;
                 case TutorialPlace.Right: x = W - w - 10f; y = 200f; break;
                 case TutorialPlace.Top: x = (W - w) / 2f; y = 190f; break;
-                default: x = 10f; y = 160f; break;   // Side and Left: top left, clear of the timeline
+                default: x = LeftEdge; y = 160f; break;   // Side and Left: top left, clear of the timeline
             }
             if (y + h > bottom) y = Mathf.Max(4f, bottom - h);
             return new Rect(Mathf.Clamp(x, 4f, Mathf.Max(4f, W - w - 4f)), Mathf.Clamp(y, 4f, Mathf.Max(4f, H - h - 4f)), w, h);

@@ -32,7 +32,6 @@ static partial class Program
         {
             UnitName = id => { string n; return id != null && names.TryGetValue(id, out n) ? n : null; },
             Action = id => { ActionDefinition d; return id != null && defs.TryGetValue(id, out d) ? d : null; },
-            Suspended = id => false,
             Unknown = c => { current = c; },
         };
         foreach (var e in sim.Timeline.Events)
@@ -91,26 +90,23 @@ static partial class Program
     {
         Console.WriteLine("\nRound AE: the battle log, enemy passives, Deliverance phase one (everyone stunned, the split rises), phase two (parts scatter, Imprint first, range)");
 
-        // --- The log: a self-cast reads "uses"; a Heavy impact is red and in capitals, a Light one blue.
+        // --- The log: only interruptions, what abilities did to units, and units DOWNED; a Heavy impact is red and in capitals, a Light one blue.
         {
             var f = U(squad.Melee, "f", Team.Player, 0, 0);
             var g = U(squad.Tank, "g", Team.Player, 0, 2);
             var defs = f.Actions.Concat(g.Actions).GroupBy(a => a.Id).ToDictionary(x => x.Key, x => x.First());
             var text = new BattleLogText { UnitName = id => id == "f" ? "Fighter" : id == "g" ? "Tank" : null, Action = id => { ActionDefinition d; return id != null && defs.TryGetValue(id, out d) ? d : null; } };
-            var block = f.Actions.First(a => a.BehaviorId == "block");
-            string self = text.Line(new TimelineEvent { Type = EventType.ActionStarted, ActorId = "f", TargetId = "f", Payload = new ActionStartedInfo { ActionId = block.Id } });
-            string selfT = text.Line(new TimelineEvent { Type = EventType.ActionStarted, ActorId = "f", TargetId = "f", Payload = new ActionStartedInfo { ActionId = block.Id, Transcended = true } });
-            string on = text.Line(new TimelineEvent { Type = EventType.ActionStarted, ActorId = "f", TargetId = "g", Payload = new ActionStartedInfo { ActionId = "slash" } });
+            Func<EventType, string, string, object, string> line = (type, by, to, payload) => text.Line(new TimelineEvent { Type = type, ActorId = by, TargetId = to, Payload = payload });
+            string broken = line(EventType.ActionInterrupted, "f", null, new InterruptInfo { Reason = "stun" }), channel = line(EventType.ChannelEnded, "f", null, new ChannelInfo { ActionId = "slash", Broken = true, Reason = "damage" });
+            string healed = line(EventType.Heal, "f", "g", 5f), stunned = line(EventType.Stun, "f", "g", new StunInfo { Duration = 1f }), downed = line(EventType.Death, "f", "g", null);
+            Check(broken == "Fighter's action is interrupted (stun)" && channel == "Fighter's Slash is broken (damage)" && healed == "Fighter heals Tank for 5" && stunned != null && downed == "Tank is DOWNED",
+                "Log: interrupted \"" + broken + "\", \"" + channel + "\"; affected \"" + healed + "\", \"" + stunned + "\"; \"" + downed + "\"");
+            var quiet = new[] { line(EventType.ActionStarted, "f", "g", new ActionStartedInfo { ActionId = "slash" }), line(EventType.Miss, "f", "g", new MissInfo { ActionId = "slash", Reason = "cover" }), line(EventType.Dodge, "f", "g", null),
+                line(EventType.StatusApplied, "f", "g", "crippled"), line(EventType.ChannelEnded, "f", null, new ChannelInfo { ActionId = "slash" }), line(EventType.UnitSpawned, "f", "g", new SpawnInfo { Unit = g }),
+                line(EventType.Damage, "f", "f", new DamageInfo { ActionId = "slash", Amount = 5f }) };
+            Check(quiet.All(l => l == null), "Log: nothing for a windup, a miss, a dodge, a status, a channel that ran its course, a summon or health paid");
             string heavy = text.Line(new TimelineEvent { Type = EventType.Damage, ActorId = "f", TargetId = "g", Payload = new DamageInfo { ActionId = "slash", Amount = 12f, Impact = ImpactType.Heavy } });
             string light = text.Line(new TimelineEvent { Type = EventType.Damage, ActorId = "f", TargetId = "g", Payload = new DamageInfo { ActionId = "slash", Amount = 5f, Impact = ImpactType.Light } });
-            Check(self == "Fighter uses " + block.DisplayName && selfT == "Fighter uses TRANSCENDED " + block.DisplayName && on.StartsWith("Fighter winds up Slash on Tank"),
-                "Log: \"" + self + "\", \"" + selfT + "\", \"" + on + "\"");
-            var point = new[] { squad.Melee, squad.Sharpshooter, squad.Tank, squad.Paradigm }.SelectMany(c => U(c, "z", Team.Player, 0, 0).Actions).First(a => a != null && a.Targeting == TargetType.Position);
-            defs[point.Id] = point;
-            string prepares = text.Line(new TimelineEvent { Type = EventType.ActionStarted, ActorId = "f", TargetId = null, Payload = new ActionStartedInfo { ActionId = point.Id } });
-            string arrives = text.Line(new TimelineEvent { Type = EventType.UnitSpawned, ActorId = null, TargetId = "g", Payload = new SpawnInfo { Unit = g } });
-            string summons = text.Line(new TimelineEvent { Type = EventType.UnitSpawned, ActorId = "f", TargetId = "g", Payload = new SpawnInfo { Unit = g } });
-            Check(prepares == "Fighter prepares " + point.DisplayName && arrives == null && summons != null, "Log: \"" + prepares + "\"; a reinforcement's arrival writes nothing; a summon still does (\"" + summons + "\")");
             Check(heavy == "<color=" + BattleLogText.HeavyColor + ">FIGHTER HITS TANK WITH SLASH FOR 12</color>" && light == "<color=" + BattleLogText.LightColor + ">Fighter hits Tank with Slash for 5</color>",
                 "Log: heavy \"" + heavy + "\", light \"" + light + "\"");
         }

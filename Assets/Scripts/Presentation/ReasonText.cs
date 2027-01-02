@@ -11,6 +11,17 @@ namespace TacticsGame.Presentation
     {
         private const string Needs = "needs ", NotDuring = "not during ";   // followed by the statuses (BattleSimulation.CanAfford)
 
+        /// <summary>The reason with each word capitalised ("Out Of Range"), for a warning across the screen (BattleHUD.Alert).</summary>
+        public static string Titled(string reason)
+        {
+            string text = Of(reason);
+            if (string.IsNullOrEmpty(text)) return text;
+            var letters = text.ToCharArray();
+            for (int i = 0; i < letters.Length; i++)
+                if (i == 0 || letters[i - 1] == ' ' || letters[i - 1] == '-') letters[i] = char.ToUpperInvariant(letters[i]);
+            return new string(letters);
+        }
+
         public static string Of(string reason)
         {
             if (string.IsNullOrEmpty(reason)) return reason;

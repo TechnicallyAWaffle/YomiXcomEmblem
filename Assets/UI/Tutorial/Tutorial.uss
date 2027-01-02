@@ -1,5 +1,5 @@
 /* The tutorial (TutorialRunner): a step's popup, and the checklist of optional things to try down the left edge.
-   TutorialRunner places both (left/top, in panel units) clear of the timeline, the battle log and the unit panel. */
+   TutorialRunner places both (left/top, in panel units) clear of the timeline and the unit list. */
 
 .tutorial-layer {
     position: absolute;

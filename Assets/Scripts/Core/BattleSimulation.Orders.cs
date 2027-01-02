@@ -344,7 +344,7 @@ namespace TacticsGame.Core
                     var path = new List<Vector3>();
                     if (!PlanMove(unit, cmd, path)) { reason = "no path"; return false; }
                     Hooks.WalkStarting.Run(this, unit);   // a new walk (before it starts, so a burst of speed from it counts: Avidous March)
-                    StartMove(unit, path, MoveRamp, FollowOnRamp(unit, path[path.Count > 1 ? 1 : 0] - path[0]));   // an AI's next leg the same way keeps its build-up
+                    StartMove(unit, path, MoveRamp);
                     return true;
                 }
 
@@ -475,6 +475,7 @@ namespace TacticsGame.Core
         /// 'untilRested': with strain to shed it lasts until there is none (RestState), else for 'seconds'.</summary>
         private void StartWait(Unit unit, float seconds, bool stoppable = false, bool untilRested = false)
         {
+            LoseMomentum(unit);
             if (unit.Grapple != null) { Grapples.Hold(unit); return; }   // no focusing with someone in your grip
             for (int i = unit.Statuses.Count - 1; i >= 0; i--)
                 if (i < unit.Statuses.Count && unit.Statuses[i].Has(StatusFlags.EndsOnFocus)) RemoveStatus(unit, unit.Statuses[i]);   // Focusing starts a staged follow-up over
@@ -504,6 +505,7 @@ namespace TacticsGame.Core
         /// </summary>
         private void StartIdle(Unit unit, float seconds)
         {
+            LoseMomentum(unit);
             if (unit.Grapple != null) { Grapples.Hold(unit); return; }
             if (unit.FocusSince >= 0f) BreakFocus(unit, false);
             unit.Waiting = true;

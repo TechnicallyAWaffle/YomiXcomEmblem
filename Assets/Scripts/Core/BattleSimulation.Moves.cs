@@ -139,15 +139,16 @@ namespace TacticsGame.Core
         public static bool IsWalking(Unit u) { return u.Move != null && (u.Phase == UnitPhase.Moving || u.Phase == UnitPhase.Charging); }
 
         /// <param name="ramp">How its speed builds up (MoveRamp, or a Transcended Move's).</param>
-        /// <param name="rampFrom">When it started building up, for a walk that goes on from another (a chase's
-        /// re-path, an AI's follow-on walk: FollowOnRamp). Below 0: now, a new walk.</param>
+        /// <param name="rampFrom">When it started building up, for a walk that goes on from another (a chase's re-path). Below 0:
+        /// a new walk, which goes on from what the unit's last one built up, if it has done nothing since (MomentumOf).</param>
         internal ActiveMove StartMove(Unit unit, List<Vector3> path, WalkRamp ramp, float rampFrom = -1f)
         {
             // A charging unit walks on charging (slowed); its next keep-or-release choice comes when the walk ends.
             if (unit.Phase == UnitPhase.Charging) unit.ChargeDecisionAt = float.MaxValue;
             else unit.Phase = UnitPhase.Moving;
             float moveSpeed = WalkSpeedOf(unit);
-            if (rampFrom < 0f) rampFrom = Now;
+            if (rampFrom < 0f) rampFrom = Now - (ramp.Boost > 1f ? 0f : MomentumOf(unit));   // a Transcended Move winds up whatever came before it
+            LoseMomentum(unit);   // it is this walk's now, and is remembered again as it ends
             unit.Move = new ActiveMove { Path = path, NextIndex = 1, Speed = moveSpeed, Flying = unit.IsFlyer, Ramp = ramp, RampFrom = rampFrom };
             Emit(EventType.MoveStarted, unit.Id, null, WalkInfo(unit, new List<Vector3>(path)));
             return unit.Move;
@@ -159,8 +160,10 @@ namespace TacticsGame.Core
         /// <summary>The views' account of 'u''s walk from here along 'path': its speed now and how far into the ramp it is.</summary>
         internal MoveInfo WalkInfo(Unit u, List<Vector3> path)
         {
-            return new MoveInfo { Path = path, Speed = u.Move.Speed, Fly = u.Move.Flying, Ramp = u.Move.Ramp, RampElapsed = Mathf.Max(0f, Now - u.Move.RampFrom) };
+            return new MoveInfo { Path = path, Speed = u.Move.Speed, Fly = u.Move.Flying, Ramp = u.Move.Ramp, RampElapsed = RampElapsed(u.Move) };
         }
+
+        private float RampElapsed(ActiveMove move) { return Mathf.Max(0f, Now - move.RampFrom); }
 
         /// <summary>Metres 'u' walks (or flies) along its way this tick: its speed, built up from the walk's start (WalkRamp).</summary>
         internal float WalkStepLength(Unit u)
@@ -169,31 +172,30 @@ namespace TacticsGame.Core
             return u.Move.Ramp.Covered(u.Move.Speed, Mathf.Max(0f, into - TickLength), Mathf.Max(0f, into));
         }
 
-        /// <summary>An AI-played unit's walk is ending: remember its build-up and heading for a walk it orders straight after
-        /// (FollowOnRamp). The player's units don't carry it: each walk ordered builds up afresh.</summary>
+        /// <summary>'u''s walk is ending: what its speed built up stays with it for the next one (KeepMomentum). A Transcended
+        /// Move that wound up leaves it at full speed; one cut short in its windup, as a walk just set off on.</summary>
         private void RememberWalk(Unit u)
         {
-            if (u.Move == null || u.PlayerOrdered || u.Move.Ramp.Boost > 1f || u.Move.Path == null || u.Move.Path.Count < 2) return;
-            int i = Mathf.Clamp(u.Move.NextIndex, 1, u.Move.Path.Count - 1);   // the leg it was on
-            Vector3 d = u.Move.Path[i] - u.Move.Path[i - 1]; d.y = 0f;
-            if (d.sqrMagnitude < 1e-8f) return;
-            var m = u.GetState<WalkMomentumState>() ?? u.AddState(new WalkMomentumState());
-            m.EndedAt = Now; m.RampFrom = u.Move.RampFrom; m.Heading = d.normalized;
+            if (u.Move == null) return;
+            float built = RampElapsed(u.Move);
+            if (u.Move.Ramp.Boost > 1f) built = built >= u.Move.Ramp.Seconds ? MoveRamp.Seconds : 0f;
+            KeepMomentum(u, built);
         }
 
-        /// <summary>
-        /// When a new walk by 'u' heading 'dir' starts building up its speed: where its last one had got to, if the AI orders
-        /// it within a tick of that one ending and turning no more than BattleRules.AiRampKeepAngle; otherwise now (-1).
-        /// </summary>
-        private float FollowOnRamp(Unit u, Vector3 dir)
+        /// <summary>'u' has stopped moving with its speed built up for 'built' seconds: a walk it is ordered on next goes on from there.</summary>
+        internal void KeepMomentum(Unit u, float built)
+        {
+            (u.GetState<WalkMomentumState>() ?? u.AddState(new WalkMomentumState())).Built = Mathf.Min(built, MoveRamp.Seconds);
+        }
+
+        /// <summary>'u' did something other than move, or was stunned: its next walk builds up its speed from the start.</summary>
+        internal void LoseMomentum(Unit u) { u.RemoveState<WalkMomentumState>(); }
+
+        /// <summary>How far into its build-up (seconds) a walk 'u' sets off on now starts.</summary>
+        internal float MomentumOf(Unit u)
         {
             var m = u.GetState<WalkMomentumState>();
-            if (m == null) return -1f;
-            u.RemoveState(m);   // one use: the next walk remembers its own
-            dir.y = 0f;
-            if (u.PlayerOrdered || Now - m.EndedAt > TickLength + 1e-4f || dir.sqrMagnitude < 1e-8f) return -1f;
-            float cos = Mathf.Cos(Mathf.Clamp(Rules.AiRampKeepAngle, 0f, 180f) * Mathf.Deg2Rad);
-            return Vector3.Dot(m.Heading, dir.normalized) >= cos - 1e-4f ? m.RampFrom : -1f;
+            return m != null ? m.Built : 0f;
         }
 
         /// <summary>Seconds 'u''s walk takes to cover 'length' more metres from now.</summary>
@@ -226,6 +228,7 @@ namespace TacticsGame.Core
             if (start != null) Hooks.AbilityWindupSet.Run(this, start);   // what the windup spent (Revenge Maxim)
             var carried = !resuming && !behavior.CountsAsMove ? SpendOnAbility(unit, def) : null;   // Clear and Steady, INTENTION (a Dash doesn't spend them)
             unit.Waiting = false;
+            LoseMomentum(unit);
             var inst = new ActionInstance
             {
                 Actor = unit, Definition = def, Behavior = behavior,

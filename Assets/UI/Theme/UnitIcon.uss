@@ -1,0 +1,27 @@
+/* A unit's icon (UnitIcon): its silhouette, or its initials, on a tile in its side's colour. */
+
+:root {
+    --unit-icon-player: rgb(44, 84, 158);
+    --unit-icon-enemy: rgb(150, 48, 42);
+}
+
+.unit-icon {
+    flex-shrink: 0;
+    justify-content: center;
+    overflow: hidden;
+    background-color: var(--unit-icon-player);
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.unit-icon--enemy {
+    background-color: var(--unit-icon-enemy);
+}
+
+.unit-icon .unit-icon__initials {
+    padding: 0;
+    margin: 0;
+    font-size: 14px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: rgb(255, 255, 255);
+}

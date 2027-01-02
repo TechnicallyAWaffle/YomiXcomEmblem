@@ -226,14 +226,12 @@ namespace TacticsGame.Core
     }
 
     /// <summary>
-    /// An AI-played unit's walk just ended: when its speed started building up (ActiveMove.RampFrom) and which way it was
-    /// heading. A walk the AI orders straight after, the same way, goes on building up from there rather than starting again
-    /// (BattleSimulation.FollowOnRamp).
+    /// A unit's last walk has ended and it has done nothing else since: how far its speed had built up. The next walk goes on
+    /// from there rather than starting again (BattleSimulation.KeepMomentum); any other action or a stun ends it (LoseMomentum).
     /// </summary>
     public class WalkMomentumState : ControlState
     {
-        public float EndedAt, RampFrom;
-        public Vector3 Heading;   // flat, normalized
+        public float Built;   // seconds into the ordinary ramp (BattleSimulation.MoveRamp)
         public override void OnDeath(BattleSimulation sim) { Unit.RemoveState(this); }
     }
 }
