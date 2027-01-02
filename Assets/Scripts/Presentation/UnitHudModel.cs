@@ -20,6 +20,8 @@ namespace TacticsGame.Presentation
 
         public class UnitReadout
         {
+            public string Id;
+            public Unit Source;   // as it joined the battle (a copy: what it is made of, its Etchings and abilities; never how it is doing now)
             public string Name;
             public Team Team;
             public float Health, MaxHealth, Strain, MaxStrain;
@@ -33,6 +35,7 @@ namespace TacticsGame.Presentation
             // Timed statuses (Trance, Focus under way, a slow on it...): when each runs out, and how long it ran from (for its bar).
             public readonly Dictionary<string, StatusTimerInfo> Timers = new Dictionary<string, StatusTimerInfo>();
             public readonly List<SchemaDefinition> Schemas = new List<SchemaDefinition>();   // the ones it holds, the next one used first
+            public bool Damaged;   // it has lost health in this battle: an enemy's bars stay up from then on
             public bool Dead;
             public bool Makina;   // a Makina (UnitDefinition.Makina): once down, its name and bars go, as a fallen enemy's do
             public string Activity = "";
@@ -49,6 +52,8 @@ namespace TacticsGame.Presentation
         }
 
         public readonly Dictionary<string, UnitReadout> Units = new Dictionary<string, UnitReadout>();
+        /// <summary>The player's units, in order: the squad as it set out, then whoever joins it and its Makina as they arrive, not other summons (the unit list).</summary>
+        public readonly List<UnitReadout> Squad = new List<UnitReadout>();
         public readonly Dictionary<string, ActionDefinition> Defs = new Dictionary<string, ActionDefinition>();
         public readonly Dictionary<string, StatusSpec> StatusSpecs = new Dictionary<string, StatusSpec>();
         /// <summary>The Schemas the battle's abilities give, by id.</summary>
@@ -62,6 +67,7 @@ namespace TacticsGame.Presentation
         public void Rebuild(BattleTimeline timeline)
         {
             Units.Clear();
+            Squad.Clear();
             Defs.Clear();
             schemas.Clear();
             Lines.Clear();
@@ -70,13 +76,8 @@ namespace TacticsGame.Presentation
             if (timeline == null) return;
             foreach (var u in timeline.InitialState.Units)
             {
-                Units[u.Id] = new UnitReadout
-                {
-                    Name = u.DisplayName, Team = u.Team,
-                    Health = u.Health, MaxHealth = u.MaxHealth, Strain = u.Strain, MaxStrain = u.MaxStrain, StrainName = u.StrainName,
-                    Passives = u.Passives != null ? new List<string>(u.Passives) : new List<string>(), AlwaysOn = AlwaysOnOf(u),
-                    Makina = u.IsMakina,
-                };
+                var r = Join(u);
+                if (u.Team == Team.Player && !u.IsMapObjective) Squad.Add(r);
                 foreach (var a in u.KnownActions())
                     Learn(a);
             }
@@ -97,6 +98,18 @@ namespace TacticsGame.Presentation
             }
         }
 
+        /// <summary>A unit's readout as it joins the battle.</summary>
+        private UnitReadout Join(Unit u)
+        {
+            return Units[u.Id] = new UnitReadout
+            {
+                Id = u.Id, Source = u, Name = u.DisplayName, Team = u.Team,
+                Health = u.Health, MaxHealth = u.MaxHealth, Strain = u.Strain, MaxStrain = u.MaxStrain, StrainName = u.StrainName,
+                Passives = u.Passives != null ? new List<string>(u.Passives) : new List<string>(), AlwaysOn = AlwaysOnOf(u),
+                Makina = u.IsMakina,
+            };
+        }
+
         /// <summary>An ability of the battle's, with what it casts and the Schemas it gives.</summary>
         private void Learn(ActionDefinition a)
         {
@@ -115,7 +128,6 @@ namespace TacticsGame.Presentation
             {
                 UnitName = id => { var r = Get(id); return r != null ? r.Name : null; },
                 Action = id => { ActionDefinition d; return id != null && Defs.TryGetValue(id, out d) ? d : null; },
-                Suspended = id => { var r = Get(id); return r != null && r.Suspended; },
             };
         }
 
@@ -142,7 +154,7 @@ namespace TacticsGame.Presentation
         public void Apply(TimelineEvent evt)
         {
             LogText();
-            string line = logText.Line(evt);   // before the readout changes (a fall asks whether the unit hung in the air)
+            string line = logText.Line(evt);
             if (line != null) AddLine(line);
             var actor = Get(evt.ActorId);
             var target = Get(evt.TargetId);
@@ -194,7 +206,7 @@ namespace TacticsGame.Presentation
                 case TacticsGame.Core.EventType.Damage:
                 {
                     var d = (DamageInfo)evt.Payload;
-                    if (target != null) target.Health = d.RemainingHealth;
+                    if (target != null) { target.Damaged |= d.RemainingHealth < target.Health; target.Health = d.RemainingHealth; }
                     break;
                 }
                 case TacticsGame.Core.EventType.Carry:
@@ -345,11 +357,13 @@ namespace TacticsGame.Presentation
                 }
                 case TacticsGame.Core.EventType.UnitSpawned:
                 {
-                    // A summon joins mid-battle: its bars, its abilities for the details panel, and a line in the log.
+                    // A unit joins mid-battle: its bars, and its abilities for the details panel. One that nobody summoned joins the squad.
                     var s = (SpawnInfo)evt.Payload;
                     var u = s.Unit;
                     if (u == null) break;
-                    Units[u.Id] = new UnitReadout { Name = u.DisplayName, Team = u.Team, Health = u.Health, MaxHealth = u.MaxHealth, Strain = u.Strain, MaxStrain = u.MaxStrain, StrainName = u.StrainName, Passives = u.Passives != null ? new List<string>(u.Passives) : new List<string>(), AlwaysOn = AlwaysOnOf(u), Makina = u.IsMakina };
+                    Squad.RemoveAll(x => x.Id == u.Id);
+                    var joined = Join(u);
+                    if (u.Team == Team.Player && !u.IsMapObjective && (u.IsMakina || evt.ActorId == null)) Squad.Add(joined);
                     foreach (var a in u.KnownActions())
                         Learn(a);
                     break;
@@ -378,11 +392,55 @@ namespace TacticsGame.Presentation
             return r.Activity ?? "";
         }
 
-        /// <summary>A status's name, with its stack count when it has more than one ("flow x3").</summary>
-        public static string StatusLabel(UnitReadout r, string id)
+        /// <summary>A status effect as the battle shows it (StatusBar).</summary>
+        public struct ShownStatus
+        {
+            public string Id, Name;
+            public Color Color;
+            public int Stacks;    // 1: nothing to count
+            public bool Timed;    // it runs out, 'Left' seconds from now
+            public float Left;
+            public float Fill;    // how full its bar is: its time left (or gone, for a countdown to something); full while untimed
+        }
+
+        /// <summary>'r''s status effects as of 'clock' (the playback clock), in the order they landed, put into 'into'. Every
+        /// display of them (over the units, the unit list, the hover details) shows these.</summary>
+        public static void StatusesOf(UnitReadout r, float clock, List<ShownStatus> into)
+        {
+            into.Clear();
+            if (r.Dead) return;
+            foreach (var id in r.Statuses)
+            {
+                if (StatusDisplay.IsHidden(id)) continue;
+                var look = StatusDisplay.Get(id);
+                StatusTimerInfo t;
+                bool timed = r.Timers.TryGetValue(id, out t);
+                float left = timed ? Mathf.Max(0f, t.ExpiresAt - clock) : 0f;
+                float share = timed && t.Duration > 0f ? Mathf.Clamp01(left / t.Duration) : 1f;
+                into.Add(new ShownStatus
+                {
+                    Id = id, Name = StatusDisplay.NameOf(id).ToUpperInvariant(), Color = look.Color, Stacks = StacksOf(r, id),
+                    Timed = timed, Left = left, Fill = timed && look.CountsUp ? 1f - share : share,
+                });
+            }
+        }
+
+        private static int StacksOf(UnitReadout r, string id)
         {
             int n;
-            return StatusDisplay.NameOf(id) + (r.Stacks.TryGetValue(id, out n) && n > 1 ? " x" + n : "");
+            return r.Stacks.TryGetValue(id, out n) ? n : 1;
+        }
+
+        /// <summary>The share of its max health 'r' Unravels at, for the UNMAKE on it (0: none), marked on its health bars.</summary>
+        public float UnravelsAt(UnitReadout r)
+        {
+            if (r.Dead || !r.Statuses.Contains(StatusIds.Unmake)) return 0f;
+            foreach (var d in Defs.Values)
+            {
+                var unmaker = ActionBehaviors.Get(d.BehaviorId) as UnmakerBehavior;
+                if (unmaker != null) return unmaker.UnravelsAt(d, StacksOf(r, StatusIds.Unmake));
+            }
+            return 0f;
         }
 
         public void AddLine(string line)

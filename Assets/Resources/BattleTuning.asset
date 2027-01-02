@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::TacticsGame.Core.BattleTuning
   Rules:
     DodgeLead: 0.1
+    HasteFalloff: 0.5
     MaxRangeWait: 10
     FallGravity: 14
     FallLandingSeconds: 0.25
@@ -23,10 +24,9 @@ MonoBehaviour:
     HighGroundMinHeight: 0.75
     AlertAiTargets: 1
     FocusDelay: 0.5
-    ChargeMoveSpeedMultiplier: 0.2
+    ChargeMoveSpeedMultiplier: 0.5
     MoveRampStartShare: 0.25
-    MoveRampSeconds: 0.25
-    AiRampKeepAngle: 60
+    MoveRampSeconds: 0.15
     MinFocusDelay: 0.1
     FocusStrainPerSecond: 50
     HeavyBlockCooldown: 2
@@ -52,6 +52,8 @@ MonoBehaviour:
     AreaReactionMax: 1.5
     ProjectileReactionMin: 1
     ProjectileReactionMax: 2
+    BlockReactionMin: 0.5
+    BlockReactionMax: 1
     Grapples:
       HeadbuttSeconds: 0.5
       ThrowWindup: 0.35
@@ -89,6 +91,7 @@ MonoBehaviour:
       WindupSeconds: 0.75
       WindupPerMetre: 0.025
       SpeedMultiplier: 6
+      WindupSpeedShare: 0.5
       JagStepMin: 2
       JagStepMax: 4.7
       JagMin: 0.4
@@ -141,3 +144,8 @@ MonoBehaviour:
       RushMaxSeconds: 0.4
       DropSeconds: 0.35
       AftermathSeconds: 1
+    Madness:
+      ActionSpeed: 1.75
+      MoveSpeed: 1.5
+      Dodge: 0
+      Force: 0.5

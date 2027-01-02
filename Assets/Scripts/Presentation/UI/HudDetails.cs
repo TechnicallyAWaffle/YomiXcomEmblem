@@ -31,8 +31,8 @@ namespace TacticsGame.Presentation
 
             public void Begin() { used = 0; }
 
-            /// <summary>The next row. 'color': the name's, when it comes from data (a status's); else the USS's.</summary>
-            public void Row(string name, string value, string note, Color? color = null)
+            /// <summary>The next row.</summary>
+            public void Row(string name, string value, string note)
             {
                 if (used == rows.Count)
                 {
@@ -49,9 +49,7 @@ namespace TacticsGame.Presentation
                 }
                 var r = rows[used++];
                 r.RemoveFromClassList("hidden");
-                var label = (Label)r[0][0];
-                label.text = name;
-                label.style.color = color.HasValue ? new StyleColor(color.Value) : new StyleColor(StyleKeyword.Null);
+                ((Label)r[0][0]).text = name;
                 ((Label)r[0][1]).text = value ?? "";
                 UiSpace.Show(r[1], !string.IsNullOrEmpty(note));
                 ((Label)r[1]).text = note ?? "";
@@ -68,6 +66,7 @@ namespace TacticsGame.Presentation
         private readonly Label name, healthValue, strainLabel, strainValue;
         private readonly HudBar health, strain;
         private readonly Section windup, threats, statuses, passives;
+        private readonly StatusList statusList = new StatusList();
         private string windupClass;
 
         public HudDetails(VisualElement root)
@@ -85,6 +84,7 @@ namespace TacticsGame.Presentation
             windup = new Section(sections, GameText.Get("hud.details.section.windup", "WINDING UP"));
             threats = new Section(sections, GameText.Get("hud.details.section.threats", "TARGETED BY"));
             statuses = new Section(sections, GameText.Get("hud.details.section.statuses", "STATUS EFFECTS"));
+            statuses.Box.Add(statusList);
             passives = new Section(sections, GameText.Get("hud.details.section.passives", "PASSIVES"));
         }
 
@@ -110,7 +110,7 @@ namespace TacticsGame.Presentation
             healthValue.text = r.Shield > 0f
                 ? GameText.Format("hud.details.health_shield", "{0:0} / {1:0}  +{2:0} shield", StatText.ShownHealth(r.Health), r.MaxHealth, r.Shield)
                 : GameText.Format("hud.details.amount", "{0:0} / {1:0}", StatText.ShownHealth(r.Health), r.MaxHealth);
-            health.Health(r.Health, r.Shield, r.MaxHealth, 0f);
+            health.Health(r.Health, r.Shield, r.MaxHealth, 0f, m.UnravelsAt(r));
             strainLabel.text = string.IsNullOrEmpty(r.StrainName) ? GameText.Get("hud.details.strain", "Strain") : r.StrainName;
             strainValue.text = GameText.Format("hud.details.amount", "{0:0} / {1:0}", r.Strain, r.MaxStrain);
             strain.Strain(r.Strain, r.MaxStrain);
@@ -121,14 +121,7 @@ namespace TacticsGame.Presentation
             foreach (var t in incoming) threats.Row(t.Attacker, Seconds(t.Left), t.Ability);
             threats.End();
 
-            statuses.Begin();
-            foreach (var id in r.Statuses)
-            {
-                if (StatusDisplay.IsHidden(id)) continue;
-                StatusTimerInfo t;
-                statuses.Row(UnitHudModel.StatusLabel(r, id), r.Timers.TryGetValue(id, out t) ? Seconds(t.ExpiresAt - clock) : null, m.StatusEffects(id), StatusDisplay.Get(id).Color);
-            }
-            statuses.End();
+            UiSpace.Show(statuses.Box, statusList.Show(r, clock, m.StatusEffects) > 0);
 
             // An enemy's passives, always (what it will do that no windup warns of), and anyone's always-on abilities (a
             // Makina's): they have no button.
@@ -148,7 +141,7 @@ namespace TacticsGame.Presentation
                 ActionDefinition def;
                 m.Defs.TryGetValue(r.WindupId ?? "", out def);
                 windup.Row(r.WindupName, Seconds(r.WindupEnd - clock), def != null ? def.Description : null);
-                string kind = r.Charging ? "windup--charge" : r.WindupHeavy ? "windup--heavy" : r.Channeling ? "windup--channel" : "windup--light";
+                string kind = WindupBar.KindClass(r);
                 if (kind != windupClass)
                 {
                     if (windupClass != null) windup.Box.RemoveFromClassList(windupClass);

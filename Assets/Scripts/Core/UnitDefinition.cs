@@ -184,7 +184,7 @@ namespace TacticsGame.Core
         public GameObject DivergedModel;
         [Tooltip("The Diverged model's Animator Controller (UnitModelImport).")]
         public RuntimeAnimatorController DivergedAnimations;
-        [Tooltip("Portrait in the battle's unit panel (lower left). Empty: the unit's initials on a coloured tile.")]
+        [Tooltip("Its silhouette, light on clear, for the battle's timeline and unit list. Empty: the unit's initials. Made from its look by Tools > Combat Test > Make Unit Icons.")]
         public Texture2D Icon;
     }
 }

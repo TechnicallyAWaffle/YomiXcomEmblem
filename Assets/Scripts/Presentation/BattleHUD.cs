@@ -6,9 +6,9 @@ using TacticsGame.Core;
 namespace TacticsGame.Presentation
 {
     /// <summary>
-    /// The battle HUD (UI Toolkit: Assets/UI/Hud): a nameplate over each unit (HudNameplate: name, activity or windup,
-    /// health, strain and important-status bars, lasting statuses), the unit under the mouse in
-    /// detail, the battle log (bottom left, opening upward while the mouse is over it), and the outcome once the battle is
+    /// The battle HUD (UI Toolkit: Assets/UI/Hud): a nameplate over each unit (HudNameplate: its name, health,
+    /// strain, statuses and windup), the unit under the mouse in detail, the battle log (bottom left, under the unit list,
+    /// opening upward while the mouse is over it), and the outcome once the battle is
     /// over. Driven only by dispatched timeline events through its model (UnitHudModel), never the simulation, which runs
     /// ahead of playback, so it stays in sync during slow motion and replays. Alt (UiDeclutter) leaves only the bars.
     /// </summary>
@@ -38,16 +38,13 @@ namespace TacticsGame.Presentation
         public VisualTreeAsset NameplateTemplate;
         [Tooltip("Battle log lines shown while the mouse isn't over it; hovering it opens the rest of the history.")]
         public int CollapsedLogLines = 5;
-        [Tooltip("Battle log lines kept (shown when hovered, as many as fit on screen).")]
+        [Tooltip("Battle log lines kept (shown when hovered, as many as fit under the unit list).")]
         public int LogHistory = 60;
         public float BarHeightAboveUnit = 2.3f;
 
         /// <summary>The readouts and the log this HUD shows.</summary>
         public readonly UnitHudModel Model = new UnitHudModel();
         private UnitHudModel M { get { return Model; } }
-
-        /// <summary>Where the battle log is on screen, in IMGUI units (UiScale): the tutorial's side popups keep clear of it.</summary>
-        public static Rect LogRect { get; private set; }
 
         private void Rebuild() { M.LogHistory = LogHistory; M.Rebuild(Director.Timeline); }
         private void OnEvent(TimelineEvent evt) { M.LogHistory = LogHistory; M.Apply(evt); }
@@ -70,13 +67,12 @@ namespace TacticsGame.Presentation
         // ------------------------------------------------------------------ the document
 
         private VisualElement root, hud, nameplateLayer, log, logLines;
-        private Label banner, alert, logHeader, hint;
+        private Label banner, alert, hint;
         private HudDetails details;
         private readonly Dictionary<string, HudNameplate> nameplates = new Dictionary<string, HudNameplate>();
         private readonly List<Label> logLabels = new List<Label>();
         private readonly Dictionary<string, int> actRank = new Dictionary<string, int>();
         private readonly HashSet<string> seen = new HashSet<string>();
-        private bool logExpanded;
 
         /// <summary>Find the document's parts (again, if the document was rebuilt: a stylesheet reimport does that).</summary>
         private bool Ready()
@@ -94,7 +90,6 @@ namespace TacticsGame.Presentation
             banner = hud.Q<Label>("banner");
             alert = hud.Q<Label>("alert");
             log = hud.Q("log");
-            logHeader = hud.Q<Label>("logHeader");
             logLines = hud.Q("logLines");
             details = new HudDetails(hud.Q("details"));
             hint = hud.Q<Label>("declutterHint");
@@ -116,7 +111,7 @@ namespace TacticsGame.Presentation
             if (!Ready()) return;
             bool up = Director != null && Director.Timeline != null && !UiModal.Open && !UiDeclutter.Bare;
             hud.EnableInClassList("hidden", !up);
-            if (!up) { LogRect = new Rect(); return; }
+            if (!up) return;
             if (M.Units.Count == 0) Rebuild();
             ShowInspectStatuses();
 
@@ -134,7 +129,6 @@ namespace TacticsGame.Presentation
                 details.Hide();
                 log.AddToClassList("hidden");
                 banner.AddToClassList("hidden");
-                LogRect = new Rect();
                 return;
             }
             ShowDetails();
@@ -162,10 +156,13 @@ namespace TacticsGame.Presentation
         [Tooltip("Real seconds an alert (an order that failed) stays up, and takes to fade after that.")]
         [Min(0f)] public float AlertSeconds = 0.5f;
         [Min(0.01f)] public float AlertFadeSeconds = 0.5f;
+        [Tooltip("Times a second an alert flashes, and how visible it stays in between (0..1).")]
+        [Min(0f)] public float AlertFlashes = 3f;
+        [Range(0f, 1f)] public float AlertDim = 0.2f;
         private float alertAt = -99f;
         private string alertText;
 
-        /// <summary>'text' large and red across the top of the screen for a moment.</summary>
+        /// <summary>'text' large, red and flashing across the top of the screen for a moment.</summary>
         public void Alert(string text)
         {
             if (string.IsNullOrEmpty(text)) return;
@@ -179,7 +176,8 @@ namespace TacticsGame.Presentation
             alert.EnableInClassList("hidden", declutter || left <= 0f);
             if (left <= 0f) return;
             alert.text = alertText;
-            alert.style.opacity = Mathf.Clamp01(left / AlertFadeSeconds);   // per frame
+            bool lit = Mathf.Repeat((Time.unscaledTime - alertAt) * AlertFlashes, 1f) < 0.5f;
+            alert.style.opacity = Mathf.Clamp01(left / AlertFadeSeconds) * (lit ? 1f : AlertDim);   // per frame
         }
 
         private VisualElement dim, dimEdges;
@@ -327,9 +325,13 @@ namespace TacticsGame.Presentation
                     int rank;
                     HitForecast coming = null;
                     if (forecast != null) forecast.TryGetValue(pair.Key, out coming);
-                    plate.Show(r, Director.PlaybackClock, actRank.TryGetValue(pair.Key, out rank) ? rank : 0, declutter, r.Team == Team.Player ? TemperanceDisplay.ExecuteThreshold : Mathf.Max(r.ExecuteAt, AimedExecute),
-                               coming, Time.unscaledTime - forecastSince);
-                    plate.HighlightStrain(pair.Key == HighlightedStrain);
+                    plate.Show(r, Director.PlaybackClock, new HudNameplate.Extras
+                    {
+                        Hovered = Vfx != null && pair.Key == Vfx.HoveredUnitId, Strain = pair.Key == HighlightedStrain, Declutter = declutter,
+                        ActRank = actRank.TryGetValue(pair.Key, out rank) ? rank : 0,
+                        ExecuteAt = r.Team == Team.Player ? TemperanceDisplay.ExecuteThreshold : Mathf.Max(r.ExecuteAt, AimedExecute), UnravelsAt = M.UnravelsAt(r),
+                        Forecast = coming, ForecastAge = Time.unscaledTime - forecastSince,
+                    });
                 }
             }
             foreach (var pair in nameplates) if (!seen.Contains(pair.Key)) pair.Value.Shown = false;
@@ -362,49 +364,43 @@ namespace TacticsGame.Presentation
 
         // ------------------------------------------------------------------ the battle log
 
-        private const float LogHeaderHeight = 22f, LogLineHeight = 20f, LogPadding = 8f;
+        private const float LogEdge = 4f, LogPadding = 8f, LogMinHeight = 60f;   // GUI units; LogMinHeight: what it gets however long the unit list is
 
         /// <summary>
-        /// The battle log, bottom left: on top of the unit panel (the unit giving orders) and the order bar while they are up,
-        /// else down in the corner. It stays small, the last CollapsedLogLines entries, until the mouse is
-        /// over it; then it opens upward to the rest of the history (newest at the bottom, as many as fit). Lines are rich
-        /// text (BattleLogText colours the impacts).
+        /// The battle log, in the bottom left corner beside the order panel. It stays small, the last CollapsedLogLines entries,
+        /// until the mouse is over it; then it opens upward to the rest of the history (newest at the bottom). Either way only
+        /// as many as fit under the unit list, whole. Not there until something is in it. Lines are rich text (BattleLogText
+        /// colours the impacts).
         /// </summary>
         private void ShowLog()
         {
-            log.RemoveFromClassList("hidden");
-            float guiToPanel = GuiToPanel();
-            // Its bottom edge, from the IMGUI panels below it (UnitPanel, the orders bar), in GUI units.
-            float bottomGui = UiScale.Height - PlayerOrdersUI.BottomReserved;
-            if (UnitPanel.ScreenRect.height > 0f) bottomGui = Mathf.Min(bottomGui, UnitPanel.ScreenRect.y);
-            bottomGui -= 6f;
-            float bottom = bottomGui * guiToPanel;
-            int fit = Mathf.Max(1, Mathf.FloorToInt((bottom - 10f - LogHeaderHeight - LogPadding) / LogLineHeight));
+            bool on = M.Lines.Count > 0;
+            UiSpace.Show(log, on);
+            if (!on) return;
+            float guiToPanel = GuiToPanel(), width = logLines.contentRect.width;
+            if (!(width > 0f)) width = UnitPanel.Room * guiToPanel;   // not laid out yet
+            float room = UiSpace.Size(root).y - (UnitPanel.ScreenRect.yMax + LogEdge * 2f + LogPadding) * guiToPanel;
+            room = Mathf.Max(room, LogMinHeight * guiToPanel);
             Vector2 pointer;
-            logExpanded = PointerInPanel(out pointer) && log.worldBound.Contains(pointer);
-            int shown = Mathf.Min(M.Lines.Count, logExpanded ? Mathf.Min(fit, LogHistory) : Mathf.Min(fit, Mathf.Max(1, CollapsedLogLines)));
-            log.EnableInClassList("hud__log--expanded", logExpanded);
-            log.style.bottom = root.resolvedStyle.height - bottom;   // the panel's bottom edge, measured up to the log's
-
-            string more = !logExpanded && M.Lines.Count > shown ? GameText.Get("hud.log.more", "   (hover for more)") : "";
-            logHeader.text = GameText.Format("hud.log.header", "t = {0:0.000}s   playback x{1:0.00}{2}", Director.PlaybackClock, Director.playbackSpeed, more);
-            int rows = Mathf.Max(1, shown);
-            while (logLabels.Count < rows)
+            bool expanded = PointerInPanel(out pointer) && log.worldBound.Contains(pointer);
+            log.EnableInClassList("hud__log--expanded", expanded);
+            int most = Mathf.Min(M.Lines.Count, Mathf.Max(1, expanded ? LogHistory : CollapsedLogLines)), rows = 0;
+            // Newest first, each as tall as it wraps to (logLabels[0] is the newest, at the bottom).
+            for (; rows < most; rows++)
             {
-                var line = new Label { pickingMode = PickingMode.Ignore, enableRichText = true };
-                line.AddToClassList("hud__log-line");
-                logLines.Add(line);
-                logLabels.Add(line);
+                if (rows == logLabels.Count)
+                {
+                    var line = new Label { pickingMode = PickingMode.Ignore, enableRichText = true };
+                    line.AddToClassList("hud__log-line");
+                    logLines.Insert(0, line);
+                    logLabels.Add(line);
+                }
+                var l = logLabels[rows];
+                l.text = M.Lines[M.Lines.Count - 1 - rows];
+                room -= l.MeasureTextSize(l.text, width, VisualElement.MeasureMode.Exactly, 0f, VisualElement.MeasureMode.Undefined).y + l.resolvedStyle.paddingBottom;
+                if (room < 0f && rows > 0) break;
             }
-            for (int i = 0; i < logLabels.Count; i++)
-            {
-                bool on = i < rows;
-                logLabels[i].EnableInClassList("hidden", !on);
-                if (on) logLabels[i].text = i < shown ? M.Lines[M.Lines.Count - shown + i] : "";
-            }
-
-            var b = log.worldBound;
-            LogRect = float.IsNaN(b.height) ? new Rect() : new Rect(b.x / guiToPanel, b.y / guiToPanel, b.width / guiToPanel, b.height / guiToPanel);
+            for (int i = 0; i < logLabels.Count; i++) UiSpace.Show(logLabels[i], i < rows);
         }
 
         // ------------------------------------------------------------------ an enemy looked at (EnemyInspector)

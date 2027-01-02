@@ -221,13 +221,16 @@ namespace TacticsGame.Core
             tip.Stat("unravel_threshold", Param(tip.Def, "threshold"));
         }
 
+        /// <summary>The share of its max health a unit with 'stacks' of UNMAKE from 'def' Unravels at.</summary>
+        public float UnravelsAt(ActionDefinition def, int stacks) { return stacks * Param(def, "threshold"); }
+
         public override void Attach(BattleSimulation sim)
         {
             sim.Triggers.Subscribe(TriggerType.DamageTaken, ctx =>
             {
                 var u = ctx.Subject;
                 var mark = ctx.Amount > 0f ? u.GetStatus(StatusIds.Unmake) : null;
-                if (mark == null || u.Health <= 0f || u.Health > mark.Stacks * Param(mark.FromAction, "threshold") * u.MaxHealth + 1e-3f) return;
+                if (mark == null || u.Health <= 0f || u.Health > UnravelsAt(mark.FromAction, mark.Stacks) * u.MaxHealth + 1e-3f) return;
                 sim.RemoveStatus(u, StatusIds.Unmake);
                 var by = sim.GetUnit(mark.SourceId);
                 sim.EmitFx(by, u, "unmade", mark.FromAction, u.Position, 1.5f);

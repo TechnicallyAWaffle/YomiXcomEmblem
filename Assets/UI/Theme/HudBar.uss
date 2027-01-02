@@ -4,6 +4,7 @@
 :root {
     --hud-shield: rgb(89, 166, 255);
     --hud-execute: rgb(255, 209, 64);
+    --hud-unravel: rgb(191, 51, 230);
 }
 
 .hud-bar {
@@ -62,6 +63,11 @@
     border-left-width: 1px;
     border-right-width: 1px;
     border-color: rgba(0, 0, 0, 0.8);
+}
+
+/* Where the UNMAKE on it Unravels it: UNMAKE's colour in the status catalog. */
+.hud-bar__tick--unravel {
+    background-color: var(--hud-unravel);
 }
 
 /* A full strain bar flashing (HudBar.Strain): white over the fill, whose own colour is the screen's. */

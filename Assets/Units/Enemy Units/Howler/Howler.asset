@@ -79,4 +79,4 @@ MonoBehaviour:
   ModelEtchings: {fileID: 0}
   DivergedModel: {fileID: 0}
   DivergedAnimations: {fileID: 0}
-  Icon: {fileID: 0}
+  Icon: {fileID: 2800000, guid: 09cf552cbd1d8f54cba41d562d1eb8db, type: 3}

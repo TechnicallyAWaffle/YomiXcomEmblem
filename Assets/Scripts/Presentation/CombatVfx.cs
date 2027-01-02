@@ -8,7 +8,7 @@ namespace TacticsGame.Presentation
     /// Placeholder combat VFX and feedback, built entirely from code (pooled lines, two particle systems, IMGUI text)
     /// so it needs no art assets. Driven only by dispatched timeline events, so it stays in step with playback,
     /// slow motion, the order freeze and replays. Swap pieces for real effects as art arrives (see StyleFor).
-    ///   Windups:   a charge ring at the feet, an aim line to the target, a ground telegraph for area attacks.
+    ///   Windups:   an aim line to the target, a ground telegraph for area attacks.
     ///   Resolves:  per-ability tracers, bolts, slashes, beams, shockwaves, chains, heals, buffs and lobbed traps.
     ///   Reactions: hit sparks + flash, damage numbers, miss/cover/dodge/block text, dodge afterimages, stun stars,
     ///              unravel and death bursts, interrupt shards, status pops and lasting status rings.
@@ -84,7 +84,6 @@ namespace TacticsGame.Presentation
         private readonly Dictionary<string, float> heights = new Dictionary<string, float>();
         private readonly List<Windup> windups = new List<Windup>();
         private readonly Dictionary<string, Vector3> lastAim = new Dictionary<string, Vector3>();   // per actor: where its latest action was aimed
-        private readonly Dictionary<string, Windup> charges = new Dictionary<string, Windup>();   // charging units (Duration = time to full)
         private class DomeFx { public string ActorId, ActionId; public float Radius, Height, Start, EndsAt; public bool SlowsTime; public bool Anchored; public Vector3 Center; }   // SlowsTime: its statuses slow actions (a clock hand sweeps it); Anchored: a zone left at Center
         private class BlastFx
         {
@@ -196,7 +195,7 @@ namespace TacticsGame.Presentation
             foreach (var v in meldHidden) if (v != null) foreach (var r in Renderers(v)) if (r != null) r.enabled = true;
             meldHidden.Clear();
             bullets.Clear(); chains.Clear(); splinters.Clear(); sparkClouds.Clear(); glimpses.Clear(); windups.Clear(); lines.Clear(); rings.Clear(); texts.Clear(); lastAim.Clear(); lastReach.Clear(); slashRun.Clear(); slashAt.Clear();
-            statuses.Clear(); stunned.Clear(); flashes.Clear(); orders.Clear(); charges.Clear(); ClearRushes(); ClearGuards(); domes.Clear(); blasts.Clear(); links.Clear(); territories.Clear(); beams.Clear(); summoned.Clear(); walls.Clear(); teamNow.Clear();
+            statuses.Clear(); stunned.Clear(); flashes.Clear(); orders.Clear(); ClearRushes(); ClearGuards(); domes.Clear(); blasts.Clear(); links.Clear(); territories.Clear(); beams.Clear(); summoned.Clear(); walls.Clear(); teamNow.Clear();
             foreach (var c in placedCover.Values) if (c != null) Destroy(c);
             placedCover.Clear();
             sparks.Clear(); puffs.Clear();
@@ -288,7 +287,7 @@ namespace TacticsGame.Presentation
                 case TacticsGame.Core.EventType.ActionStarted:
                 {
                     var info = (ActionStartedInfo)evt.Payload;
-                    if (!info.Free) { charges.Remove(evt.ActorId); stunned.Remove(evt.ActorId); }   // a released charge becomes an ordinary action; acting, it isn't stunned
+                    if (!info.Free) stunned.Remove(evt.ActorId);   // acting, it isn't stunned
                     if (info.Transcended && actor != null)
                     {
                         // Transcend: a violet flare, a closing ring and the word over the unit; inked, a sigil closing under it.
@@ -320,7 +319,6 @@ namespace TacticsGame.Presentation
                 case TacticsGame.Core.EventType.ActionInterrupted:
                 {
                     windups.RemoveAll(x => x.ActorId == evt.ActorId);
-                    charges.Remove(evt.ActorId);
                     if (actor == null) break;
                     var reason = ((InterruptInfo)evt.Payload).Reason ?? "";
                     if (reason == "execution") break;   // it only drops what it was doing, to take part
@@ -338,11 +336,11 @@ namespace TacticsGame.Presentation
                     ActionDefinition hitBy = null;
                     bool execution = d.ActionId != null && defs.TryGetValue(d.ActionId, out hitBy) && ExecutionBehavior.Is(hitBy);   // its number shows however small
                     Color c = d.ActionId != null && defs.TryGetValue(d.ActionId, out hitBy) && hitBy.Visuals != null && hitBy.Visuals.IsSet ? Color.Lerp(hitBy.Visuals.Color, Color.white, 0.4f) : (heavy ? HeavyColor : LightColor);
-                    Burst(sparks, Chest(target), Inked ? (heavy ? 14 : 6) : (heavy ? 28 : 12), c, heavy ? 7f : 4.5f, heavy ? 0.16f : 0.1f, 0.35f, away * 0.8f);
+                    HitBurst(sparks, Chest(target), Inked ? (heavy ? 14 : 6) : (heavy ? 28 : 12), c, heavy ? 7f : 4.5f, heavy ? 0.16f : 0.1f, 0.35f, away * 0.8f);
                     if (d.Amount >= 0.5f || execution) InkHit(Chest(target), away, HitColor(d.ActionId, heavy ? HeavyColor : InkEdge), heavy, d.Critical);   // ink edges in the ability's own colour
-                    else if (d.BlockedAmount >= 0.5f || d.ShieldedAmount >= 0.5f) Rays(Chest(target) - away * 0.3f, new Color(0.6f, 0.85f, 1f), 1.2f, 0.2f);   // turned aside
-                    if (d.ShieldedAmount > 0.5f && Inked) HaloFlash(Chest(target), 0.5f, 0.75f, 0.3f, new Color(0.7f, 0.9f, 1f));
-                    if (heavy) rings.Add(new RingFx { Center = target.transform.position, From = 0.3f, To = 1.8f, Width = 0.1f, Life = 0.3f, Color = HeavyColor });
+                    else if (d.BlockedAmount >= 0.5f || d.ShieldedAmount >= 0.5f) Rays(Chest(target) - away * 0.3f, new Color(0.6f, 0.85f, 1f), 1.2f * HitScale, 0.2f);   // turned aside
+                    if (d.ShieldedAmount > 0.5f && Inked) HaloFlash(Chest(target), 0.5f * HitScale, 0.75f * HitScale, 0.3f, new Color(0.7f, 0.9f, 1f));
+                    if (heavy) rings.Add(HitSized(new RingFx { Center = target.transform.position, From = 0.3f, To = 1.8f, Width = 0.1f, Life = 0.3f, Color = HeavyColor }));
                     flashes[target] = 0.12f;
                     ActionDefinition hitDef;
                     if (d.Critical && (d.Amount >= 0.5f || d.BlockedAmount >= 0.5f))
@@ -358,19 +356,19 @@ namespace TacticsGame.Presentation
                     if (d.ActionId == "fall")
                     {
                         // Hitting the ground: a dust ring where it landed.
-                        Burst(puffs, target.transform.position + Vector3.up * 0.1f, 14, new Color(0.7f, 0.65f, 0.55f, 0.7f), 1.5f, 0.4f, 0.6f);
-                        rings.Add(new RingFx { Center = target.transform.position, From = 0.3f, To = 1.4f, Width = 0.08f, Life = 0.35f, Color = new Color(1f, 0.6f, 0.3f) });
+                        HitBurst(puffs, target.transform.position + Vector3.up * 0.1f, 14, new Color(0.7f, 0.65f, 0.55f, 0.7f), 1.5f, 0.4f, 0.6f);
+                        rings.Add(HitSized(new RingFx { Center = target.transform.position, From = 0.3f, To = 1.4f, Width = 0.08f, Life = 0.35f, Color = new Color(1f, 0.6f, 0.3f) }));
                     }
                     if (d.BlockedAmount > 0.01f) StrikeGuard(evt.TargetId, evt.SimTime);
                     if (d.BlockedAmount > 0.01f && Holds(evt.TargetId, StatusIds.Blocking))
                     {
                         // Its guard met it.
-                        rings.Add(new RingFx { Center = target.transform.position, From = 1.2f, To = 0.4f, Width = 0.12f, Life = 0.3f, Color = new Color(0.55f, 0.85f, 1f), Segments = 6 });
+                        rings.Add(HitSized(new RingFx { Center = target.transform.position, From = 1.2f, To = 0.4f, Width = 0.12f, Life = 0.3f, Color = new Color(0.55f, 0.85f, 1f), Segments = 6 }));
                         AddText(Head(target) + Vector3.up * 0.7f, GameText.Get("float.guarded", "GUARDED!"), new Color(0.55f, 0.85f, 1f), 18f);
                     }
                     if (d.BlockedAmount > 0.5f)
                     {
-                        Burst(sparks, Chest(target) - away * 0.3f, 8, new Color(0.5f, 0.7f, 1f), 3f, 0.08f, 0.25f, -away);
+                        HitBurst(sparks, Chest(target) - away * 0.3f, 8, new Color(0.5f, 0.7f, 1f), 3f, 0.08f, 0.25f, -away);
                         AddText(Head(target) + Vector3.up * 0.35f, GameText.Format("float.block", "BLOCK {0:0}", d.BlockedAmount), new Color(0.55f, 0.75f, 1f), 14f);
                     }
                     if (d.ShieldedAmount > 0.5f)
@@ -386,10 +384,10 @@ namespace TacticsGame.Presentation
                     {
                         // The shot slammed into the cover that saved the target: chips, sparks and dust off the cover.
                         Vector3 back = actor != null ? (Chest(actor) - miss.CoverPoint).normalized : Vector3.up;
-                        Burst(sparks, miss.CoverPoint, 14, new Color(1f, 0.85f, 0.55f), 4f, 0.07f, 0.25f, back * 2f);
-                        Burst(puffs, miss.CoverPoint, 12, new Color(0.62f, 0.57f, 0.5f, 0.8f), 1.1f, 0.3f, 0.8f, back * 0.8f + Vector3.up * 0.4f);
-                        Burst(puffs, miss.CoverPoint, 6, new Color(0.35f, 0.32f, 0.28f, 0.9f), 2.5f, 0.09f, 0.5f, back * 1.5f);   // debris
-                        rings.Add(new RingFx { Center = miss.CoverPoint, From = 0.05f, To = 0.5f, Width = 0.05f, Life = 0.25f, Color = new Color(1f, 0.85f, 0.55f), Segments = 16 });
+                        HitBurst(sparks, miss.CoverPoint, 14, new Color(1f, 0.85f, 0.55f), 4f, 0.07f, 0.25f, back * 2f);
+                        HitBurst(puffs, miss.CoverPoint, 12, new Color(0.62f, 0.57f, 0.5f, 0.8f), 1.1f, 0.3f, 0.8f, back * 0.8f + Vector3.up * 0.4f);
+                        HitBurst(puffs, miss.CoverPoint, 6, new Color(0.35f, 0.32f, 0.28f, 0.9f), 2.5f, 0.09f, 0.5f, back * 1.5f);   // debris
+                        rings.Add(HitSized(new RingFx { Center = miss.CoverPoint, From = 0.05f, To = 0.5f, Width = 0.05f, Life = 0.25f, Color = new Color(1f, 0.85f, 0.55f), Segments = 16 }));
                         AddText(miss.CoverPoint + Vector3.up * 0.6f, GameText.Get("float.cover", "COVER"), new Color(0.85f, 0.8f, 0.7f), 17f);
                         break;
                     }
@@ -993,19 +991,10 @@ namespace TacticsGame.Presentation
                 }
                 case TacticsGame.Core.EventType.SpeedChanged:
                 {
-                    // A windup or charge sped up or slowed down: its marker carries on from where it is, toward the new end.
+                    // A windup sped up or slowed down: its marker carries on from where it is, toward the new end.
                     var s = (SpeedInfo)evt.Payload;
                     if (s.WindupEndsAt >= 0f)
                         foreach (var w in windups) if (w.ActorId == evt.ActorId) Retime(w, evt.SimTime, s.WindupEndsAt);
-                    Windup ch;
-                    if (s.ChargeFullAt >= 0f && charges.TryGetValue(evt.ActorId ?? "", out ch)) Retime(ch, evt.SimTime, s.ChargeFullAt);
-                    break;
-                }
-                case TacticsGame.Core.EventType.ChargeStarted:
-                {
-                    var c = (ChargeInfo)evt.Payload;
-                    ActionDefinition cd;
-                    if (actor != null && defs.TryGetValue(c.ActionId, out cd)) charges[evt.ActorId] = new Windup { Def = cd, ActorId = evt.ActorId, Start = evt.SimTime, Duration = Mathf.Max(0.01f, c.MaxSeconds) };
                     break;
                 }
                 case TacticsGame.Core.EventType.QueuedActionChanged:
@@ -1030,7 +1019,6 @@ namespace TacticsGame.Presentation
                 case TacticsGame.Core.EventType.Death:
                     if (target == null) break;
                     windups.RemoveAll(x => x.ActorId == evt.TargetId);
-                    charges.Remove(evt.TargetId);
                     EndRush(evt.TargetId);
                     shields.Remove(evt.TargetId);
                     statuses.Remove(evt.TargetId);
@@ -1117,12 +1105,12 @@ namespace TacticsGame.Presentation
                     {
                         InkStroke(Zigzag(origin + dir * 0.4f, aimAt, 8, 0.3f), s.Color, s.Width * 1.4f, 0.25f);
                         AddStroke(Zigzag(origin + dir * 0.4f, aimAt, 10, 0.4f), s.Color, s.Width * 0.6f, 0.18f, s.Width * 0.2f, VfxKit.Mode.Glow);
-                        Rays(aimAt, s.Color, 1f, 0.18f);
-                        Burst(sparks, aimAt, 6, s.Color, 4f, 0.08f, 0.25f);
+                        Rays(aimAt, s.Color, HitScale, 0.18f);
+                        HitBurst(sparks, aimAt, 6, s.Color, 4f, 0.08f, 0.25f);
                         break;
                     }
                     for (int k = 0; k < 2; k++) AddLine(Zigzag(origin + dir * 0.4f, aimAt, 8, 0.3f), s.Color, s.Width, 0.2f, s.Width * 0.5f);
-                    Burst(sparks, aimAt, 10, s.Color, 4f, 0.08f, 0.25f);
+                    HitBurst(sparks, aimAt, 10, s.Color, 4f, 0.08f, 0.25f);
                     break;
                 }
                 case VfxKind.Slash:
@@ -1523,7 +1511,6 @@ namespace TacticsGame.Presentation
             DrawSparkClouds(dt);
             DrawGlimpses();
             DrawWindups();
-            DrawCharges();
             DrawStatuses();
             DrawHover();
             DrawDomes();
@@ -1788,23 +1775,7 @@ namespace TacticsGame.Presentation
             }
         }
 
-        /// <summary>Charging: two purple rings at the feet that widen toward full power, pulsing faster once it is full.</summary>
-        private void DrawCharges()
-        {
-            float now = Clock;
-            foreach (var c in charges.Values)
-            {
-                var view = Director.FindView(c.ActorId);
-                if (view == null) continue;
-                float p = Mathf.Clamp01((now - c.Start) / c.Duration);
-                float pulse = 0.6f + 0.4f * Mathf.Sin(now * (p >= 1f ? 18f : 7f));
-                var color = new Color(0.8f, 0.45f, 1f, 0.5f + 0.4f * pulse);
-                markers.Circle(view.transform.position, Mathf.Lerp(0.35f, 1.4f, p), color, 0.05f + 0.06f * p, 40);
-                markers.Circle(view.transform.position, Mathf.Lerp(0.35f, 1.4f, p) * (0.55f + 0.1f * pulse), WithAlpha(color, 0.4f), 0.04f, 32);
-            }
-        }
-
-        /// <summary>A channel that ends in a hit is marked like a windup toward it: the rings, the aim, the area it will cover.
+        /// <summary>A channel that ends in a hit is marked like a windup toward it: the aim, the area it will cover.
         /// (One whose hit is a blast of its own, Seek's, shows that instead.)</summary>
         private void ShowChannelWindup(TimelineEvent evt, ChannelInfo ch)
         {
@@ -1827,19 +1798,6 @@ namespace TacticsGame.Presentation
                 float p = Mathf.Clamp01((now - w.Start) / Mathf.Max(0.01f, w.Duration));
                 var def = w.Def;
                 var s = StyleFor(def);
-                Color c = w.Heavy ? HeavyColor : LightColor;
-
-                // Charge ring at the feet fills up to the moment it fires; heavy windups read orange. Inked: a rune circle
-                // that opens and turns faster as it charges, trembling bright at the end.
-                if (Inked)
-                {
-                    bool heavyWindup = w.Heavy;
-                    float spin = (heavyWindup ? -1f : 1f) * (40f + 260f * p * p) * (now - w.Start);
-                    kit.Decal(VfxKit.Tex.Sigil, VfxKit.Mode.Glow, actor.transform.position, Mathf.Lerp(1.5f, 2.6f, p), spin, WithAlpha(c, 0.35f + 0.6f * p));
-                    if (p > 0.7f) kit.Decal(VfxKit.Tex.Ring, VfxKit.Mode.Glow, actor.transform.position, Mathf.Lerp(3.4f, 2.8f, (p - 0.7f) / 0.3f), -spin, WithAlpha(c, (p - 0.7f) * 3f));
-                }
-                else markers.Circle(actor.transform.position, Mathf.Lerp(0.15f, 0.95f, p), WithAlpha(c, 0.35f + 0.6f * p), 0.03f + 0.05f * p, 32);
-
                 var target = Director.FindView(w.TargetId);
                 if (target != null && target != actor && def.IsRanged)
                 {
@@ -2102,7 +2060,7 @@ namespace TacticsGame.Presentation
                     else markers.Circle(feet, r, WithAlpha(look.Color, 0.8f * pulse), 0.05f, segments);
                     r += 0.15f;
                 }
-                if (Inked) DrawStatusIcons(view, kv.Value, now);
+                if (Inked) DrawStatusHalo(view, kv.Value, now);
             }
 
             // Stun stars orbiting the head.
@@ -2363,6 +2321,19 @@ namespace TacticsGame.Presentation
             Burst(sparks, Chest(target), 34, guardBlue, 6f, 0.15f, 0.55f, Vector3.down * 0.4f);   // the shards
             Burst(sparks, Chest(target), 12, crack, 3.5f, 0.1f, 0.4f);
             flashes[target] = 0.2f;
+        }
+
+        /// <summary>A Burst at a hit: HitScale its size, and how far it is thrown.</summary>
+        private void HitBurst(ParticleSystem ps, Vector3 pos, int count, Color color, float speed, float size, float life, Vector3 bias = default(Vector3))
+        {
+            Burst(ps, pos, count, color, speed * HitScale, size * HitScale, life, bias);
+        }
+
+        /// <summary>A hit's ring, HitScale its size.</summary>
+        private RingFx HitSized(RingFx r)
+        {
+            r.From *= HitScale; r.To *= HitScale; r.Width *= HitScale;
+            return r;
         }
 
         private static void Burst(ParticleSystem ps, Vector3 pos, int count, Color color, float speed, float size, float life, Vector3 bias = default(Vector3))

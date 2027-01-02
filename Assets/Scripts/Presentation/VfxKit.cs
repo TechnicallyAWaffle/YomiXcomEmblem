@@ -17,9 +17,9 @@ namespace TacticsGame.Presentation
         public enum Mode { Ink, Glow, Paint }
 
         /// <summary>The textures (Resources/VFX/Tex): R edge band, G dissolve noise, A shape.</summary>
-        public enum Tex { Puff, Shard, Splat, Rays, Ring, Sigil, Stroke, Halo, Glyphs }
+        public enum Tex { Puff, Shard, Splat, Rays, Ring, Sigil, Stroke, Halo }
 
-        private static readonly string[] TexNames = { "puff", "shard", "splat", "rays", "ring", "sigil", "stroke_tile", "halo", "glyphs" };
+        private static readonly string[] TexNames = { "puff", "shard", "splat", "rays", "ring", "sigil", "stroke_tile", "halo" };
 
         public readonly bool Ready;
         private readonly Shader shader;
@@ -155,26 +155,18 @@ namespace TacticsGame.Presentation
         /// <summary>A textured square lying on the ground at 'pos' (just above it), 'size' across, turned 'angle' degrees.</summary>
         public void Decal(Tex tex, Mode mode, Vector3 pos, float size, float angle, Color color)
         {
-            Quad(tex, mode, pos + Vector3.up * 0.06f, Quaternion.Euler(90f, angle, 0f), new Vector3(size, size, 1f), color, 0);
+            Quad(tex, mode, pos + Vector3.up * 0.06f, Quaternion.Euler(90f, angle, 0f), new Vector3(size, size, 1f), color);
         }
 
         /// <summary>A textured square facing the camera at 'pos', 'size' across, turned 'angle' degrees in the view.</summary>
         public void Billboard(Tex tex, Mode mode, Vector3 pos, float size, float angle, Color color, Camera cam)
         {
             Quaternion face = cam != null ? cam.transform.rotation : Quaternion.identity;
-            Quad(tex, mode, pos, face * Quaternion.Euler(0f, 0f, angle), new Vector3(size, size, 1f), color, 0);
+            Quad(tex, mode, pos, face * Quaternion.Euler(0f, 0f, angle), new Vector3(size, size, 1f), color);
         }
 
-        /// <summary>One cell of the glyph strip (four glyphs side by side) as a camera-facing billboard.</summary>
-        public void Glyph(int index, Vector3 pos, float size, Color color, Camera cam)
-        {
-            Quaternion face = cam != null ? cam.transform.rotation : Quaternion.identity;
-            Quad(Tex.Glyphs, Mode.Glow, pos, face, new Vector3(size, size, 1f), color, index + 1);
-        }
-
-        /// <summary>A textured quad oriented by 'rotation' (its face is local +Z), scaled by 'scale'. cell: 0 the whole
-        /// texture, 1..4 one quarter of the glyph strip.</summary>
-        public void Quad(Tex tex, Mode mode, Vector3 pos, Quaternion rotation, Vector3 scale, Color color, int cell)
+        /// <summary>A textured quad oriented by 'rotation' (its face is local +Z), scaled by 'scale'.</summary>
+        public void Quad(Tex tex, Mode mode, Vector3 pos, Quaternion rotation, Vector3 scale, Color color)
         {
             var mat = Material(tex, mode);
             if (mat == null) return;
@@ -196,7 +188,6 @@ namespace TacticsGame.Presentation
             if (block == null) block = new MaterialPropertyBlock();
             block.Clear();
             block.SetColor("_Color", color);
-            block.SetVector("_MainTex_ST", cell <= 0 ? new Vector4(1f, 1f, 0f, 0f) : new Vector4(0.25f, 1f, (cell - 1) * 0.25f, 0f));
             q.SetPropertyBlock(block);
         }
 

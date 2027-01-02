@@ -179,7 +179,7 @@ namespace TacticsGame.Core
 
         internal void EndMove(Unit u, bool settle = true)
         {
-            RememberWalk(u);   // an AI walk ordered straight after, the same way, keeps its build-up
+            RememberWalk(u);   // the next walk, if that is what it does next, keeps its build-up
             u.Move = null;
             ClearChase(u);   // cancelled, rooted or dashed out of a chase: it is over
             Emit(EventType.MoveEnded, u.Id, null, new MoveEndedInfo { Position = u.Position });

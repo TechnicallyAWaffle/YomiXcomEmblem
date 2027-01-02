@@ -41,12 +41,10 @@ namespace TacticsGame.Core
         /// move speed (0.2: 80% slower).</summary>
         public float ChargeMoveSpeedMultiplier = 0.2f;
         /// <summary>A walk starts at this share of the unit's move speed and builds up to all of it, in a straight line, over
-        /// MoveRampSeconds. Every new walk ordered starts it again (WalkRamp).</summary>
+        /// MoveRampSeconds (WalkRamp). Walks ordered one after another keep what they built up; anything else the unit does, or a
+        /// stun, and the next one starts again (WalkMomentumState).</summary>
         public float MoveRampStartShare = 0.25f;
-        public float MoveRampSeconds = 0.25f;
-        /// <summary>An AI-played unit's walk ordered within a tick of its last one ending keeps that one's build-up, if it turns
-        /// by no more than this many degrees (an approach in legs); a sharper turn (a step out of danger) builds up afresh.</summary>
-        public float AiRampKeepAngle = 60f;
+        public float MoveRampSeconds = 0.15f;
         /// <summary>The shortest a unit can take to reach Clear Mind, however much its Etchings cut FocusDelay (two Mantras of
         /// Focus would otherwise make it instant).</summary>
         public float MinFocusDelay = 0.1f;
@@ -105,6 +103,9 @@ namespace TacticsGame.Core
         public float EvasionCheckSeconds = 0.2f;
         /// <summary>Reaction roll ranges, as multiples of the unit's ReactionSpeed: area attacks, then projectiles.</summary>
         public float AreaReactionMin = 0.5f, AreaReactionMax = 1.5f, ProjectileReactionMin = 1f, ProjectileReactionMax = 2f;
+        /// <summary>An enemy that decides to Block an attack aimed at it first waits this many times its ReactionSpeed (rolled between
+        /// the two for each attack).</summary>
+        public float BlockReactionMin = 0.5f, BlockReactionMax = 1f;
 
         // ---- each subsystem's and rule set's own
 
@@ -225,9 +226,11 @@ namespace TacticsGame.Core
     {
         /// <summary>What one costs in strain.</summary>
         public float Strain = 20f;
-        /// <summary>It gathers speed up to the unit's move speed over WindupSeconds, and WindupPerMetre more for every metre it goes
-        /// (a Heavy impact breaks it off until then), and from then on goes SpeedMultiplier times as fast.</summary>
+        /// <summary>It gathers speed up to WindupSpeedShare of the unit's move speed over WindupSeconds, and WindupPerMetre more for
+        /// every metre it goes (a Heavy impact breaks it off until then), and from then on goes SpeedMultiplier times as fast as
+        /// the unit moves. One that flies stands on the ground until it has wound up.</summary>
         public float WindupSeconds = 1f, WindupPerMetre = 0.05f, SpeedMultiplier = 6f;
+        [Range(0.01f, 1f)] public float WindupSpeedShare = 0.75f;
         /// <summary>It strays from its way every so many metres (between these), this far to a side (between these)...</summary>
         public float JagStepMin = 2f, JagStepMax = 4.7f, JagMin = 0.4f, JagMax = 1.2f;
         /// <summary>...and in the air up to this far up or down too.</summary>

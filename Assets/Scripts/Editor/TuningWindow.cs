@@ -436,6 +436,7 @@ public class TuningWindow : EditorWindow
         EditorGUILayout.PropertyField(e.FindPropertyRelative("Name"), GUIContent.none);
         if (users != null) EditorGUILayout.PropertyField(e.FindPropertyRelative("Word"), GUIContent.none, GUILayout.Width(140f));
         EditorGUILayout.PropertyField(e.FindPropertyRelative("Color"), GUIContent.none, GUILayout.Width(70f));
+        if (users != null) EditorGUILayout.PropertyField(e.FindPropertyRelative("Icon"), GUIContent.none, GUILayout.Width(110f));
         EditorGUIUtility.labelWidth = 62f;
         if (users != null) EditorGUILayout.PropertyField(e.FindPropertyRelative("CountsUp"), new GUIContent("Counts up"), GUILayout.Width(80f));
         if (users != null) EditorGUILayout.PropertyField(e.FindPropertyRelative("Important"), new GUIContent("Important"), GUILayout.Width(80f));

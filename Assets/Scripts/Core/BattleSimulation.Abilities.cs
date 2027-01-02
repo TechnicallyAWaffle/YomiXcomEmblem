@@ -19,6 +19,7 @@ namespace TacticsGame.Core
         {
             var def = cmd.Action;
             unit.Waiting = false;
+            LoseMomentum(unit);
             BreakLinks(unit);   // charging is using an ability
             BreakFollowups(unit, def);
             PayCosts(unit, def, behavior, null);

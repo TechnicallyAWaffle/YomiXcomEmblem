@@ -51,7 +51,7 @@ static partial class Program
     }
 
     /// <summary>
-    /// Round MV: walks build up speed (BattleRules.MoveRampStartShare over MoveRampSeconds, again for every walk ordered), and
+    /// Round MV: walks build up speed (BattleRules.MoveRampStartShare over MoveRampSeconds, kept from one walk to the next), and
     /// nothing but the player stops a player unit on one. Then Transcended Moves (TranscendedMoveSystem) and Void Move.
     /// </summary>
     static void MovementTests()
@@ -70,10 +70,13 @@ static partial class Program
             var boosted = new WalkRamp { StartShare = 0.25f, Seconds = 1f, Boost = 3f };
             shape &= Mathf.Abs(boosted.Distance(4f, 2f) - boosted.Distance(4f, 1f) - 12f) < 1e-4f && Mathf.Abs(boosted.Covered(4f, 0f, boosted.SecondsToCover(4f, 0f, 20f)) - 20f) < 1e-3f;
             bool none = Mathf.Abs(new WalkRamp { StartShare = 1f, Seconds = 0.25f }.SecondsToCover(4f, 0f, 8f) - 2f) < 1e-4f;
-            Check(shape && inverse && none, "WalkRamp: 1 m/s rising to 4 m/s over 0.25s (" + d.ToString("0.00") + "m by then); SecondsToCover undoes it");
+            var eased = new WalkRamp { StartShare = 0.25f, PeakShare = 0.75f, Seconds = 1f, Boost = 3f };   // a Transcended Move's: never at full speed until it is off
+            bool peak = Mathf.Abs(eased.Distance(4f, 1f) - 2f) < 1e-4f && eased.Covered(4f, 0.99f, 1f) < 0.0301f && Mathf.Abs(eased.Distance(4f, 2f) - 14f) < 1e-4f
+                && new[] { 0.2f, 1.5f, 10f }.All(len => Mathf.Abs(eased.Covered(4f, 0.1f, 0.1f + eased.SecondsToCover(4f, 0.1f, len)) - len) < 1e-3f);
+            Check(shape && inverse && none && peak, "WalkRamp: 1 m/s rising to 4 m/s over 0.25s (" + d.ToString("0.00") + "m by then); SecondsToCover undoes it");
         }
 
-        // --- A walk: where it is matches the ramp; a speed change goes on with it; the next walk ordered starts it again.
+        // --- A walk: where it is matches the ramp; a speed change goes on with it; the next walk ordered keeps it.
         {
             var p = Dummy("p", Team.Player, 0f, 0f);
             var sim = DSim(p, Dummy("e", Team.Enemy, 20f, 20f));
@@ -101,32 +104,62 @@ static partial class Program
             RunTo(sim, 8f, decide);
             var starts = Ev(sim, EventType.MoveStarted).Where(x => x.ActorId == "p").ToList();
             var back = starts.Select(x => (MoveInfo)x.Payload).LastOrDefault(m => m.Path[m.Path.Count - 1].z < 0.1f);
-            Check(back.Path != null && back.RampElapsed == 0f && Mathf.Abs(pu.Position.z) < 0.05f,
-                "Ramp: the next walk ordered (from its plan) builds up from the start again");
+            Check(back.Path != null && Mathf.Abs(back.RampElapsed - sim.Rules.MoveRampSeconds) < 1e-4f && Mathf.Abs(pu.Position.z) < 0.05f,
+                "Ramp: the next walk ordered (from its plan) sets off at full speed");
         }
 
-        // --- An AI's walk in legs keeps its build-up from leg to leg; turning back starts it again; the player's don't carry it.
+        // --- Full speed is kept from walk to walk, whichever way they go and whoever orders them; anything else in between, or a stun, and the next builds up again.
         {
-            var e = Dummy("e", Team.Enemy, 0f, 0f);
-            var p = Dummy("p", Team.Player, 0f, -20f);
-            var sim = DSim(p, e);
-            var legs = new[] { new Vector3(3f, 0f, 0f), new Vector3(6f, 0f, 0.5f), new Vector3(2f, 0f, 0.5f) };   // on, on (a slight turn), back
-            int leg = 0; bool queued = false;
-            RunTo(sim, 8f, u =>
+            Func<string, float[]> walks = between =>
             {
-                if (u.Id == "e") return leg < legs.Length ? UnitCommand.MoveTo("e", legs[leg++]) : UnitCommand.Idle("e", 0.2f);
-                if (queued) return UnitCommand.Idle(u.Id, 0.2f);
-                queued = true;
-                sim.SubmitCommand(UnitCommand.MoveTo("p", new Vector3(0f, 0f, -17f)));
-                return UnitCommand.MoveTo("p", new Vector3(0f, 0f, -14f));   // straight on, but ordered by the player
-            });
-            var es = Ev(sim, EventType.MoveStarted).Where(x => x.ActorId == "e").Select(x => new { t = x.SimTime, m = (MoveInfo)x.Payload }).ToList();
-            var ps = Ev(sim, EventType.MoveStarted).Where(x => x.ActorId == "p").Select(x => (MoveInfo)x.Payload).ToList();
-            bool carried = es.Count == 3 && Mathf.Abs(es[1].m.RampElapsed - (es[1].t - es[0].t)) < 1e-3f && es[1].m.RampElapsed > 0.5f;
-            bool turned = es.Count == 3 && es[2].m.RampElapsed == 0f;
-            bool player = ps.Count == 2 && ps[1].RampElapsed == 0f;
-            Check(carried && turned && player, "Momentum: the AI's next leg the same way goes on building up ("
-                + (es.Count > 1 ? es[1].m.RampElapsed.ToString("0.00") : "-") + "s in); turning back starts again; the player's next walk always starts again");
+                var p = U(squad.Melee, "p", Team.Player, 0f, 0f);
+                var sim = DSim(p, Dummy("e", Team.Enemy, 20f, 20f));
+                var legs = new[] { new Vector3(3f, 0f, 0f), new Vector3(0f, 0f, 0f), new Vector3(0f, 0f, 3f) };   // out, straight back, off to the side
+                int leg = 0; bool done = between == null;
+                RunTo(sim, 6f, u =>
+                {
+                    if (u.Id != "p") return UnitCommand.Idle(u.Id, 0.2f);
+                    if (leg == 1 && !done)
+                    {
+                        done = true;
+                        if (between == "wait") return UnitCommand.Wait("p", 0.2f);
+                        if (between == "block") return UnitCommand.UseActionAt("p", A(u, "block"), new Vector3(0f, 0f, 9f));
+                        if (between == "stun") { sim.ApplyStun(u, 0.3f, null, true); return UnitCommand.Idle("p", 0.05f); }
+                    }
+                    return leg < legs.Length ? UnitCommand.MoveTo("p", legs[leg++]) : UnitCommand.Idle("p", 0.2f);
+                });
+                return Ev(sim, EventType.MoveStarted).Where(x => x.ActorId == "p").Select(x => ((MoveInfo)x.Payload).RampElapsed).ToArray();
+            };
+            float full = new BattleRules().MoveRampSeconds;
+            Func<float[], float, bool> second = (r, want) => r.Length == 3 && r[0] == 0f && Mathf.Abs(r[1] - want) < 1e-4f && Mathf.Abs(r[2] - full) < 1e-4f;
+            var straight = walks(null);
+            Check(Mathf.Abs(full - 0.15f) < 1e-4f && second(straight, full), "Momentum: full speed after " + full + "s, and kept turning back and turning aside (" + string.Join(", ", straight) + ")");
+            foreach (var what in new[] { "wait", "block", "stun" }) { var r = walks(what); Check(second(r, 0f), "Momentum: a " + what + " in between and the next walk builds up again (" + string.Join(", ", r) + ")"); }
+        }
+
+        // --- An enemy reacts before it Blocks an attack aimed at it: 50-100% of its ReactionSpeed after the windup starts; one too quick for that lands.
+        {
+            Func<float, int, float> raised = (windup, seed) =>
+            {
+                var strike = TestStrike(windup); strike.Id = "strike" + seed;
+                var p = Dummy("p" + seed, Team.Player, 0f, 0f, 5000f); p.Actions.Add(strike);
+                var e = U(squad.Melee, "e", Team.Enemy, 0f, 1.5f); e.ReactionSpeed = 0.4f; e.MaxHealth = e.Health = 5000f;
+                var st = new BattleState(); st.Units.AddRange(new[] { p, e });
+                var sim = new BattleSimulation(st, 3, enemyAI: FirstWaitThenAI()) { HoldVictory = true };
+                float struck = -1f;
+                while (sim.Now < 1.5f)   // the enemy plays its own AI; p strikes once
+                {
+                    if (sim.RunUntilDecision(0.05f).End != SegmentEnd.DecisionNeeded) continue;
+                    if (struck >= 0f) { sim.SubmitCommand(UnitCommand.Idle(p.Id, 0.05f)); continue; }
+                    struck = sim.Now;
+                    sim.SubmitCommand(UnitCommand.UseAction(p.Id, strike, "e"));
+                }
+                var up = Ev(sim, EventType.ActionStarted).Where(x => x.ActorId == "e" && ((ActionStartedInfo)x.Payload).ActionId == "block").Select(x => x.SimTime - struck).ToList();
+                return up.Count > 0 ? up[0] : -1f;
+            };
+            var times = Enumerable.Range(0, 8).Select(i => raised(0.5f, i)).ToList();
+            Check(times.All(t => t >= 0.2f - 0.03f && t <= 0.4f + 0.03f) && times.Max() - times.Min() > 0.03f && raised(0.15f, 0) < 0f,
+                "Block reaction: 0.4s to react, so its Block goes up " + times.Min().ToString("0.00") + "-" + times.Max().ToString("0.00") + "s into the windup; not at all against a 0.15s one");
         }
 
         // --- A player unit walks on through an enemy's circle and an attack winding up on it: only the player stops it.
@@ -167,7 +200,7 @@ static partial class Program
 
     static void TranscendedMoveTests()
     {
-        // --- Along the ground: 20 strain, up to its speed over 1s, then SpeedMultiplier times as fast; a jagged way, all of it on the ground; can't be stopped.
+        // --- Along the ground: 20 strain, up to 75% of its speed over 1s, then SpeedMultiplier times as fast; a jagged way, all of it on the ground; can't be stopped.
         {
             var sim = DSim(Runner("p", Team.Player, 0, 0), Dummy("e", Team.Enemy, 30, 30, 5000f));
             var p = sim.GetUnit("p"); float speed = p.EffectiveMoveSpeed();
@@ -184,7 +217,7 @@ static partial class Program
             });
             var start = Ev(sim, EventType.MoveStarted).Single(x => x.ActorId == "p"); var end = Ev(sim, EventType.MoveEnded).First(x => x.ActorId == "p");
             var info = (MoveInfo)start.Payload;
-            Check(Mathf.Abs(StrainOf(sim, "p") - 20f) < 0.01f && slow <= speed + 0.05f && slow > speed * 0.8f && Mathf.Abs(top - sim.Rules.TranscendedMoves.SpeedMultiplier * speed) < 0.2f,
+            Check(Mathf.Abs(StrainOf(sim, "p") - 20f) < 0.01f && slow <= speed * 0.75f + 0.05f && slow > speed * 0.6f && Mathf.Abs(top - sim.Rules.TranscendedMoves.SpeedMultiplier * speed) < 0.2f,
                 "Transcended Move: 20 strain, up to " + slow.ToString("0.0") + " m/s over the windup (it walks " + speed.ToString("0.0") + "), then " + top.ToString("0.0"));
             float metres = 0f; for (int i = 1; i < preview.Path.Count; i++) metres += (preview.Path[i] - preview.Path[i - 1]).magnitude;
             float winds = sim.TranscendedMoves.WindupFor(preview), brief = sim.TranscendedMoves.WindupFor(sim.TranscendedMoves.Plan(p, p.Position, p.Position + new Vector3(0, 0, -4f), out _, null, false));
@@ -218,18 +251,21 @@ static partial class Program
         {
             var sim = LedgeSim(Runner("p", Team.Player, 0, 0), Dummy("e", Team.Enemy, 20, 20, 5000f));
             var p = sim.GetUnit("p");
-            bool given = false; float asked = -1f, air = -1f, bend = 0f; Vector3 to = new Vector3(0, 2, 8);
+            bool given = false; float asked = -1f, air = -1f, bend = 0f, drift = 0f; Vector3 to = new Vector3(0, 2, 8);
+            var way = sim.TranscendedMoves.Plan(p, p.Position, to, out _);
             RunTo(sim, 5f, u =>
             {
                 if (u.Id != "p") return null;
                 if (!given) { given = true; return Transcend("p", new Vector3(0, 2, 8)); }
                 if (asked < 0f) { asked = sim.Now; air = u.TranscendedFlight != null ? 1f : 0f; }
                 return UnitCommand.Idle("p", 0.1f);
-            }, () => { if (p.TranscendedFlight != null) bend = Mathf.Max(bend, Mathf.Abs(p.Position.y - 2f * p.Position.z / 8f)); });
+            }, () => { if (p.TranscendedFlight != null) bend = Mathf.Max(bend, Mathf.Abs(p.Position.y - 2f * p.Position.z / 8f)); else if (asked < 0f) drift = Mathf.Max(drift, p.Position.magnitude); });
             var up = Ev(sim, EventType.TranscendedFlight).Single(); var land = Ev(sim, EventType.Landed).Single();
             Check(Mathf.Abs(StrainOf(sim, "p") - 20f) < 0.01f && (p.Position - to).magnitude < 0.02f && air == 0f && Mathf.Abs(asked - land.SimTime) < 0.03f
                 && Mathf.Abs(land.SimTime - up.SimTime - ((MoveInfo)up.Payload).SecondsFor(FlightSystem.Length(((MoveInfo)up.Payload).Path))) < 0.03f,
                 "Transcended Move: up onto a 2m ledge through the air (" + ((MoveInfo)up.Payload).Path.Count + " points, up to " + bend.ToString("0.0") + "m off the diagonal), no orders until it lands at " + land.SimTime.ToString("0.00") + "s");
+            Check(drift < 0.01f && Mathf.Abs(up.SimTime - sim.TranscendedMoves.WindupFor(way)) < 0.03f && Mathf.Abs(land.SimTime - sim.TranscendedMoves.SecondsFor(p, way)) < 0.06f && ((MoveInfo)up.Payload).Path.SequenceEqual(way.Path),
+                "Transcended Move: stands on the ground (" + drift.ToString("0.00") + "m) until it has wound up at " + up.SimTime.ToString("0.00") + "s, then flies the way it was given");
         }
 
         // --- Walkable, but only the long way round by a ramp: through the air. A gentle ramp straight there is walked.
@@ -256,6 +292,25 @@ static partial class Program
             bool stopped = sim.GetUnit("p").Position.z < 10f;
             Check(struck && stopped == hit.stops && Ev(sim, EventType.ActionInterrupted).Any(x => x.ActorId == "p") == hit.stops && Ev(sim, EventType.Damage).Any(x => x.TargetId == "p"),
                 "Transcended Move: a " + (hit.heavy ? "Heavy" : "light") + " hit " + hit.at + "s in " + (stopped ? "breaks it off" : "doesn't stop it") + " (z " + sim.GetUnit("p").Position.z.ToString("0.0") + ")");
+        }
+
+        // --- The same as it winds up to fly: on the ground until then, so a light hit doesn't knock it down. Shoved, it goes from where it stands by then.
+        foreach (string hit in new[] { "heavy", "light", "moved", "rooted" })
+        {
+            var sim = LedgeSim(Runner("p", Team.Player, 0, 0), Dummy("e", Team.Enemy, 20, 20, 5000f));
+            bool struck = false; var tap = TestStrike(); tap.StunDuration = 0f;
+            RunTo(sim, 5f, ThenIdle(Transcend("p", new Vector3(0, 2, 8))), () =>
+            {
+                var u = sim.GetUnit("p");
+                if (struck || sim.Now < 0.5f) return;
+                struck = true;
+                if (hit == "moved") u.Position += new Vector3(1.5f, 0f, 0f);
+                else if (hit == "rooted") sim.ApplyStatus(u, new StatusEffect { Id = StatusIds.Immobilized, SourceId = "e", ExpiresAt = 10f, Flags = StatusFlags.Rooted }, sim.GetUnit("e"));
+                else sim.ScheduleStrike(new AttackEffect { Source = sim.GetUnit("e"), Definition = tap, TargetId = "p", IgnoreRange = true, Unerring = true, IgnoreCover = true, Heavy = hit == "heavy" }, 0f);
+            });
+            var q = sim.GetUnit("p"); bool there = (q.Position - new Vector3(0, 2, 8)).magnitude < 0.1f, goes = hit == "light" || hit == "moved";
+            Check(struck && there == goes && Ev(sim, EventType.TranscendedFlight).Any() == goes && !Ev(sim, EventType.Fall).Any() && q.GetState<TranscendedMoveState>() == null && (goes || q.Position.magnitude < 0.1f),
+                "Transcended Move, winding up to fly (" + hit + "): " + (there ? "still gets up there" : "stays on the ground") + " " + q.Position);
         }
 
         // --- Planned: its trail is the way without its deviations, through the air where it flies.
@@ -293,7 +348,7 @@ static partial class Program
                 sim.ScheduleStrike(new AttackEffect { Source = sim.GetUnit("e"), Definition = TestStrike(), TargetId = "p", IgnoreRange = true, IgnoreCover = true, Unerring = true }, 0f);
             });
             var q = sim.GetUnit("p"); Vector3 d = q.Position - at; d.y = 0f;
-            Check(struck && dodge == 0f && d.magnitude < 0.7f && q.Position.y < 0.01f && !Ev(sim, EventType.Landed).Any() && Ev(sim, EventType.Fall).Any() && q.GetState<TranscendedMoveState>() == null && !q.HasStatus(TranscendedMoveSystem.Status),
+            Check(struck && dodge == 0f && d.magnitude < 0.9f /* a tick's flight, and a step to where it can stand */ && q.Position.y < 0.01f && !Ev(sim, EventType.Landed).Any() && Ev(sim, EventType.Fall).Any() && q.GetState<TranscendedMoveState>() == null && !q.HasStatus(TranscendedMoveSystem.Status),
                 "Transcended Move: hit in mid-air (no dodge there) it falls straight down (" + at + " > " + q.Position + ")");
         }
 

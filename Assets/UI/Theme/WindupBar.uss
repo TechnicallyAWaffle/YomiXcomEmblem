@@ -1,0 +1,115 @@
+/* What a unit is winding up (WindupBar): over its nameplate (BattleHud.uss sizes it there) and over its section of the
+   unit list (UnitPanel.uss). The colours are the theme's, so the hover details use them too. */
+
+:root {
+    --hud-windup-light: rgb(115, 217, 255);
+    --hud-windup-heavy: rgb(255, 82, 26);
+    --hud-windup-charge: rgb(204, 115, 255);
+    --hud-windup-channel: rgb(102, 255, 191);
+}
+
+.windup .windup__label {
+    padding: 0;
+    margin: 0;
+    font-size: 12px;
+    -unity-font-style: bold;
+    white-space: nowrap;
+}
+
+.windup__frame {
+    margin-top: 2px;
+    padding: 1px;
+    background-color: rgb(0, 0, 0);
+    border-width: 1px;
+    border-color: rgba(0, 0, 0, 0.9);
+    transition-duration: 0.2s;
+}
+
+.windup .windup__bar {
+    height: 5px;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.windup__icon {
+    position: absolute;
+    left: -22px;
+    top: 50%;
+    width: 16px;
+    height: 16px;
+    translate: 0 -50%;
+    background-color: rgba(0, 0, 0, 0.8);
+    border-width: 1px;
+    border-color: rgba(0, 0, 0, 0.8);
+}
+
+.windup--light .windup__label {
+    color: var(--hud-windup-light);
+}
+
+.windup--light .hud-bar__fill {
+    background-color: var(--hud-windup-light);
+}
+
+.windup--light .windup__icon {
+    -unity-background-image-tint-color: var(--hud-windup-light);
+}
+
+.windup--charge .windup__label {
+    color: var(--hud-windup-charge);
+}
+
+.windup--charge .hud-bar__fill {
+    background-color: var(--hud-windup-charge);
+}
+
+.windup--charge .windup__icon {
+    -unity-background-image-tint-color: var(--hud-windup-charge);
+}
+
+.windup--channel .windup__label {
+    color: var(--hud-windup-channel);
+}
+
+.windup--channel .hud-bar__fill {
+    background-color: var(--hud-windup-channel);
+}
+
+.windup--channel .windup__icon {
+    -unity-background-image-tint-color: var(--hud-windup-channel);
+}
+
+/* A Heavy windup (it will break windups) is unmistakable: a bar in a pulsing frame. */
+.windup--heavy .windup__label {
+    color: var(--hud-windup-heavy);
+}
+
+.windup--heavy .hud-bar__fill {
+    background-color: var(--hud-windup-heavy);
+}
+
+.windup--heavy .windup__icon {
+    -unity-background-image-tint-color: var(--hud-windup-heavy);
+}
+
+.windup--heavy .windup__frame {
+    padding: 0;
+    border-width: 2px;
+    border-color: var(--hud-windup-heavy);
+}
+
+.windup--heavy .windup__bar {
+    background-color: rgba(0, 0, 0, 0.8);
+}
+
+.windup--heavy.windup--pulse .windup__frame {
+    border-color: rgb(255, 255, 255);
+}
+
+/* The last 20%: it blinks. */
+.windup.windup--flash .windup__label {
+    color: rgb(240, 240, 240);
+}
+
+.windup.windup--flash .hud-bar__fill {
+    background-color: rgb(240, 240, 240);
+}

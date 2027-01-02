@@ -225,18 +225,24 @@ namespace TacticsGame.Core
                     return UnitCommand.UseActionAt(unit.Id, dash, to).Transcended();
             }
 
-            // Otherwise guard, timed so the block is still up when the hit lands. A heavy blow (which would break a plain
-            // Block, or unravel at max strain) gets a Transcended guard when the strain allows.
+            // Otherwise guard. A heavy blow (which would break a plain Block, or unravel at max strain) gets a Transcended
+            // guard when the strain allows.
             var block = AbilityRoles.Find(unit, AbilityRole.Guard);
-            if (block != null && !GuardedAgainst(sim, unit, incoming) && Affordable(sim, unit, block, false))
-            {
-                float guard = GuardSeconds(block);
-                float until = incoming.ResolveAt - sim.Now;
-                if (until > guard * 0.85f) return UnitCommand.Idle(unit.Id, Mathf.Max(BattleSimulation.TickLength, until - guard * 0.6f));
-                bool transcend = incoming.Definition.Impact == ImpactType.Heavy && Affordable(sim, unit, block, true);
-                return UnitCommand.Guard(unit, block, incoming.Actor).Transcended(transcend);
-            }
-            return null;
+            if (block == null || GuardedAgainst(sim, unit, incoming) || !Affordable(sim, unit, block, false)) return null;
+            return GuardInTime(sim, unit, block, incoming, incoming.Definition.Impact == ImpactType.Heavy && Affordable(sim, unit, block, true));
+        }
+
+        /// <summary>
+        /// Raise 'block' against 'incoming', once 'unit' has reacted to it (BattleSimulation.BlockReactionLeft) and late enough
+        /// that it is still up when the hit lands: until then it waits. Null: the hit lands before it can react.
+        /// </summary>
+        protected static UnitCommand GuardInTime(BattleSimulation sim, Unit unit, ActionDefinition block, ActionInstance incoming, bool transcend)
+        {
+            float guard = GuardSeconds(block), until = incoming.ResolveAt - sim.Now, react = sim.BlockReactionLeft(unit, incoming);
+            if (react >= until) return null;
+            float wait = Mathf.Max(react, until > guard * 0.85f ? until - guard * 0.6f : 0f);
+            if (wait > 1e-3f) return UnitCommand.Idle(unit.Id, Mathf.Max(BattleSimulation.TickLength, wait));
+            return UnitCommand.Guard(unit, block, incoming.Actor).Transcended(transcend);
         }
 
         /// <summary>Has 'unit' a shield up already that will meet 'incoming' as it lands? (Nothing more to do about it: Block costs it no time.)</summary>
@@ -551,6 +557,7 @@ namespace TacticsGame.Core
                 Vector3 p = unit.Position + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * reach;
                 var route = moves.Plan(unit, unit.Position, sim.Terrain.NearestFloor(p + Vector3.up * 2f), out why, null, false);
                 if (route == null || Flat(route.End, unit.Position) < reach * 0.5f) continue;
+                if (route.Air && here < moves.WindupFor(route)) continue;   // it stands until it takes off: struck before it is away
                 float left = SecondsUntilStruck(sim, unit, route.End) - moves.SecondsFor(unit, route) * 0.5f;   // those after it are on their way meanwhile, but have to turn
                 if (route.End.y > unit.Position.y + TerrainMap.StepHeight) left += LedgeSeconds;
                 if (left <= most) continue;

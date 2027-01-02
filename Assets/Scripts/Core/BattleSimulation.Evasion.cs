@@ -223,6 +223,27 @@ namespace TacticsGame.Core
             }
         }
 
+        // ------------------------------------------------------------------ reacting with a Block
+
+        /// <summary>Per unit: the attack it last decided to Block, and when it may (BlockReactionLeft).</summary>
+        private class BlockReactions { public readonly Dictionary<string, KeyValuePair<string, float>> Of = new Dictionary<string, KeyValuePair<string, float>>(); }
+
+        /// <summary>
+        /// Seconds an enemy that has decided to Block 'attack' still takes to react to it: its ReactionSpeed times a roll
+        /// (BattleRules.BlockReactionMin to Max), from when it first decided to. 0: it may now. The roll is a hash of the unit
+        /// and the attack, so the battle's random numbers are left alone. An AI playing the squad's side doesn't wait.
+        /// </summary>
+        public float BlockReactionLeft(Unit u, ActionInstance attack)
+        {
+            if (u.Team == Team.Player) return 0f;
+            string key = attack.Actor.Id + "_" + attack.StartedAt.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture);
+            var noted = Memory<BlockReactions>().Of;
+            KeyValuePair<string, float> note;
+            if (!noted.TryGetValue(u.Id, out note) || note.Key != key)
+                noted[u.Id] = note = new KeyValuePair<string, float>(key, Now + Mathf.Max(0f, u.ReactionSpeed) * Mathf.Lerp(Rules.BlockReactionMin, Rules.BlockReactionMax, HashRoll(u.Id, "block_" + key)));
+            return Mathf.Max(0f, note.Value - Now);
+        }
+
         /// <summary>A unit about to decide (ready after an action) looks around first, then its AI may get it out of the way.</summary>
         private UnitCommand EvadeHazards(Unit u, IUnitAI ai)
         {

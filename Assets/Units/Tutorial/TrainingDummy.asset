@@ -36,6 +36,6 @@ MonoBehaviour:
   AIProfile: idle
   AI: {fileID: 0}
   ViewPrefab: {fileID: 2525647911054256709, guid: b57f9a915ba94bb468bedf8d04e76ee2, type: 3}
-  Icon: {fileID: 0}
+  Icon: {fileID: 2800000, guid: 779765a55de76204da89fe3944e628e6, type: 3}
   GrantedActions: []
   DataVersion: 15

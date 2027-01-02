@@ -16,6 +16,10 @@ namespace TacticsGame.Presentation
     /// </summary>
     public partial class CombatVfx
     {
+        [Header("Hits")]
+        [Tooltip("The size of every hit's effect (ink, sparks, rays, rings, glow and light), 1 being as first made. Its numbers and words keep theirs.")]
+        [Range(0.1f, 2f)] public float HitScale = 0.7f;
+
         [Header("Accents (CombatVfx.Glow)")]
         [Tooltip("How far past 1 the glow particles' colour goes: above the bloom threshold (1.1) so they bloom.")]
         public float GlowBoost = 2.6f;
@@ -77,8 +81,8 @@ namespace TacticsGame.Presentation
                     if (target == null) break;
                     var d = (DamageInfo)evt.Payload;
                     if (d.Amount < 0.5f && d.BlockedAmount < 0.5f) break;
-                    if (d.Critical) { Glow(Chest(target), Palette.Accent, 26, 7f); FlashAt(Chest(target), Palette.Accent, 6f, 5f); }
-                    else if (d.Impact == ImpactType.Heavy) { Glow(Chest(target), HitColor(d.ActionId, HeavyColor), 16, 6f); FlashAt(Chest(target), HeavyColor, 4f, 4f); }
+                    if (d.Critical) { Glow(Chest(target), Palette.Accent, 26, 7f, default(Vector3), HitScale); FlashAt(Chest(target), Palette.Accent, 6f, 5f * HitScale); }
+                    else if (d.Impact == ImpactType.Heavy) { Glow(Chest(target), HitColor(d.ActionId, HeavyColor), 16, 6f, default(Vector3), HitScale); FlashAt(Chest(target), HeavyColor, 4f, 4f * HitScale); }
                     break;
                 }
                 case TacticsGame.Core.EventType.Unravel:
@@ -187,9 +191,9 @@ namespace TacticsGame.Presentation
             return actionId != null && defs.TryGetValue(actionId, out def) && def.Visuals != null && def.Visuals.IsSet ? def.Visuals.Color : fallback;
         }
 
-        private void Glow(Vector3 at, Color color, int count, float speed, Vector3 bias = default(Vector3))
+        private void Glow(Vector3 at, Color color, int count, float speed, Vector3 bias = default(Vector3), float scale = 1f)
         {
-            if (glow != null) Burst(glow, at, count, color, speed, 0.07f, 0.35f, bias);
+            if (glow != null) Burst(glow, at, count, color, speed * scale, 0.07f * scale, 0.35f, bias);
         }
 
         /// <summary>A short burst of light at 'at' (the oldest flash is taken when all are busy).</summary>
